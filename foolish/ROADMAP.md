@@ -161,8 +161,8 @@ What is left is the online path: `games.state` has to carry the variant so a
 server-side game's rules survive a reload.
 
 ### 9. Turn notifications
-PWA + service worker already exist (`offlinefun/`), so Web Push for "it's your
-move" / "your lobby is full" in async games is mostly permission UX and a small
+Web Push for "it's your move" / "your lobby is full" in async games takes a
+service worker, permission UX and a small
 edge-function sender keyed off the existing broadcast path.
 
 ### 10. Replay URL namespace (`/r/…`)

@@ -10,7 +10,6 @@
 //
 //   c/Makefile                      the kernel, wasm, iOS, coverage, difftests
 //   foolyard/Makefile               the discrete-event sim
-//   rust/Makefile                   the C-side benches
 //   werewolf/c/Makefile             the other product
 //
 // Two of them compiled `$(wildcard c/src/*.c)`, which is the nastier half: a
