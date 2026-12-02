@@ -27,7 +27,7 @@ Counts are files (not lines) from `git grep` on origin/main, excluding c_base/ i
 | foolish/e2e | 2 | 14 | 1 | 5 | 0 |
 | foolish/foolyard | 0 | 0 | 1 | 1 | 0 |
 | foolish/ios | 0 | 9 | 1 | 0 | 0 |
-| foolish/rust | 0 | 0 | 1 | 2 | 0 |
+| foolish/rust (deleted; see foolish/docs/RUST_EXPERIMENT.md) | 0 | 0 | 1 | 2 | 0 |
 | foolish/scripts | 1 | 3 | 0 | 0 | 0 |
 | foolish/sdk | 0 | 1 | 1 | 0 | 0 |
 | foolish/server | 24 | 34 | 1 | 23 | 0 |
