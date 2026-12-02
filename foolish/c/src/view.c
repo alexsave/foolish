@@ -129,20 +129,15 @@ int state_get(Game *g, const unsigned char *p, int len, int masked) {
     // `len` is a byte count, not a capacity; handing this a buffer size is the
     // original bug wearing a parameter.
     if (state_measure(p, len) != len) return GAME_INVALID_COUNT;
+    // From here every count is inside its array: state_measure is the one owner
+    // of that rule, and tests.c test_state_import_rejects_invalid_values holds
+    // it for each of the five counts.
     const unsigned char *q = p;
-    int clamped = 0, bad = 0;
+    int bad = 0;
     // No full-struct memset: the Game is ~200 KB (mostly log capacity) and
-    // every read in the kernel is bounded by the counts set below. Every
-    // count is also clamped to its array capacity - the same set state_measure
-    // already refused, kept as defense in depth (see
-    // docs/SECURITY_WASM_BOUNDARY.md). A clamp is also reported: past a clamped
-    // count the bytes no longer line up with the fields, so state_import
-    // refuses the whole state.
-#define CLAMP(v, hi) do { if ((v) < 0) { (v) = 0; clamped = 1; } \
-                          if ((v) > (hi)) { (v) = (hi); clamped = 1; } } while (0)
+    // every read in the kernel is bounded by the counts set below.
     g->status = (int8_t)*q++;
     g->num_players = (int8_t)*q++;
-    CLAMP(g->num_players, MAX_PLAYERS);
     g->power_suit = (int8_t)*q++;
     g->first_attacker = (int8_t)*q++;
     g->defender = (int8_t)*q++;
@@ -164,18 +159,11 @@ int state_get(Game *g, const unsigned char *p, int len, int masked) {
     g->good_players_mask = le_get_u32(q); q += 4;
     g->has_good_timestamp = (*q++ != 0);
     g->deck_count = (int16_t)le_get_u16(q); q += 2;
-    CLAMP(g->deck_count, MAX_DECK);
     for (int i = 0; i < g->deck_count; i++) {
         unsigned char b = *q++;
         g->deck[i] = masked ? card_from_wire_masked(b, &bad) : card_from_wire_exact(b);
     }
-    // Read as a byte, not an int8: MAX_BATTLES is 64 in wasm, so 128..255 must
-    // clamp high rather than wrap negative.
-    {
-        int nb = *q++;
-        CLAMP(nb, MAX_BATTLES);
-        g->num_battles = (int8_t)nb;
-    }
+    g->num_battles = (int8_t)*q++;
     for (int i = 0; i < g->num_battles; i++) {
         Battle *b = &g->table_battles[i];
         b->attack = card_from_wire_exact(*q++);
@@ -187,15 +175,12 @@ int state_get(Game *g, const unsigned char *p, int len, int masked) {
         pl->status = (int8_t)*q++;
         pl->awaiting_attack = (*q++ != 0);
         pl->hand_count = (int8_t)*q++;
-        CLAMP(pl->hand_count, MAX_HAND_SIZE);
         for (int j = 0; j < pl->hand_count; j++) {
             unsigned char b = *q++;
             pl->hand[j] = masked ? card_from_wire_masked(b, &bad) : card_from_wire_exact(b);
         }
     }
     g->num_eliminated = (int8_t)*q++;
-    CLAMP(g->num_eliminated, MAX_PLAYERS);
-#undef CLAMP
     for (int i = 0; i < g->num_eliminated; i++) g->elimination_order[i] = (int8_t)*q++;
     g->num_logs = 0;
     // The resident game always has a full-size log array; only sampled-world
@@ -203,7 +188,7 @@ int state_get(Game *g, const unsigned char *p, int len, int masked) {
     g->log_cap = 0;
     g->log_virt = 0;
     g->log_room = 0;
-    return clamped ? GAME_INVALID_COUNT : bad ? GAME_INVALID_CARD : GAME_VALID;
+    return bad ? GAME_INVALID_CARD : GAME_VALID;
 }
 
 void state_canonical(Game *g) {

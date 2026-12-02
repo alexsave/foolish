@@ -47,9 +47,9 @@ int state_put(const Game *g, int viewer, unsigned char *out);
 // below decides that before a single field is read: a payload that does not
 // measure to exactly `len` is refused as GAME_INVALID_COUNT, and no byte at or
 // past p + len is ever touched.
-// Counts still clamp to their array capacity behind that, belt and braces, and
-// a clamp is reported as GAME_INVALID_COUNT; a card byte that is not a card
-// decodes to the {-1,-1} not-a-card.
+// state_measure also refuses every count past its array, so the decode reads
+// only in-range counts; a card byte that is not a card decodes to the {-1,-1}
+// not-a-card.
 // masked=1 additionally decodes WIRE_CARD_HIDDEN deck and hand cards to
 // card.h's CARD_HIDDEN, the {-1,-1} hidden card, and refuses any other byte
 // there that is not a card (GAME_INVALID_CARD).

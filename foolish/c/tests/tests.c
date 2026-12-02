@@ -5698,6 +5698,25 @@ static void sv_mutate_expect(const SvOffsets *o, int at, unsigned char byte, int
     sv_expect(sv_m, 0, want, msg);
 }
 
+// Grow the count at `at` (`cbytes` wide, little-endian) by `add` and insert the
+// add * stride bytes it now names at `end` (where its entries ended), zeroed;
+// the import must refuse it as GAME_INVALID_COUNT.
+static void sv_grow_expect(int at, int cbytes, int end, int add, int stride, const char *msg) {
+    const int len = state_measure(sv_buf, (int)sizeof sv_buf), extra = add * stride;
+    memset(sv_m, 0, sizeof sv_m);
+    memcpy(sv_m, sv_buf, (size_t)end);
+    memcpy(sv_m + end + extra, sv_buf + end, (size_t)(len - end));
+    int n = sv_buf[at] | (cbytes == 2 ? sv_buf[at + 1] << 8 : 0);
+    n += add;
+    sv_m[at] = (unsigned char)n;
+    if (cbytes == 2) sv_m[at + 1] = (unsigned char)(n >> 8);
+    // state_measure itself refuses it, before the decode reads a single count:
+    // the import's verdict alone could also come from game_validate after the
+    // decode had already written past the array.
+    CHECK(state_measure(sv_m, len + extra) == -1, msg);
+    sv_expect(sv_m, 0, GAME_INVALID_COUNT, msg);
+}
+
 static void test_state_import_rejects_invalid_values(void) {
     unsigned char seed[FOOLISH_SEED_LEN];
     // The destination holds a finished 3-seat game, so "nothing adopted" is
@@ -5786,6 +5805,17 @@ static void test_state_import_rejects_invalid_values(void) {
     sv_m[14] = (unsigned char)(MAX_DECK + 1); sv_m[15] = 0;
     sv_expect(sv_m, 0, GAME_INVALID_COUNT, "deck_count past MAX_DECK");
     sv_mutate_expect(&o, o.players[0] + 2, MAX_HAND_SIZE + 1, GAME_INVALID_COUNT, "hand past MAX_HAND_SIZE");
+    // The same five counts again, each one past its array with every entry it
+    // names really there, so the payload walks to a clean end and nothing but
+    // the count check can refuse it (the pokes above leave the bytes after the
+    // count misaligned, and another check may catch those first).
+    sv_grow_expect(1, 1, o.elim, MAX_PLAYERS + 1 - sv_buf[1], 3, "a whole ninth seat");
+    sv_grow_expect(14, 2, o.battles, MAX_DECK + 1 - (sv_buf[14] | (sv_buf[15] << 8)), 1, "a whole deck past MAX_DECK");
+    sv_grow_expect(o.battles, 1, o.players[0], MAX_BATTLES + 1 - sv_buf[o.battles], 2, "whole battles past MAX_BATTLES");
+    sv_grow_expect(o.players[0] + 2, 1, o.players[1], MAX_HAND_SIZE + 1 - sv_buf[o.players[0] + 2], 1,
+                   "a whole hand past MAX_HAND_SIZE");
+    sv_grow_expect(o.elim, 1, o.elim + 1 + sv_buf[o.elim], MAX_PLAYERS + 1 - sv_buf[o.elim], 1,
+                   "a whole elimination order past MAX_PLAYERS");
 
     // ---- too few seats for a dealt game ----
     memcpy(&sv_tmp, &sv_src, sizeof sv_tmp);
