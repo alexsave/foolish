@@ -1,0 +1,12 @@
+# the glidy as the bass stab (glidy_fable analysis, 2026-11-16): lane start_s length_s midi (the sounding root: F#1 = 30). 160 BPM, 16th = 0.09375 s, origin 0.055 s
+stab 0.0550 0.3750 30 vel=0.7
+stab 0.6175 0.1875 30 vel=0.7
+stab 1.7425 0.1875 30 vel=0.7
+stab 1.9300 0.1875 30 vel=0.7
+stab 2.8675 0.1875 33 vel=0.7
+stab 3.2425 0.1875 34 vel=0.7
+stab 3.6175 0.1875 34 vel=0.7
+stab 4.6487 0.1875 35 vel=0.7
+stab 5.1175 0.1875 35 vel=0.7
+stab 5.3987 0.1875 37 vel=0.7
+stab 5.7737 0.2812 32 vel=0.7

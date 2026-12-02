@@ -1,0 +1,24 @@
+# Alex's glidy loop for Seoul 11 (DAW export, 2026-11-15): "this is glidy, it just repeats". 6.000 s loop (160 BPM, 4 bars of 1.5 s). lane start_s length_s midi vel
+glidy 0.0000 0.4300 54 vel=0.7
+glidy 0.6175 0.1875 54 vel=0.7
+glidy 1.6487 0.1875 54 vel=0.7
+glidy 1.9300 0.1875 54 vel=0.7
+glidy 2.8675 0.1875 57 vel=0.7
+glidy 3.1488 0.2813 58 vel=0.7
+glidy 3.5238 0.2813 58 vel=0.7
+glidy 4.5550 0.2813 58 vel=0.7
+glidy 5.1175 0.2813 58 vel=0.7
+glidy 5.3987 0.2813 54 vel=0.7
+glidy 5.7737 0.2813 56 vel=0.7
+# The same loop in beats (160 BPM, beat = 0.375 s, 16 beats = 4 bars, grid origin 0.055 s). beat counted from 0, then bar.beat (1-based) and note
+# 0.00  1.1       F#2 (1 beat)
+# 1.50  1.2+      F#2 (1/2 beat)   the "and" of 2
+# 4.25  2.1e      F#2 (1/2)        the "e" of 1
+# 5.00  2.2       F#2 (1/2)
+# 7.50  2.4+      A3  (1/2)
+# 8.25  3.1e      A#3 (3/4)
+# 9.25  3.2e      A#3 (3/4)
+# 12.00 4.1       A#3 (3/4)
+# 13.50 4.2+      A#3 (3/4)
+# 14.25 4.3e      F#2 (3/4)
+# 15.25 4.4e      G#2 (3/4)

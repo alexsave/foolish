@@ -7,3 +7,22 @@ videos/*.mp4
 # render outputs and compiled scores of test scores one folder deeper than a city
 */*/out/
 */*/score
+# every render folder (out, out_fix, out37, out.from-flat-v7) at any depth, and build leftovers
+**/out*/
+**/score
+*.dylib
+*.log
+__pycache__/
+# sweep audio and analysis arrays outside the render folders
+seoul11_*/**/*.wav
+seoul11_*/**/*.npz
+seoul11_*/**/*.npy
+miami0*_soup/**/*.wav
+# compiled sweep tools
+seoul11_glidycand/glidycand
+seoul11_glidycand/noisekinds
+seoul11_glidycand/sawstab
+seoul11_glidycand/stabfused
+seoul11_haze/score_v16
+seoul11_loop/score_loop*
+seoul11_loop/score_v12

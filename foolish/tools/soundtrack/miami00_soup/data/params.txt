@@ -1,0 +1,116 @@
+# Miami 00 synth and mix parameters, all derived from measurements (see repro/analysis); the score reads only this and the .ev files.
+lufs -13.5
+# kick: syn_mkick fit to the folded Lyria kick (analysis/kick_fit.txt)
+sp kick 43.56 303.85 0.018 0.1595 2.971 1.183 1335 0.01056 0.006847 0.32424
+# v2: body refitted on the power envelopes of the diagonal-cut hits (tool/fit/v2_kicktail.py, 5.9 -> 2.8 dB): the pitch falls to 43.6 Hz, not 50.7 (the waveform median had cancelled the late part)
+# v2: click refitted on the 0.3-18 kHz band-time envelope of the kick hits (tool/fit/v2_kickclick.py, 6.8 -> 3.7 dB): ours was 10-25 dB short at 0.8-6 kHz
+# kick drive set to 0 (fit had 0.545): its odd harmonics showed as ledges at 150-250 Hz after every kick (charts/kick_drive_check_it29.png)
+gain kick 2.4
+# hat, clap: syn_mnoise (two resonant noise bands) fits to the folded drums stem (analysis/noise_drums_fit2.txt; the engine syn_hat/syn_clap fits were 3.3 and 4.9 dB, these 3.2 and 4.3 dB, and the hat loses the square-wave ladder)
+sp hat 7500 3.5 11500 3.5 0.5 2000 0.010747 0.11471 1 0 0.028 0.023779 0 0 0 0 0 0 0.65
+# v3: hat decay 46 -> 35 ms (ours fell -7 dB by 60 ms where the original falls -11), high-pass 1.34 -> 2 kHz (ours had +6 dB at 0.8-1.6 kHz)
+gain hat 19.6
+sp clap 2234.8 5.677 4306.6 1.2121 0.16039 1000 0.0010639 0.006 1 0.011 0.025 0.0081304 0 0 0 0 0 0 0.2
+# v4 it69: back to one spike (it68 gave the body bursts at the tzzt times: too strong late, a dark gap at 15-30 ms the original does not have), tail 12 -> 25 ms for the continuous 1-4 kHz wash
+# v4 it65: the clap body is one short spike in the original (about 10 ms, then only the snap line); ours was a 3-burst wash lasting about 150 ms
+# v2: three micro-bursts 11 ms apart (the Lyria clap shows separate bursts in its first 50 ms; the fit had rounded to one)
+gain clap 28.3
+# bass: syn_mbass with the measured harmonics (h2..h7 dB at D2 and at B2)
+sp bass 6 1.5 0.25 0.2 2000 2 450 0 0.04 350 0.04 0.035
+# v5: syn_ebass from physics (T60 6 s / 1.5 s at 1 kHz, pluck 0.25, pickup 0.2, coil 2.5 kHz Q 2, tone 2 kHz); the old syn_mbass line is in v5/work/params_it69.txt
+# v3: a second sine 4 Hz above the note at 0.11 (the Lyria bass's h1 envelope beats at 4.0 Hz, 1.9 dB deep on B2; ours had 0.6 dB)
+gain bass 1.6
+# pluck: syn_mpluck, partial-envelope fit (analysis/pluck_fit.txt) then the in-context fit over loop 2 (work/p10_ctxfit.py: band-time envelope of the other stem, 5.35 -> 4.59 dB)
+sp pluck 1.5 0.52679 2375.5 1297.9 0.03803 3.7296 0.13406 0.35326 2.6489 0.3038 0.002 0 8 0.89996 0.42334 0.45 1.5 0.0037416 1876.7 1.5 80 20 0.6 0.05
+gain pluck -4
+send pluck 0 0.6
+send clap 0 0   # v2: the Lyria clap is dry (-20 dB at 75 ms; ours with the send 107 ms)
+# FX: swell = engine riser 3-12 kHz; crash = syn_mcrash (decay 0.67 s measured, darkening 10 kHz -> 3 kHz)
+sp swell 3000 12000 0.6
+gain swell -3
+sp crash 0.8 2000 7000 3000 0.8 0.002
+gain crash 3
+# sidechain pump measured on the stems: bass -20 dB at +35 ms, back by 0.2 s; pluck -9.5 dB, back by 0.15 s
+delay ducktrig 45
+sp ducktrig 50 50 0.02 0.01 2 0 0 0 0 0
+tduck bass 24 0.045 0.225
+duck 2 6.9786 0.21744
+# reverb: RT60 measured on the tail after 28.9 s (6.2-6.8 s below 1 kHz, about 4 s above), L/R correlation 0.06
+rev 6.0485 4.8471 20 1.0 60 14000 0.5 1.0 0.3 0.0
+# v5: reverb width 0.29 -> 1.0 and high-pass 150 -> 60 Hz: with a mono dry pluck the width comes from the reverb (the original tail L/R correlation 0.06; its other stem is wide down to 40-200 Hz, side/mid -16.6 dB)
+revgain 0
+# drums group EQ from the it04 octave differences (ours - original: 250 Hz +5.1, 1 kHz -3.5, 4 kHz +7.6), and a -3 dB shelf at 12 kHz from it25 (16 kHz +3.2)
+geq 1 3 250 1.0 -5
+geq 1 3 1000 1.0 3.5
+geq 1 3 4000 1.0 -7
+# reverb return ducking tried in the p13 fit: it chose 0.6 dB, so none
+geq 1 5 12000 0.7 -3
+# (v6 removed: it rang) geq 1 3 500 1.2 4   # it29: the kick lost its drive harmonics (they showed as ledges at 150-250 Hz): 500 Hz came out -5.8 dB
+# pad (v2): engine syn_pad fitted to the loop-1 side-channel excess octave profile (tool/fit/v2_padfit.py, 3.3 dB): 4 voices, 20.7 cents,
+# cut-off 10.4 x f0, q 0.66, square 0.13; pumped like the measured layer (-14 dB on the beat, -3 dB at +0.22 s); wide (the layer lives in the side channel)
+sp pad 12 6.2614 4.0 0.05 0.3 0.60543 0 0.023359
+# v3: refitted on the Wiener-isolated pad's temporal median (tool/fit/v3_padfit.py, 3.4 dB): darker (C6 -17, C7 -25 dB re C4) and 12 voices
+# at 6 cents instead of 4 at 21 (the old one was a bright static comb up to C9: 'too synthy'); slow chorus for the ensemble movement
+chorus pad 0.6 14 4 0.35
+gain pad 5.5
+width pad 1.8
+tduck pad 18 0.045 0.35
+send pad 0 0.35
+# v3 drum layers (Alex: the kick sounds like kick + some clap; the clap like a finger snap + something percussive; the hat thin and too bright)
+# kclick: broadband transient above 1 kHz on every kick (measured -9.5 dB re the kick body, ours had -18; peak at 3 ms, -17 dB at 6 ms, -30 at 15 ms)
+sp kclick 1200 0.7 5000 0.8 0.5 300 0.0003 0.003 1 0 0.004 0.05 0 0 0 0 0 0 0.2
+# it59: broadband share 0.6 -> 0.15 (the kick element was +12 dB at 16 kHz against the original)
+gain kclick 16
+# snap: a resonant pop at 2132 Hz (-3 dB width 1906-2229 Hz, Q about 6.6), holds about 60 ms, -15 dB at 80 ms, -25 dB at 110 ms
+sp snap 2132 15 2132 15 0 1000 0.0005 0.02 3 0.015 0.15 0 0 0 0 0 0 0 0.15
+# v4 it66: snap Q 6.6 -> 15 (the it65 chart: ours a 2-3 semitone wide band at C7, the original a thin line; the measured -3 dB width came from the short window)
+gain snap -1
+eq clap 3 1200 1.0 -6
+eq hat 3 3000 0.8 3
+eq hat 5 9000 0.7 -3
+# v3 it53: pad cut-off 6.6 -> 4.0 x f0 and pump 14 -> 18 dB (the it52 chart: our upper lines stayed steady and bright between the beats where the isolated original goes dark)
+# v3 it58 from the it57 charts: the pluck's low notes threw attack cones down to C1 (the original's do not): high-pass the pluck at 130 Hz;
+# the mix was +3.3 dB at 8 kHz and +3.8 at 16 kHz (the crash and the new kick click): crash starts darker (7 kHz), drums group -2.5 dB shelf at 10 kHz;
+# the snap's tail lasted too short against the original's 2.1 kHz line (tail 18 -> 60 ms)
+eq pluck 2 100 0.7 0
+geq 1 5 10000 0.7 -2.5
+# v4 tzzt (Alex: the clap has "a clap as well as a tzzt"): above 4 kHz, distinct bursts at about -3, 5, 30, 38, 48, 55 ms after the clap, gone by
+# about 100 ms, side/mid -12 dB (the off-beat hat: one peak at +10 ms, -7.6 dB). Five bursts 12 ms apart starting 3 ms early, 3 ms each, 25 ms tail.
+sp tzzt 7000 1.5 11000 1.5 0.5 4000 0.0003 0.004 6 0.012 0.03 0.4 0.008 0.033 0.041 0.051 0.058 0 0.43
+# v4 it64: the bursts at the measured irregular times (-3, 5, 30, 38, 48, 55 ms re the clap; the even 12 ms train looked like a comb)
+gain tzzt 1
+delay tzzt -3
+# the clap voice keeps the body only: low-pass at 6 kHz (its smooth high noise stood where the original has the burst train)
+eq clap 1 4500 0.7 0
+# v5: noise drums get stereo (sp 18 decorrelation) from the measured side/mid of each element: hat -4..-10 dB, clap -20, tzzt -13, kick click about -20 (ours were mono)
+eq kick 3 60 0.9 3.5
+# v5: kick fuller: +3.5 dB shelf below 90 Hz (cut hits: ours 4.5 dB short at 40-100 Hz against 200-400 Hz)
+# v5: pluck L/R detune 1.2 -> 0 cents: it beat as a 0.3-0.5 Hz wobble in the side channel (off-grid modulation share 0.68-0.84, the original 0.18): an accidental LFO
+# v5 it80 (compare_v5_it79): drums 500 Hz -2.0, 1 kHz -2.5 (Alex: the clap and kick fuller in the body), 8 kHz +2.8; bass -2.3 dB overall; pluck high-pass 130 -> 100 Hz (125-250 Hz -7/-4 dB)
+# (v6 removed: it rang) geq 1 3 700 1.0 2.5
+geq 1 3 8000 1.2 -2.5
+# v5 it81: snap tail 90 -> 150 ms (the original's 2.1 kHz line lasts about 0.25 s, ours faded by 0.15 s); tzzt bursts 3 -> 4 ms and its last tail 12 -> 30 ms (the original's wash lasts to about 150 ms); crash +2 dB (its tail sat 3 dB low)
+# v5 it82 (the it81 side-channel chart): the crash (independent L/R noise) was far wider than the original's at 9.7-10.5 s: width 0.4;
+# the original's side carries a pumped low bed at C2-C3 (wide, between the kicks) that ours lacked: the bass gets a little of the (wide) reverb, and the reverb return is ducked by the kick
+width crash 0.4
+send bass 0 0.12
+revduck 6 0.25
+# v5 it83: snap -4 dB (the it82 chart: our 2.1 kHz ring brighter than the original's once it lasts longer)
+# v6 (metrics_v2 giveaways on it83): pluck unison 12 cents at 0.6 + noise 0.08 (8-32 Hz roughness, harmonic-to-noise); kick click 1.8 + 5 kHz, broadband 0.05, +4 dB (0.7-6 kHz -4 dB, decaying slower); drums group 500/700 Hz peaks removed (ringing); snap -3 dB; hat decay 35 -> 28 ms; bass finger attack 12 -> 35 ms (its 200-630 Hz at 10-25 ms after the beat was 8-16 dB over the original)
+# v6 master bus (the original is limited: sample peaks -0.2..-0.5 dBFS, crest 13.5-14.2 dB; ours 15.8): louder target, a 2:1 bus compressor and a little tape
+# mcomp removed in it96 (short-term spread 2.4 dB against the original 3.1-3.6: over-compressed; the limiter alone sets the crest)
+mtape 0
+# v6: hat second band 10.8 -> 12.5 kHz, +2 dB (the mix's 1/6-octave shape: ours 5-7 dB short at 7.2-8.1 and 12.9 kHz)
+# v6 it90: hat bands 6.5/12.5 kHz Q 5 -> 7.5/11.5 kHz Q 2.5 (the mix was 3.5-4.5 dB short at 7-11.5 kHz between the old narrow bands)
+eq hat 1 14000 0.7 0
+# v6 it92 (metrics_v2 on it91): hat Q 2.5 -> 3.5 (6-15 kHz flatness 0.51 against 0.31: too noisy); bass tone 550 -> 450 Hz and finger noise 0.04 (630 Hz at 150-200 ms +9 dB, 250-700 Hz flatness 0.012 against 0.068); kick sweep tau 26 -> 18 ms (its 60-250 Hz attack late); pluck slow-decay HF exponent 0.83 -> 1.1 (2.5-3.4 kHz at 50-200 ms +8-12 dB)
+# v6 it93: the original is FLATTER in 1.5-3 kHz (spectral flatness 0.13-0.20 against ours 0.06: ours is clean harmonics with empty gaps, like a low-bitrate codec, Alex's 'file-compressed'): pluck noise 0.08 -> 0.25, reverb low-pass 9 -> 14 kHz, early energy 0.3 -> 0.5
+drive pluck 0.2
+# v6 it94: pluck saturation 0.4 (tanh, anti-aliased): 1.5-3 kHz flatness 0.08 -> 0.24 (original 0.13-0.20), onset high-band rise 5.7 -> 4.7 dB (original 4.5); drive 1.5 and 3 overshot (0.32, 0.36)
+eq pluck 1 7000 0.7 0   # it102: 9 -> 7 kHz
+# v6 it98 (metrics_v2 on it97): the pluck's 2.5-5.4 kHz sustained 10 dB over the original at 150-300 ms (drive regrowing highs from the held note, noise flatness 0.36 against 0.11): drive 0.4 -> 0.2, noise 0.25 -> 0.12, slow-decay HF exponent 1.1 -> 1.5; the kick's 345-1230 Hz at 0-10 ms 6-10 dB short: click band 1.8 -> 1.2 kHz, its high-pass 1 kHz -> 300 Hz
+# v6 it100 (metrics_v2 on it99): the mix's 700-1.5 kHz 32 Hz modulation 10 dB under the original (roughness): pluck unison 12 -> 20 cents; the off-beat 4.6 kHz at 300 ms 7 dB under (the pluck stabs' attack): pluck click 0.83 -> 1.5
+eq kick 2 34 0.7 0
+geq 1 3 500 1.5 2
+# v6 it101: the mix was +4..+5.5 dB at 32 Hz (the kick's 60 Hz lift reached the deep sub): kick high-pass 34 Hz; drums 500 Hz -5.8 after the ringing peaks were removed: a gentle +2 dB (Q 1.5)
+# v6 it102 (the it101 chart): our pluck carried a continuous noise haze at C7-C9 the original does not have, and 1.5-3 kHz flatness overshot (0.33 against 0.13): noise 0.12 -> 0.05, low-pass 9 -> 7 kHz
