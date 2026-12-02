@@ -37,7 +37,7 @@ const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|swift|kt|kts|java|html)$/;
  */
 const NOT_SHIPPED_DIR = new Set([
     'e2e', 'test', 'tests', 'docs', 'scripts', 'tools', 'Tools', 'experiments', 'bench', 'bench_results',
-    'gen', 'node_modules', '.github', 'media', 'Fixtures', 'fixtures', 'foolyard', 'cnitro', 'rust',
+    'gen', 'node_modules', '.github', 'media', 'Fixtures', 'fixtures', 'foolyard', 'cnitro',
 ]);
 const notShipped = (path: string): boolean => {
     const parts = path.split('/');
@@ -61,10 +61,6 @@ const ALLOWED: Allowed[] = [
     {
         file: 'foolish/src/components/ErrorBoundary.tsx', count: 2,
         why: 'Throwaway debugging output: the last ten render errors, kept in this browser\'s localStorage for a developer to read. Nothing is sent and nothing reads it back.',
-    },
-    {
-        file: 'foolish/offlinefun/sw.js', count: 1,
-        why: 'Throwaway debugging output: the service worker\'s own error log in localStorage, same as ErrorBoundary.',
     },
     {
         file: 'c_base/client/swift/Example/Sources/FakeApple.swift', count: 1,
@@ -133,7 +129,6 @@ test('the scan covers the shipped code of every product', () => {
         'foolish/sdk/swift/AskWire.swift',
         'foolish/src/common/backend.ts',
         'foolish/ios/FoolishNet/OnlineService.swift',
-        'foolish/offlinefun/sw.js',
     ]) assert.ok(files.includes(must), `${must} is scanned`);
     for (const product of ['uttt', 'werewolf', 'chuiniu', 'pickemup', 'tallybones', 'shared']) {
         assert.ok(files.some((f) => f.startsWith(`${product}/`)), `${product}/ has shipped sources in the scan`);

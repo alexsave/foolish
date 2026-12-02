@@ -17,8 +17,8 @@ None of that is true any more.
 
 **There is exactly one implementation of Durak in this repository, it is written in C, and everything else is a way of reaching it.**
 
-The website, the iPhone app, the iMessage extension, the backend (c_base, in C), a discrete-event network simulator and a set of frozen Rust benchmarks all run on [`c/src`](c/src).
-Four separate build trees compile those same files: `c/Makefile`, the iOS xcframework, `foolyard/` and `rust/`.
+The website, the iPhone app, the iMessage extension, the backend (c_base, in C) and a discrete-event network simulator all run on [`c/src`](c/src).
+Three separate build trees compile those same files: `c/Makefile`, the iOS xcframework and `foolyard/`.
 None of them contains a rule.
 A client that disagrees with the kernel is a bug in the client, and a good deal of the test suite exists only to say so out loud.
 
@@ -130,10 +130,7 @@ e2e/          198 files: the kernel through the shipped wasm, the client and
 foolyard/     a discrete-event simulation of the whole table: simulated server,
               real kernel, clients on modelled wires, time as a number that
               only moves when an event says so.
-rust/         a frozen experiment whose answer was "do not rewrite the kernel
-              in Rust". Built by nothing. Read its README before assuming.
 experiments/  a WASM Component Model bake-off. A recorded negative result.
-offlinefun/   the PWA and service-worker layer.
 docs/         62 design documents.
 ```
 
@@ -229,9 +226,8 @@ A single-threaded deterministic process simulating the server, the clients and t
 It exists to reach states a fuzzer structurally cannot: stale-version moves landing, interleaved bot cycles, double-applied retransmits.
 It found that a push-only unordered transport strands a client at zero packet loss.
 
-**rust/.**
-Four kernel hot paths ported to safe Rust once, benchmarked against the shipped C, and frozen.
-The answer the experiment produced was "do not do the rewrite", and its README opens by telling future readers to stop assuming someone is mid-port.
+**Rust, measured once.**
+Four kernel hot paths were ported to safe Rust, benchmarked against the shipped C, and deleted; the answer was "do not do the rewrite" ([`docs/RUST_EXPERIMENT.md`](docs/RUST_EXPERIMENT.md)).
 
 ---
 

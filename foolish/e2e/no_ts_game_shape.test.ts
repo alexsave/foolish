@@ -25,8 +25,6 @@
 //     itself with its tests, which hold the generated accessors to the C layouts
 //     byte for byte; the one place allowed to know layouts.
 //   - c/: the kernel itself.
-//   - offlinefun/: research and PWA leftovers outside the product tree, never
-//     loaded by a server, the web or a test.
 //   - node_modules, build and .next output.
 
 import { test } from 'node:test';
@@ -160,7 +158,7 @@ test('the walk reads the product tree (the checks are not vacuous)', () => {
     for (const f of ['sdk/ts/wasm/bots.ts', 'e2e/helpers/server_table.ts', 'src/app/providers.tsx', 'e2e/table_no_game_object.test.ts']) {
         assert.ok(files.includes(f), `the walk reaches ${f}`);
     }
-    assert.ok(!files.some((f) => f.startsWith('sdk/ts/gen/') || f.startsWith('tools/structgen/') || f.startsWith('shared/tools/') || f.startsWith('offlinefun/') || f.startsWith('c/')), 'generated, structgen, kernel and offlinefun files are out');
+    assert.ok(!files.some((f) => f.startsWith('sdk/ts/gen/') || f.startsWith('tools/structgen/') || f.startsWith('shared/tools/') || f.startsWith('c/')), 'generated, structgen and kernel files are out');
 });
 
 test('the detectors see what they are for', () => {
