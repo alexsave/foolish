@@ -1,0 +1,80 @@
+Got it—purely instrumental, letting the music carry the story of Vienna on its
+own.
+
+Here is an original instrumental composition inspired by Vienna’s musical eras.
+It is structured as a concert waltz in miniature, moving chronologically through
+the city's moods: from Mozart’s crystalline poise, to Schubert’s lyricism and
+Johann Strauss’s grand ballrooms, interrupted by Beethoven’s dramatic storm,
+before fading quietly into the night.
+
+Title: Echoes on the Ringstraße
+
+  - Form: Instrumental Concert Waltz (Intro – A – A – B – A' Coda)
+  - Time Signature: 3/4 (True Viennese Waltz—with a slight rubato
+    lift/anticipation on the second beat)
+  - Key: G Major (modulating to E Minor in the middle section)
+  - Tempo: Allegretto con moto (♩ = 144, slowing ritardando in the final four
+    bars)
+
+Instrumentation & Arrangement Guide
+
+1.  Introduction (Bars 1–4) — The Classical Salon (Mozart)
+
+      - Sound: Solo piano (or fortepiano) playing light, detached arpeggios,
+        joined softly by pizzicato cellos.
+      - Feel: Delicate, symmetrical, and unhurried—like sunlight hitting marble
+        in a quiet courtyard.
+
+2.  Section A (Bars 5–20, repeated) — The Golden Ballroom (Strauss & Schubert)
+
+      - Sound: First violins and solo clarinet take the sweeping melody over a
+        classic Viennese "oom-pah-pah" accompaniment in the lower strings and
+        French horns. On the repeat, warm cellos double the melody an octave
+        lower (a nod to Schubert’s singing lyricism).
+      - Feel: Lush, swaying, and nostalgic.
+
+3.  Section B (Bars 21–28) — Sturm und Drang (Beethoven)
+
+      - Sound: A sudden drop into E Minor. Heavy sforzando accents from the
+        timpani, brass, and low strings. The melody climbs urgently in staccato
+        waves before breaking over a dominant seventh chord.
+      - Feel: Restless, stormy, and defiant.
+
+4.  Section C / Coda (Bars 29–36) — Stepping Outside at Dusk (Brahms & Mahler)
+
+      - Sound: The orchestra pulls back from the storm into the main theme, now
+        stripped down to a solo violin and solo piano. The tempo gradually
+        dissolves (ritardando) until a single warm G-major chord lingers and
+        fades.
+
+Playable Score (ABC Notation & Chords)
+
+Below is the complete melody and harmonic structure. You can play this on piano
+or guitar using the chords, or copy and paste the code block into any free
+online ABC music player (like abcjs.net) to hear it played back immediately.
+
+X:1
+T:Echoes on the Ringstrasse
+C:Instrumental Viennese Waltz
+M:3/4
+L:1/8
+Q:1/4=144
+K:G
+% Intro - Classical Clarity (Solo Piano)
+"G" G B d g d B | "D7" F A d f d A | "Em" G B e g e B | "D7" d2 c2 A2 |
+% Section A - The Ballroom Waltz (Strings & Clarinet)
+|: "G" D2 B2 d2 | "G" g4 f2 | "C" e4 c2 | "Am" A4 E2 |
+"D7" F2 A2 c2 | "D7" e4 d2 | "G" B4 G2 | "D7" d4 A2 |
+"G" D2 B2 d2 | "G" g4 f2 | "E7" ^g4 e2 | "Am" c4 A2 |
+"C" e2 g2 e2 | "G" d2 B2 G2 | "D7" A4 F2 |1 "G" G6 :|2 "G" G4 z2 ||
+% Section B - Beethovenian Interlude (Full Orchestra, E Minor)
+"Em" E2 G2 B2 | "Em" e4 B2 | "B7" ^d4 B2 | "Em" e4 B2 |
+"Am" c2 e2 c2 | "B7" B2 ^d2 f2 | "Em" g4 e2 | "D7" d2 c2 A2 |
+% Section C - Coda (Solo Violin & Piano, slowing down)
+"G" D2 B2 d2 | "G" g4 f2 | "C" e4 c2 | "Am" A4 E2 |
+"D7" F2 A2 c2 | "D7" e4 d2 | "G" B4 G2 | "G" [GBdg]6 |]
+
+If you'd like to expand this into a specific format—like a multi-track MIDI/DAW
+breakdown, a fingerstyle guitar arrangement, or a piece leaning toward a
+different Viennese era (such as Schoenberg's dissonant modernism)—let me know!
+
