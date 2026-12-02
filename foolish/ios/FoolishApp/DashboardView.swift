@@ -1,7 +1,7 @@
-// DashboardView.swift — the online hub (web src/components/Dashboard.tsx): the
+// DashboardView.swift - the online hub (web src/components/Dashboard.tsx): the
 // signed-in landing page. Create a game (→ lobby), join one by code (→ lobby),
 // or sign out. The web also lists your active games + leaderboard/history; those
-// are follow-ups (§17.7) — create/join is the core loop the owner called out.
+// are follow-ups (§17.7) - create/join is the core loop the owner called out.
 
 import SwiftUI
 import FoolishKit
@@ -34,7 +34,7 @@ struct DashboardView: View {
         .sheet(isPresented: $showSettings) { SettingsView() }
     }
 
-    /// Back (left) and Settings (right) — Settings holds Sign out (owner: it
+    /// Back (left) and Settings (right) - Settings holds Sign out (owner: it
     /// belongs there, not on the dashboard).
     private var topBar: some View {
         HStack {

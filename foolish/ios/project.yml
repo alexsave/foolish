@@ -1,6 +1,6 @@
 # XcodeGen spec for Foolish (docs/IOS_APP_DESIGN.md §4, §16.A4).
 #
-# The .xcodeproj is a BUILD ARTIFACT — never hand-edit it, never commit it.
+# The .xcodeproj is a BUILD ARTIFACT - never hand-edit it, never commit it.
 # Regenerate with `xcodegen generate` (brew install xcodegen). Every project
 # change is reviewable here in text.
 #
@@ -61,7 +61,7 @@ settings:
     # Simulator builds still need no signing; Xcode skips it for the sim SDK.
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 8N2Z544SB4
-    # Standard HTTPS only — no non-exempt encryption (§11).
+    # Standard HTTPS only - no non-exempt encryption (§11).
     ITSAppUsesNonExemptEncryption: "NO"
 
 configs:
@@ -115,7 +115,7 @@ targets:
       # It ships in its own app record (FoolishMessagesApp) so the offline
       # iMessage game can reach the store without waiting on this app's Chain-A
       # blockers (staging backend, auth rebuild, account deletion, online
-      # privacy labels) — none of which a no-account offline extension has.
+      # privacy labels) - none of which a no-account offline extension has.
       #
       # Re-embedding later is a normal app update, not a re-architecture
       # (docs/IMESSAGE_SHIP_BLOCKERS.md §2; IMESSAGE_IMPLEMENTATION_HANDOFF.md
@@ -136,7 +136,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"     # iPhone only in v1 (§2 non-goals)
 
   # ---- The STANDALONE iMessage app (its own App Store record) -------------
-  # A codeless container for FoolishMessages.appex — an extension cannot be
+  # A codeless container for FoolishMessages.appex - an extension cannot be
   # distributed alone, so shipping the iMessage game without the host app needs
   # this. No sources: a messages application never runs its own UI.
   #
@@ -152,7 +152,7 @@ targets:
       # the host app reads this store today (FoolishApp references
       # MessageGameStore zero times), so sharing would buy nothing and couple
       # two release cycles. If the host app ever needs to read Messages games,
-      # it can declare BOTH groups — the entitlement is an array — so this is
+      # it can declare BOTH groups - the entitlement is an array - so this is
       # reversible without a data migration.
       path: FoolishMessagesApp/FoolishMessagesApp.entitlements
       properties:
@@ -167,7 +167,7 @@ targets:
       # links @rpath/FoolishKit.framework, and @rpath for an extension resolves
       # into its CONTAINING app's Frameworks/. Without this the bundle builds
       # clean and then fails to load the extension at runtime.
-      # link:false because this container has no code to link AGAINST it — it
+      # link:false because this container has no code to link AGAINST it - it
       # only needs to CARRY the binary. (With link:true xcodegen generates no
       # phase at all for a codeless target, and the framework silently goes
       # missing from the bundle.)
@@ -211,7 +211,7 @@ targets:
 
   # ---- The iMessage extension (M1) ---------------------------------------
   # An iMessage game has no server: the whole game is the MSMessage URL, so this
-  # target needs no network stack — only FoolishKit's engine and components.
+  # target needs no network stack - only FoolishKit's engine and components.
   FoolishMessages:
     type: app-extension.messages
     platform: iOS
@@ -233,19 +233,19 @@ targets:
       - target: FoolishKit
     settings:
       base:
-        # Prefixed by its CONTAINER (FoolishMessagesApp), not the host app — an
+        # Prefixed by its CONTAINER (FoolishMessagesApp), not the host app - an
         # extension's bundle id must extend the app that embeds it. The old
         # cards.foolish.app.MessagesExtension id stays registered in the portal
         # for the day the host app embeds a copy again.
         PRODUCT_BUNDLE_IDENTIFIER: cards.foolish.msg.MessagesExtension
         INFOPLIST_FILE: FoolishMessages/Info.plist
         # The Messages drawer shows a WIDE (4:3) icon, a different asset from the
-        # host app's square AppIcon — a Messages extension without it is rejected
+        # host app's square AppIcon - a Messages extension without it is rejected
         # at upload. The set is the jester-Д cropped to 4:3 (FoolishMessages/
         # Assets.xcassets/iMessage App Icon).
         ASSETCATALOG_COMPILER_APPICON_NAME: "iMessage App Icon"
         # The extension's memory ceiling is the reason this target stays thin:
-        # SwiftUI + libfoolish only — no wasm, no WKWebView, no bots, no Oracle
+        # SwiftUI + libfoolish only - no wasm, no WKWebView, no bots, no Oracle
         # (§17.5).
         TARGETED_DEVICE_FAMILY: "1"
 
@@ -297,7 +297,7 @@ targets:
   # Hosted by FoolishHarness so `@testable import FoolishHarness` can reach the
   # internal HarnessModel state machine (the part that carried the B4 "damaged"
   # bug). xcodegen auto-wires TEST_HOST/BUNDLE_LOADER from the app dependency.
-  # These never ship — they exist to run a whole iMessage game through the
+  # These never ship - they exist to run a whole iMessage game through the
   # harness model without a simulator tap. See HarnessTests/.
   HarnessTests:
     type: bundle.unit-test
@@ -314,7 +314,7 @@ targets:
 
   # ---- Shared framework: Engine + DesignSystem + Boards + Messages + Entitlements
   # Extension-safe by construction: no network stack, no app-only
-  # API. Both shipping products link this — it is the shared UI + engine layer.
+  # API. Both shipping products link this - it is the shared UI + engine layer.
   # Anything that talks to a server belongs in FoolishNet, not here.
   FoolishKit:
     type: framework
@@ -405,7 +405,7 @@ targets:
     # into a build failure naming the command. The build runs the command now -
     # FoolishKernel, at the bottom - so there is nothing left to refuse.)
       # NOTE: no network stack here. URLSession lives in FoolishNet, which the
-      # iMessage extension never links — see that target's comment. The
+      # iMessage extension never links - see that target's comment. The
       # backend's client (c/src/netclient.c) is plain C in the kernel and opens
       # no socket.
     settings:
@@ -421,7 +421,7 @@ targets:
         # extension (FoolishMessages), which is extension-only, so the framework
         # must be too. An audit found FoolishKit + sdk/swift use NO app-only API
         # (the only app-only call, ShareLink, is in the app target where it
-        # belongs), so this is now ON and the compiler keeps it that way — an
+        # belongs), so this is now ON and the compiler keeps it that way - an
         # app-only API creeping into FoolishKit becomes a build error, not a
         # runtime surprise in the extension.
         #
@@ -548,10 +548,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: cards.foolish.tests
         # With signing enabled at the project base (Milestone F), even the test
         # bundle gets signed and therefore needs an Info.plist. Generate one
-        # (FoolishKit does the same) — without it `xcodebuild test` fails to sign.
+        # (FoolishKit does the same) - without it `xcodebuild test` fails to sign.
         GENERATE_INFOPLIST_FILE: "YES"
 
-  # ---- FoolishHarness (DEV TEST HOST — NEVER SHIPPED) --------------------
+  # ---- FoolishHarness (DEV TEST HOST - NEVER SHIPPED) --------------------
   # A normal iOS app that renders the SAME MessagesRootView the iMessage
   # extension renders, driven by a fake 2-8 "participant" transcript. It exists
   # ONLY to test N-way group logic + UI on one simulator: Apple's Messages host

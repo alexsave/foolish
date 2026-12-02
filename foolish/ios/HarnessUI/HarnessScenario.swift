@@ -1,10 +1,10 @@
-// HarnessScenario — put the harness into ONE named state and stop, so a state
+// HarnessScenario - put the harness into ONE named state and stop, so a state
 // can be screenshotted without driving the simulator's UI.
 //
 // NOT SHIPPING CODE (see FoolishHarnessApp.swift). This is the review rig: an
 // App Store reviewer's pass has to reach the setup screen, a one-join lobby, a
 // full lobby, a name gate, a seat picker, a damaged link, an end screen and a
-// dismissed drawer — and synthetic taps (cliclick) proved too unreliable to get
+// dismissed drawer - and synthetic taps (cliclick) proved too unreliable to get
 // there repeatably. Each scenario below drives the SAME model API the real
 // chrome's buttons drive (`newGame`, `stage`, `deliver`, `become`, ...), so what
 // it lands on is a state the app can genuinely be in, not a mocked-up view.
@@ -80,7 +80,7 @@ extension HarnessModel {
         case "lobby-half":                    // 4 of 8 in
             await makeLobby(joins: [(0, "Alex"), (1, "Vera"), (2, "Boris"), (3, "Dima")])
 
-        case "lobby-full":                    // all 8 in — Start should be offered
+        case "lobby-full":                    // all 8 in - Start should be offered
             await makeLobby(joins: (0..<8).map { ($0, Self.nameFor($0)) })
 
         case "lobby-longnames":               // wire/layout stress on the roster
@@ -180,7 +180,7 @@ extension HarnessModel {
             becomeUnnamed(1)
 
         case "seatpick":
-            // 4 players, and I am a non-sender with no cached seat — §6.3
+            // 4 players, and I am a non-sender with no cached seat - §6.3
             // ambiguity. DEBUG offers the picker; Release shows a spectator board.
             await dealLive(players: 4)
             becomeUnnamed(2)
@@ -371,7 +371,7 @@ extension HarnessModel {
             MessageGameStore.shared.nickname = localName
             await deliverSealed(payload, senderSeat: joins.map(\.0).max() ?? 0)
         } catch {
-            // fall through to the New-game screen — a failure here is itself a note
+            // fall through to the New-game screen - a failure here is itself a note
         }
     }
 
@@ -546,7 +546,7 @@ extension HarnessModel {
     private func deliverSealed(_ payload: Data, senderSeat: Int) async {
         // Be the seat that acted BEFORE staging, or the harness attributes the
         // bubble to whoever is currently "you" while the envelope names another
-        // seat as the actor — and §6 identity then resolves the viewer as that
+        // seat as the actor - and §6 identity then resolves the viewer as that
         // other seat ("you are: Alex" over a lobby reading "8. Oleg (You)").
         if senderSeat != localIndex, senderSeat < participants.count { become(senderSeat) }
         await stage(payload, seat: senderSeat)
@@ -556,13 +556,13 @@ extension HarnessModel {
         expand()
     }
 
-    /// Append a bubble carrying a URL we did not seal — the corrupt-link path.
+    /// Append a bubble carrying a URL we did not seal - the corrupt-link path.
     private func deliverRaw(_ url: URL) {
         appendForeignBubble(url: url)
         expand()
     }
 
-    /// Become `idx` WITHOUT the pre-naming `become` normally leaves alone — i.e.
+    /// Become `idx` WITHOUT the pre-naming `become` normally leaves alone - i.e.
     /// a genuinely fresh device: empty store, no nickname, no cached seat.
     private func becomeUnnamed(_ idx: Int) {
         become(idx)

@@ -1,4 +1,4 @@
-# `player_views` — a server-written, client-read personalized view cache
+# `player_views` - a server-written, client-read personalized view cache
 
 > **Since then (2026-10-17).** The Supabase backend (edge functions, Postgres, Realtime, supabase-js and supabase-swift) and the TypeScript server are deleted.
 > The backend is c_base: C on AWS Lambda, DynamoDB and an API Gateway WebSocket, with a binary `/v1` surface that the kernel's own client speaks.
@@ -12,8 +12,8 @@
 written **only by the server** (inside the authoritative commit), read **only by
 that player** under RLS. A sibling table, **`spectator_views`**, stores the
 **shared, fully-masked (seat -1)** view of each game, readable by **any**
-authenticated user. Together they mean **every** read path — dashboard list,
-single-game screen (player), and spectate — is a plain indexed `SELECT`, with
+authenticated user. Together they mean **every** read path - dashboard list,
+single-game screen (player), and spectate - is a plain indexed `SELECT`, with
 **no edge function** on the hot read path at all. The `get_game` and
 `get_my_games` edge functions have both been **removed**.
 
@@ -22,7 +22,7 @@ authoritative masked view of every game.
 
 ## Why a cache at all
 
-Each player may see **only their own hand** + card-backs for everyone else —
+Each player may see **only their own hand** + card-backs for everyone else -
 **field-level masking inside one game row**. RLS can hide whole rows but **cannot
 mask fields inside a row you're allowed to read**, so there is no RLS policy that
 lets a client read `games` while hiding opponents' hands and the deck. The server
@@ -33,7 +33,7 @@ used to unpack `games.state` and emit a per-viewer masked view on every read (th
 The view caches flip it: **mask at write time** (once per commit, per viewer) and
 store the masked blob in its own row. Now RLS `player_id = auth.uid()`
 (player_views) / `auth.role() = 'authenticated'` (spectator_views) is
-**sufficient** — the row is pre-masked, nothing to hide on read.
+**sufficient** - the row is pre-masked, nothing to hide on read.
 
 ## Schema (`player_views`: `migrations/20260708160000_player_views.sql`; `spectator_views`: `migrations/20260709050000_spectator_views.sql`; both mirrored in `seed.sql`)
 
@@ -55,7 +55,7 @@ CREATE POLICY "Players can read their own views" ON player_views
 GRANT SELECT ON public.player_views TO authenticated;      -- SELECT only
 ALTER PUBLICATION supabase_realtime ADD TABLE public.player_views; -- Realtime
 
--- The SHARED, fully-masked (seat -1) view — one row per game, readable by ANY
+-- The SHARED, fully-masked (seat -1) view - one row per game, readable by ANY
 -- authenticated user (it carries no hidden state). Replaces get_game's spectate.
 CREATE TABLE spectator_views (
   game_id    TEXT PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
@@ -78,16 +78,16 @@ role (which bypasses RLS) is the sole writer.
 (`encodeGameResponse`), so the read side needs nothing new. A `player_views` row
 is masked **for its owner** (their own hand visible); a `spectator_views` row is
 **fully** masked (seat -1 → every hand a card-back). Neither may **ever** carry
-the raw `games.state` — which is exactly why exposing the spectator row to all
+the raw `games.state` - which is exactly why exposing the spectator row to all
 authenticated users is safe.
 
-## Write path — consistency is the whole point
+## Write path - consistency is the whole point
 
 The N per-player view rows **and** the one shared spectator row are written in
 the **same transaction** as `games.state`, under the **same version fence**, so
 the caches can never be torn from the authoritative state.
 
-- **`commit_game`** (the single commit choke point — every move, meta action,
+- **`commit_game`** (the single commit choke point - every move, meta action,
   deal, continue, and bot move flows through `commitGame` →
   `executeWithGameLock`) gains a `p_views JSONB` param **and** a `p_spectator
   TEXT` param. After the version-gated `UPDATE games` succeeds, it upserts the
@@ -102,7 +102,7 @@ the caches can never be torn from the authoritative state.
 The rows are built in TS by `_shared/common/player_views.ts`
 (`buildPlayerViewRows` / `buildSpectatorView`):
 
-- **Dealt game** (blob present): masking stays **in the C kernel** —
+- **Dealt game** (blob present): masking stays **in the C kernel** -
   `engine.serializeViewBlobs` deserializes the state blob **once** and calls
   `wasm_view_serialize(seat)` for every seat it's handed, read-only on the
   resident game. `buildPlayerViewRows` hands it all human seats (N views, one
@@ -121,7 +121,7 @@ it).
 
 - **Dashboard list**: `getUserGamesInternal` reads
   `player_views WHERE player_id = auth.uid() ORDER BY updated_at DESC` and
-  decodes each `view` with `decodePackedGame` — a plain indexed RLS SELECT, **no
+  decodes each `view` with `decodePackedGame` - a plain indexed RLS SELECT, **no
   edge function, no fallback**. `commit_game` / `create_game` keep the cache
   complete, so an empty result simply means the user has no games. (`get_my_games`
   has been removed.)
@@ -130,7 +130,7 @@ it).
   caller, unique by PK) and decodes it. A **non-participant** (spectator) reads
   the shared row (`loadFromCache`: `spectator_views WHERE game_id = ?`,
   readable by any authenticated user) and decodes it with no `self`. Both are
-  plain indexed RLS SELECTs — **no edge function**. A total miss (a game
+  plain indexed RLS SELECTs - **no edge function**. A total miss (a game
   predating both caches, or pruned) is a genuine not-found; there is no edge
   fallback anymore.
 
@@ -139,15 +139,15 @@ it).
 There is **no runtime cache-warm path** now that `get_game` is gone: steady state
 is `commit_game` / `create_game` writing both caches on every commit. The
 `buildPlayerViewUpserts` helper (the SAME builder `commit_game` uses, shaped for
-a **fill-if-absent** write from outside a commit) is retained and e2e-tested — it
+a **fill-if-absent** write from outside a commit) is retained and e2e-tested - it
 pins the byte-identical-rebuild + fill-if-absent invariants a future backfill job
-would rely on — but has no live caller. `get_game` was removed only once **all
+would rely on - but has no live caller. `get_game` was removed only once **all
 live games already had views**, so no in-flight game needs backfilling.
 
 - **Live updates**:
   - The **on-screen game** stays driven by the existing broadcast websockets.
     A **player** consumes `RealtimeAnimationFeed`'s `gu-<game>-<user>` animation
-    stream; a **spectator** consumes the **`game-<game>`** broadcast — the server
+    stream; a **spectator** consumes the **`game-<game>`** broadcast - the server
     emits a fully-masked (seat -1) animation stream there
     (`broadcastPackedEventBuffers` / `broadcastAnimationEvents`, built by the same
     WASM/event-wire encoder), and `ServerContext`'s spectator subscription
@@ -157,14 +157,14 @@ live games already had views**, so no in-flight game needs backfilling.
   - The **rest of the dashboard** is kept live by a user-scoped Realtime
     `postgres_changes` subscription (`pv-<user_id>`): committed snapshots merge
     into `games` (INSERT/UPDATE), pruned games are dropped (DELETE). Best-effort
-    — if it can't connect, the list refreshes on the next `getUserGames` /
+    - if it can't connect, the list refreshes on the next `getUserGames` /
     navigation. This is a convenience layer; the latency win is the direct read,
     not the push. It could equally be served by the existing broadcast infra (a
     per-user list channel) if `postgres_changes` isn't enabled on the project.
 
 ## Decisions on the handoff's open questions
 
-1. **Spectators** read `spectator_views` — the shared, fully-masked (seat -1)
+1. **Spectators** read `spectator_views` - the shared, fully-masked (seat -1)
    row, readable by any authenticated user (it carries no hidden state). This
    replaced `get_game`'s spectate path; live spectate updates ride the RLS-guarded
    `game-<id>` broadcast.
@@ -182,14 +182,14 @@ live games already had views**, so no in-flight game needs backfilling.
 
 - **Write volume**: every commit writes one `player_views` row per human
   participant plus one shared `spectator_views` row. There is no useful "skip
-  viewers whose list-visible state didn't change" optimization — the row *is* the
+  viewers whose list-visible state didn't change" optimization - the row *is* the
   whole masked view, so essentially any commit that's worth broadcasting also
   changes what a viewer sees (hand counts, whose turn, the table, status). We just
   write it. The one free reduction: **bots get no per-player row** (no client
   reads one), so an all-bot game writes only the single spectator row.
 - **Storage is bounded, not growing**: one `player_views` row per (game, live
   human participant) plus one `spectator_views` row per game. Nothing stale is
-  ever kept — `commit_game` **prunes** a `player_views` row the moment a player
+  ever kept - `commit_game` **prunes** a `player_views` row the moment a player
   leaves, and the `ON DELETE CASCADE` FK on both tables drops all of a game's rows
   when the game is deleted. So total rows ≈ Σ (humans currently in a game) +
   (live games), which is small and self-limiting.
@@ -217,5 +217,5 @@ writes.
 
 > The move test caught a real bug: the envelope's version token was built with
 > `expectedVersion + 1`, which is **string concatenation** (`"1" + 1 === "11"`)
-> when the loaded version arrives as a BIGINT string — desyncing the client's
+> when the loaded version arrives as a BIGINT string - desyncing the client's
 > reorder-drop token from the row's version column. Fixed with `Number(...)`.

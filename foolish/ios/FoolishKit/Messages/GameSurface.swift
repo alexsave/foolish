@@ -48,7 +48,7 @@ struct GameSurface: View {
     private struct Lobby { let env: MessageEnvelope; let payload: Data }
     /// A resolved seat waiting on the human's name (§B3). Since lobby v3 EVERY
     /// seated player named themselves on the way in (the creator in setup, every
-    /// joiner — DM opponent included — at the lobby's Join field), so this fires
+    /// joiner - DM opponent included - at the lobby's Join field), so this fires
     /// only on §6.2 cache-loss recovery: a reinstall or second device, where the
     /// seat resolves from an exact signal but the stored nickname is gone with
     /// the cache. Any player count. Ask once, store it, then seat them.
@@ -57,7 +57,7 @@ struct GameSurface: View {
 
     @State private var controller: MessageTurnController?
     /// The setup/lobby screens' Settings + Help squares present these
-    /// (durak-rules-redesign) — the board keeps its own pair of flags inside
+    /// (durak-rules-redesign) - the board keeps its own pair of flags inside
     /// MessageTableView, so the two never fight over one sheet.
     @State private var showSettings = false
     @State private var showRules = false
@@ -191,7 +191,7 @@ struct GameSurface: View {
     var body: some View {
         // One game per chat, one surface for both presentation styles: always the
         // table (or the New-game setup when the thread has no game yet). There is no
-        // "A game in this thread / Open the game" menu — collapsing to compact just
+        // "A game in this thread / Open the game" menu - collapsing to compact just
         // shows the same table in the short strip, with Messages' Send in the
         // compose area above. Keeping a single `expandedContent` root also means the
         // board's @State + .task survive the expanded<->compact toggle.
@@ -213,7 +213,7 @@ struct GameSurface: View {
             .overlay(alignment: .top) { healthBanner }
             .overlay { if showDiagnostics { diagnosticPanel } }
             .fToast($toast)
-            // The setup/lobby Settings + Help squares present these — same
+            // The setup/lobby Settings + Help squares present these - same
             // sheets as the board's own pair (MessageTableView).
             #if DEBUG
             // The rig's way in, matching the board's own pair. Without it the
@@ -919,7 +919,7 @@ struct GameSurface: View {
         .background(TableBackground().ignoresSafeArea())
     }
 
-    /// The dump itself, with no framing of its own — ONE version of these
+    /// The dump itself, with no framing of its own - ONE version of these
     /// fields, shown both by the failure screen above and by the hold-summoned
     /// panel below, so the two can never drift into disagreeing about what a
     /// message contains.
@@ -1235,7 +1235,7 @@ struct GameSurface: View {
             .onAppear(perform: expandForNameEntry)   // see expandForNameEntry
         } else if showSetup {
             // chatPlayers is threaded through unused (see NewGameSetup's own doc)
-            // — kept only so this call site, the harness, and
+            // - kept only so this call site, the harness, and
             // MessagesViewController (which all compute a real participant
             // count) keep compiling unchanged.
             NewGameSetup(nickname: MessageGameStore.shared.nicknamePrefill,
@@ -1297,7 +1297,7 @@ struct GameSurface: View {
                 VStack(spacing: 4) {
                     MessageBoardView(view: s.view, names: s.names)
                     // Round-5 M10: full-opacity ink + a LIGHT shadow, not 55%
-                    // black — the busy wool weave has no fixed-opacity foreground
+                    // black - the busy wool weave has no fixed-opacity foreground
                     // that survives it - full-opacity ink and a LIGHT shadow,
                     // never 55% black.
                     // Round-6 #17 added the weight: `onTableText` (Tokens.swift).
@@ -1329,11 +1329,11 @@ struct GameSurface: View {
 
     /// The Settings + Rulebook squares on the setup and lobby screens (owner
     /// ask, durak-rules-redesign): the SAME 40pt pair the board floats
-    /// bottom-left (`SettingsHelpSquares`), at the same corner inset — 4 outer
+    /// bottom-left (`SettingsHelpSquares`), at the same corner inset - 4 outer
     /// + the pair's own FSpace.m inner = 16pt off the edge, exactly the board's
-    /// line — so Settings and the rules are reachable before a game exists at
+    /// line - so Settings and the rules are reachable before a game exists at
     /// all. Round-9 (owner: "we need to bring them back"): shown in EVERY
-    /// presentation style — the old expanded-only gate meant the pair was
+    /// presentation style - the old expanded-only gate meant the pair was
     /// invisible in the compact drawer, which is where the extension actually
     /// opens, so in practice it read as removed.
     private var settingsHelpCorner: some View {
@@ -1568,8 +1568,8 @@ struct GameSurface: View {
         return "nothing"
     }
 
-    /// Ask the router what to show, then put it on screen. The DECISION —
-    /// setup vs lobby vs board, and which chain wins Rule P — is not made here
+    /// Ask the router what to show, then put it on screen. The DECISION -
+    /// setup vs lobby vs board, and which chain wins Rule P - is not made here
     /// any more (MessageSurfaceRouter): it is a function of the selected
     /// bubble, this chat's cache, and the New-game intent, so it can be driven
     /// in a test without a simulator. What stays here is the part that genuinely
@@ -1583,7 +1583,7 @@ struct GameSurface: View {
         // `dev.fatboard` file in the App Group, this chain IS the surface: no
         // setup screen, no lobby, no Start, seated as the DEFENDER so the very
         // first tap can be Pickup. Compiled out of every Release build; the
-        // chain itself is searched offline by `msg_wire_test --fatboard` — see
+        // chain itself is searched offline by `msg_wire_test --fatboard` - see
         // MessageDevBoard for why it is a constant and not a search.
         if await openSeededBoard() { return }
         #endif
@@ -1612,7 +1612,7 @@ struct GameSurface: View {
         case .lobby(let payload):
             controller = nil
             // Decoding also ADOPTS, so the lobby's locked seed is resident for a
-            // join/start seal — same as before this was routed.
+            // join/start seal - same as before this was routed.
             guard let env = try? await MessageEnvelope.decode(payload: payload, viewer: -1) else {
                 damaged = true
                 return
@@ -1719,7 +1719,7 @@ struct GameSurface: View {
 
     /// DEV ONLY (HARNESS_AUTOGAME): press the setup/lobby buttons a human would,
     /// so an unattended run can actually reach a board. Lobby v3 put three human
-    /// taps — Create game, Join, Start — between launch and a dealt game, and the
+    /// taps - Create game, Join, Start - between launch and a dealt game, and the
     /// harness's auto-play only knows how to make MOVES, so an auto-run just sat
     /// on the setup screen forever and the animation trace it exists to produce
     /// was four lines long. Each participant's turn through here does the one
@@ -1729,7 +1729,7 @@ struct GameSurface: View {
     /// Runs INSIDE `.task(id: loadKey)`, not as a Task of its own, and that is
     /// load-bearing: a detached one outlives the surface that started it. The
     /// first version was detached, and its 400ms sleep regularly finished after
-    /// the harness had already switched to the next participant — so a joiner's
+    /// the harness had already switched to the next participant - so a joiner's
     /// pending drive ran with the PREVIOUS player's captured lobby and started
     /// the game as them. An 8-player run reached a 2-player board with a seat
     /// nobody at that keyboard held. Under `.task` it is cancelled with the
@@ -1746,14 +1746,14 @@ struct GameSurface: View {
         if showSetup { await start(nickname: MessageGameStore.shared.nickname); return }
         guard let lob = lobby else { return }
         // The lobby's capacity is the WIRE's max (8) for a group, not how many
-        // people are in the chat — so the target is the chat's own size.
+        // people are in the chat - so the target is the chat's own size.
         let target = min(lob.env.nPlayers, max(2, chatPlayers))
         if lobbySeat(lob.env) == nil {
             if lob.env.joins.count < lob.env.nPlayers {
                 await joinLobby(lob, nickname: MessageGameStore.shared.nickname)
             }
         } else if lob.env.joins.count >= target {
-            // Calls startGame() directly — bypasses LobbyControls.offered's
+            // Calls startGame() directly - bypasses LobbyControls.offered's
             // round-5 M9 gate (that gate only governs the UI's Start
             // button). Fine here: this is a scripted driver racing to a
             // dealt board for a screenshot, not a human who could be locked
@@ -1869,17 +1869,17 @@ struct GameSurface: View {
     // MARK: creation + lobby (§5.2)
 
     /// Finish the New game setup: persist the nickname (B3), then create a
-    /// lobby — every chat shape now goes through the SAME lobby machinery
-    /// (lobby v3, note 2: "2p — creator creates the game and sends the first
+    /// lobby - every chat shape now goes through the SAME lobby machinery
+    /// (lobby v3, note 2: "2p - creator creates the game and sends the first
     /// chat. The other player can join, or do join+start... the same hand
     /// because the seed was set by the first chat the creator sent"). A DM
     /// used to deal LIVE straight to the board here (`startGenesis`, now
-    /// removed) — that let the creator see their hand before committing and
+    /// removed) - that let the creator see their hand before committing and
     /// reroll by tapping New game until it was good; a locked-seed lobby
     /// closes that.
     private func start(nickname: String) async {
         // Round-5 B1: NewGameSetup only calls this from its `.ok` branch, so
-        // `nickname` is already NicknameGate-valid and trimmed — the "You"
+        // `nickname` is already NicknameGate-valid and trimmed - the "You"
         // fallback that used to live here is unreachable now. Re-check
         // defensively anyway (never trust a caller's promise past the type
         // system) and, per M2, fall back to the STORED nickname rather than
@@ -1898,12 +1898,12 @@ struct GameSurface: View {
     }
 
     /// Create a game as seat 0 and open its lobby (lobby v3): lock the seed +
-    /// game id in NOW — that is the whole "seed locked at create" guarantee —
+    /// game id in NOW - that is the whole "seed locked at create" guarantee -
     /// and seal a WAITING bubble seating only me. The kernel is dealt at the
     /// lobby's CAPACITY, not a chosen player count: nobody has picked how many
     /// will play yet. For a group chat that capacity is the wire's max, 8 (a
     /// WAITING envelope with n_players==8 renders as an open lobby, not 8
-    /// literal seats — see LobbyView) — not a real 8-player game. A DM's
+    /// literal seats - see LobbyView) - not a real 8-player game. A DM's
     /// capacity is 2 (note 2): the chat has exactly two people, so "lobby
     /// full" must read correctly once the one possible opponent has joined,
     /// not "waiting for 6 more". Start (below) later re-derives the SAME seed
@@ -1972,7 +1972,7 @@ struct GameSurface: View {
 
     /// My seat in a lobby, or nil if I have not claimed one yet (§6). Note 14:
     /// gated through `SeatIdentity.resolveInLobby`, not the plain `resolve` the
-    /// live board uses — see that function's doc for the bug this closes (a
+    /// live board uses - see that function's doc for the bug this closes (a
     /// stale lobby bubble granting Start/Send to a seat it doesn't list, and
     /// the flip side, a fresh join not showing as joined). This used to add
     /// that note 15's Rule-P-for-lobbies fix in `load()` showed the NEWEST
@@ -2003,9 +2003,9 @@ struct GameSurface: View {
     }
 
     /// Claim the lowest free seat (§5.2, lobby v3). Always reseals WAITING and
-    /// stays in the lobby — joining NEVER starts the game, no matter how many
+    /// stays in the lobby - joining NEVER starts the game, no matter how many
     /// have joined or that the lobby's own capacity (8 for a group, 2 for a DM
-    /// — see `createWaiting`) is reached; Start (below) is the one, explicit
+    /// - see `createWaiting`) is reached; Start (below) is the one, explicit
     /// action that flips the game LIVE. Auto-stages the reseal (notes 14/16):
     /// the human still presses Messages' own Send, there is no separate "Send
     /// invite" button.
@@ -2015,7 +2015,7 @@ struct GameSurface: View {
               let gid = UInt64(env.gameId) else { return }
         // Round-5 B1: LobbyView's join button is only reachable from its
         // `.ok` branch, so `nickname` is already NicknameGate-valid and
-        // trimmed — the "You" fallback that used to live here is unreachable
+        // trimmed - the "You" fallback that used to live here is unreachable
         // now. Re-check defensively anyway and, per M2, fall back to the
         // STORED nickname (never a placeholder) if it somehow is not.
         let nick: String
@@ -2025,7 +2025,7 @@ struct GameSurface: View {
             nick = MessageGameStore.shared.nickname
         }
         // Names must stay unique WITHIN a chain (they are the only identity
-        // the payload carries, §6 — see NicknameGate.isTaken). LobbyView's
+        // the payload carries, §6 - see NicknameGate.isTaken). LobbyView's
         // join button already refuses a taken name; this re-check covers the
         // fallback path above landing on a stored nickname that collides.
         guard !NicknameGate.isTaken(nick, in: env.joins) else { return }
@@ -2271,7 +2271,7 @@ struct GameSurface: View {
     }
 
     /// The lobby's "Add player" action, or nil when solo seating is not
-    /// compiled in — one `#if` here instead of one at the call site, so the
+    /// compiled in - one `#if` here instead of one at the call site, so the
     /// view code above reads the same in every configuration.
     private func soloSeatAction(_ lob: Lobby) -> (() -> Void)? {
         #if DEBUG || SOLO_TESTING
@@ -2288,7 +2288,7 @@ struct GameSurface: View {
     /// wrong here:
     ///
     ///   - it does NOT overwrite this device's stored nickname (the puppet is
-    ///     not me renaming myself — I keep my own name on my own seat), and
+    ///     not me renaming myself - I keep my own name on my own seat), and
     ///   - it does NOT re-cache MY seat as the puppet's, so identity stays
     ///     whatever it already was; `pickSeatOnAdopt` is what switches which
     ///     hand you are playing, one bubble at a time.
@@ -2320,11 +2320,11 @@ struct GameSurface: View {
 
     /// Start the game at the ACTUAL joined count (§5.2, lobby v3). Any JOINED
     /// player may do this once 2+ have joined (LobbyView gates the button on
-    /// that; nothing re-checks it here — the kernel would happily reseat and
+    /// that; nothing re-checks it here - the kernel would happily reseat and
     /// seal a 1-player "game" too, but the design never offers the button for
     /// it). Re-derives the resident game from the seed LOCKED at create, at
-    /// `joins.count` seats — contiguous 0..<k because seats are always claimed
-    /// lowest-free-first — then seals the LIVE handoff (turn 0, parent8 =
+    /// `joins.count` seats - contiguous 0..<k because seats are always claimed
+    /// lowest-free-first - then seals the LIVE handoff (turn 0, parent8 =
     /// first8(lobby digest), the same joins) and drops the starter onto the
     /// board: mechanically identical to what the OLD "last joiner auto-starts"
     /// branch of `joinLobby` used to do, just triggered explicitly instead of
@@ -2392,10 +2392,10 @@ struct GameSurface: View {
     private func adopt(winner: Data, env: MessageEnvelope) async {
         // A WAITING envelope is an INVITE, and this function opens a BOARD. They
         // are never interchangeable: a lobby seal leaves a game dealt at the
-        // lobby's CAPACITY resident (8 for a group chat — see `createWaiting`),
+        // lobby's CAPACITY resident (8 for a group chat - see `createWaiting`),
         // so adopting one as a board shows a phantom 8-player game whose unjoined
         // seats read "Seat N", with a different first attacker than the real
-        // game — the round-3 "some see a 5-player game, some see 8" fork, which
+        // game - the round-3 "some see a 5-player game, some see 8" fork, which
         // deadlocks the thread. Rule P ranks any started chain above a lobby
         // (msg_rule_p rule 0) unless the lobby is that chain's own DIRECT CHILD
         // (rule 4, above rule 0), so the one lobby that reaches here over a
@@ -2487,7 +2487,7 @@ struct GameSurface: View {
             // §B3: a player about to be seated who has never chosen a name is
             // asked once. Since lobby v3 everyone named themselves at setup or
             // the lobby's Join field, so this fires only on §6.2 cache-loss
-            // recovery (reinstall/second device — the nickname went with the
+            // recovery (reinstall/second device - the nickname went with the
             // cache), at any player count; it never re-asks once stored.
             if !MessageGameStore.shared.hasSetNickname {
                 controller = nil
@@ -2500,7 +2500,7 @@ struct GameSurface: View {
             controller = nil
             #if DEBUG || SOLO_TESTING
             // Single-simulator testing keeps the real picker (see the DEBUG note
-            // above in this function) — this branch is unreachable in DEBUG anyway
+            // above in this function) - this branch is unreachable in DEBUG anyway
             // because `pickSeatOnAdopt` already returned above, but stays correct
             // if that flag is ever turned off. Round 20: unless the rig asks for
             // the Release route, which is the only way that screen can be
@@ -2511,7 +2511,7 @@ struct GameSurface: View {
             }
             #endif
             // RELEASE SECURITY: an ambiguous identity must never offer a seat
-            // picker — anyone could claim any hand and see it. Show the same
+            // picker - anyone could claim any hand and see it. Show the same
             // PUBLIC spectator board a delivered bubble's snapshot uses instead
             // (§10, MessageBoardView is public-safe by construction). `winner` was
             // already decoded/adopted above, so the resident game IS this chain.
@@ -2595,11 +2595,11 @@ struct GameSurface: View {
     /// The human answered the name gate: persist the name, then seat them. The
     /// name is baked into `joins` when they first play (sealJoins). Round-5
     /// B1: NameGateView's Continue/onSubmit are only reachable from their
-    /// `.ok` branch, so `raw` is already NicknameGate-valid and trimmed — the
+    /// `.ok` branch, so `raw` is already NicknameGate-valid and trimmed - the
     /// "call me the default" blank fallback this used to have is gone (see
     /// NameGateView's own doc). Re-check defensively anyway and, per M2, fall
     /// back to the STORED nickname (never a placeholder) if it somehow is not
-    /// — skipping the write below just leaves whatever this device already
+    /// - skipping the write below just leaves whatever this device already
     /// had on file.
     private func nameThenSeat(_ raw: String, gate g: NameGate) async {
         if case .ok(let name) = NicknameGate.check(raw) {
@@ -2625,7 +2625,7 @@ struct GameSurface: View {
 
     /// Round 7: persist ONLY this device's seat (§6.1). The preferred-chain
     /// payload, denormalized display fields and pending ledger the old record
-    /// carried are gone — the extension always renders the tapped bubble now, so
+    /// carried are gone - the extension always renders the tapped bubble now, so
     /// the one thing worth keeping is which seat is me in this game.
     ///
     /// …plus the CLAIM-TIME NAME for that seat, read out of `env`'s own roster

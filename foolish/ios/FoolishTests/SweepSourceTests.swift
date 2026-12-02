@@ -1,4 +1,4 @@
-// ROUND 30 — A CARD LIFTS OFF THE TABLE FROM WHERE IT IS DRAWN.
+// ROUND 30 - A CARD LIFTS OFF THE TABLE FROM WHERE IT IS DRAWN.
 //
 // The owner, on 1.0(33), with two consecutive frames: "the layout of the cards
 // on the table, for example two covers on two attacks, does not match the start

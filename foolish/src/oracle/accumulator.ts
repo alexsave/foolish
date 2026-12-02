@@ -1,5 +1,5 @@
 /* =============================================================================
- * Infinite Oracle — batch merge, standard error & convergence (§8.7)
+ * Infinite Oracle - batch merge, standard error & convergence (§8.7)
  * Pure, worker-free: feed it batch records (from any number of workers, any
  * order) and read running per-candidate means, SE, and the convergence verdict.
  * Extracted from the controller so the headless suite can drive it directly.

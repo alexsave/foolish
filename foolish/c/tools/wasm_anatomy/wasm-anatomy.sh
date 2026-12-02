@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Generic WASM Anatomy — build the interactive page for ANY .wasm file(s).
+# Generic WASM Anatomy - build the interactive page for ANY .wasm file(s).
 #
 #   wasm-anatomy.sh a.wasm [b.wasm ...] [-o out.html] [-t "Title"]
 #
 # No build step, no toolchain: each module is parsed and disassembled straight
 # from its bytes. Function names come from the wasm's own "name" custom section
 # if present (compile with -g or link without --strip-all to keep it); otherwise
-# functions are shown by index. Source-file attribution is a cnitro-only extra —
-# see generate.sh — so here functions are grouped by name prefix instead.
+# functions are shown by index. Source-file attribution is a cnitro-only extra -
+# see generate.sh - so here functions are grouped by name prefix instead.
 #
 # Requires only: node.
 set -euo pipefail

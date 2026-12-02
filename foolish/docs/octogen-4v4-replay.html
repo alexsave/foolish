@@ -461,7 +461,7 @@ function octogenPanel(d){
   if(isSolverVerdict){ const ord={win:0,draw:1,unknown:2,none:3,loss:4,illegal:5}; cs.sort((a,b)=>(ord[a.verdict]-ord[b.verdict])); }
   else cs.sort((a,b)=>((a.score==null)-(b.score==null))||(eff(a)-eff(b)));
   const scored=cs.filter(c=>c.score!=null);
-  // "best" (the green bar) is the best move octogen actually FINALISED — the
+  // "best" (the green bar) is the best move octogen actually FINALISED - the
   // lowest avg finish among the moves it kept fully simulating (alive). Moves it
   // raced out early (alive=0) carry a noisy few-sim average that can look better
   // by chance; highlighting one of those as "best" would wrongly make octogen's
@@ -472,7 +472,7 @@ function octogenPanel(d){
   // Bar length is RELATIVE to the candidates shown: the best (lowest avg finish)
   // fills the track, the worst is short. The absolute finish scale differs wildly
   // by player count (1-2 heads-up, 1-8 at a full table), so an absolute mapping
-  // makes every 8-player bar clamp to empty — this keeps the ordering legible at
+  // makes every 8-player bar clamp to empty - this keeps the ordering legible at
   // any table size. The span is floored so a cluster of genuine near-ties still
   // reads as a tight group rather than getting stretched across the whole track.
   const span=scored.length?Math.max(worst-best,0.4):1;
@@ -480,7 +480,7 @@ function octogenPanel(d){
   const anyTax=scored.some(c=>c.trumpTax>0);
   const recN=normLabel(recMove);
   // In a solver-verdict panel the bar reflects the exact VERDICT, not the
-  // (irrelevant) Monte-Carlo score — otherwise a proven loss octogen was forced
+  // (irrelevant) Monte-Carlo score - otherwise a proven loss octogen was forced
   // into can draw a full green "best" bar, contradicting its own loss chip.
   const VBAR={win:[100,'v-win'],draw:[55,'v-draw'],unknown:[45,'v-unk'],loss:[16,'v-loss']};
   cs.forEach(c=>{
@@ -615,7 +615,7 @@ function normLabel(s){
   return parts[0]+' '+parts.slice(1).sort().join(' ');
 }
 
-// jump buttons — one per octogen-would-differ decision
+// jump buttons - one per octogen-would-differ decision
 const jb=document.getElementById('jump');
 if(!D.octoDiffer.length){ jb.innerHTML='<span class="muted">(none &mdash; every non-forced octogen move reproduced exactly)</span>'; }
 D.octoDiffer.forEach(i=>{

@@ -1,4 +1,4 @@
-# Blackpowder — belief-constrained determinized Monte Carlo
+# Blackpowder - belief-constrained determinized Monte Carlo
 
 > **Superseded as the apex** by cordite, then semtex, then octogen - the
 > "strongest non-cheating bot in the pool" line below was true when written.
@@ -11,7 +11,7 @@
 The strongest non-cheating bot in the pool. No LLM, no neural net, no
 reading of hidden state: it sees exactly what a human player sees (own
 hand, table, hand counts, deck count, the public move history) and runs
-entirely inside one `chooseMove` call — no server-side memory needed.
+entirely inside one `chooseMove` call - no server-side memory needed.
 
 ## Why the previous MC bots stalled
 
@@ -30,24 +30,24 @@ players but *regressed below baseline* at 5-8 players. Two causes:
 
 ### 1. Card memory (rebuilt from `game.logs` every call)
 
-- **Pinned cards** — cards an opponent publicly picked up stay tracked
+- **Pinned cards** - cards an opponent publicly picked up stay tracked
   in their hand until publicly played (robusta's idea, kept). The
   table contents are reconstructed by replaying ATTACK/COVER/PASS
   events rather than reading PICKUP/DISCARD log entries, which silently
-  truncate at MAX_LOG_PAIRS=16 (a 10-battle pickup is 21+ cards — this
+  truncate at MAX_LOG_PAIRS=16 (a 10-battle pickup is 21+ cards - this
   truncation was a real, verified leak in robusta's tracking).
-- **Flipped-trump holder** — the flipped trump is by rule the last card
+- **Flipped-trump holder** - the flipped trump is by rule the last card
   drawn, so the player whose draw event consumed the last deck card
   publicly holds it until they play it. Uniform sampling previously
   scattered the single most important card in the game across all
   hands.
-- **Void constraints** — a defender who picked up while exactly one
+- **Void constraints** - a defender who picked up while exactly one
   attack card was uncovered demonstrably held no card that covers it.
   Until that player next draws, their unknown cards can only shrink, so
   every unknown card they hold still obeys the constraint. Constraints
   are applied to 3 of every 4 sampled worlds (a belief mixture), so
-  opponents who *strategically* pick up while holding covers — humans,
-  the random bot — only mislead 75% of worlds, with no hard wrongness.
+  opponents who *strategically* pick up while holding covers - humans,
+  the random bot - only mislead 75% of worlds, with no hard wrongness.
 
 The oracle self-check (`BP_VERIFY=1`, test-only: compares belief
 against real hands) reports **zero violations** over 1600 games vs
@@ -57,7 +57,7 @@ up while holding covers) and absorbed by the mixture.
 ### 2. Common random numbers (CRN)
 
 All candidate moves are evaluated on the **same** sampled worlds with
-the **same** rollout RNG stream (`game_rng_get/set` added to game.c —
+the **same** rollout RNG stream (`game_rng_get/set` added to game.c -
 additive API, no behavioral change). Move comparison becomes a paired
 test: world-luck cancels out, and the variance that previously sank MC
 at 5-8 players collapses. Two-stage allocation: every candidate gets
@@ -66,18 +66,18 @@ W1 worlds, the best third get W2 more.
 Rollouts are stage-aware (gunpowder's rule): handwritten while the deck
 is alive or the game is heads-up, espresso for multi-player endgames
 (inside a sampled world, espresso's hand-reading is robusta's own guess,
-not real hidden state — same legitimacy argument as firecracker).
+not real hidden state - same legitimacy argument as firecracker).
 
 ### 3. Exact endgame (the "espresso killer")
 
 Once 2 players remain and the deck is empty, the unseen pool *is* the
-opponent's hand — a pure public deduction available to any attentive
+opponent's hand - a pure public deduction available to any attentive
 human. Espresso gets this information by cheating; blackpowder derives
 it. An alpha-beta search over the real engine rules (depth ≤ 48, node
 budget 200k, defender-priority move order) then plays the endgame
 perfectly: if a forced win exists it is taken; otherwise fall back to
 MC, which models the real (imperfect) opponents better than a
-minimax-pessimal line would. This applies at every player count — most
+minimax-pessimal line would. This applies at every player count - most
 multi-player games funnel through a 2-player endgame for the durak
 decision.
 
@@ -129,10 +129,10 @@ better; baseline = (N+1)/2 for a no-edge bot), `win` = finished 1st.
 Headline:
 
 - beats baseline and every prior bot at **every** player count 2-8 vs
-  both handwritten and espresso — including the 4-8 player range where
+  both handwritten and espresso - including the 4-8 player range where
   no previous bot (espresso included) beat baseline at all
 - vs random it is far above baseline everywhere; at 7-8 players pure
-  handwritten (= gunpowder there) keeps a ~0.1 edge in mean finish —
+  handwritten (= gunpowder there) keeps a ~0.1 edge in mean finish -
   random tables are the one place rollout modeling buys nothing
 - ELO arena (mixed pools, PCs 2-8, 3000 games): #1 with the lowest
   durak rate and highest win rate of all seven strategies
@@ -170,23 +170,23 @@ cd c && make
 
 Ablation/debug env vars (read once per process):
 
-- `BP_NO_SOLVE=1` — disable the exact endgame solver
-- `BP_NO_VOIDS=1` — disable void constraints
-- `BP_NO_FLIP=1` — disable flipped-trump holder tracking
-- `BP_VERIFY=1` — oracle self-check of the belief vs real hands
+- `BP_NO_SOLVE=1` - disable the exact endgame solver
+- `BP_NO_VOIDS=1` - disable void constraints
+- `BP_NO_FLIP=1` - disable flipped-trump holder tracking
+- `BP_VERIFY=1` - oracle self-check of the belief vs real hands
   (test-only cheating; prints violations to stderr)
 
 ## Tuning knobs
 
 `bp_params()` sets worlds per decision by player count (W1/W2:
 12/20 at 2p, 8/16 at 3-4p, 10/20 at 5-6p, 8/16 at 7-8p). Throughput at
-these settings: ~35-50 games/s single-threaded — same order as robusta.
+these settings: ~35-50 games/s single-threaded - same order as robusta.
 More worlds monotonically helps at 5-8 players; raise if CPU allows.
 
 ## Server-side notes (for later productionization)
 
 The TS port needs: the belief builder (one pass over `game.logs`), the
-CRN sampler, and rollouts. No schema or server changes — everything is
+CRN sampler, and rollouts. No schema or server changes - everything is
 derived per-call from the existing logs, exactly like espresso's
 discard memory. A persistent "bot memory" table is NOT required for
 any of this; it would only become useful for cross-game opponent

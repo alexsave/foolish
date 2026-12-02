@@ -1,4 +1,4 @@
-// Champion strategy — direct port of ChampionStrategy.chooseMove in
+// Champion strategy - direct port of ChampionStrategy.chooseMove in
 // server/api/common/strategies/champion_strategy.ts.
 //
 // Behavioral notes (this must match the TS move-for-move):
@@ -67,7 +67,7 @@ static bool card_beats(Card card, Card target, int trump) {
 
 // Stable insertion sort of move indices by score ascending. Elements move
 // only past strictly-greater scores, so equal scores keep their original
-// order — same as the TS stable .sort((a, b) => aScore - bScore).
+// order - same as the TS stable .sort((a, b) => aScore - bScore).
 static void stable_sort_by_score(int *idx, int *score, int n) {
     for (int i = 1; i < n; i++) {
         int id = idx[i], sc = score[i];

@@ -1,6 +1,6 @@
 import React from 'react';
 
-// Soviet card back — red field, gold border, gold star. Shared by CardBack
+// Soviet card back - red field, gold border, gold star. Shared by CardBack
 // (full-size card) and PlayerRing (mini stacked backs); the only difference is
 // the extra positioning style the ring overlays pass in.
 export const SovietCardBack = ({ style }: { style?: React.CSSProperties }) => (

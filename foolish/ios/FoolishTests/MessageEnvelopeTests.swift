@@ -1,4 +1,4 @@
-// FMSG on the phone — the third leg of the cross-engine gate (design §8.2).
+// FMSG on the phone - the third leg of the cross-engine gate (design §8.2).
 //
 // The SAME fixtures live in three places and must mean the same game in all of
 // them, or an iMessage game forks between the players in it:
@@ -10,13 +10,13 @@
 // A diff here is a release blocker, not a test failure: it means a phone and a
 // browser would replay one payload into two different games. Regenerate with
 // `c/build/msg_wire_test --fixture` only when the WIRE deliberately
-// changes — and then every shipped device has to agree with the new bytes.
+// changes - and then every shipped device has to agree with the new bytes.
 import XCTest
 @testable import FoolishKit
 
 final class MessageEnvelopeTests: XCTestCase {
 
-    /// Mid-game turn bubbles — what actually ships, not finished games.
+    /// Mid-game turn bubbles - what actually ships, not finished games.
     /// Sealed by the native kernel; the header claims are the assertions.
     private struct Fixture {
         let players: Int, turn: Int, round: Int, hex: String
@@ -47,7 +47,7 @@ final class MessageEnvelopeTests: XCTestCase {
             XCTAssertEqual(env.nPlayers, f.players)
             XCTAssertEqual(env.phase, 2, "LIVE")
             // turn and round are the chain's own claims, and the kernel only
-            // returns if the BODY backs them — so agreeing here means this
+            // returns if the BODY backs them - so agreeing here means this
             // device replayed the identical chain the other two did.
             XCTAssertEqual(env.turn, f.turn, "\(f.players)p atom count")
             XCTAssertEqual(env.round, f.round, "\(f.players)p completed bouts")
@@ -71,7 +71,7 @@ final class MessageEnvelopeTests: XCTestCase {
     }
 
     /// The extension reads the adopted board through MessageKernel itself (same
-    /// actor as the decode, so no race on the shared static Game) — this is what
+    /// actor as the decode, so no race on the shared static Game) - this is what
     /// MessageBoardView renders. A seat view unmasks that seat; the spectator
     /// (-1) view the bubble snapshot uses leaks no hand.
     func testResidentViewReadsTheAdoptedBoard() async throws {
@@ -95,7 +95,7 @@ final class MessageEnvelopeTests: XCTestCase {
     /// (a) newGame makes a fresh dealt board resident; (b) seal of the resident
     /// game round-trips through the link format. An FMSG bubble is sent AFTER a
     /// move, so the seal oracle re-seals a real mid-game turn rather than a
-    /// 0-action opening (which is not a valid body — MSG_EBODY).
+    /// 0-action opening (which is not a valid body - MSG_EBODY).
     func testNewGameAndSealRoundTrip() async throws {
         let k = MessageKernel.shared
 
@@ -108,7 +108,7 @@ final class MessageEnvelopeTests: XCTestCase {
         XCTAssertEqual(fresh.numPlayers, 2)
         XCTAssertEqual(fresh.players.first?.handCount, 6, "a fresh 2p deal is 6 cards")
 
-        // (b) adopt a real mid-game turn, re-seal it, decode the result — the
+        // (b) adopt a real mid-game turn, re-seal it, decode the result - the
         // header the sender claims survives the seal→decode both sides do.
         let orig = try await MessageEnvelope.decode(payload: bytes(fixtures[0].hex), viewer: 0)
         let payload = try await k.seal(phase: orig.phase, lastActorSeat: orig.lastActorSeat,
@@ -237,7 +237,7 @@ final class MessageEnvelopeTests: XCTestCase {
     }
 
     /// `link` is the composer's URL builder and the exact inverse of
-    /// `payloadBytes` — what the extension stages must decode back to the bytes.
+    /// `payloadBytes` - what the extension stages must decode back to the bytes.
     func testLinkIsTheInverseOfPayloadBytes() throws {
         let raw = bytes(fixtures[1].hex)
         let url = MessageEnvelope.link(payload: raw)

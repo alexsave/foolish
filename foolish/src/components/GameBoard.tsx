@@ -20,7 +20,7 @@ import { HandShapeProvider } from './GameDisplay/handShape';
  * The one parameterized board behind every game-state source.
  *
  * Live `GameDisplay`, the replay `ReplayStage`, and the `TutorialBoard` are all
- * the same composition of the shared GameDisplay/* render pieces — they only
+ * the same composition of the shared GameDisplay/* render pieces - they only
  * differ in WHICH pieces appear, how far the play area is inset (to clear each
  * screen's chrome), and the chrome itself. The render pieces read the board from
  * `useServer().view` (+ animation/auth/game/drag/hint contexts), so this layout
@@ -29,13 +29,13 @@ import { HandShapeProvider } from './GameDisplay/handShape';
  * surface, and capability flags below pick what to show.
  *
  * Differences are driven by:
- *  - `interactive`  — show the learner/live hand + wooden action buttons + drag
+ *  - `interactive` - show the learner/live hand + wooden action buttons + drag
  *                     shadow + cover arrows (live, tutorial). Off for the replay
  *                     spectator, who only watches.
- *  - `showChat`     — the live in-game chat overlay (live only).
- *  - `showKeyboard` — keyboard play shortcuts (live only).
- *  - `title`        — centred game-name caption (live only).
- *  - `boardInset`   — CSS insets for the play-area wrapper so PlayerRing's
+ *  - `showChat` - the live in-game chat overlay (live only).
+ *  - `showKeyboard` - keyboard play shortcuts (live only).
+ *  - `title` - centred game-name caption (live only).
+ *  - `boardInset` - CSS insets for the play-area wrapper so PlayerRing's
  *                     percentage seats clear each screen's bars/controls.
  * Slots inject each screen's bespoke chrome (replay transport + reveal overlay,
  * tutorial narration + hint + intro/end cards) on top of the shared board.

@@ -147,7 +147,7 @@ final class SurfacePlanTests: XCTestCase {
 
     /// THE CONTROLS, and the owner's four cases (anim_plan.h quotes him in
     /// full). Vera joining a one-player table really does hand Alex a Start
-    /// button — but only when the stream stops there. A stream that goes on to
+    /// button - but only when the stream stops there. A stream that goes on to
     /// the board holds every control exactly as it was for its whole length,
     /// because flashing Start into a lobby that dissolves half a second later
     /// is a flicker, and it is what he first read as "why does 'start playing'

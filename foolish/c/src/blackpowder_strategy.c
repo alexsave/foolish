@@ -1,4 +1,4 @@
-// Blackpowder — belief-constrained determinized Monte Carlo.
+// Blackpowder - belief-constrained determinized Monte Carlo.
 //
 // Same legitimacy contract as robusta (public info only: own hand, table,
 // logs, hand counts, deck count), but three upgrades aimed at the places
@@ -20,7 +20,7 @@
 //    MC keep working at 5-8 players where per-move sampling noise previously
 //    drowned the signal.
 // 3. EXACT ENDGAME: once 2 players remain and the deck is empty, the unseen
-//    pool IS the opponent's remaining hand — a pure public deduction (the
+//    pool IS the opponent's remaining hand - a pure public deduction (the
 //    same information espresso reads illegally). Alpha-beta over the real
 //    engine rules then plays the endgame perfectly; if a forced win exists
 //    we take it, otherwise we fall back to MC against the (imperfect) real
@@ -199,10 +199,10 @@ static void bp_sample_world(Game *g_out, const Game *g_in, int my_idx,
 // Roll a sampled world to completion; returns my finish position (1..N),
 // or 0 if the simulation didn't terminate.
 static int bp_simulate(Game *g, int my_idx, int max_turns) {
-    // A LegalMoves is ~232 KiB — far past the bots.wasm 22 KiB shadow stack, and
+    // A LegalMoves is ~232 KiB - far past the bots.wasm 22 KiB shadow stack, and
     // malloc'ing one would grow the module past octogen's footprint. Reuse the
     // shared rollout move buffer octogen's rollouts already use (rollouts never
-    // nest, and the solver — the only other user of its union'd storage — has
+    // nest, and the solver - the only other user of its union'd storage - has
     // already returned by the time the MC stage runs).
     LegalMoves *moves = rollout_moves_scratch();
     int turns = 0;
@@ -232,20 +232,20 @@ static int bp_simulate(Game *g, int my_idx, int max_turns) {
 #define BP_SOLVE_MAX_CARDS   20
 
 
-// The endgame solver runs entirely on the SHARED cordite_sim solve scratch —
+// The endgame solver runs entirely on the SHARED cordite_sim solve scratch -
 // the same log-less child slots (solve_scratch_child), compact 100-move lists
 // (solve_scratch_mv, filled by legal_moves_into) and root slot that
 // octogen's solver already uses. That is what keeps this bot inside octogen's
 // memory envelope: the previous per-depth Game+LegalMoves malloc was ~14 MB at
 // the wasm MAX_LEGAL_MOVES=4096. The depth/move ceilings must fit the shared
-// slots (they do — 48 == SOLVE_SCRATCH_DEPTH, 96 < SOLVE_SCRATCH_MOVES=100, the
+// slots (they do - 48 == SOLVE_SCRATCH_DEPTH, 96 < SOLVE_SCRATCH_MOVES=100, the
 // same tradeoff octogen accepts).
 _Static_assert(BOT_SOLVE_MAX_DEPTH <= SOLVE_SCRATCH_DEPTH, "bp solver depth exceeds shared scratch");
 _Static_assert(BOT_SOLVE_MAX_MOVES <= SOLVE_SCRATCH_MOVES, "bp solver move cap exceeds shared scratch");
 
 // Try to solve the real position exactly. Possible when 2 players remain,
 // the deck is gone, and the unseen pool exactly fills the opponent's unknown
-// slots (always true in that situation — pure public deduction). Returns the
+// slots (always true in that situation - pure public deduction). Returns the
 // winning move index, or -1 if no forced win / not applicable / aborted.
 static int bp_try_endgame_solve(const Game *g, int bot_idx,
                                 const LegalMoves *moves, const Belief *B) {
@@ -375,7 +375,7 @@ static void bp_params(int num_players, int *W1, int *W2) {
     else                       { *W1 = 8;  *W2 = 16; }
 }
 
-// BP_VERIFY=1: oracle self-check (test-only — reads real hands to validate
+// BP_VERIFY=1: oracle self-check (test-only - reads real hands to validate
 // the public-info belief, never to play). Prints any violation to stderr.
 static void bp_verify_belief(const Game *g, int bot_idx, const Belief *B) {
     for (int p = 0; p < g->num_players; p++) {
@@ -459,7 +459,7 @@ int blackpowder_strategy_choose(const Game *g, int bot_idx,
     for (int i = 0; i < C.n; i++) alive[i] = true;
 
     // Reuse octogen's shared sampled-world slots (short log-capped Games) rather
-    // than our own static pair — same memory, zero growth. Only one MC family
+    // than our own static pair - same memory, zero growth. Only one MC family
     // runs per decision, so the slots are ours for the duration.
     Game *world = world_scratch_game(), *trial = trial_scratch_game();
 
@@ -472,7 +472,7 @@ int blackpowder_strategy_choose(const Game *g, int bot_idx,
             uint32_t wseed = bot_mix(base, (uint32_t)(w + 1) * 0x85EBCA77u);
             // Void constraints assume "cover if you can" pickups. Strategic
             // players (and the random bot) sometimes pick up while holding
-            // covers, so 1 world in 4 ignores the voids — a belief mixture
+            // covers, so 1 world in 4 ignores the voids - a belief mixture
             // that degrades gracefully when the assumption is wrong.
             bp_sample_world(world, g, bot_idx, &B, wseed, (w & 3) != 3);
             uint32_t sim_rng = bot_mix(wseed, 0x51AB1E5u);

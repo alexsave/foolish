@@ -1,14 +1,14 @@
-// Haptics.swift — the one haptic map (§5.2). Every haptic in the app comes from
+// Haptics.swift - the one haptic map (§5.2). Every haptic in the app comes from
 // here; no view calls UIFeedbackGenerator directly. Honors the Settings haptics
 // toggle (§16.E3) via `isEnabled`.
 
 import UIKit
 
 public enum FHaptic {
-    case pickUp     // .light  — card lifted
-    case drop       // .medium — legal drop
-    case reject     // .rigid  — illegal move / server reject
-    case win        // .success notification — round win
+    case pickUp     // .light - card lifted
+    case drop       // .medium - legal drop
+    case reject     // .rigid - illegal move / server reject
+    case win        // .success notification - round win
 }
 
 public enum Haptics {

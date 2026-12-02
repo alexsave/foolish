@@ -1,8 +1,8 @@
-// MessageSurfaceRouterTests — "the extension is stuck on the lobby while a game
+// MessageSurfaceRouterTests - "the extension is stuck on the lobby while a game
 // is in play", driven end to end without a simulator or a single tap.
 //
 // The screenshot: an 8-person thread whose last bubble is a started game, and
-// Boris — a player IN that game — looking at a three-name lobby. Every earlier
+// Boris - a player IN that game - looking at a three-name lobby. Every earlier
 // fix for this shape was aimed at a symptom, because the decision lived inside
 // the view's @State and could not be asked directly. It can now.
 import XCTest
@@ -106,7 +106,7 @@ final class MessageSurfaceRouterTests: XCTestCase {
                        "with Rule P removed, a tapped lobby renders as that lobby")
     }
 
-    /// A genuine lobby is still a lobby — nothing above may turn every invite
+    /// A genuine lobby is still a lobby - nothing above may turn every invite
     /// into a board.
     func testAFreshInviteIsALobby() async throws {
         let k = MessageKernel.shared

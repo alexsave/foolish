@@ -463,7 +463,7 @@ function knownPanel(d){
   wrap.innerHTML=head;
 
   // Per opponent: the cards octogen KNOWS they hold (watched them pick up, not
-  // yet replayed) — real deduction, not the whole hand. Loops over however many
+  // yet replayed) - real deduction, not the whole hand. Loops over however many
   // opponents there are, so 3+ player games render each seat.
   k.opps.forEach(o=>{
     const oppLabel='p'+o.seat;
@@ -539,7 +539,7 @@ function normLabel(s){
   return parts[0]+' '+parts.slice(1).sort().join(' ');
 }
 
-// jump buttons — one per flagged (octogen-would-differ) decision
+// jump buttons - one per flagged (octogen-would-differ) decision
 const jb=document.getElementById('jump');
 if(!D.flagged.length){ jb.innerHTML='<span class="muted">(none &mdash; every non-forced octogen move matches this build)</span>'; }
 D.flagged.forEach(i=>{

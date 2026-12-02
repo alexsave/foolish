@@ -1,9 +1,9 @@
-# Adversarial fuzzer — and the card-duplication exploit it found
+# Adversarial fuzzer - and the card-duplication exploit it found
 
 `e2e/fuzz.test.ts` plays the hacker: it fires malformed and rule-breaking action
 requests through the REAL server validation+execution path (the same
 `verify_player_in_game` + handler dispatch as `functions/action/index.ts`) under
-the REAL CAS commit, and after EVERY attempt asserts the hard safety invariant —
+the REAL CAS commit, and after EVERY attempt asserts the hard safety invariant -
 **card conservation holds; no input ever duplicates or loses a card.**
 
 ## Exploit found (now fixed): duplicate a card by naming it twice
@@ -16,7 +16,7 @@ if (new Set(cards).size !== cards.length) throw 'duplicates';
 
 `cards` is an array of `{suit,value}` **objects**, so `new Set` dedupes by
 reference, not value. A client sending the same card twice as two distinct
-objects — `cards: [{suit:2,value:7},{suit:2,value:7}]` — passes the check. Then
+objects - `cards: [{suit:2,value:7},{suit:2,value:7}]` - passes the check. Then
 `executeAttack` removes the card from the hand once (value match) but pushes
 **both** onto the table → the card now exists twice:
 
@@ -37,7 +37,7 @@ Dedupe by value in all four checks (`attack.cards`, `pass.cards`,
 if (new Set(cards.map(c => `${c.suit}-${c.value}`)).size !== cards.length) throw 'duplicates';
 ```
 
-Legal multi-card plays (e.g. attacking with `6♠` + `6♥`) are unaffected — those
+Legal multi-card plays (e.g. attacking with `6♠` + `6♥`) are unaffected - those
 are distinct by value-key. Regression test: a same-card-twice move is now rejected
 and the durable state is untouched.
 
@@ -52,7 +52,7 @@ strings in `player_id` and `type`.
 Results after the fix: **0 card-conservation violations**, every illegal input
 rejected, and the process survives every payload. ~98/run are "crash-class"
 errors (a `TypeError` deep in a handler from a wrong-typed payload, e.g. `cards`
-as a string) — these are **caught** (in production by `wrap400`'s catch-all → a
+as a string) - these are **caught** (in production by `wrap400`'s catch-all → a
 400, never a process crash) and never corrupt state or duplicate a card, so
 they're a message-quality smell, not an exploit. The SQL-injection strings are
 inert: the harness adapter (like PostgREST) uses parameterized queries.

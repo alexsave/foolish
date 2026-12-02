@@ -54,7 +54,7 @@ DONE0=$(( TOTAL - QUEUED ))
 echo "NxN matrix: $TOTAL cells ($GAMES games each), $PAR-way parallel, resuming with $DONE0 done." >&2
 
 # Launch the workers in the background, then repaint the whole grid in place
-# (top-of-screen home + reprint) as cells fill — an empty table appears first
+# (top-of-screen home + reprint) as cells fill - an empty table appears first
 # and its cells turn from · into percentages live.
 xargs -P "$PAR" -L1 bash -c 'run_cell "$0" "$1"' < "$JOBS" &
 XPID=$!

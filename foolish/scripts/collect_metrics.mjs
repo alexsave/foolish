@@ -5,14 +5,14 @@
 //   TSX_TSCONFIG_PATH=e2e/tsconfig.json node scripts/collect_metrics.mjs
 //
 // Metrics:
-//   size   — the kernel the browser downloads (web.wasm.gz), raw + gzip bytes,
+//   size - the kernel the browser downloads (web.wasm.gz), raw + gzip bytes,
 //            plus the replay oracle's two modules (public/oracle.wasm.gz,
 //            public/oracle-mt.wasm.gz). `web` is the download number: it is
 //            what a visitor pays.
-//   webBundle — first-load JS of `/` and `/[game_id]`, gzip bytes, from a real
+//   webBundle - first-load JS of `/` and `/[game_id]`, gzip bytes, from a real
 //            `next build` (scripts/measure_web_bundle.mjs)
-//   linearMemory — each module's DECLARED linear memory (initial pages/bytes + pinned flag)
-//   speed  — engine throughput (games/sec, actions/sec) from c/tests/bench_engine.c,
+//   linearMemory - each module's DECLARED linear memory (initial pages/bytes + pinned flag)
+//   speed - engine throughput (games/sec, actions/sec) from c/tests/bench_engine.c,
 //            the native kernel the server plays
 //
 // The thinking-bot move latency against Postgres (and the bots' runtime memory
@@ -32,7 +32,7 @@ function gzFileSize(path) {
 }
 
 // DECLARED linear memory: the (min,max) page limits in a module's memory
-// section — the size the module reserves at instantiation, independent of any
+// section - the size the module reserves at instantiation, independent of any
 // runtime bench.
 // Deterministic + toolchain-free, so it runs on both base and head everywhere.
 const PAGE = 65536;
@@ -87,7 +87,7 @@ async function webBundle() {
 }
 
 // ---- speed: engine throughput ----
-// Single-run throughput on a shared CI runner swings several % — so run it a few
+// Single-run throughput on a shared CI runner swings several % - so run it a few
 // times and report the MEDIAN plus the observed spread (lo/hi). The renderer
 // only paints a delta green/red when it clears that noise band.
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

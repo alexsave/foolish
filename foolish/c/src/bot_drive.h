@@ -1,8 +1,8 @@
 // The bot drive cycle: pick eligible bot seats, choose, apply, stop.
 //
-// docs/C_CORE_CONSOLIDATION.md F2/F3. This was written twice — the server's
+// docs/C_CORE_CONSOLIDATION.md F2/F3. This was written twice - the server's
 // leased loop (bot_actions.ts) and the phone's seat walk (LocalGame.swift over
-// fio_bot_step_json) — and the two had drifted into playing different games:
+// fio_bot_step_json) - and the two had drifted into playing different games:
 //
 //   * FAIRNESS. The server picks among simultaneously-eligible bots with a
 //     shuffle; fio_bot_step_json walked seats and took the first eligible one.
@@ -31,7 +31,7 @@
 // What a move is worth pausing for. The kernel classifies; the host sleeps.
 #define BOT_PACE_NONE             0  // nothing to watch
 #define BOT_PACE_BUNDLED_PASSIVE  1  // a silent action folded into this cycle
-#define BOT_PACE_MOVE             2  // a visible move — cards changed hands
+#define BOT_PACE_MOVE             2  // a visible move - cards changed hands
 #define BOT_PACE_ROUND_TRANSITION 3  // the bout resolved (discard/pickup)
 
 // Milliseconds a host should wait after an action of this class.
@@ -108,7 +108,7 @@ int bot_clock_foreign(int64_t shown_ms, int64_t settles_ms, int64_t now_ms);
 // Why the drive stopped.
 #define BOT_STOP_NO_ELIGIBLE 0  // no bot seat can act (a human's move is owed)
 #define BOT_STOP_ENDED       1  // the game is over
-#define BOT_STOP_EVENTS      2  // an event-bearing action landed — go render it
+#define BOT_STOP_EVENTS      2  // an event-bearing action landed - go render it
 #define BOT_STOP_MAX         3  // max_actions reached; call again to continue
 
 // Bundled passives cannot outnumber the seats, so one cycle can never apply
@@ -132,7 +132,7 @@ typedef struct {
 //
 // Only for the server's CAS-retry path. executeWithGameLock re-runs the whole
 // operation on a version conflict, and a bot that re-chooses from scratch each
-// attempt re-runs its search — for cordite's Monte-Carlo that is seconds of
+// attempt re-runs its search - for cordite's Monte-Carlo that is seconds of
 // CPU, and a few attempts blow the edge's ~2s budget and get the isolate killed
 // while holding the lease. So the host hands back what the failed attempt
 // chose. The kernel still decides whether it may be played: a legal,
@@ -146,10 +146,10 @@ typedef struct {
 //
 // `human_mask` is a bitmask of seats the kernel must NOT drive. It does NOT
 // mean "seats to wait for": a human being eligible is not a stop condition
-// (owner decision, July 2026 — the site's rule is canonical). During a bout
+// (owner decision, July 2026 - the site's rule is canonical). During a bout
 // the defender and every attacker that has not said good are eligible AT ONCE
 // (should_bot_act), so yielding to any eligible human would stop bots from
-// ever throwing in while a human deliberates — a large online gameplay change,
+// ever throwing in while a human deliberates - a large online gameplay change,
 // and one that can stall a bout on an idle player.
 //
 // Selection among simultaneously-eligible bots is a shuffle seeded from the
@@ -158,7 +158,7 @@ typedef struct {
 // must not shift (deterministic_deck games are reproducible from their seed).
 //
 // `pref`/`n_pref` (may be NULL/0) offer per-seat moves to reuse when still
-// legal — see BotDrivePref. They change only whether a seat SEARCHES, never
+// legal - see BotDrivePref. They change only whether a seat SEARCHES, never
 // which seats are eligible, the order they are picked in, or what is legal.
 //
 // Every seat's brain is the roster's (bot_drive_roster_choose).
@@ -192,7 +192,7 @@ int bot_drive_with(Game *g, uint32_t human_mask, int max_actions,
 int bot_cycle_delay_ms(const Game *g, uint32_t human_mask, const BotDriveOut *drv);
 
 // The bot seats that could act right now (bitmask), ignoring human_mask seats.
-// Hosts use this to decide I/O the kernel cannot do — the server hydrates the
+// Hosts use this to decide I/O the kernel cannot do - the server hydrates the
 // belief log only when a bot that reads it is about to choose.
 uint32_t bot_drive_eligible_mask(const Game *g, uint32_t human_mask);
 
@@ -206,7 +206,7 @@ uint32_t bot_drive_eligible_mask(const Game *g, uint32_t human_mask);
 // LCG and the draw LCG (under its search salt) are seeded from state_fnv before
 // every choose, and the draw LCG again before every apply (table.c
 // table_drive_seed, game.h GAME_SEED_SALT_*), so every stream is a pure function
-// of the secret deal seed and the public board — reproducible to the server,
+// of the secret deal seed and the public board - reproducible to the server,
 // unpredictable to everyone else, and blind to what the module ran before (the
 // Monte-Carlo rollouts of robusta and firecracker draw from the draw stream, so
 // leaving it unseeded made a decision depend on the module's history). A cycle
@@ -244,7 +244,7 @@ extern _Thread_local void (*bot_drive_pre_action_hook)(const Game *g, int seat, 
 // them only for a brain that reads them). 0 when `g` holds the whole log.
 //
 // Why the board alone is not enough. Every other term of the seed is the public
-// board, so two decisions on the SAME board draw the same numbers — and a table
+// board, so two decisions on the SAME board draw the same numbers - and a table
 // whose remaining players are all `random` bots can return to an exact earlier
 // board, which then repeats its move, and the board, forever. Measured over 40
 // seeds per seat count at 2 to 8 seats, one game each at 4, 5, 6 and 7 seats
@@ -252,7 +252,7 @@ extern _Thread_local void (*bot_drive_pre_action_hook)(const Game *g, int seat, 
 // in 40 at those seat counts; in production such a table holds `needs_bots`
 // forever. The session log only grows, so folding its length in makes a repeated
 // board draw a fresh number and the loop cannot close. It keeps the decision a
-// pure function of the STORED ROW — state, roster and log — so every instance
+// pure function of the STORED ROW - state, roster and log - so every instance
 // that loads that row still chooses the same move.
 void bot_drive_seed_decision(const Game *g, uint32_t base, uint32_t log_offset, int phase);
 

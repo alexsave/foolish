@@ -108,7 +108,7 @@ int main(int argc, char **argv) {
                     while (only_b) { int id = __builtin_ctzll(only_b); only_b &= only_b-1; vcount_b[id/13][id%13+1]++; }
                 }
                 // benign iff the differing cards have identical (value, trumpness)
-                // multiset — i.e. only same-value same-suit-class swaps. We use
+                // multiset - i.e. only same-value same-suit-class swaps. We use
                 // full (suit,value) equality for safety: any suit difference is
                 // NOT benign (cover semantics depend on suit).
                 int vv_s[14]={0}, vv_b[14]={0};

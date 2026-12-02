@@ -4,7 +4,7 @@
 // ServerContext dispatches the moves. The server's round-boundary guard
 // (docs/WEB_RACE_BUG_HANDOFF.md) needs each move stamped with the version the
 // client composed it against (intent_version), so the two contexts share this
-// tiny store instead of prop-drilling a ref across the tree. Pure, no React —
+// tiny store instead of prop-drilling a ref across the tree. Pure, no React -
 // AnimationContext writes it wherever it raises its applied version; the active
 // game's version is animation-owned (player_views skips it), so this is the only
 // place ServerContext can read a fresh authoritative version at tap time.

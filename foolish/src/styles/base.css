@@ -16,14 +16,14 @@ html {
   height: 100vh;
   overflow: hidden;
   -webkit-text-size-adjust: 100%;
-  /* Fallback only — with the cover layout fixed the wool covers the screen, so
+  /* Fallback only - with the cover layout fixed the wool covers the screen, so
      this is just a safety color for the safe areas / overscroll, never a band. */
   background-color: var(--color-background);
 }
 
 body {
   margin: 0;
-  /* 100vh, matching html — see the note there. (Was 100% + a 100dvh override
+  /* 100vh, matching html - see the note there. (Was 100% + a 100dvh override
      below, which produced the short/clipped web view in standalone PWA mode.) */
   height: 100vh;
   overflow: hidden;

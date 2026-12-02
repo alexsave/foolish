@@ -1,4 +1,4 @@
-// ArrivalReadoptTests — ROUND 12: a move arriving on an open board must not
+// ArrivalReadoptTests - ROUND 12: a move arriving on an open board must not
 // rebuild the board.
 //
 // THE BUG. Every adopt built a NEW MessageTurnController, and `GameSurface`
@@ -6,12 +6,12 @@
 // A new controller therefore meant SwiftUI threw the whole board away and built
 // another: fresh `@State`, unmeasured geometry, a first paint at defaults. That
 // teardown is what the owner reports as "still flashes if move comes in during
-// expanded screen" — earlier rounds fixed the `Color.clear` gap between the two
+// expanded screen" - earlier rounds fixed the `Color.clear` gap between the two
 // boards, but the rebuild itself was still there.
 //
 // The fix folds the arriving chain into the LIVE controller instead. What has to
 // be true for that to be safe is a rule about IDENTITY, and getting it subtly
-// wrong is worse than the flash — reusing a controller across a different game
+// wrong is worse than the flash - reusing a controller across a different game
 // would put one game's chain on another game's measured board. So the rule is a
 // pure function and these assert it directly, both ways.
 
@@ -75,7 +75,7 @@ final class ArrivalReadoptTests: XCTestCase {
         let tickBefore = c.arrivalTick
 
         // Whichever seat opens this deal attacks; that chain is what "arrives".
-        // Asked, not assumed — the first attacker is whoever holds the lowest
+        // Asked, not assumed - the first attacker is whoever holds the lowest
         // trump, so hard-coding a seat makes the test SKIP on half of all deals,
         // and a test that skips is a test that is not run.
         var attacker = -1

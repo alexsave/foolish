@@ -1,4 +1,4 @@
-// Distill feature extractor — cheap per-move scalars plus four "oracle"
+// Distill feature extractor - cheap per-move scalars plus four "oracle"
 // meta-features (does this candidate equal the pick of each fast heuristic
 // bot?). The oracles run once per decision (see distill_decision_reset) and
 // are strong priors: they cost a few microseconds combined, versus cordite's
@@ -43,7 +43,7 @@ static _Thread_local DecisionCache df_cache;
 // Within-type rank of each candidate under cordite's stage-0 candidate keys
 // (cd_pick_candidates), and whether it survives cordite's per-type candidate
 // caps (attack 12 / cover 10 / pass 3, good+pickup always). Moves outside
-// that set can never be cordite's answer — a hard prior worth learning.
+// that set can never be cordite's answer - a hard prior worth learning.
 static _Thread_local int8_t df_rank[MAX_LEGAL_MOVES];
 static _Thread_local int8_t df_in_cand[MAX_LEGAL_MOVES];
 static _Thread_local double df_key[MAX_LEGAL_MOVES];
@@ -102,7 +102,7 @@ static void df_fill_ranks(const Game *g, const LegalMoves *all) {
             have_attack = true;
         }
     }
-    // Rank within type by (key, enumeration index) — the cd_ranked_insert
+    // Rank within type by (key, enumeration index) - the cd_ranked_insert
     // order. Keys are computed once; a shell sort over (type, key, idx)
     // keeps big move lists (hundreds of cover combinations) cheap and is
     // wasm-clean (no qsort).

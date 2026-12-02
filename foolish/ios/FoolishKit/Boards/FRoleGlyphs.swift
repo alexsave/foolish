@@ -59,7 +59,7 @@ enum FRoleMark {
     static let rowHeight: CGFloat = sword
 }
 
-/// The first-attacker sword — a hand-built UPRIGHT sword on a 24x24 grid that
+/// The first-attacker sword - a hand-built UPRIGHT sword on a 24x24 grid that
 /// actually reads as a sword: a pointed blade, a wide crossguard, a grip, and a
 /// round pommel. Marks "you open this bout".
 ///
@@ -107,14 +107,14 @@ struct FSword: View {
         .frame(width: size, height: size)
         .rotationEffect(.degrees(45))   // point it up-and-to-the-right
         // Round-5 m2: this was a hard-coded English literal while every visible
-        // string on the board goes through FStrings — a ru/ko VoiceOver user
+        // string on the board goes through FStrings - a ru/ko VoiceOver user
         // got an English board here even though the label was otherwise well
         // chosen. The key already exists (en/ru/ko all carry it).
         .accessibilityLabel(Text(FStrings.t("ios.a11y.attackfirst")))
     }
 }
 
-/// The defender shield — a hand-built heraldic shield in the shared role ink.
+/// The defender shield - a hand-built heraldic shield in the shared role ink.
 ///
 /// Round-5 m4 asked for pointed upper corners; round-7 settled the silhouette on
 /// the heater / crusader shield below (a raised point at the top centre, rounded
@@ -149,7 +149,7 @@ struct FShield: View {
     }
 }
 
-/// The "said good" mark — a hand-built check on the same 24x24 grid as
+/// The "said good" mark - a hand-built check on the same 24x24 grid as
 /// FSword/FShield. Hand-built for the same reason: SF Symbols (previously
 /// `checkmark.seal.fill`) are unreliable under ImageRenderer bubble snapshots.
 ///

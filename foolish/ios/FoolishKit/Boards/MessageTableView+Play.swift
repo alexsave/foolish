@@ -20,7 +20,7 @@ extension MessageTableView {
 
     // MARK: bout-end flight builders (each returns nil until its frames are ready)
 
-    /// note 17: the cover-that-ends-the-bout's own landing step — its cards
+    /// note 17: the cover-that-ends-the-bout's own landing step - its cards
     /// fly from their hand rects AT PLAY TIME (snapshotted before `apply`,
     /// since the hand has already moved on by the time this plays) to the
     /// battle they covered. A pure snapshot, so no retry: what was measured
@@ -134,7 +134,7 @@ extension MessageTableView {
         return out
     }
 
-    // MARK: interaction (mirrors TableView — every branch reads the kernel menu)
+    // MARK: interaction (mirrors TableView - every branch reads the kernel menu)
 
     func play(_ move: Move) {
         // ROUND 20: nothing is played on a board branching off an old bubble.
@@ -151,7 +151,7 @@ extension MessageTableView {
         playInFlight = ActionPillSlot.holdsWhilePlaying
         selection.removeAll()
         // The veil, live half (round-4 note 5). Both of these are the state as
-        // it is RIGHT NOW, captured before `apply` can publish a new view —
+        // it is RIGHT NOW, captured before `apply` can publish a new view -
         // which is the only moment early enough, since the onChange that would
         // otherwise do it runs a paint after the board has already drawn the
         // result. Without them a pickup drew its cards into the fan, then hid
@@ -218,7 +218,7 @@ extension MessageTableView {
 
     /// Undo-to-empty on a continuation (1.0(4)): re-seal the base (received) state
     /// and stage it, REPLACING the stale move bubble the host still holds. This is
-    /// the closest to "cancel the staged move" the Messages API allows — there is
+    /// the closest to "cancel the staged move" the Messages API allows - there is
     /// no call to remove an inserted bubble, so the move is overwritten with a
     /// bubble that carries nothing new (sending it just re-shares the same board).
     ///
@@ -347,7 +347,7 @@ extension MessageTableView {
         let fromRects = Self.playSourceRects(cards: cards, handRects: handSlotsNow(view),
                                              released: released.map { ($0.card.identity, $0.centre) })
         // note 17: a cover might end the bout in the SAME kernel apply as the
-        // cover itself (the defender's hand empties) — stash enough, BEFORE
+        // cover itself (the defender's hand empties) - stash enough, BEFORE
         // applying, for flyBoutEndToDiscard to synthesize the landing step it
         // would otherwise have no rendered state to animate from.
         //

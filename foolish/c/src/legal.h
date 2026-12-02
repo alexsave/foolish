@@ -18,7 +18,7 @@
 // keeps the compact bot-vs-bot sizes; the WASM production build widens them
 // (-DMAX_MOVE_CARDS=40 -DMAX_LEGAL_MOVES=65536) because human games reach
 // states (huge post-pickup hands) the arena never does. Moves past the caps
-// are dropped in enumeration order — a deliberate, documented bound that
+// are dropped in enumeration order - a deliberate, documented bound that
 // replaces the old TS enumerator's unbounded combinatorial blow-up.
 #ifndef MAX_MOVE_CARDS
 #define MAX_MOVE_CARDS 8         // hand size 6 + slack
@@ -71,13 +71,13 @@ bool legal_any(const Game *g, int bot_idx);
 
 // Faster variant for use inside Monte Carlo simulations where every player
 // plays a deterministic policy (handwritten). Skips the combinatorial cover
-// enumeration — emits one greedy lowest-cost full-cover move instead, which
+// enumeration - emits one greedy lowest-cost full-cover move instead, which
 // matches handwritten's pick. Attack/pass enumerations are unchanged.
 void calculate_legal_moves_lite(const Game *g, int bot_idx, LegalMoves *out);
 
 // One-tap cover resolution (F9). Given `n_cover` selected cover cards and the
 // current table, decide whether they cover the uncovered attacks in exactly ONE
-// unambiguous way — every valid full pairing of cover cards to distinct
+// unambiguous way - every valid full pairing of cover cards to distinct
 // uncovered attacks covers the SAME set of attacks. On success writes, for each
 // cover card, the attack it covers (index-aligned with cover_cards) into
 // out_attacks[] and returns 1. Otherwise returns 0 and the caller lets the

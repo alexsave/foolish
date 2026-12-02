@@ -1,7 +1,7 @@
 /* =============================================================================
- * Infinite Oracle — shared types & tuning constants
+ * Infinite Oracle - shared types & tuning constants
  * (docs/INFINITE_ORACLE_DESIGN.md). Imported by the worker, the controller,
- * the overlay, and the headless test — one source of truth for every shape.
+ * the overlay, and the headless test - one source of truth for every shape.
  * ========================================================================== */
 
 /* --------------------------- the analysis job ---------------------------- */
@@ -310,7 +310,7 @@ export const ORACLE_HARD_CAP_MS = 180_000;
 /** Minimum "come into focus" duration. On a fast device the estimate can meet
  *  the checkpoint in well under a second; keep the fleet sampling until at least
  *  this long so the deliberation is perceptible and the error bars visibly
- *  shrink (more worlds only sharpen the estimate — never worse). §9.3. */
+ *  shrink (more worlds only sharpen the estimate - never worse). §9.3. */
 export const ORACLE_MIN_FOCUS_MS = 3_500;
 
 /** Minimum wall time between two published snapshots while a run is in flight.

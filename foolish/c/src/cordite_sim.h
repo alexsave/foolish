@@ -10,7 +10,7 @@
 // v" / "cards of suit s" / trumps are precomputed masks.
 //
 // The rollout reimplements the same rules (handle_attack/cover/pass/pickup/good
-// + refill + elimination) and the same rollout POLICY (handwritten — see
+// + refill + elimination) and the same rollout POLICY (handwritten - see
 // cordite_sim.c for why espresso is never actually reached through
 // bot_rollout_for, bot_common.c) directly on the bitboard state.
 #ifndef CNITRO_CORDITE_SIM_H
@@ -50,7 +50,7 @@ typedef struct {
     // Bitmask mirrors of status_p (bit p set iff status_p[p] is IN / OUT).
     // The playout runs several O(num_players) status scans per ply
     // (sim_done, sim_next_player, should_act, the good-action attacker
-    // count) — the second-biggest cost in the wasm profile after the policy
+    // count) - the second-biggest cost in the wasm profile after the policy
     // chooser. Statuses only ever transition to OUT mid-rollout, so the
     // masks are trivially maintained alongside the array.
     uint32_t in_mask;
@@ -234,12 +234,12 @@ long cd_sim_leafbook_hits(void);   // probes that hit the book since last reset
 // another solve), and recursion indexes by depth. Per-family lazy mallocs
 // tripled the wasm footprint (3 x 48 x sizeof(LegalMoves) on the no-free bump
 // allocator), which blew the edge isolate's 150MB external budget; a shared
-// static lands in BSS — stable initial memory, zero runtime growth.
+// static lands in BSS - stable initial memory, zero runtime growth.
 // _Thread_local keeps the native OMP eval race-free; wasm strips it.
 #define SOLVE_SCRATCH_DEPTH 48
 // Move-list slots hold 100 moves, not MAX_LEGAL_MOVES: all three families
 // abort any solve node whose move count exceeds 96 (*_SOLVE_MAX_MOVES), so
-// generation is capped just ABOVE that threshold (legal_moves_into) — a
+// generation is capped just ABOVE that threshold (legal_moves_into) - a
 // node with <= 96 moves enumerates identically, and one with more saturates
 // at 100, still > 96, so the abort fires exactly as it did with full-size
 // buffers. Full-size lists were 30MB of the 41MB wasm static footprint.
@@ -251,22 +251,22 @@ typedef struct {
 _Static_assert(SOLVE_SCRATCH_MOVES <= MAX_LEGAL_MOVES, "cap must fit the generator's own bound");
 // Child slots hold only the log-free PREFIX of Game: solve_clone_prefix
 // marks the clone's log array "full" (num_logs = MAX_LOGS), so log_alloc
-// drops every append into its static scratch — solver children never read
+// drops every append into its static scratch - solver children never read
 // logs, and full-size Games were 7.7MB of scratch for write-only data.
 Game *solve_scratch_child(int depth);
 // Two int[MAX_LEGAL_MOVES] index-scratch slices for espresso's 1v1 body when it
-// is a rollout policy (firecracker/blackpowder) — carved from the (idle) solver
+// is a rollout policy (firecracker/blackpowder) - carved from the (idle) solver
 // child arena so it costs no extra static memory, keeping bots.wasm's declared
 // initial memory at 13 pages. See cordite_sim.c. `which` in {0,1}.
 int *rollout_index_scratch(int which);
 // Shared struct-rollout move buffer (full LegalMoves: rollout policies pick
 // among the complete lite enumeration, so capping would change play). One
 // static for all families: rollouts never nest, and keeping it OFF the wasm
-// shadow stack removes a 332KB stack local — the overflow class the CI
+// shadow stack removes a 332KB stack local - the overflow class the CI
 // trap-first stack caught. _Thread_local for the native OMP eval.
 // It ALIASES the solver move slots (a union in cordite_sim.c): a leaf solve
 // runs at the top of a rollout ply, before that ply's enumeration, and the
-// rollout list is consumed before the next ply — never both live at once.
+// rollout list is consumed before the next ply - never both live at once.
 LegalMoves *rollout_moves_scratch(void);
 // memcpy the prefix and turn the log array into a sinkhole (see above).
 void  solve_clone_prefix(Game *dst, const Game *src);
@@ -275,9 +275,9 @@ SolveMoves *solve_scratch_mv(void);
 // Solver ROOT slot: every *_leaf_solve / root-solve / struct-solve-test
 // entry clones the position into a root, rearranges hands, and never appends
 // a log to it (only children are applied to), so one shared prefix-sized
-// slot serves them all — a solve completes before any other solve starts,
+// slot serves them all - a solve completes before any other solve starts,
 // exactly like the child/move scratch above. Replaces per-call stack Games
-// (sizeof(Game) each — the same overflow class as the rollout move buffer).
+// (sizeof(Game) each - the same overflow class as the rollout move buffer).
 Game *solve_scratch_root(void);
 // Prefix copy + num_logs = 0 ("no history"), matching what every solver
 // entry did after its full/lite clone. A prefix-sized root must keep
@@ -329,24 +329,24 @@ void cd_orc_end(void);       // deactivate
 #endif
 
 // Difftest slow-rollout slot (CD/SX/OG_DIFFTEST research modes): the "slow"
-// game a difftest rollout replays on. One shared copy — difftests run one
+// game a difftest rollout replays on. One shared copy - difftests run one
 // family at a time and the fast rollout completes before the slow one
 // starts.
 Game *rollout_scratch_diff(void);
 
 // Sampled-world scratch: ONE world/trial Game pair (plus their SimState
-// mirrors and the root-move forced-loss flags) for all MC families —
+// mirrors and the root-move forced-loss flags) for all MC families -
 // exactly one family choose runs per decision (single dispatch; families
 // never nest each other), the same invariant as the solver scratch above.
 // Fully rewritten per sample/trial.
 //
 // WORLD_LOG_CAP (build parameter) sizes these slots' log arrays. 0 (native
-// default) = full sizeof(Game) — the research full-log world modes
+// default) = full sizeof(Game) - the research full-log world modes
 // (CD/OG_FULL_LOGS) need the whole array. >0 (wasm: 40) = short slots that
 // store only that many logs; the *_sample_world writers then mark the slot
-// with Game.log_cap, and log_alloc keeps only LOG_DISCARD appends — the one
+// with Game.log_cap, and log_alloc keeps only LOG_DISCARD appends - the one
 // log type any rollout policy reads back (espresso's discard memory), the
-// same filter the samplers already apply — with drop timing identical to a
+// same filter the samplers already apply - with drop timing identical to a
 // full array (see log_virt in game.h). 40 covers every reachable discard
 // count: each LOG_DISCARD retires >= 2 cards for good, so <= 32 can ever
 // exist at MAX_DECK=64.

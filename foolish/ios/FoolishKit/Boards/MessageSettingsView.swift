@@ -1,4 +1,4 @@
-// MessageSettingsView.swift — the board's Settings sheet (1.0(4)), opened from
+// MessageSettingsView.swift - the board's Settings sheet (1.0(4)), opened from
 // the left Settings (gear) square. ONE setting: the TABLE MATERIAL (round 12) -
 // the green casino baize, or the wool weave for a player who wants the original
 // cloth back. Round 30 made the two choices SWATCHES on one row, each drawn in
@@ -23,7 +23,7 @@
 // the board).
 //
 // Changing it repaints this sheet AND the board behind it immediately, because
-// it comes off `FPrefs` — see FPrefs.swift for why a static accessor alone could
+// it comes off `FPrefs` - see FPrefs.swift for why a static accessor alone could
 // not do that.
 
 import SwiftUI

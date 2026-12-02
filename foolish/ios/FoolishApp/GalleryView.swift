@@ -1,4 +1,4 @@
-// GalleryView.swift — the DEBUG component gallery (§16.A6). Lists every
+// GalleryView.swift - the DEBUG component gallery (§16.A6). Lists every
 // DesignSystem / Boards component so §5 has a living reviewer-of-record. Reach
 // it from Home only in DEBUG builds. Keep it current forever: a new component
 // with no gallery entry is an incomplete component.

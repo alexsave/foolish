@@ -276,7 +276,7 @@ export const Lobby = () => {
                     setAllBots(sortBotsByLadder(data.map((b) => ({ id: b.id, nickname: b.nickname, strategy_key: b.key })), (key) => tier.get(key)));
                 }
                 // Mark the roster settled even on error, so a deferred add doesn't
-                // wait forever — it falls back to the server's pick only when the
+                // wait forever - it falls back to the server's pick only when the
                 // roster genuinely yielded nothing to choose from.
                 setRosterLoaded(true);
             });
@@ -285,7 +285,7 @@ export const Lobby = () => {
 
     // A click on "Add Bot" that happened before the roster loaded was parked
     // (pendingAdd) rather than sent as a bot_id-less (random) request. Once the
-    // roster is in, add the bot the picker now points at — a SPECIFIC bot.
+    // roster is in, add the bot the picker now points at - a SPECIFIC bot.
     useEffect(() => {
         if (!pendingAdd || !rosterLoaded) return;
         setPendingAdd(false);
@@ -629,7 +629,7 @@ export const Lobby = () => {
                         onClick={() => {
                             if (selectedBot) handleAddBot(selectedBot);
                             // Roster still loading: park the intent so the effect
-                            // adds a specific bot once it arrives — never a random one.
+                            // adds a specific bot once it arrives - never a random one.
                             else if (!rosterLoaded) setPendingAdd(true);
                             else handleAddBot();
                         }}

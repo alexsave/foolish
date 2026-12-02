@@ -1,4 +1,4 @@
-// WinView.swift — §6 screen 4. Result + the fool-reveal moment, then a
+// WinView.swift - §6 screen 4. Result + the fool-reveal moment, then a
 // no-dead-end trio: Rematch · Share replay · Home (§5.5 "every terminal state
 // offers rematch/share/home"). Share now produces a real base32 replay code
 // (native codec, §16.C2): a ShareLink to foolish.cards/<code> plus a QR.
@@ -95,7 +95,7 @@ struct WinView<Session: GameSession>: View {
                 .accessibilityLabel("Show QR code")
             }
         } else {
-            // Encoding not ready (or failed) — keep the screen non-dead-end.
+            // Encoding not ready (or failed) - keep the screen non-dead-end.
             FButton(FStrings.t("share_replay"), kind: .secondary, enabled: false, action: {})
         }
     }

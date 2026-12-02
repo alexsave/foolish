@@ -1,6 +1,6 @@
-// Flags.swift — compile-time feature flags with a DEBUG override overlay (§10.2).
+// Flags.swift - compile-time feature flags with a DEBUG override overlay (§10.2).
 // v1 ships every billing/Oracle surface OFF: the code compiles (so the seams
-// exist) but is invisible. Flipping these later is a leaf-node change — no
+// exist) but is invisible. Flipping these later is a leaf-node change - no
 // architectural rework (§10). Anti-goal (§10.5): no price strings, product ids,
 // StoreKit imports, or "coming soon" teasers anywhere while these are off.
 

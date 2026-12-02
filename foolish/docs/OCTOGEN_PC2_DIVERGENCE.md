@@ -1,4 +1,4 @@
-# octogen · pc 2 — transposition-table divergence
+# octogen · pc 2 - transposition-table divergence
 
 > **Generated file, 2026-07-10.** Produced by
 > `c/tools/tt_divergence_viz/table.mjs` from the committed `data/W/*.gw`; do not
@@ -25,4 +25,4 @@ Reference: TT22 · up to **1,020 seeds** per size.
 | **TT17** | 131.072k | 2 MiB | 1,020 | 3 | 0.294% | 0.100% – 0.861% | 0 | 53.3 ms |
 | **TT18** | 262.144k | 4 MiB | 1,020 | 3 | 0.294% | 0.100% – 0.861% | 0 | 54.6 ms |
 
-_“diverged” counts games where octogen played a different move sequence than at TT22. A zero row means none seen yet — the interval is the rule-of-three upper bound, not proof of zero._
+_“diverged” counts games where octogen played a different move sequence than at TT22. A zero row means none seen yet - the interval is the rule-of-three upper bound, not proof of zero._

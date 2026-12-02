@@ -9,40 +9,40 @@ lease-driven bot loop) through the **real fire-and-forget broadcast path**.
 
 | Property | Result |
 | --- | --- |
-| Durable card state (deck+hands+table+discard = 36, no dupes) | ✅ **never broke** — 0 violations across ~25k committed moves |
-| CAS fence under contention | ✅ held — ~6k conflicts all retried/redone correctly |
-| **Live animation-event ordering** | ❌ **breaks** — sequences arrive out of order and the client rubber-bands to a stale state |
+| Durable card state (deck+hands+table+discard = 36, no dupes) | ✅ **never broke** - 0 violations across ~25k committed moves |
+| CAS fence under contention | ✅ held - ~6k conflicts all retried/redone correctly |
+| **Live animation-event ordering** | ❌ **breaks** - sequences arrive out of order and the client rubber-bands to a stale state |
 
 The core game is correct. **The display/animation layer is not**, under
-realistic Realtime latency — exactly the "glitchy animation events from calling
+realistic Realtime latency - exactly the "glitchy animation events from calling
 too fast" hypothesis.
 
 ## How it was tested
 
 `tests/stress/` (run with `npm run test:stress`):
 
-- `schema.sql` — gameplay tables + the **verbatim** `commit_game`,
+- `schema.sql` - gameplay tables + the **verbatim** `commit_game`,
   `try_acquire_bot_lease`, `release_bot_lease`, `renew_bot_lease` functions from
   `server/impls/supabase/migrations/`. RLS/realtime/auth omitted (the harness connects as the
   service role, like the edge functions). The concurrency primitive under test is
   real plpgsql in real Postgres.
-- `db.ts` — faithful re-implementation of `loadCompleteGame` / `commitGame` over
+- `db.ts` - faithful re-implementation of `loadCompleteGame` / `commitGame` over
   `pg`. Load is wrapped in a `REPEATABLE READ` txn to match production's
   single-snapshot PostgREST select (without this the harness itself produces torn
-  reads — see "False positive caught" below).
-- `orchestrator.ts` — faithful replica of `executeWithGameLock` (the CAS retry
+  reads - see "False positive caught" below).
+- `orchestrator.ts` - faithful replica of `executeWithGameLock` (the CAS retry
   loop) and `broadcastAnimationEvents`. Broadcast is launched **after** commit and
   **not awaited**, exactly like production, with a modelled per-recipient Realtime
   delivery latency so client arrival order is what decides correctness.
-- `moves.ts` / `apply.ts` — legal-move enumeration feeding the **unchanged**
+- `moves.ts` / `apply.ts` - legal-move enumeration feeding the **unchanged**
   `handleAttack/Cover/Pass/Pickup/Good`.
-- `invariants.ts` — card conservation + uniqueness, and per-client broadcast
+- `invariants.ts` - card conservation + uniqueness, and per-client broadcast
   ordering analysis.
-- `stress.ts` — driver: seeds a game, deals, then fires overlapping bursts (1–3
+- `stress.ts` - driver: seeds a game, deals, then fires overlapping bursts (1–3
   concurrent legal moves, ~30% double-submits) while a concurrent bot loop drives
   the bots, auditing the durable state after every step.
 
-## Finding 1 — animation sequences arrive out of order (real)
+## Finding 1 - animation sequences arrive out of order (real)
 
 The number of **version regressions** (a client receives an animation sequence
 committed at a version *older* than one it already rendered) scales directly with
@@ -63,7 +63,7 @@ moves.
 ### Root cause
 
 1. `executeWithGameLock` broadcasts via
-   `broadcastAnimationEvents(...).catch(...)` — un-awaited, fire-and-forget, after
+   `broadcastAnimationEvents(...).catch(...)` - un-awaited, fire-and-forget, after
    the commit (`server/impls/supabase/functions/_shared/utils.ts`).
 2. Each broadcast opens a **fresh ephemeral channel** `gu-<game>-<player>`,
    `send`s, then `removeChannel`s. Independent sends → Realtime gives no
@@ -75,7 +75,7 @@ moves.
 5. Client `RealtimeAnimationFeed` republishes *every* payload;
    `AnimationContext` dedupes only by `sequence_id` (unique per broadcast, so it
    never matches a reorder) and **appends sequences to its play queue in arrival
-   order** — no version gate.
+   order** - no version gate.
 
 Net effect: under variable latency a later-committed sequence can be played
 before an earlier one, or an older sequence arrives after a newer one already
@@ -88,7 +88,7 @@ this is purely a client-visible ordering defect.
 
 ### Recommended fix (small, server + client)
 
-- **Server**: include the committed version in the broadcast payload —
+- **Server**: include the committed version in the broadcast payload -
   `payload.version = game.version` in `broadcastAnimationEvents` (the value is
   already on `game.version` after `commitGame`).
 - **Client**: track `lastAppliedVersion`; at ingest
@@ -102,7 +102,7 @@ The harness already tags every delivery with its committed version, so a
 post-fix run should report **0 regressions** while still delivering every
 distinct version once.
 
-## Finding 2 — `rearrange-hand` broadcasts pre-commit (minor, same root cause)
+## Finding 2 - `rearrange-hand` broadcasts pre-commit (minor, same root cause)
 
 `server/impls/supabase/functions/rearrange-hand/index.ts` calls `broadcastToGameUser` **inside**
 the operation closure, i.e. before (and on every retry of) the CAS commit. A

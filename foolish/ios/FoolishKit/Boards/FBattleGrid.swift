@@ -1,4 +1,4 @@
-// FBattleGrid.swift — the centre of the table, matching the WEB TableBattles:
+// FBattleGrid.swift - the centre of the table, matching the WEB TableBattles:
 // attack/cover pairs that WRAP into rows (never a single column), each pair a
 // 62x84 slot holding 50x70 cards. The cover card fans +11.25° and the attack
 // tilts -11.25° once covered (web COVER_ROTATION = PI/16), both pivoting about
@@ -16,7 +16,7 @@ public struct FBattleGrid: View {
     public let onTapBattle: (Int) -> Void
     /// Shared card-flight namespace (a card matches its hand slot as it lands).
     public let namespace: Namespace.ID?
-    /// Card identities the board is rendering as NOT YET THERE — either in
+    /// Card identities the board is rendering as NOT YET THERE - either in
     /// overlay flight right now (so the flying ghost is the only copy, web
     /// CardFace opacity:0 while animating) or about to be, on a board whose
     /// opening replay has not started yet. One set, one authority: a cover in
@@ -168,7 +168,7 @@ public struct FBattleGrid: View {
         //
         // note 34: the simplest correct way to fit the ghost slot into this same
         // wrap math is to chunk over `battles.count + 1` (a virtual extra index)
-        // rather than special-casing the last row — it lands wherever the next
+        // rather than special-casing the last row - it lands wherever the next
         // real battle would, wrapping to a new row exactly like a real one would.
         let total = battles.count + (showGhostSlot ? 1 : 0)
         let rows = stride(from: 0, to: total, by: perRow).map { Array($0..<min($0 + perRow, total)) }
@@ -245,12 +245,12 @@ public struct FBattleGrid: View {
     // that arrives. Identity transitions close the gap: a card is either on the
     // table or it is not, and the only thing that ever moves it is a flight.
 
-    /// note 34: the pass-preview slot — same 62x84 footprint as a real battle
+    /// note 34: the pass-preview slot - same 62x84 footprint as a real battle
     /// pair (so the wrap/centering math above doesn't need to treat it
     /// specially), with a dashed win-colored 50x70 placeholder previewing
     /// where the passed card would land. Deliberately does NOT publish a
-    /// `BattleFramesKey` entry — it must never become a drop target or shift
-    /// `BoardDrop.target`'s hit-testing — and carries no tap gesture.
+    /// `BattleFramesKey` entry - it must never become a drop target or shift
+    /// `BoardDrop.target`'s hit-testing - and carries no tap gesture.
     private func ghostSlot() -> some View {
         RoundedRectangle(cornerRadius: 7)
             .strokeBorder(FColor.win, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
@@ -314,8 +314,8 @@ public struct FBattleGrid: View {
 
     private func pair(_ battle: BattleView, index: Int) -> some View {
         let covered = battle.defense != nil
-        // The attacked card tilts only once the cover has LANDED — i.e. the cover's
-        // flight has cleared the in-flight (`hidden`) set — NOT the instant the model
+        // The attacked card tilts only once the cover has LANDED - i.e. the cover's
+        // flight has cleared the in-flight (`hidden`) set - NOT the instant the model
         // says covered. So while the cover is still flying in, the attacked card
         // stays upright, then both lay across together (web behavior).
         //
@@ -325,7 +325,7 @@ public struct FBattleGrid: View {
         // than waiting for the pre-hide that an onChange delivers a paint late).
         // Without that a pair arriving already covered flashed tilted, snapped
         // upright as the pre-hide landed, then tilted again as the cover flew
-        // in — and a cover from an OLDER bubble, which this open does not
+        // in - and a cover from an OLDER bubble, which this open does not
         // replay at all, animated its tilt from scratch on load ("I see that
         // the first cover rotates a bit as soon as we load").
         // Round-7 #7: tilt in lockstep with the covering card's flight (same
@@ -378,7 +378,7 @@ public struct FBattleGrid: View {
                       trump: trumpSuit != nil && defense.suit == trumpSuit,
                       size: cardSize, fullFace: true)
                     .opacity(hidden.contains(defense.identity) ? 0 : 1)
-                    .animation(nil, value: hidden.contains(defense.identity))   // snap the veil — see the attack card
+                    .animation(nil, value: hidden.contains(defense.identity))   // snap the veil - see the attack card
                     .rotationEffect(.degrees(Self.coverAngle), anchor: .bottom)   // laid across (§5.4)
                     .zIndex(2)
                     .modifier(FlightID(id: defense.identity, namespace: handoffNamespace(defense.identity)))
@@ -401,7 +401,7 @@ public struct FBattleGrid: View {
 
     // Round-5 m2 ("VoiceOver labels are hard-coded English while all visible
     // strings are localized"): this pair used to build its own English
-    // sentence out of `CardRank.spoken` (which is not localized — it's a
+    // sentence out of `CardRank.spoken` (which is not localized - it's a
     // debug/log helper, not a VoiceOver one) and a hand-rolled suit array.
     // FStrings.spokenCard is the ONE shared builder every board component now
     // routes through (FHandFan's cards go through FCard's own a11y label,

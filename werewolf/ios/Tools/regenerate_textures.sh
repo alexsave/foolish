@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# regenerate_textures.sh — re-bake every entry of WoolTexture.bakes,
+# regenerate_textures.sh - re-bake every entry of WoolTexture.bakes,
 # FeltTexture.bakes and WoodTexture.bakes into FoolishKit/Resources/, from the generators in
 # FoolishKit/DesignSystem/. Today that is five files:
 #

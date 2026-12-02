@@ -1,4 +1,4 @@
-// ios_internal.h — what the bridge's translation units share with each other.
+// ios_internal.h - what the bridge's translation units share with each other.
 // NOT part of the Swift-visible contract; that is ios/include/ios_api.h.
 //
 // The bridge is split TWICE, for two different reasons.

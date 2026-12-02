@@ -27,12 +27,12 @@ corruption. "The engine defends itself regardless of its caller."
 
 | # | Class | Where | Trigger | Impact |
 |---|---|---|---|---|
-| 1 | **DoS / unbounded hang** | `legal.c` attack + pass enumerators | a hand with many same-value cards (only reachable via a corrupt state — real hands hold no duplicates) | `combinations_attack`/`_pass` explored ~2^n subsets. The `MAX_LEGAL_MOVES` cap only stopped `push_move`, not the recursion, and when defender capacity rejects the combos at the leaf, moves never accumulate to trip even that. Wall-clock hang → the whole edge-function request wedges. |
+| 1 | **DoS / unbounded hang** | `legal.c` attack + pass enumerators | a hand with many same-value cards (only reachable via a corrupt state - real hands hold no duplicates) | `combinations_attack`/`_pass` explored ~2^n subsets. The `MAX_LEGAL_MOVES` cap only stopped `push_move`, not the recursion, and when defender capacity rejects the combos at the leaf, moves never accumulate to trip even that. Wall-clock hang → the whole edge-function request wedges. |
 | 2 | **OOB stack read/write** | `legal.c` `seen[16]` / `table_values[16]` | a card `value` outside 1..13 (e.g. 99) | the value indexed a 16-entry stack array out of bounds. |
-| 3 | **Heap/struct buffer overflow** | `wasm_api.c` `get_state` | `num_players`/`hand_count`/`deck_count`/`num_battles`/`num_eliminated` above array capacity | the count was used directly as a loop bound writing into a fixed array — e.g. `hand_count=100` overflows `hand[64]` into the next player's struct. |
+| 3 | **Heap/struct buffer overflow** | `wasm_api.c` `get_state` | `num_players`/`hand_count`/`deck_count`/`num_battles`/`num_eliminated` above array capacity | the count was used directly as a loop bound writing into a fixed array - e.g. `hand_count=100` overflows `hand[64]` into the next player's struct. |
 | 4 | **Undefined shift** | `cordite_sim.c` `1ull << card_id(card)` (+ `buf[MAX_MOVE_CARDS]` in `calc_pass_moves`) | a card whose `suit`/`value` makes `card_id` outside 0..51 | `1 << id` with `id ≥ 64` or negative is UB; a `k > 40` pass combo overran a stack buffer. |
 
-## Fixes (all off the hot path — measured zero perf impact)
+## Fixes (all off the hot path - measured zero perf impact)
 
 - **`get_state` clamps every count to its array capacity** and **sanitizes
   every card** to (suit 0..3, value 1..ACE_VALUE) via `clamp_card`. Identity
@@ -40,7 +40,7 @@ corruption. "The engine defends itself regardless of its caller."
   in the rollout, which clones the already-imported game.
 - **The attack/pass enumerators bound `k` by defender/next-player capacity**
   (and `MAX_MOVE_CARDS`), so they never recurse into combos that
-  `emit_*` would reject anyway. **Same emitted move set** — the doomed
+  `emit_*` would reject anyway. **Same emitted move set** - the doomed
   recursion is the only thing removed. Plus the `MAX_LEGAL_MOVES` early-exit
   is now mirrored into `combinations_attack`/`_pass` (belt and suspenders for
   a corrupt-but-large defender hand).
@@ -51,7 +51,7 @@ corruption. "The engine defends itself regardless of its caller."
 
 ## Verification
 
-- `c/tests/tests.c` `test_doors_survive_hostile_bytes` — permanent regression
+- `c/tests/tests.c` `test_doors_survive_hostile_bytes` - permanent regression
   (it was `e2e/wasm_kernel_fuzz.test.ts` over bots.wasm until it moved native):
   damaged state and roster blobs at the load door, played on when they load;
   random boards through every kind of bot under damaged session logs
@@ -60,20 +60,20 @@ corruption. "The engine defends itself regardless of its caller."
   drive within its cap, and nothing a door held corrupted; the asan lane
   (`make -C c tests-asan`) turns any stray read into a failure.
 - Ad-hoc adversarial harness (scratch): 25 handpicked cases + ~14,000
-  malformed-game bot decisions — 0 crashes, 0 corruption, 0 hangs after the
+  malformed-game bot decisions - 0 crashes, 0 corruption, 0 hangs after the
   fixes (multiple hard hangs before them).
 - Unchanged elsewhere: cnitro tests 14/14, arena fingerprint bit-identical
   (`2 1.300 1.500 70.0% 140 60`), sim/apply/solver difftests clean, bot
   parity 7/7, e2e 72/72, validation 35/35.
 - Performance: stash A/B on `bots.wasm`, controlled same-trajectory cordite
-  bench — before ~1736 µs/decision median, after ~1735; native all-cordite
+  bench - before ~1736 µs/decision median, after ~1735; native all-cordite
   eval 5.49s both. No measurable change.
 
 ## Residual notes
 
 - The clamps make a *malformed* game play as a bounded, nonsense-but-safe
   game; correctness of rejection stays with the TS validation layer (that is
-  by design — the kernel's job here is memory safety, not policy).
+  by design - the kernel's job here is memory safety, not policy).
 - Raw linear-memory injection (writing `g_io` bytes directly, bypassing
   `marshalGame`) is out of scope: an attacker with arbitrary write access to
   the module's memory has already escaped the sandbox.
@@ -90,7 +90,7 @@ real Postgres, plus rapid-fire concurrency.
 
 `handleAddBot` and `handleJoin` had **no player-count cap**. The bot roster
 holds dozens of bots; a joined human sits in `IDLE` status, which blocks
-add-bot's auto-start-at-2-ready — so a client could flood `add-bot` into a
+add-bot's auto-start-at-2-ready - so a client could flood `add-bot` into a
 30-40 player lobby. Starting it then deals `6 × N` hands from a 52-card deck,
 runs the deck dry mid-deal, and **crashes** (`Cannot read properties of
 undefined (reading 'status')`, a 500-class error) with card conservation
@@ -101,7 +101,7 @@ broken. Reachable through the production `meta` endpoint by any lobby member.
 - `start_game` rejects an oversized game defensively (protects any
   pre-existing corrupt/oversized row), rather than crashing the deal.
 
-## What held up (no change needed — good news)
+## What held up (no change needed - good news)
 
 - **200-way concurrent submits** against one game version through the CAS
   commit: card conservation holds; exactly the winners apply, the rest
@@ -110,11 +110,11 @@ broken. Reachable through the production `meta` endpoint by any lobby member.
   concurrently every ply: conserved throughout.
 - **Concurrent add-bot burst** (30 at once): the lock serializes them, the
   cap holds across the whole burst, no duplicate players.
-- **Hostile meta payloads** — `game_id`/`bot_id`/`player_id` as objects,
+- **Hostile meta payloads** - `game_id`/`bot_id`/`player_id` as objects,
   arrays, SQL-injection strings, `__proto__`/`constructor` types, a
   100k-char name, a throwing `toString()`: all rejected cleanly, no crash
   (parameterized queries + the JSON boundary shrug them off).
-- **Numeric edge-case cards** — `Infinity`/`-Infinity`/`NaN`/`1e300`,
+- **Numeric edge-case cards** - `Infinity`/`-Infinity`/`NaN`/`1e300`,
   fractional suits/values, `-0`, `valueOf` objects, a 10k-char extra field:
   rejected or applied cleanly, conservation intact (and the kernel-boundary
   card sanitizer from the WASM pass backs this up).

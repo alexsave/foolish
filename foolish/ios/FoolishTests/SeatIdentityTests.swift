@@ -1,6 +1,6 @@
 // Seat identity + the App Group cache (design §6). No Messages framework, no
-// kernel — pure decisions over the three §6 signals and a round-trip through the
-// store — so this whole file runs on the plain simulator with no fixtures.
+// kernel - pure decisions over the three §6 signals and a round-trip through the
+// store - so this whole file runs on the plain simulator with no fixtures.
 import XCTest
 @testable import FoolishKit
 
@@ -10,7 +10,7 @@ final class SeatIdentityTests: XCTestCase {
 
     func testCacheWinsOverEverything() {
         // Even when I sent the bubble (S1 would say seat 3), a cached seat is the
-        // authoritative §6.1 answer — the one thing a fresh bubble can't recover.
+        // authoritative §6.1 answer - the one thing a fresh bubble can't recover.
         let r = SeatIdentity.resolve(cachedSeat: 1, senderIsLocal: true,
                                      nPlayers: 4, lastActorSeat: 3, chatIsDM: false)
         XCTAssertEqual(r, .known(1))
@@ -24,7 +24,7 @@ final class SeatIdentityTests: XCTestCase {
     }
 
     func testTwoPlayerInfersTheOtherSeatInADM() {
-        // §6.2 S1: DM 2p, I did NOT send it ⇒ I must be the other of two seats —
+        // §6.2 S1: DM 2p, I did NOT send it ⇒ I must be the other of two seats -
         // sound ONLY because a DM has exactly two humans in it.
         XCTAssertEqual(SeatIdentity.resolve(cachedSeat: nil, senderIsLocal: false,
                                             nPlayers: 2, lastActorSeat: 0, chatIsDM: true), .known(1))
@@ -34,7 +34,7 @@ final class SeatIdentityTests: XCTestCase {
 
     func testTwoPlayerInferenceIsRefusedInAGroupChat() {
         // The deadlocked-thread hardening: a 2-player game's bubble in a GROUP
-        // chat can be tapped by any member — a bystander with no cache must NOT
+        // chat can be tapped by any member - a bystander with no cache must NOT
         // be silently seated as "the other player" (that shows them that
         // player's hand and lets them move for them). Ambiguous instead, which
         // Release renders as the public spectator board.
@@ -43,7 +43,7 @@ final class SeatIdentityTests: XCTestCase {
     }
 
     func testThreePlusWithoutCacheOrSenderIsAmbiguous() {
-        // §6.3: N≥3, no cache, not the last actor — the only honest answer is to
+        // §6.3: N≥3, no cache, not the last actor - the only honest answer is to
         // ask (the nickname picker), NOT to guess a seat.
         XCTAssertEqual(SeatIdentity.resolve(cachedSeat: nil, senderIsLocal: false,
                                             nPlayers: 4, lastActorSeat: 2, chatIsDM: false), .ambiguous)
@@ -87,7 +87,7 @@ final class SeatIdentityTests: XCTestCase {
     // MARK: - §6 resolution, gated for a lobby bubble (note 14, HARNESS_NOTES_R2)
 
     /// The exact bug note 14 describes: a cached seat that is NOT in this
-    /// bubble's own `joins` must not read as joined — an older WAITING bubble,
+    /// bubble's own `joins` must not read as joined - an older WAITING bubble,
     /// reopened after I've since joined elsewhere, would otherwise still hand
     /// me Start/Send for a lobby that does not list me.
     func testCachedSeatAbsentFromJoinsIsNotJoined() {
@@ -100,7 +100,7 @@ final class SeatIdentityTests: XCTestCase {
 
     /// The flip side of the same bug: once the bubble's `joins` DOES list my
     /// cached seat (the freshest lobby bubble, post-join), I must resolve as
-    /// joined again — the gate only rejects a MISMATCH, not every lobby.
+    /// joined again - the gate only rejects a MISMATCH, not every lobby.
     func testCachedSeatPresentInJoinsIsJoined() {
         let freshJoins = [MessageJoin(seat: 0, name: "Alex"), MessageJoin(seat: 1, name: "Sveta")]
         let r = SeatIdentity.resolveInLobby(cachedSeat: 1, senderIsLocal: false,
@@ -129,7 +129,7 @@ final class SeatIdentityTests: XCTestCase {
     }
 
     /// The ghost-seat guard in the lobby: my cached seat is LISTED, but under
-    /// somebody else's name — a claim race this device lost. nil is what puts
+    /// somebody else's name - a claim race this device lost. nil is what puts
     /// the Join button back so I re-claim the next free seat (§5.2's "the
     /// loser's device re-claims on next open"), instead of reading as seated
     /// on a seat that is no longer mine.
@@ -144,10 +144,10 @@ final class SeatIdentityTests: XCTestCase {
     /// Name RECOVERY, the flip side of disownment (flow_sim_v3's find): I
     /// joined as "Sveta" at seat 1; a stale fork later showed Join again (my
     /// name wasn't on it) and I claimed seat 3 there; the FIRST fork won. My
-    /// numeric cache says 3 — which the winning roster gives to Dima — but the
+    /// numeric cache says 3 - which the winning roster gives to Dima - but the
     /// roster still carries Sveta at 1. The seat wearing MY name is mine:
     /// resolve there, on the lobby and (via adopt's identical lookup) the
-    /// board, instead of spectating my own game — which, when I am its first
+    /// board, instead of spectating my own game - which, when I am its first
     /// attacker, was a whole-table stall.
     func testALostSecondClaimRecoversTheFirstByName() {
         let joins = [MessageJoin(seat: 0, name: "Alex"), MessageJoin(seat: 1, name: "Sveta"),
@@ -443,7 +443,7 @@ final class SeatIdentityTests: XCTestCase {
     // MARK: - chat scoping (the cross-chat leak fix)
 
     /// A seat cached from Chat A must be invisible to a read scoped to Chat B, even
-    /// though the same device's single App Group suite holds both — the leak the
+    /// though the same device's single App Group suite holds both - the leak the
     /// game-record cache used to guard against, now enforced on the seat store.
     func testSeatsAreScopedToTheirChat() {
         let s = freshStore()
@@ -456,12 +456,12 @@ final class SeatIdentityTests: XCTestCase {
     }
 
     /// Membership churn: ChatKey is the sorted participant-UUID set, so adding
-    /// or removing a group member re-keys the conversation mid-game — after
+    /// or removing a group member re-keys the conversation mid-game - after
     /// which every strictly-scoped read above misses and a seated player
     /// degrades to the spectator board. A TAPPED bubble carries the game's own
     /// random gameId, which is proof enough of which row it is: the
     /// bubble-anchored lookups must survive the re-key. The no-bubble listing
-    /// (`games(chatKey:)`) has no such anchor and must STAY strictly scoped —
+    /// (`games(chatKey:)`) has no such anchor and must STAY strictly scoped -
     /// that listing was the actual cross-chat leak.
     func testBubbleAnchoredLookupSurvivesAChatRekey() {
         let s = freshStore()
@@ -482,7 +482,7 @@ final class SeatIdentityTests: XCTestCase {
 
     /// The round-3 report: "every time I try to send a message it pulls up the
     /// same game for each chat, no matter who I'm texting." The store WAS
-    /// scoped (above) — the key wasn't. `localParticipantIdentifier` is the same
+    /// scoped (above) - the key wasn't. `localParticipantIdentifier` is the same
     /// UUID in every conversation on a device, so keying on it alone keyed on
     /// the DEVICE, and every chat shared one key. Two different threads must
     /// produce two different keys even when the local identifier is identical.

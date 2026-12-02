@@ -31,7 +31,7 @@ export const ReplayShare: React.FC<ReplayShareProps> = ({ gameId }) => {
     const [snapshot, setSnapshot] = useState<{ moves: Uint8Array; extras: Uint8Array | null } | null>(null);
     const [failed, setFailed] = useState(false);
     const [copied, setCopied] = useState(false);
-    // Names + timing are on by default — a replay is far more useful with who
+    // Names + timing are on by default - a replay is far more useful with who
     // played and when. The toggle still lets you drop them for a shorter code /
     // denser QR when the snapshot actually carries an extras blob.
     const [withExtras, setWithExtras] = useState(true);
@@ -105,7 +105,7 @@ export const ReplayShare: React.FC<ReplayShareProps> = ({ gameId }) => {
             style={{
                 // Sit above the absolutely-positioned wool/vignette layers
                 // (.bg-wool is z-index 0 but opaque, so a static box renders
-                // BEHIND it — which is why the QR was invisible). The lobby QR
+                // BEHIND it - which is why the QR was invisible). The lobby QR
                 // works for the same reason: .lobby__qr-container is z-index 10.
                 position: 'relative',
                 zIndex: 'var(--z-content)',
@@ -117,7 +117,7 @@ export const ReplayShare: React.FC<ReplayShareProps> = ({ gameId }) => {
             }}
         >
             {/* Fixed-footprint slot: the code only exists after an async
-                snapshot fetch, so reserve the QR's space up front — otherwise the
+                snapshot fetch, so reserve the QR's space up front - otherwise the
                 section pops in once the fetch lands and shoves the Continue button
                 down. The same box shows a loading / unavailable note until ready. */}
             <div

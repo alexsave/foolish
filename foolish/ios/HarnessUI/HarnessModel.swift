@@ -1,8 +1,8 @@
-// HarnessModel — the fake "Messages host" state for FoolishHarnessApp.
+// HarnessModel - the fake "Messages host" state for FoolishHarnessApp.
 //
 // NOT SHIPPING CODE (see FoolishHarnessApp.swift). It stands in for the parts of
-// MSConversation the extension reads — local participant identity, the selected
-// message + its sender — and for the transcript the participants send into.
+// MSConversation the extension reads - local participant identity, the selected
+// message + its sender - and for the transcript the participants send into.
 //
 // The one trick that makes N-way seat identity real: each pretend participant is
 // bound to its OWN MessageGameStore suite (a real device has its own App Group).
@@ -12,9 +12,9 @@
 // A SECOND trick, added for the chat-scoping security fix: the harness also
 // simulates TWO conversations (`chats: [ChatState]`, below), each with its own
 // transcript and its own `chatKey`, both readable by whichever participant is
-// currently "you". Switching chats does NOT rebind the store — a real phone's
+// currently "you". Switching chats does NOT rebind the store - a real phone's
 // App Group is shared across every conversation, only the conversation identity
-// (`chatKey`) differs — which is exactly the precondition for the bug this fix
+// (`chatKey`) differs - which is exactly the precondition for the bug this fix
 // closes: stage a game as "You" in Chat A, switch to Chat B as "You" with
 // nothing selected, and the harness must land on New game, never reopen
 // Chat A's board. (See MessageGameStore's type doc for the underlying leak.)
@@ -30,7 +30,7 @@ final class HarnessModel: ObservableObject {
     let collapseSignal = CollapseSignal()
     struct Participant: Identifiable, Equatable { let id = UUID(); let name: String }
     /// One delivered transcript entry. `preview` is the bubble IMAGE, snapshotted
-    /// once when the move was staged — exactly what a real MSMessage carries
+    /// once when the move was staged - exactly what a real MSMessage carries
     /// (Messages snapshots the extension at insert time and the picture never
     /// changes afterwards). It is stored, not re-derived, for a correctness
     /// reason and not just fidelity: the harness's transcript used to render each
@@ -39,12 +39,12 @@ final class HarnessModel: ObservableObject {
     /// resident kernel that the open board is also using. Old bubbles therefore
     /// re-adopted stale chains (an early 8-seat lobby among them) under the live
     /// board's feet, wrote their own rows into the seat cache, and ran their own
-    /// animation streams — which is how two participants ended up looking at
+    /// animation streams - which is how two participants ended up looking at
     /// different games, and why a pickup animated twice.
     struct Msg: Identifiable, Equatable {
         let id = UUID(); let url: URL; let senderId: UUID; let senderName: String
         let preview: UIImage?
-        /// The row under the picture — `MSMessageTemplateLayout.caption`, which
+        /// The row under the picture - `MSMessageTemplateLayout.caption`, which
         /// the real extension fills from `MessageSummary.caption` (see there).
         /// Snapshotted with the picture and never recomputed, for the same
         /// reason `preview` is: a past bubble's words do not change either.
@@ -57,14 +57,14 @@ final class HarnessModel: ObservableObject {
     /// One simulated conversation's mutable state: its own transcript and its
     /// own "am I starting a fresh game" flag, exactly the two things that must
     /// never leak across chats. `key` stands in for `MSConversation
-    /// .localParticipantIdentifier.uuidString` — fixed for the app's lifetime,
+    /// .localParticipantIdentifier.uuidString` - fixed for the app's lifetime,
     /// distinct between the two slots, same shape as the real per-conversation
     /// UUID.
     private struct ChatState {
         let key = UUID().uuidString
         var transcript: [Msg] = []
         var startNewGame = true
-        /// Which bubble the extension is opened against — real Messages'
+        /// Which bubble the extension is opened against - real Messages'
         /// `MSConversation.selectedMessage`. nil means "the newest", which is
         /// what a fresh open gets. Tapping an OLDER bubble sets it, exactly like
         /// tapping an older bubble on a phone: the extension opens on that
@@ -75,7 +75,7 @@ final class HarnessModel: ObservableObject {
     @Published private(set) var participants: [Participant]
     @Published private(set) var localIndex = 0
     /// Two simulated conversations, index 0 ("Chat A") and 1 ("Chat B"). Every
-    /// participant can be "you" in either — see the type doc above.
+    /// participant can be "you" in either - see the type doc above.
     @Published private var chats: [ChatState] = [ChatState(), ChatState()]
     /// Which of `chats` is currently open.
     @Published private(set) var currentChat = 0
@@ -98,7 +98,7 @@ final class HarnessModel: ObservableObject {
     /// The drawer has been swiped fully away (real Messages' third gesture:
     /// swipe down again from compact). Lives HERE, not in the view, because
     /// `presentation` and "is the drawer even on screen" have to be read
-    /// TOGETHER — see `stageIsExpanded` for the dead end that came of keeping
+    /// TOGETHER - see `stageIsExpanded` for the dead end that came of keeping
     /// them apart.
     @Published private(set) var drawerDismissed = false
 
@@ -108,7 +108,7 @@ final class HarnessModel: ObservableObject {
     /// The bug this closes: `presentation` and dismissal were independent, and
     /// the chrome hid the compose bar whenever `presentation == .expanded`. But
     /// every one of `expand`/`become`/`switchChat`/`newGame`/`setCount` sets
-    /// `.expanded` unconditionally — so dismissing the drawer and then touching
+    /// `.expanded` unconditionally - so dismissing the drawer and then touching
     /// any of them left BOTH hidden: no drawer (dismissed) and no compose bar
     /// (nominally expanded), i.e. an empty chat with no way back in, since the
     /// only way back is the compose bar's "+". Owner: "after I fully collapsed
@@ -119,13 +119,13 @@ final class HarnessModel: ObservableObject {
     }
     /// Swipe-down-again from the compact drawer: put it away entirely.
     func dismissDrawer() { drawerDismissed = true }
-    /// The compose bar's "+" — real Messages' app-drawer icon, and the only way
+    /// The compose bar's "+" - real Messages' app-drawer icon, and the only way
     /// back to a dismissed drawer.
     func reopenDrawer() { drawerDismissed = false }
     /// DEV diagnostic surfaced in the chrome (seat/turn/legal after a seed).
     @Published private(set) var debugInfo = ""
 
-    // "You" was the first name here; the owner asked for a real one — with eight
+    // "You" was the first name here; the owner asked for a real one - with eight
     // participants and a "you are:" switcher above them, a player literally named
     // "You" reads as the label rather than as a person.
     private static let names = ["Alex", "Vera", "Boris", "Dima", "Katya", "Lev", "Mila", "Oleg"]
@@ -134,7 +134,7 @@ final class HarnessModel: ObservableObject {
         let env = Int(ProcessInfo.processInfo.environment["HARNESS_PLAYERS"] ?? "")
         participants = Self.make(count ?? env ?? 2)
         // DEV: start in the compact drawer. It is otherwise reachable only by
-        // dragging the grabber, which headless screenshotting cannot do — and
+        // dragging the grabber, which headless screenshotting cannot do - and
         // compact is exactly the state where the compose bar's position has to
         // be checked. Same family as HARNESS_SEED/HARNESS_PLAYERS.
         if ProcessInfo.processInfo.environment["HARNESS_COMPACT"] != nil {
@@ -145,7 +145,7 @@ final class HarnessModel: ObservableObject {
 
     /// DEV pacing multiplier (HARNESS_PACE, default 1). Every deliberate wait
     /// in the auto-played game is scaled by this, so a run can be slowed down
-    /// to human-watchable speed without touching the beats' relative timing —
+    /// to human-watchable speed without touching the beats' relative timing -
     /// the point of an unattended run is usually to WATCH it, and at 1x the
     /// turns go by faster than anyone can take notes on.
     static let pace: Double = Double(ProcessInfo.processInfo.environment["HARNESS_PACE"] ?? "") ?? 1
@@ -161,14 +161,14 @@ final class HarnessModel: ObservableObject {
     var localId: UUID { participants[localIndex].id }
     var localName: String { participants[localIndex].name }
     var playerCount: Int { participants.count }
-    /// This conversation's identity — threaded into MessagesRootView exactly as
+    /// This conversation's identity - threaded into MessagesRootView exactly as
     /// MessagesViewController threads `conversation.localParticipantIdentifier
     /// .uuidString`.
     var chatKey: String { chats[currentChat].key }
     var transcript: [Msg] { chats[currentChat].transcript }
     var startNewGame: Bool { chats[currentChat].startNewGame }
     var latest: Msg? { transcript.last }
-    /// The bubble the extension is opened against — the tapped one, else the
+    /// The bubble the extension is opened against - the tapped one, else the
     /// newest (see `ChatState.selected`).
     var selectedMsg: Msg? {
         if let id = chats[currentChat].selected, let m = transcript.first(where: { $0.id == id }) {
@@ -176,14 +176,14 @@ final class HarnessModel: ObservableObject {
         }
         return latest
     }
-    /// The bubble the extension is presented against — routed through the SAME
+    /// The bubble the extension is presented against - routed through the SAME
     /// `StagedBubbleRouting` the real extension uses, which the harness simply
     /// did not have.
     ///
     /// Sending used to change this: `deliver()` appends the bubble and clears
     /// the selection, so this became the NEW message's URL, `GameSurface
     /// .loadKey` changed, the live controller was torn down and rebuilt from
-    /// the chain I had just sent — and replayed the move I had just watched
+    /// the chain I had just sent - and replayed the move I had just watched
     /// myself play. On a real device `MessagesViewController` already refuses
     /// that (`lastSentPayload`); here it went unnoticed because the auto-game
     /// switches player immediately after delivering, which hides it.
@@ -192,7 +192,7 @@ final class HarnessModel: ObservableObject {
     /// in use. The board stays exactly as the move left it.
     var payloadURL: URL? {
         let selected = startNewGame ? nil : selectedMsg?.url
-        // Nothing presented yet means there is no board to protect — the very
+        // Nothing presented yet means there is no board to protect - the very
         // first send in a thread goes setup -> board, and pinning to a nil
         // "URL already in use" would route it to the New game screen instead
         // (or, worse, to "this game link is damaged").
@@ -204,7 +204,7 @@ final class HarnessModel: ObservableObject {
             lastPayloadURL: presented,
             lastSentPayload: lastSentPayload)
     }
-    /// The URL currently being presented — the `lastPayloadURL` above. Updated
+    /// The URL currently being presented - the `lastPayloadURL` above. Updated
     /// by every action that genuinely changes which chain is on screen, and
     /// deliberately NOT by `deliver()`.
     private var presentedURL: URL?
@@ -233,17 +233,17 @@ final class HarnessModel: ObservableObject {
 
     /// Re-point `presentedURL` at whatever is selected now. Called by the
     /// actions that really do change the chain on screen (a tapped bubble, a
-    /// different player, a different chat, New game) — never by `deliver`.
+    /// different player, a different chat, New game) - never by `deliver`.
     private func rememberPresented() {
         presentedURL = startNewGame ? nil : selectedMsg?.url
     }
     /// Did the CURRENT player send the bubble being opened? Drives §6.2 sender
-    /// inference — and it must follow the SELECTION, not the transcript's tail,
+    /// inference - and it must follow the SELECTION, not the transcript's tail,
     /// or tapping an older bubble would resolve identity off a different message
     /// than the one being decoded.
     var senderIsLocal: Bool { selectedMsg?.senderId == localId }
     /// `staged`, wrapped the same way a delivered bubble's `Msg.url` already is.
-    /// Kept for parity/debugging only — the transcript renders `stagedPreview`,
+    /// Kept for parity/debugging only - the transcript renders `stagedPreview`,
     /// the snapshot, and no longer mounts a board per bubble (see `Msg`).
     var stagedURL: URL? { staged.map { MessageEnvelope.link(payload: $0) } }
     var chatIsDM: Bool { participants.count == 2 }
@@ -253,22 +253,22 @@ final class HarnessModel: ObservableObject {
     /// Deliberately NOT bumped by `deliver()`, and this is the whole point.
     /// Sending used to change `transcript.count`, which changed `viewKey`,
     /// which tore the live board down and rebuilt it from the bubble I had
-    /// just sent — so the move I had just watched myself play was replayed as
+    /// just sent - so the move I had just watched myself play was replayed as
     /// an open-replay. That is the "double pickup animation": one live, one
     /// from the rebuild. A real device doesn't do this either (the extension's
     /// StagedBubbleRouting keeps presenting the same URL when the newly
     /// selected message is my own just-staged bubble), the harness simply had
-    /// no equivalent. The board already shows that exact chain — it is my own
-    /// move — so there is nothing to reload.
+    /// no equivalent. The board already shows that exact chain - it is my own
+    /// move - so there is nothing to reload.
     @Published private(set) var boardEpoch = 0
 
     /// Reset MessagesRootView's @State whenever the player, the chat, the
-    /// selected bubble, or the new-game intent changes — see `boardEpoch` for
+    /// selected bubble, or the new-game intent changes - see `boardEpoch` for
     /// what deliberately does NOT count.
     var viewKey: String { "\(localIndex)-\(currentChat)-\(boardEpoch)" }
 
     /// Tap a transcript bubble: open the extension on THAT message, the way
-    /// tapping a bubble does on a phone. Also brings the drawer back — a tap on
+    /// tapping a bubble does on a phone. Also brings the drawer back - a tap on
     /// a game bubble is unambiguously "show me this game", and with the drawer
     /// dismissed there is otherwise nothing on screen to tap but the bubbles.
     func openBubble(_ msg: Msg) {
@@ -284,7 +284,7 @@ final class HarnessModel: ObservableObject {
     // MARK: chat list (req 2 of the Messages-host redesign)
     //
     // The old chrome had a two-button "Chat A"/"Chat B" switcher living next to
-    // the participant strip. Real Messages has no such thing — you reach another
+    // the participant strip. Real Messages has no such thing - you reach another
     // conversation by tapping the back chevron in the nav bar, which shows the
     // conversation LIST, then tapping a row. `chatSummaries` is what powers that
     // list screen (ChatListView.swift); it stays read-only derived state so the
@@ -292,13 +292,13 @@ final class HarnessModel: ObservableObject {
 
     /// One row in the simulated chat list.
     struct ChatSummary: Identifiable, Equatable {
-        let id: Int              // 0 ("Chat A") or 1 ("Chat B") — same indices `switchChat` takes
+        let id: Int              // 0 ("Chat A") or 1 ("Chat B") - same indices `switchChat` takes
         let label: String        // e.g. "Vera chat A" or "Group chat B"
         let preview: String      // last bubble's sender, or an empty-state string
         let isCurrent: Bool
     }
 
-    /// Who the chat list / nav bar should show as "the contact" — i.e. everyone
+    /// Who the chat list / nav bar should show as "the contact" - i.e. everyone
     /// in this simulated device's conversations EXCEPT whichever participant is
     /// currently "you" (see `become`). A DM names the other participant, exactly
     /// like a real 1:1 thread's header; 3+ reads as "Group", matching the owner's
@@ -311,7 +311,7 @@ final class HarnessModel: ObservableObject {
     }
 
     /// Avatar initials for `contactLabel` (mirrors the reference screenshot's
-    /// "KB" circle) — first letter of up to two words.
+    /// "KB" circle) - first letter of up to two words.
     var contactInitials: String {
         let words = contactLabel.split(separator: " ")
         if words.count >= 2 { return "\(words[0].prefix(1))\(words[1].prefix(1))".uppercased() }
@@ -319,7 +319,7 @@ final class HarnessModel: ObservableObject {
     }
 
     /// The two simulated conversations, described for the chat list. Reads
-    /// `chats` directly (private to this file) without exposing it — the list
+    /// `chats` directly (private to this file) without exposing it - the list
     /// screen only ever needs id/label/preview/isCurrent, never the transcript
     /// or startNewGame flag of a chat that isn't open.
     var chatSummaries: [ChatSummary] {
@@ -354,10 +354,10 @@ final class HarnessModel: ObservableObject {
     /// Manual expand/collapse for poking at the compact drawer in the harness.
     func togglePresentation() { presentation = presentation == .expanded ? .compact : .expanded }
 
-    /// "Become" participant `idx` — the crux of the harness. Rebinds the seat
+    /// "Become" participant `idx` - the crux of the harness. Rebinds the seat
     /// cache to that participant's own suite and reads the latest transcript
     /// bubble as them (senderIsLocal recomputes, so they are the receiver).
-    /// Does NOT change which chat is open — becoming someone else is a separate
+    /// Does NOT change which chat is open - becoming someone else is a separate
     /// axis from switching conversations (see `switchChat`).
     func become(_ idx: Int) {
         guard idx >= 0, idx < participants.count else { return }
@@ -369,7 +369,7 @@ final class HarnessModel: ObservableObject {
         // Route to New game when this player has no bubble to open yet (switching
         // before anyone has delivered). Only a real, delivered bubble reads as a
         // game; (startNewGame=false, no bubble) is the "game link is damaged"
-        // screen, which is wrong here — there is simply nothing sent to them.
+        // screen, which is wrong here - there is simply nothing sent to them.
         chats[currentChat].startNewGame = (latest == nil)
         chats[currentChat].selected = nil   // a new player opens on the newest bubble
         clearStaged()   // a half-staged move doesn't cross to another player
@@ -382,7 +382,7 @@ final class HarnessModel: ObservableObject {
 
     /// Switch which of the two simulated conversations is open, WITHOUT
     /// rebinding the store: this is the harness's stand-in for tapping a
-    /// different thread's iMessage extension on the SAME phone — see the type
+    /// different thread's iMessage extension on the SAME phone - see the type
     /// doc's second trick. `become`'s pending-ledger discard does not apply
     /// here (nothing about switching conversations touches a device's staged
     /// move state on a real phone either), but the currently staged bubble is
@@ -411,7 +411,7 @@ final class HarnessModel: ObservableObject {
     /// Retract the staged bubble (§10 undo, batch-1 note 32): an undo that empties
     /// the pending ledger must drop the Send-lit payload too, not just no-op and
     /// leave a stale move ready to send. Stands in for the real extension's
-    /// `pendingStage = nil` — the harness has no inserted-bubble UI to remove.
+    /// `pendingStage = nil` - the harness has no inserted-bubble UI to remove.
     func unstage() { clearStaged() }
 
     /// Drop the staged bubble and everything that described it. The three move
@@ -444,7 +444,7 @@ final class HarnessModel: ObservableObject {
     }
 
     /// The board auto-staged a chain (the extension's `insert`). Hold it; the
-    /// human still has to press Send — that is `deliver()`.
+    /// human still has to press Send - that is `deliver()`.
     ///
     /// Staging must NOT touch `startNewGame`: `viewKey` keys the live
     /// MessagesRootView on it, so flipping it here would tear down the very board
@@ -454,7 +454,7 @@ final class HarnessModel: ObservableObject {
         AnimLog.say("host stage seat=\(seat) fromUndo=\(fromUndo)")
         staged = payload
         // Snapshot the bubble picture NOW, the way MessagesViewController.stage
-        // does — the resident kernel is this payload at exactly this moment (the
+        // does - the resident kernel is this payload at exactly this moment (the
         // board just sealed it), and the same BubbleSnapshot entry picks lobby vs
         // board. Every later render of this bubble is that image, so nothing in
         // the transcript ever touches the kernel again (see `Msg.preview`).
@@ -468,7 +468,7 @@ final class HarnessModel: ObservableObject {
             // The SAME wait the real extension does (round-2 note 8), which the
             // harness never got: a flat 900ms guillotines a bout-end cascade
             // mid-flight, and collapsing resizes the board out from under the
-            // in-flight cards, so they land against stale rects — the "glitchy"
+            // in-flight cards, so they land against stale rects - the "glitchy"
             // half of the pickup complaint. Short lead-in first (the sequence
             // starts inside a Task the onChange schedules, so checking
             // isSequencing with no lead-in can race it), then wait for however
@@ -542,7 +542,7 @@ final class HarnessModel: ObservableObject {
     /// attacker can act on an empty table, so handing the game to whoever
     /// happens to be seated next usually hands it to a seat whose only legal
     /// move is `wait`. That seat stages nothing, so nothing is ever delivered,
-    /// and the run sits there — which is why an 8-player auto-run produced four
+    /// and the run sits there - which is why an 8-player auto-run produced four
     /// lines of trace and no game.
     ///
     /// The kernel answers "can this seat act" (`residentLegal`), so nothing
@@ -550,7 +550,7 @@ final class HarnessModel: ObservableObject {
     /// nobody can move, so a finished game still advances rather than hanging.
     private func becomeSomeoneWhoCanMove() async {
         let n = participants.count
-        // While the thread is still a LOBBY there is no turn order to consult —
+        // While the thread is still a LOBBY there is no turn order to consult -
         // the resident game is the deal at the lobby's capacity, whose "first
         // attacker" is a phantom of a game nobody is playing yet. Asking it
         // would jump straight past everyone who still has to join. Plain
@@ -566,13 +566,13 @@ final class HarnessModel: ObservableObject {
         // nothing, but the board that sealed it left it resident), so this asks
         // about the position everyone is actually looking at.
         // "Can act" must mean what the BOARD means by it, not what the kernel
-        // menu says — the kernel always offers `good`, the board only offers it
+        // menu says - the kernel always offers `good`, the board only offers it
         // once every attack is covered. Handing the game to a seat whose sole
         // offer is a `good` it is not allowed to make stops the run dead on a
         // board with no live button (observed at 8 players: an attacker with
         // nothing to throw in, two uncovered battles, and the game frozen).
         // The defender can always still cover or take, so the game is never
-        // actually stuck — only this handoff was.
+        // actually stuck - only this handoff was.
         for step in 1...n {
             let seat = (localIndex + step) % n
             if !(await MessageKernel.shared.residentHumanMoves(seat: seat)).isEmpty {
@@ -644,7 +644,7 @@ final class HarnessModel: ObservableObject {
         guard let payload = staged else { return }
         AnimLog.say("host deliver")
         // What the board is showing RIGHT NOW, captured before the transcript
-        // grows — this is the URL it keeps presenting once my own bubble lands
+        // grows - this is the URL it keeps presenting once my own bubble lands
         // in the thread, so sending does not reload it. Read before `append`
         // for the obvious reason: afterwards `selectedMsg` is my new bubble.
         presentedURL = payloadURL
@@ -756,7 +756,7 @@ final class HarnessModel: ObservableObject {
     }
 
     /// REVIEW RIG (HarnessScenario.swift): drop a bubble into the open
-    /// transcript that this device did NOT seal and cannot decode — the
+    /// transcript that this device did NOT seal and cannot decode - the
     /// corrupt/foreign-link path. `chats` is private to this file, so this
     /// lives here rather than in the scenario extension.
     func appendForeignBubble(url: URL) {
@@ -802,7 +802,7 @@ final class HarnessModel: ObservableObject {
         rememberPresented()
     }
 
-    /// The whole bubble for a sealed chain — the picture AND the caption row
+    /// The whole bubble for a sealed chain - the picture AND the caption row
     /// under it, from the SAME `BubbleSnapshot` and `MessageSummary.caption`
     /// entries the real extension composes its MSMessage with, so the harness's
     /// transcript shows what a real thread would show. `peek` rather than
@@ -812,7 +812,7 @@ final class HarnessModel: ObservableObject {
         guard let read = try? await MessageKernel.shared.publicRead(payload: payload) else {
             return (nil, MessageSummary.brand)
         }
-        // ONE read, both halves — the extension's own rule (see
+        // ONE read, both halves - the extension's own rule (see
         // MessagesViewController.stage): a picture and a caption fetched
         // separately are two chances to describe different games.
         return (BubbleSnapshot.render(env: read.env, publicView: read.view),
@@ -908,7 +908,7 @@ final class HarnessModel: ObservableObject {
     }
 
     /// DEV screenshotting: deal a real 2-player game, play seat 0's opening
-    /// attack, and land as the receiver (Vera) viewing that bubble — so the board
+    /// attack, and land as the receiver (Vera) viewing that bubble - so the board
     /// renders without any taps. Gated by the HARNESS_SEED launch env; never runs
     /// in normal use.
     func seedDemoGame() async {
@@ -925,7 +925,7 @@ final class HarnessModel: ObservableObject {
 
             // DEV: HARNESS_SEED_PLAY=N applies N attack/cover steps (cover an
             // uncovered attack when possible, else attack) so the board renders a
-            // populated, wrapping table for layout screenshots — then re-seals it.
+            // populated, wrapping table for layout screenshots - then re-seals it.
             // The preference is per TABLE, not per seat - a cover at any seat
             // before an attack at any seat - which is what `fallback` is for.
             if let raw = ProcessInfo.processInfo.environment["HARNESS_SEED_PLAY"] {
@@ -952,7 +952,7 @@ final class HarnessModel: ObservableObject {
             }
             // DEV: HARNESS_ENDSCREEN plays the whole game out (first legal move for
             // any actionable seat) until it is over, then seals FINISHED so the
-            // board lands on the ranked end screen — a deterministic screenshot.
+            // board lands on the ranked end screen - a deterministic screenshot.
             if ProcessInfo.processInfo.environment["HARNESS_ENDSCREEN"] != nil {
                 var lastSeat = 0
                 await drive(seats: n, limit: 6000,
@@ -993,7 +993,7 @@ final class HarnessModel: ObservableObject {
             let v = await MessageKernel.shared.residentView(viewer: actor)
             debugInfo = "n=\(n) def=\(v?.defender ?? -9) firstActor=\(actor) legal=[\(la.map { "\($0.type)" }.joined(separator: ","))]"
 
-            // Always seeds into chat 0 ("Chat A") — a dev screenshot helper, not the
+            // Always seeds into chat 0 ("Chat A") - a dev screenshot helper, not the
             // two-chat leak repro, so it doesn't need to honor `currentChat`.
             let shot = await Self.snapshot(payload)
             chats[0] = ChatState(transcript: [Msg(url: MessageEnvelope.link(payload: payload),
@@ -1005,7 +1005,7 @@ final class HarnessModel: ObservableObject {
             currentChat = 0
             localIndex = actor           // view as the actionable seat → the board shows
             rebindStore()
-            // The seed demo knows every name, so give the viewer theirs — otherwise
+            // The seed demo knows every name, so give the viewer theirs - otherwise
             // the one-time name gate intercepts before the board (this is a
             // screenshot helper, not the join flow).
             MessageGameStore.shared.nickname = participants[actor].name

@@ -1,11 +1,11 @@
 // E2E for the lobby bot picker (src/components/Lobby.tsx) rendered for real in
-// jsdom — the deployed component, its effects, and its click handlers, with only
+// jsdom - the deployed component, its effects, and its click handlers, with only
 // the surrounding contexts and the backend seam stubbed.
 //
 // Guards the "adds a random bot" regression: the bot roster loads over the network,
 // and until it lands the "Add Bot" button has no specific bot selected. A click in
 // that window used to fire addBot() with NO bot_id, so the server fell back to a
-// RANDOM pick — exactly the create-game→add-bot flow where the roster is still in
+// RANDOM pick - exactly the create-game→add-bot flow where the roster is still in
 // flight. The fix parks the click and, once the roster loads, adds the SPECIFIC bot
 // the picker points at. This test clicks during the load and asserts a specific
 // bot id is sent (never undefined).
@@ -120,7 +120,7 @@ test('lobby: clicking Add Bot before the roster loads adds a SPECIFIC bot, not a
     releaseRoster();
     await act(async () => { await rosterGate; await Promise.resolve(); await Promise.resolve(); });
 
-    // Now exactly one add happened, for the SPECIFIC newest bot — never undefined.
+    // Now exactly one add happened, for the SPECIFIC newest bot - never undefined.
     // …and for the bot the ladder opens on: weakest rung, lowest instance number.
     // Handwritten 1 arrives LAST in the mock's rows, so this also pins that the
     // picker orders by tier rather than by arrival.

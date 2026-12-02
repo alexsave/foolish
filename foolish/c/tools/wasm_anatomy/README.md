@@ -17,34 +17,34 @@ which went when the server became native (c_base); and before that
 `rules.wasm` and `guards.wasm`, retired with the TS game shape
 (docs/C_GAME_SHAPE_MIGRATION.md Phase 8).
 
-The rendered page lives at [`docs/wasm-anatomy.html`](../../../docs/wasm-anatomy.html) —
+The rendered page lives at [`docs/wasm-anatomy.html`](../../../docs/wasm-anatomy.html) -
 open it in any current browser (self-contained, ~0.9 MB, no network).
 
 ## What it shows
 
 Per module, seven views:
 
-- **Overview** — size / gzip / function / memory headline, subsystem weight split.
-- **Size layout** — a proportional section treemap, the full section table, and
+- **Overview** - size / gzip / function / memory headline, subsystem weight split.
+- **Size layout** - a proportional section treemap, the full section table, and
   CODE bytes attributed back to each `.c` source file.
-- **Memory layout** — the linear memory as a scrollable address-gutter ribbon:
+- **Memory layout** - the linear memory as a scrollable address-gutter ribbon:
   the shadow stack (`--stack-first`, grows down), static data, the big zero-init
-  BSS buffers, and the 2 MiB replay scratch — anchored to real addresses read
+  BSS buffers, and the 2 MiB replay scratch - anchored to real addresses read
   from the `wasm_*_ptr` getter constants. Proportional / log-scale toggle.
-- **Annotated assembly** — every function body, disassembled instruction by
+- **Annotated assembly** - every function body, disassembled instruction by
   instruction in fixed columns (offset │ raw bytes │ instruction). Mnemonics are
   colored by class; call targets, `__stack_pointer`, and memory offsets are
   resolved in the trailing annotation. Expand any function, or the whole module.
-- **Opcode census** — the instruction mix by class and every distinct opcode by
+- **Opcode census** - the instruction mix by class and every distinct opcode by
   frequency.
-- **Imports · exports** — the export allow-list, with address getters resolved
+- **Imports · exports** - the export allow-list, with address getters resolved
   to their linear-memory constants; globals and the indirect-call table.
-- **Data segments** — an annotated hex+ASCII dump of the only bytes materialized
+- **Data segments** - an annotated hex+ASCII dump of the only bytes materialized
   into memory at load.
 
 ## Accuracy
 
-The bytes analyzed are **byte-identical to the shipped artifact** — this tool
+The bytes analyzed are **byte-identical to the shipped artifact** - this tool
 builds `build/web.wasm` itself, from the same make target that produces
 `sdk/ts/wasm/web.wasm.gz`, and that module is a build output rather than a
 committed file (`scripts/wasm_build.sh`), so there is no second copy for it to
@@ -67,7 +67,7 @@ any change to the C sources or Makefile WASM flags to refresh the page.
 
 ## Any wasm (generic)
 
-The parser, disassembler and page are not cnitro-specific — point the generic
+The parser, disassembler and page are not cnitro-specific - point the generic
 driver at any `.wasm` file(s):
 
 ```bash
@@ -92,10 +92,10 @@ cnitro-specific extras (they need the object symbol tables and the `wasm_*_ptr`
 getters); `generate.sh` supplies them, `wasm-anatomy.sh` omits them.
 
 ## Files
-- `wasm-anatomy.sh` — generic driver for arbitrary wasm (config → analyze → render)
-- `generate.sh` — cnitro pipeline (build → name build → symbol map → config → analyze → render)
-- `analyze.mjs` — config-driven WASM section parser + disassembler → per-module JSON
-- `build_html.mjs` — derives the memory map & attribution, emits the HTML (with the CSS)
-- `app.js` — the browser app (all seven views)
+- `wasm-anatomy.sh` - generic driver for arbitrary wasm (config → analyze → render)
+- `generate.sh` - cnitro pipeline (build → name build → symbol map → config → analyze → render)
+- `analyze.mjs` - config-driven WASM section parser + disassembler → per-module JSON
+- `build_html.mjs` - derives the memory map & attribution, emits the HTML (with the CSS)
+- `app.js` - the browser app (all seven views)
 
-Both drivers build a small `config.json` (`{title, subtitle, symfile?, modules:[{key, human, blurb?, wasm, named?}]}`) and hand it to `analyze.mjs` + `build_html.mjs` — that config is the whole generalization seam.
+Both drivers build a small `config.json` (`{title, subtitle, symfile?, modules:[{key, human, blurb?, wasm, named?}]}`) and hand it to `analyze.mjs` + `build_html.mjs` - that config is the whole generalization seam.

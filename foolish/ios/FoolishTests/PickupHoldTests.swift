@@ -1,4 +1,4 @@
-// PickupHoldTests.swift — round 16: the defender may not pick up within 15
+// PickupHoldTests.swift - round 16: the defender may not pick up within 15
 // seconds of an attack, so the attackers get a chance to throw more in.
 //
 // The RULE is C (msg_pickup_hold_remaining, pinned mutation-by-mutation in
@@ -20,7 +20,7 @@ final class PickupHoldTests: XCTestCase {
     }
 
     /// A 2-player chain where seat 0 has attacked and seat 1 is the defender
-    /// looking at it — the exact situation the hold exists for.
+    /// looking at it - the exact situation the hold exists for.
     private func attackedDefender(_ salt: UInt8 = 20) async throws
         -> (payload: Data, env: MessageEnvelope) {
         for s in salt...(salt &+ 40) {
@@ -71,7 +71,7 @@ final class PickupHoldTests: XCTestCase {
         let creator = try XCTUnwrap(found, "no 2p deal made seat 0 the first attacker")
         await creator.apply(try XCTUnwrap(creator.legal.first { $0.type == .attack }))
 
-        // Seal with NO clock — byte for byte what 1.0(15) emits.
+        // Seal with NO clock - byte for byte what 1.0(15) emits.
         let payload = try await creator.stagedPayload(sentAt: 0)
         let env = try await MessageEnvelope.decode(payload: payload, viewer: -1)
         XCTAssertEqual(env.sentAt, 0, "an unstamped seal produced a clock")

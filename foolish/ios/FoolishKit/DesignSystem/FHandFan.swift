@@ -1,11 +1,11 @@
-// FHandFan.swift — the local player's hand, matching the WEB self-hand: a FLAT
+// FHandFan.swift - the local player's hand, matching the WEB self-hand: a FLAT
 // ROW (not a fan). Cards share the width, clamped 20-50pt wide at a fixed 70pt
 // tall, no overlap, so every card is directly tappable. Tapping toggles
 // multi-selection; DRAGGING a card lifts it out to play (the board resolves the
 // drop against the table/battles). The board turns selection+gesture into a move,
 // never this view.
 //
-// Round-5 additions (M5b, M6, drag-feel, drag-hint centering — see each below):
+// Round-5 additions (M5b, M6, drag-feel, drag-hint centering - see each below):
 // a compact caller can crop every card to its top half; a very wide hand splits
 // into two rows instead of thinning past the touch-target minimum; the drag now
 // grabs on first touch instead of after a minimum travel; and the dragged card's
@@ -25,7 +25,7 @@ import SwiftUI
 public struct FHandFan: View {
     public let cards: [Card]
     public let trumpSuit: Suit?
-    /// Cards currently locked (in-flight / illegal in this context) — dimmed.
+    /// Cards currently locked (in-flight / illegal in this context) - dimmed.
     public let disabled: Set<String>
     /// ROUND 43: cards that must not respond to touch and must LOOK EXACTLY AS
     /// THEY DID - no dimming, no selection ring, nothing to notice.
@@ -42,7 +42,7 @@ public struct FHandFan: View {
     /// gesture's `onEnded` (see `cardView`), so gating the drag gates the tap.
     public let locked: Set<String>
     @Binding public var selection: Set<String>
-    /// Tap a card — the board toggles it in the selection.
+    /// Tap a card - the board toggles it in the selection.
     public let onTap: (Card) -> Void
     /// Drag updates: the dragged card + the current point in `boardSpace` (for the
     /// live drop-target highlight). Ended: resolve + play the drop.
@@ -51,7 +51,7 @@ public struct FHandFan: View {
     /// Shared card-flight namespace: a card keeps its identity when it moves from
     /// the hand to the table, so matchedGeometry animates the flight.
     public let namespace: Namespace.ID?
-    /// Cards currently in overlay flight (a draw landing) — rendered invisible so
+    /// Cards currently in overlay flight (a draw landing) - rendered invisible so
     /// only the flying ghost shows.
     public let hidden: Set<String>
     // THE HAND IS NEVER CROPPED, and round 43 deleted the ability to ask for
@@ -87,7 +87,7 @@ public struct FHandFan: View {
     /// pre-existing call site compiles unchanged.
     public let onDragCardMoved: (CGPoint) -> Void
     /// Round-6 bug 10: cards present in `cards` (and in the kernel hand) but which
-    /// must reserve NO layout width YET — a deal whose flight has not started, so
+    /// must reserve NO layout width YET - a deal whose flight has not started, so
     /// its slot is not yet cut and the present cards do not slide over to make
     /// room for it "in anticipation". These are still opacity-hidden via `hidden`
     /// if they are also in there; this set governs LAYOUT only. A card leaves this
@@ -107,7 +107,7 @@ public struct FHandFan: View {
     /// false so the offline board / gallery / snapshots keep their cross-fade and
     /// their hand↔table matchedGeometry flight, exactly as before.
     public let instantExit: Bool
-    /// Round-8 #4: how the caller hears about an in-hand reorder — the full
+    /// Round-8 #4: how the caller hears about an in-hand reorder - the full
     /// display order (card identities) after each splice. The message board
     /// persists it per game (MessageGameStore.setHandOrder) so a sorted hand
     /// survives closing and reopening the game; defaulted no-op so every other
@@ -160,7 +160,7 @@ public struct FHandFan: View {
     /// finger. Reset when the gesture ends, not when it starts, so a new
     /// gesture always begins as a tap.
     @State private var dragMoved = false
-    /// note 5 (hand reordering): the local player's cosmetic display order —
+    /// note 5 (hand reordering): the local player's cosmetic display order -
     /// card identities, reconciled against `cards` every body evaluation via
     /// `displayCards`. This is PURELY a UI convenience, but it is no longer
     /// merely a convenience: it is now the ONLY thing that decides where a card
@@ -170,12 +170,12 @@ public struct FHandFan: View {
     /// hand this fan draws; reordered only by a drag.
     /// Round-8 #4: seeded from `initialOrder` at view creation
     /// and reported through `onOrderChanged` on every splice, so a caller can
-    /// persist it per game (the message board does, via MessageGameStore) —
+    /// persist it per game (the message board does, via MessageGameStore) -
     /// a board reload swaps in a fresh view whose seed restores the
     /// arrangement instead of resetting it. Never sent anywhere off-device.
     @State private var order: [String]
     /// This view's own frame in `boardSpace`, mirrored from the same
-    /// `HandFrameKey` preference it publishes below — read locally so a
+    /// `HandFrameKey` preference it publishes below - read locally so a
     /// reorder can tell "drag point still inside the hand" from "dragged out
     /// to play" without needing the board to feed it back down.
     @State private var handFrameSelf: CGRect = .zero
@@ -184,14 +184,14 @@ public struct FHandFan: View {
     /// this is the card's slot, which is what `reorder` hit-tests against.
     ///
     /// ROUND-6 BUG 5 CORRECTION: while a card is being dragged, ITS entry here
-    /// is NOT the resting slot — it already carries the live `.offset`. The
+    /// is NOT the resting slot - it already carries the live `.offset`. The
     /// round-5 comment that used to sit here claimed the opposite ("`.offset()`
     /// is a render-only transform and does not feed back into a GeometryReader's
     /// own layout-time frame, so the offset has to be added back in by hand"),
     /// and the drag-hint code believed it. It is wrong: `.offset` is applied by
     /// an ANCESTOR modifier of this reader (see `cardView`'s modifier order), so
-    /// `frame(in: .named(boardSpace))` — a query about where this view sits in
-    /// another space, not about its own proposed size — reports the DISPLACED
+    /// `frame(in: .named(boardSpace))` - a query about where this view sits in
+    /// another space, not about its own proposed size - reports the DISPLACED
     /// rect. Adding `dragOffset` on top therefore counted the drag twice and the
     /// verb hint flew off at double speed: "sometimes appearing quite far away
     /// from the cards" (traced live: rest=151,397 while off=151,-322, i.e. the
@@ -205,7 +205,7 @@ public struct FHandFan: View {
     /// centre, captured once when the gesture claims a card (translation is
     /// still ~0 then, so the published frame above is still the honest resting
     /// slot). The card tracks the finger rigidly for the rest of the drag, so
-    /// `finger + grabSlot` IS the card's slot centre at every later moment — no
+    /// `finger + grabSlot` IS the card's slot centre at every later moment - no
     /// double counting, no preference lag. Zero when the card's frame has not
     /// published yet, which degrades to "the card rides the finger", the
     /// pre-round-5 behavior.
@@ -220,14 +220,14 @@ public struct FHandFan: View {
     /// Round-5 M6: this view's own proposed width, measured once via a
     /// preference round-trip (see `HandWidthKey`'s doc) so the row-split
     /// height below can react to it. A plain `GeometryReader` has no notion of
-    /// an "ideal" height independent of what its parent proposes — there is no
-    /// `.fixedSize` escape hatch for it — so this is the standard two-step fix:
+    /// an "ideal" height independent of what its parent proposes - there is no
+    /// `.fixedSize` escape hatch for it - so this is the standard two-step fix:
     /// measure width, THEN size height from it.
     @State private var measuredWidth: CGFloat = 0
     /// Cumulative compensation from in-flight reorders, subtracted from
     /// `dragOffset` so the DRAGGED card's own `.offset` doesn't jump when its
     /// slot in `order` moves out from under it (only the OTHER cards should
-    /// visibly slide — the dragged one keeps tracking the finger). It is exactly
+    /// visibly slide - the dragged one keeps tracking the finger). It is exactly
     /// `slot(now) - slot(at grab)`, which is why it telescopes: each splice adds
     /// the step it just took.
     ///
@@ -235,7 +235,7 @@ public struct FHandFan: View {
     /// a row as well as along one.
     @State private var reorderShift: CGSize = .zero
 
-    private static let cardH: CGFloat = 72   // CONSTANT height — a skinny (many-card) hand stays this tall
+    private static let cardH: CGFloat = 72   // CONSTANT height - a skinny (many-card) hand stays this tall
 
     /// The fan's units for the kernel's shape rule (c/src/hand_layout.h, which
     /// carries the reasons with the arithmetic). Cards are never wider than 52pt
@@ -255,7 +255,7 @@ public struct FHandFan: View {
     /// `minimumDistance` used to require before anything happened at all.
     private static let tapThreshold: CGFloat = 8
 
-    // MARK: - Row-split math (round-5 M6) — static and pure so MessageTableView
+    // MARK: - Row-split math (round-5 M6) - static and pure so MessageTableView
     // and Round5BoardTests share EXACTLY this arithmetic; nothing here reads
     // `self`, so none of it can drift from what `body` actually renders. The
     // arithmetic itself is the kernel's (hand_rows / hand_slots), which the web
@@ -267,7 +267,7 @@ public struct FHandFan: View {
 
     /// How many rows this hand needs at `availableWidth`: two once one row
     /// would put a card below the split width (34pt), else
-    /// one — except a 0/1-card hand is ALWAYS one row no matter what the width
+    /// one - except a 0/1-card hand is ALWAYS one row no matter what the width
     /// math says, so a degenerate (zero or negative) `availableWidth` can
     /// never report a split there is nothing to actually split (`rowSizes`
     /// relies on that: it needs more than one card before it will ever hand
@@ -297,7 +297,7 @@ public struct FHandFan: View {
         return Array(r.rowN.prefix(r.rows))
     }
 
-    /// The fan's total on-screen height at `availableWidth` — one row (80pt)
+    /// The fan's total on-screen height at `availableWidth` - one row (80pt)
     /// normally, or two such rows stacked 6pt apart once M6 splits the hand.
     /// Public and static so MessageTableView can reserve exactly this much room above
     /// the hand (see its `handLift`) instead of guessing at a second constant.
@@ -311,11 +311,11 @@ public struct FHandFan: View {
     }
 
     /// The resting SLOT rect of every card in a hand of `cards`, laid out in a
-    /// container `width` wide — the geometry `body` renders, keyed by card.
+    /// container `width` wide - the geometry `body` renders, keyed by card.
     ///
     /// Round-7 ("fix this once and for all"): an overlay flight into the hand
     /// needs the card's FINAL slot as its landing target. Reading it off the live
-    /// `HandCardFramesKey` fails the moment the make-room is ANIMATING — the row
+    /// `HandCardFramesKey` fails the moment the make-room is ANIMATING - the row
     /// re-centres as the present cards slide, so the published frame is a MOVING
     /// target and the flight lands on a mid-slide spot, then snaps (the "bunch").
     /// The old cures were to either SNAP the make-room (the "cards jump" the owner
@@ -448,7 +448,7 @@ public struct FHandFan: View {
     /// `cards` reordered by the local `order` state: identities still present
     /// keep their relative order from `order`; any identity in `cards` not yet
     /// in `order` (a fresh hand, or a card just dealt in) is appended in
-    /// kernel order. Pure — never mutates `order` itself, so it's safe to read
+    /// kernel order. Pure - never mutates `order` itself, so it's safe to read
     /// from `body` on every evaluation.
     private var displayCards: [Card] { Self.displayOrder(cards: cards, order: order) }
 
@@ -466,14 +466,14 @@ public struct FHandFan: View {
         HandLayout.laidOut(hand: cards, deferred: [], order: order)
     }
 
-    /// THE LOCAL ARRANGEMENT AFTER SEEING `cards` — grow-only, and the whole
+    /// THE LOCAL ARRANGEMENT AFTER SEEING `cards` - grow-only, and the whole
     /// answer to "what decides where my cards sit".
     ///
     /// Every identity already remembered keeps its place, INCLUDING ones no
     /// longer in the hand: a card you covered with and then picked back up
     /// resumes the slot it had, which is what the owner asked for and what a
     /// sticky memory is for. Anything never seen before is appended at the
-    /// RIGHT, in the order the caller presents it — a pickup or a draw lands
+    /// RIGHT, in the order the caller presents it - a pickup or a draw lands
     /// rightmost. Nothing here ever REORDERS: only a drag does that
     /// (`splice`), which is the rule stated in full.
     ///
@@ -602,7 +602,7 @@ public struct FHandFan: View {
         onOrderChanged(s.order)
     }
 
-    /// Round-6 bug 10: the cards this fan actually lays out — `displayCards`
+    /// Round-6 bug 10: the cards this fan actually lays out - `displayCards`
     /// minus any deal still deferring its slot. A deferred card stays in `cards`
     /// / `order` (so its position is settled the moment it is revealed) but takes
     /// up no width until then. Empty `reserveNoSlot` (every non-message board) is
@@ -663,8 +663,8 @@ public struct FHandFan: View {
         // number arrives a paint later.
         .frame(height: Self.height(cards: cards.filter { !reserveNoSlot.contains($0.identity) },
                                    availableWidth: measuredWidth > 0 ? measuredWidth : .greatestFiniteMagnitude))
-        // Round-5 M6: measure this view's own proposed WIDTH once — see
-        // `measuredWidth`'s doc — so the `.frame(height:)` just above can size
+        // Round-5 M6: measure this view's own proposed WIDTH once - see
+        // `measuredWidth`'s doc - so the `.frame(height:)` just above can size
         // itself for a possibly-two-row hand. Unaffected by whatever height
         // that frame picks, since `.frame(height:)` never touches width; the
         // measurement therefore converges immediately regardless of which
@@ -677,11 +677,11 @@ public struct FHandFan: View {
         .background(GeometryReader { g in
             Color.clear.preference(key: HandFrameKey.self, value: g.frame(in: .named(boardSpace)))
         })
-        // Mirror that same frame locally (note 5) — this doesn't stop it from
+        // Mirror that same frame locally (note 5) - this doesn't stop it from
         // also bubbling up to the board's own `onPreferenceChange`.
         .onPreferenceChange(HandFrameKey.self) { handFrameSelf = $0 }
         // Round-5 finding 5: mirror each card's own resting frame too, the
-        // same way — `onDragCardMoved` needs it (see `cardView`).
+        // same way - `onDragCardMoved` needs it (see `cardView`).
         .onPreferenceChange(HandCardFramesKey.self) { handCardFramesSelf = $0 }
         // ROUND 30: the arrangement is remembered from the FIRST hand this fan
         // ever draws, and grows by every card that arrives after it (see
@@ -765,7 +765,7 @@ public struct FHandFan: View {
             .gesture(
                 // Round-5 drag feel: `minimumDistance: 0` claims the touch the
                 // instant a finger lands, which is also why the separate
-                // `.onTapGesture` this view used to carry is GONE — a
+                // `.onTapGesture` this view used to carry is GONE - a
                 // 0-distance drag and a sibling tap gesture compete for the
                 // same touch, and the drag always wins, so the tap gesture
                 // simply stopped firing the moment this changed. The tap is
@@ -793,7 +793,7 @@ public struct FHandFan: View {
                         }
                         dragOffset = g.translation
                         // Only tell the consumer a DRAG is happening once the finger
-                        // has actually travelled past the tap/drag threshold — the
+                        // has actually travelled past the tap/drag threshold - the
                         // SAME line `onEnded` uses to tell a tap from a drag. With
                         // `minimumDistance: 0`, onChanged fires the instant a finger
                         // lands, so an ungated `onDragChanged` set the board's
@@ -850,7 +850,7 @@ public struct FHandFan: View {
                         // A TAP MUST NEVER REORDER. `minimumDistance: 0` means
                         // onChanged fires the instant a finger lands, before it
                         // has moved at all, so an ungated reorder ran on every
-                        // tap — "a single tap will like cause a swap". The
+                        // tap - "a single tap will like cause a swap". The
                         // gesture only becomes a reorder once it has travelled
                         // past the same `tapThreshold` that `onEnded` uses to
                         // tell a tap from a drag, so the two can never disagree
@@ -859,7 +859,7 @@ public struct FHandFan: View {
                             dragMoved = true
                         }
                         // note 5: live-reorder only while the point is still
-                        // inside the hand's own frame — once it leaves, this is
+                        // inside the hand's own frame - once it leaves, this is
                         // a play-drag and today's behavior is untouched.
                         if dragMoved, handFrameSelf.contains(g.location) {
                             reorder(card, centre: centre, slots: slots)
@@ -877,7 +877,7 @@ public struct FHandFan: View {
                         // flies it from the release point), so for a real play
                         // this spring animates an already-invisible card and
                         // costs nothing. Both mutations must sit inside the one
-                        // transaction — `.offset` reads `dragId` as well as
+                        // transaction - `.offset` reads `dragId` as well as
                         // `dragOffset`, so animating only one of them still
                         // snaps.
                         withAnimation(FMotion.card) {
@@ -885,7 +885,7 @@ public struct FHandFan: View {
                         }
                         dragMoved = false
                         if hypot(g.translation.width, g.translation.height) < Self.tapThreshold {
-                            // A tap, not a drag — same disabled-check + haptic
+                            // A tap, not a drag - same disabled-check + haptic
                             // + `onTap` the old `.onTapGesture` used to run.
                             guard !disabled.contains(c.identity) else { Haptics.fire(.reject); return }
                             // A LOCKED card swallows the tap and says nothing.
@@ -911,7 +911,7 @@ public struct FHandFan: View {
     }
 }
 
-/// Round-5 M6: width-measurement probe for the row-split math — see
+/// Round-5 M6: width-measurement probe for the row-split math - see
 /// `measuredWidth`'s doc on why `FHandFan` needs this two-step preference
 /// round-trip instead of computing its outer `.frame(height:)` directly.
 private struct HandWidthKey: PreferenceKey {

@@ -1,13 +1,13 @@
-// Astrolite — cordite + explicit defender card-management heuristics.
+// Astrolite - cordite + explicit defender card-management heuristics.
 //
 // Cordite's engine verbatim (notes below), with three "levers" bolted onto the
-// DEFENDER's cover decision — the exact spot where cordite's terminal-only
+// DEFENDER's cover decision - the exact spot where cordite's terminal-only
 // Monte Carlo is indifferent (covering ≡ pickup in terminal ownership, info
 // leakage costs nothing, trump waste is invisible). Each lever is gated by an
 // env flag (AS_NO_LEVER1/2/3) so its contribution can be measured:
 //
 //   Lever 1 (hard): if you cannot cover EVERY uncovered attack AND no more
-//     cards can land (uncovered >= your hand size), drop all cover moves —
+//     cards can land (uncovered >= your hand size), drop all cover moves -
 //     covering only leaks cards. Pick up (a legal pass still competes).
 //   Lever 2 (prune): if you CAN cover everything, forbid any cover that
 //     strands a remaining attack (e.g. trumping the off-suit king so the
@@ -23,11 +23,11 @@
 // counts, deck count; no LLM, no reading hidden state) with five upgrades:
 //
 // 1. COMPACT WORLDS: sampled worlds keep only the LOG_DISCARD entries of the
-//    real log (the only log type any rollout policy reads — espresso's
+//    real log (the only log type any rollout policy reads - espresso's
 //    discard memory). Trial clones in the hot loop shrink ~8x, buying more
 //    sampled worlds for the same wall-clock.
 // 2. EARLY ROLLOUT EXIT: a rollout returns the moment our seat is
-//    eliminated — the finish position is already determined. At 5-8 players
+//    eliminated - the finish position is already determined. At 5-8 players
 //    this skips the long tail of other players' endgames.
 // 3. EXACT LEAF ENDGAMES: when a rollout funnels to 2 players + empty deck
 //    with few cards, alpha-beta resolves the durak exactly (full info is
@@ -38,7 +38,7 @@
 //    exists (MC vs the real, imperfect opponent decides among the safe set).
 // 5. RANK FLOORS + PER-PLAYER TRUST: a single-card first attack by a
 //    lowest-first opponent (handwritten family, incl. espresso at 3+ in)
-//    reveals their lowest non-trump rank — sampled as a soft constraint in
+//    reveals their lowest non-trump rank - sampled as a soft constraint in
 //    half the worlds. Players that attack with trumps while the deck is
 //    alive get their floors (1 strike) and voids (2 strikes) distrusted:
 //    random and MC-style opponents don't obey either assumption.
@@ -68,7 +68,7 @@ static inline int cd_card_score(Card c, int power) {
 // ---------- astrolite: cover-feasibility helpers ------------------------
 // Bipartite matching (Kuhn) between uncovered attacks and defender hand cards:
 // can EVERY attack be assigned a distinct covering card? This is the engine
-// behind all three levers — "can I clear the whole table?" and "does this
+// behind all three levers - "can I clear the whole table?" and "does this
 // cover leave the rest coverable?".
 
 static bool as_augment(int u, const Card *att, const Card *hand, int nh,
@@ -137,7 +137,7 @@ static int as_move_cost(const LegalMove *m, int power) {
     return s;
 }
 
-// Find the MOVE_ATTACK in `moves` whose card multiset equals bundle[0..bn) —
+// Find the MOVE_ATTACK in `moves` whose card multiset equals bundle[0..bn) -
 // used by L5 to map a greedily-grown attack back to a single legal move index.
 static int as_find_attack(const LegalMoves *moves, const Card *bundle, int bn) {
     for (int i = 0; i < moves->n; i++) {
@@ -174,7 +174,7 @@ static _Thread_local int cd_w3_override = -1;
 // Astrolite lever switches + selection margins (expected-finish units).
 // L3 "bait" margin: a partial cover must beat pickup by this much.
 // L4 "grab" margin: pickup must beat the clean full cover by this much (i.e.
-// grabbing those cards — e.g. a trump in the attacked set — has to pay).
+// grabbing those cards - e.g. a trump in the attacked set - has to pay).
 static _Thread_local int as_flags_loaded = 0;
 static _Thread_local int as_no_l1 = 0, as_no_l2 = 0, as_no_l3 = 0, as_no_l4 = 0;
 static _Thread_local int as_no_l5 = 0, as_no_l6 = 0, as_no_l7 = 0;
@@ -314,7 +314,7 @@ static void cd_build_belief(const Game *g, int bot_idx, Belief *B) {
 
     // Behavior-based trust: lowest-first attackers almost never lead trump
     // while the deck is alive, so one strike kills floors. Voids are NOT
-    // gated this way — a trump lead can be forced (all-trump hand), and the
+    // gated this way - a trump lead can be forced (all-trump hand), and the
     // 1-in-4 unconstrained world mixture already absorbs void violators.
     for (int p = 0; p < g->num_players; p++) {
         if (trump_viol[p] >= 1) { B->distrust_floor[p] = true; B->floor_v[p] = 0; }
@@ -580,7 +580,7 @@ static int cd_leaf_solve(const Game *g) {
 // Roll a sampled world forward; returns my finish position (1..N), or 0 if
 // the simulation didn't terminate. Exits early once my position is known,
 // and resolves small 2-player deck-empty endgames exactly (one attempt per
-// rollout — a failed solve falls back to policy play for good).
+// rollout - a failed solve falls back to policy play for good).
 static int cd_simulate(Game *g, int my_idx, int max_turns) {
     int turns = 0;
     bool leaf_tried = false;
@@ -634,7 +634,7 @@ static int cd_simulate(Game *g, int my_idx, int max_turns) {
 // ---------- root endgame solve (win take + loss avoid) ---------------------
 
 // Solve every root move with a full window when 2 players remain and the
-// deck is empty (the unseen pool IS the opponent's hand — public deduction).
+// deck is empty (the unseen pool IS the opponent's hand - public deduction).
 // Returns the fastest forced-win index, or -1. When no win exists, sets
 // forced_loss[i] for root moves that lose under optimal play; the MC stage
 // avoids them whenever at least one non-losing move exists.
@@ -677,7 +677,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
     S.child   = cd_solver_child;
     S.mv      = cd_solver_mv;
 
-    // Pass 1 — win hunt (blackpowder's loop): fail-soft with an accumulating
+    // Pass 1 - win hunt (blackpowder's loop): fail-soft with an accumulating
     // alpha floor at 0, so losing subtrees prune immediately.
     // CD_BP_SOLVE=1 reverts to blackpowder's exact semantics (alpha starts
     // wide open, any abort bails the whole solve) for A/B testing.
@@ -700,7 +700,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
     if (best_idx >= 0) return best_idx;
     if (cd_no_avoid || any_abort) return -1;
 
-    // Pass 2 — loss avoidance: no win exists, so classify each move with a
+    // Pass 2 - loss avoidance: no win exists, so classify each move with a
     // null window around 0 (sign only, maximal pruning).
     S.budget = as_solve_budget * 3 / 4;
     int n_loss = 0, n_nonloss = 0;
@@ -714,7 +714,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
         if (v < 0) { forced_loss[i] = true; n_loss++; }
         else n_nonloss++;
     }
-    // Only restrict when some move is PROVEN non-losing — otherwise the
+    // Only restrict when some move is PROVEN non-losing - otherwise the
     // "safe" set would just be the moves the solver failed to read (adverse
     // selection), while MC models the imperfect opponent better anyway.
     if (n_loss > 0 && n_nonloss > 0) {
@@ -842,7 +842,7 @@ int astrolite_strategy_choose(const Game *g, int bot_idx,
         cd_no_flip   = cd_flag("CD_NO_FLIP");
         cd_no_floors = cd_flag("CD_NO_FLOORS");
         // Exact leaf endgames in rollouts are OFF by default: measured both
-        // slower and weaker vs the real (imperfect) opponent pool — modeling
+        // slower and weaker vs the real (imperfect) opponent pool - modeling
         // actual opponents beats assuming perfect play. CD_LEAF=1 re-enables.
         cd_no_leaf   = !cd_flag("CD_LEAF");
         cd_no_avoid  = cd_flag("CD_NO_AVOID");

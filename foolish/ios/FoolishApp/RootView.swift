@@ -1,4 +1,4 @@
-// RootView.swift — switches between Home and a live game. The game's own
+// RootView.swift - switches between Home and a live game. The game's own
 // screens (lobby, table, the Win screen over a finished game, and the "leave a
 // live game" confirmation, the only destructive confirm in the app, §5.5) are
 // OfflineSessionView and OnlineSessionView below, which observe their game.

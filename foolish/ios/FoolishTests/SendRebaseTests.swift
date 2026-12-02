@@ -1,4 +1,4 @@
-// SendRebaseTests — what pressing Send may and may not do to the board.
+// SendRebaseTests - what pressing Send may and may not do to the board.
 //
 // THE REPORT (owner, 1.0(22)). A 6 was on the table; they threw in a second 6
 // and hit Send. "at the same moment the undo button disappeared... I see the 10

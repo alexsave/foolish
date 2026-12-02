@@ -3,9 +3,9 @@
 import Foundation
 
 #if DEBUG || SOLO_TESTING
-/// DEBUG-only knobs for single-device testing (never compiled into Release —
+/// DEBUG-only knobs for single-device testing (never compiled into Release -
 /// `#if DEBUG || SOLO_TESTING` means a TestFlight/App Store build cannot contain
-/// any of this — the shipping Release build defines neither condition; the
+/// any of this - the shipping Release build defines neither condition; the
 /// on-device testing build opts in with SWIFT_ACTIVE_COMPILATION_CONDITIONS,
 /// and the CI Release build is what proves it).
 public enum MessageDebugFlags {
@@ -19,14 +19,14 @@ public enum MessageDebugFlags {
     /// SOLO PLAY (owner ask, device testing): seat extra players from this one
     /// device so a real chat can reach a startable game with nobody else in it.
     ///
-    /// The shipping lobby is deliberately un-startable alone — Start needs 2+
+    /// The shipping lobby is deliberately un-startable alone - Start needs 2+
     /// joined, and the only way to a second join is another human on another
     /// device. That is correct for the product and useless for testing the
     /// extension on a phone: you cannot reach a board at all, so none of the
     /// board work can be checked on device. With this on, the lobby offers
     /// "Add player" (claims the next free seat with a puppet name) and offers
     /// Start as soon as two seats are filled, bypassing the round-5 M9
-    /// authorship gate — that gate exists to stop one human locking others
+    /// authorship gate - that gate exists to stop one human locking others
     /// out, and in solo play there is nobody to lock out.
     ///
     /// Pairs with `pickSeatOnAdopt`: add a puppet, start, then every time you

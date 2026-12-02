@@ -1,4 +1,4 @@
-// ios_api.h — the Swift-visible C API for the native iOS app (sdk/swift).
+// ios_api.h - the Swift-visible C API for the native iOS app (sdk/swift).
 //
 // This header IS the bridge contract.
 //
@@ -21,7 +21,7 @@
 // The one hard rule (§3): no Durak rule is ever reimplemented in Swift. Swift
 // may read a layout the kernel wrote; it may not decide anything the kernel
 // could decide. Whose
-// turn, legal moves, capacity checks, refills — every rules question is
+// turn, legal moves, capacity checks, refills - every rules question is
 // answered here, through the C kernel (game.c / legal.c / view.c / replay.c).
 // Swift renders state and forwards intents.
 //
@@ -30,7 +30,7 @@
 // dispatch queue; never call these from two threads at once.
 //
 // Return-value convention: functions returning `int` that fill `out` return
-// the number of bytes written to `out` (>= 0, NOT counting a NUL terminator —
+// the number of bytes written to `out` (>= 0, NOT counting a NUL terminator -
 // the buffer is always NUL-terminated when there is room) on success, or a
 // NEGATIVE error code (see FIO_E* below) on failure. Functions that don't
 // fill a buffer return 0 on success or a negative error code.
@@ -74,7 +74,7 @@ uint32_t fio_layout_hash(void);
 // Deal a fresh game from `seed`. When seed_len >= 32 the deal uses the wide
 // (ChaCha) deal RNG so the whole 52!/36! space is reachable and the deal is
 // reproducible on any platform (deal_rng.h). Fewer than 32 bytes falls back to
-// the legacy 32-bit LCG seed (first 4 bytes, little-endian) — used only by the
+// the legacy 32-bit LCG seed (first 4 bytes, little-endian) - used only by the
 // golden fixtures that pin the legacy stream. All seats start as human
 // (strategy 0); assign bots afterwards with fio_set_seat_strategy
 // (ios_bots_api.h - a different library, see the note at the top).
@@ -82,13 +82,13 @@ uint32_t fio_layout_hash(void);
 int fio_new_game(const uint8_t *seed, int seed_len, int n_players);
 
 // Re-deal the RESIDENT game's own locked deal seed at a DIFFERENT player
-// count — the iMessage lobby's "Start" action (docs/IMESSAGE_LOBBY_V3.md): a
+// count - the iMessage lobby's "Start" action (docs/IMESSAGE_LOBBY_V3.md): a
 // group lobby is created OPEN (fio_new_game with the wire's max capacity, 8)
 // so seats stay free to fill; this re-derives the SAME seed's deal at the
 // actual joined count once the group decides to start (never a new random
-// seed — that is the "locked at create" guarantee). Requires a wide (32-byte)
+// seed - that is the "locked at create" guarantee). Requires a wide (32-byte)
 // seed to already be resident (a prior fio_new_game, or an
-// fio_msg_decode of an envelope that carried one) — FIO_ENOSEED
+// fio_msg_decode of an envelope that carried one) - FIO_ENOSEED
 // otherwise. n_players must be 2..8 (FIO_EBADARG, see fio_new_game). The seed
 // itself never crosses back into Swift; this is the same "the kernel keeps
 // the seed" discipline fio_replay_encode_v6_b32 already relies on.
@@ -282,13 +282,13 @@ int fio_awire_encode(int type,
                      const int8_t *attacks, int n_attacks,
                      char *out, int cap);
 
-// Apply an awire action frame ([kind, n, cards, attacks]) — THE apply entry
+// Apply an awire action frame ([kind, n, cards, attacks]) - THE apply entry
 // Returns FIO_EREJECT on an illegal move
 // (see fio_last_reject).
 int fio_apply_awire(int actor_seat, const uint8_t *buf, int len);
 
 // Bitmask over seats (bit i => seat i has a pending legal action right now).
-// Mirrors should_bot_act across all seats — the single source of "whose turn".
+// Mirrors should_bot_act across all seats - the single source of "whose turn".
 int fio_actor_mask(void);
 
 // Loser (fool) seat when the game is over, or -1 while it is still running.
@@ -960,15 +960,15 @@ int fio_msg_staged_atoms_before(void);
 
 // ---------- FMSG: the iMessage envelope (src/msg_wire.h) -------------------
 //
-// An iMessage game has no server. The whole game is one MSMessage URL —
-// (32-byte deal seed, v6 replay code) — and every device rebuilds it by
+// An iMessage game has no server. The whole game is one MSMessage URL -
+// (32-byte deal seed, v6 replay code) - and every device rebuilds it by
 // re-dealing from the seed and replaying the code through this kernel. The
 // extension ships inside this app and uses these five calls for all of it.
 //
 // NOTE WHAT IS NOT HERE: no Rule P, no rebase guard, no "is this move legal
 // now" for Swift to answer. Those are in C (msg_wire.c) and exposed below.
-// Rule P decides which game every player SEES — a phone disagreeing with a
-// browser forks the game — and the rebase guard is a rules question, which
+// Rule P decides which game every player SEES - a phone disagreeing with a
+// browser forks the game - and the rebase guard is a rules question, which
 // §17.16 forbids Swift from answering. The M3 plan's Swift port of the
 // concurrency model is cancelled: there is nothing to port, and so nothing to
 // keep in step. Swift moves bytes and renders.
@@ -1061,7 +1061,7 @@ int fio_msg_passing(void);
 // fio_msg_decode replayed, or -1 for an empty-body message.
 int fio_msg_last_body_version(void);
 
-// Seal the RESIDENT game into a payload — the send path, after the local player
+// Seal the RESIDENT game into a payload - the send path, after the local player
 // has applied a move. The caller supplies what the PROTOCOL owns; the kernel
 // fills in what the BODY owns (turn, round) by decoding the code it just wrote,
 // so a device cannot emit a payload it would itself reject.
@@ -1097,7 +1097,7 @@ int fio_msg_encode(int phase, int last_actor_seat, uint64_t game_id,
 int fio_msg_rematch(const uint8_t *finished, int finished_len, uint64_t tapped_at_ms,
                     int creator_seat, uint8_t *out, int cap);
 
-// ROUND 16 — the pickup hold, asked of the RESIDENT game (the one the last
+// ROUND 16 - the pickup hold, asked of the RESIDENT game (the one the last
 // fio_msg_decode replayed). Seconds `seat` must still wait before it may
 // pick up: 0 when it may pick up now. `sent_at` is the clock that came back in
 // the packed blob, `now` the caller's own unix seconds mod 65536.
@@ -1214,13 +1214,13 @@ int fio_seat_resolve_in_lobby(const uint8_t *joins, int joins_len,
 // a chain whose header and body disagree about being over, so a peeked 3 is a
 // fact the kernel replayed the body to confirm.
 #define FIO_PHASE_FINISHED 3
-// This one entry seals every phase. A 0-action game — a WAITING lobby (§5.2) or
-// the last-joiner LIVE handoff that "applies nothing" — seals to an empty body:
+// This one entry seals every phase. A 0-action game - a WAITING lobby (§5.2) or
+// the last-joiner LIVE handoff that "applies nothing" - seals to an empty body:
 // msg_seal detects "no opening attack logged" and emits no v6 body, since the v6
 // producer is an action-run codec and the deal alone is the state.
 
 // Rule P (§7.2): which of two payloads does EVERY device prefer?
-// <0 `a`, >0 `b`, 0 the same chain. Structure only — no replay, and no clocks:
+// <0 `a`, >0 `b`, 0 the same chain. Structure only - no replay, and no clocks:
 // delivery order is never an input, because two devices can transiently
 // disagree about which message is newest.
 // Returns FIO_EMSG if either is not an envelope.
@@ -1314,20 +1314,20 @@ int fio_msg_surface_plan(const uint8_t *showing, int showing_len,
 const void *fio_surface_plan_ptr(void);
 
 // Rule R (§7.4): rebase ONE pending move onto the chain fio_msg_decode
-// last adopted — the ledger's moves, in order. Returns:
+// last adopted - the ledger's moves, in order. Returns:
 //   0  re-applied, and APPLIED to the resident game (that IS the rebase)
 //   1  discarded by the round-boundary guard
 //   2  discarded: the kernel refuses it on the new state
 // or negative on a bad argument.
 //
 // The guard is the point: a throw-in composed against round 5's table would,
-// after a pickup closed round 5, re-validate as an OPENING ATTACK of round 6 —
+// after a pickup closed round 5, re-validate as an OPENING ATTACK of round 6 -
 // legal, and not what the player chose.
 #define FIO_REBASE_REAPPLY         0
 #define FIO_REBASE_DISCARD_ROUND   1
 #define FIO_REBASE_DISCARD_ILLEGAL 2
 
-// Rule R over the AWIRE frame (kind,n,cards[,attacks]) — the entry the Swift
+// Rule R over the AWIRE frame (kind,n,cards[,attacks]) - the entry the Swift
 // extension uses (its pending ledger holds moves as awire). `buf`/`len` is the
 // same action frame fio_apply_awire takes.
 int fio_msg_rebase_awire(int pending_round, int seat, const uint8_t *buf, int len);

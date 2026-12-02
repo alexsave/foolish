@@ -1,10 +1,10 @@
-// TableCoverageTests.swift — round 16 #1: the table surface covers whatever it
+// TableCoverageTests.swift - round 16 #1: the table surface covers whatever it
 // is given, at every size, in both materials and both schemes.
 //
 // The defect this pins: `TableWeave` drew ONE baked picture at ONE fixed
 // magnification (592x1280 texels x 0.775 = 458.6 x 991.6pt) and callers laid it
 // over a flat fallback colour, so a surface larger than that rectangle in
-// either axis showed a slab of flat colour where the picture ran out —
+// either axis showed a slab of flat colour where the picture ran out -
 // reported as "the wool/felt texture simply does not cover the entire screen,
 // the bottom was just some flat solid color". A probe of the old code measured
 // 108 uncovered rows at 402x1100 (1100 - 991.6) and 42 uncovered columns at
@@ -14,8 +14,8 @@
 // judgement about how textured a pixel looks: `TableWeave` draws the picture
 // and NOTHING else, so a pixel it does not cover is not "flat", it is empty.
 // No threshold, no per-material tuning (the four bakes differ by an order of
-// magnitude in how loud they are — the plaid wool against the near-smooth dark
-// baize — so any texture-energy measure needs a threshold per bake and gets it
+// magnitude in how loud they are - the plaid wool against the near-smooth dark
+// baize - so any texture-energy measure needs a threshold per bake and gets it
 // wrong the moment a fifth material lands).
 //
 // The sizes run past anything that ships on purpose: the point of the fix is
@@ -90,7 +90,7 @@ final class TableCoverageTests: XCTestCase {
 
     /// The cover floor is a FLOOR: a surface the bake already covers is drawn at
     /// exactly `pointsPerTexel`, so the threads are the same size on the message
-    /// bubble, the compact drawer and the full-screen board — round-6 #14,
+    /// bubble, the compact drawer and the full-screen board - round-6 #14,
     /// which is the thing the floor must not undo.
     ///
     /// Measured, not argued: two surfaces of very different sizes are rendered

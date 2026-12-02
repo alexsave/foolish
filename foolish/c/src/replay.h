@@ -7,7 +7,7 @@
 //
 // This lives in the kernel so the game rules the replay projection mirrors
 // (can_cover, the deck-size rule, refill/rotation semantics) come from ONE
-// codebase — the same game.c/card.h the production actions run — instead of
+// codebase - the same game.c/card.h the production actions run - instead of
 // a parallel TS engine that can drift. e2e/replay_codec.test.ts and
 // c/tests/replay_v6_test.c hold the codec against real engine-played games.
 #ifndef CNITRO_REPLAY_H
@@ -209,9 +209,9 @@
 //                            (it is the header trump and is drawn face-up last).
 //   n_reveals x u8         - wire card ids (0..51)
 //   per action:
-//     u8 kind   — LOG_ATTACK / LOG_COVER / LOG_PASS / LOG_PICKUP / LOG_GOOD,
+//     u8 kind - LOG_ATTACK / LOG_COVER / LOG_PASS / LOG_PICKUP / LOG_GOOD,
 //                 or 0xFF = round_end marker
-//     u8 seat   — acting seat for logs; 0xFF for round_end
+//     u8 seat - acting seat for logs; 0xFF for round_end
 //     u8 n_pairs (<= REPLAY_MAX_PAIRS; 0 for round_end / pickup / good allowed)
 //     n_pairs x (u8 primary, u8 target) wire cards; info-log primaries must
 //     be real cards (0..51), target is 0xFF except COVER
@@ -268,7 +268,7 @@ int replay_decoded_log(const unsigned char *dec, int len, int *at, ReplayDecoded
 
 // ---------- Format 6 from a played game (the one v6 producer) ---------------
 //
-// Encode `g` — a game DEALT FROM `seed` — as a v6 replay. This is the whole of
+// Encode `g` - a game DEALT FROM `seed` - as a v6 replay. This is the whole of
 // what the server's finalize choreography used to do across three TS modules
 // and two wasm round-trips (reconstructSeededDeal + collectV6 + marshalInputV6
 // + encodeReplayV6), and it is what lets an offline host produce a v6 share at
@@ -276,13 +276,13 @@ int replay_decoded_log(const unsigned char *dec, int len, int *at, ReplayDecoded
 //
 // WHY THE SEED IS A PARAMETER, and not read back off `g`. A finished Game
 // cannot answer "what was dealt": deal_initial (game.c) emits no per-seat
-// LOG_DRAW — only a hook snapshot — and draw_card splices each drawn card out
+// LOG_DRAW - only a hook snapshot - and draw_card splices each drawn card out
 // of deck[], so by game end the deal is gone from the struct and deck_count is
 // 0. The seed reproduces it exactly, and nothing else in the struct can. (The
 // seed is deliberately NOT in the Game or the durable blob: it stays in a
-// server-only column, away from the client boundary — see game.c's deal notes.)
+// server-only column, away from the client boundary - see game.c's deal notes.)
 //
-// From `g` come the ACTIONS (its logs, read directly — no marshalling) and the
+// From `g` come the ACTIONS (its logs, read directly - no marshalling) and the
 // player count; from the re-deal come the true initial hands, the stock draw
 // order, and the trump.
 //
@@ -300,7 +300,7 @@ int replay_decoded_log(const unsigned char *dec, int len, int *at, ReplayDecoded
 //             holds a trump it is caught up front (REPLAY_EHEADER), and
 //             otherwise downstream, where the logged actions do not fit the
 //             wrong deal's menus (REPLAY_ENOTINMENU).
-//   max_atoms cap on top-level atoms — v6's legal mid-game cut. Pass a huge
+//   max_atoms cap on top-level atoms - v6's legal mid-game cut. Pass a huge
 //             value (INT_MAX) for the whole game.
 //
 // Safe to call on a live, in-progress game and on a host with a snapshot hook
@@ -373,7 +373,7 @@ const ReplayError *replay_last_error(void);
 // because replay_decode's OUTPUT cannot be read back as moves: it is a game
 // LOG stream, with derived records (DEFENDER_CHANGE, PLAYER_OUT, DISCARD)
 // folded in among the real ones, and a round end is genuinely NOT recoverable
-// from it —
+// from it -
 //   * LOG_DISCARD does not mean "round end": a cover that empties the
 //     defender's hand discards too (apply_cover's clean-sweep branch), and
 //   * LOG_GOOD does not mean "round end" either: a round whose every attacker
@@ -408,7 +408,7 @@ typedef void (*ReplayAtomSink)(void *ctx, const ReplayAtom *a);
 // The decode header, as fields instead of the 20 packed bytes.
 typedef struct {
     int version, n, trump_id, first_attacker;
-    // 1 perevodnoy / 0 podkidnoy — the rules this code was cut under, and the
+    // 1 perevodnoy / 0 podkidnoy - the rules this code was cut under, and the
     // menu it was cut against. A host rebuilding a playable game from a code
     // must stamp it onto the Game (GAME_RULE_NO_PASS) or the board will offer a
     // transfer the chain cannot contain.

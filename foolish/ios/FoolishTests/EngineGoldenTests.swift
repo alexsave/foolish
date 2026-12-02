@@ -1,4 +1,4 @@
-// EngineGoldenTests.swift — THE keystone (§16.A3, §16.A6). Replays the same
+// EngineGoldenTests.swift - THE keystone (§16.A3, §16.A6). Replays the same
 // seeds the C generator used (c/ios/ios_goldens.c → Fixtures/goldens.json)
 // through libfoolish.a and asserts byte-equality of the deal fingerprint, the
 // legal-move menu, and a full deterministic playthrough hash. If this is green,
@@ -51,7 +51,7 @@ final class EngineGoldenTests: XCTestCase {
             for j in 0..<32 { seed[j] = UInt8(((i + 1) * 131 + j * 17) & 0xFF) }
             try await engine.newGame(seed: Data(seed), players: goldens.nPlayers)
 
-            // Deal fingerprint — the PACKED masked state (state_put), the wire
+            // Deal fingerprint - the PACKED masked state (state_put), the wire
             // the app ships (§16.0 packed-wire rule), not the JSON surface.
             let dealData = try await engine.statePackedData(viewer: 0)
             XCTAssertEqual(String(format: "%016llx", fnv1a(fnvOffset, dealData)), g.dealHash,

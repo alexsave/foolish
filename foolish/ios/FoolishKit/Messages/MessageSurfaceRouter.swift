@@ -1,4 +1,4 @@
-// MessageSurfaceRouter — WHAT the extension should show, as a value.
+// MessageSurfaceRouter - WHAT the extension should show, as a value.
 //
 // This is the decision `GameSurface.load()` used to make inline, writing its
 // answer straight into six pieces of view @State (`lobby`, `controller`,
@@ -8,8 +8,8 @@
 // but on whether SwiftUI happened to re-run the loader, and a screen left over
 // from the last run looks exactly like a screen the rule chose.
 //
-// Now the rule is a function of its inputs — the tapped bubble's bytes, this
-// device's cache for THIS chat, and whether the human asked for a new game —
+// Now the rule is a function of its inputs - the tapped bubble's bytes, this
+// device's cache for THIS chat, and whether the human asked for a new game -
 // and the view only renders what it returns. It can be driven end to end in a
 // test, with no simulator and no taps, which is what the group-lobby regression
 // needed.
@@ -24,7 +24,7 @@ import Foundation
 public enum SurfaceScreen: Equatable {
     /// No game in this chat yet (or the human tapped New game).
     case setup
-    /// A WAITING invite — the roster, never a board (a lobby seal leaves a game
+    /// A WAITING invite - the roster, never a board (a lobby seal leaves a game
     /// dealt at the lobby's CAPACITY resident, so rendering it as a board shows
     /// a phantom 8-seat game; see msg_wire.h's Rule P rule 0).
     case lobby(payload: Data)
@@ -42,9 +42,9 @@ public enum MessageSurfaceRouter {
     /// ROUND 7 (owner: "the last text has everything we need"): the extension now
     /// renders EXACTLY the tapped bubble. Rule P (prefer a cached chain over a
     /// stale-looking tapped one) and the no-selection reopen from cache are gone
-    /// with the preferred-chain store — so this is now just:
-    ///  1. New game always wins — the human just asked for it.
-    ///  2. No bubble selected, nothing to render — offer New game (setup).
+    /// with the preferred-chain store - so this is now just:
+    ///  1. New game always wins - the human just asked for it.
+    ///  2. No bubble selected, nothing to render - offer New game (setup).
     ///  3. A bubble: decode it (which validates it); its PHASE picks lobby vs board.
     ///
     /// `store`/`kernel` are still accepted so every call site and test compiles

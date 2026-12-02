@@ -12,7 +12,7 @@ whatever arrived, merging it into local state.
   `games.version`.
 
 **Client**
-- `AnimationContext`: a **version gate** at message ingest — drop any sequence
+- `AnimationContext`: a **version gate** at message ingest - drop any sequence
   whose version is `<=` the newest already applied (stale / out-of-order /
   duplicate). Seeded and raised from authoritative REST loads; reset per game.
 - `ServerContext.mergeTableBattles`: **trust the incoming table** instead of
@@ -39,7 +39,7 @@ pure-packet-loss case where no later broadcast arrives at all.
 
 ## Validation (model)
 
-`npx tsx tests/stress/client_sim.ts --sweep --trials=30 --fixed` — permanently
+`npx tsx tests/stress/client_sim.ts --sweep --trials=30 --fixed` - permanently
 wrong client table, % of games, across emission-gap × delivery-latency:
 
 ```
@@ -49,7 +49,7 @@ ALL CELLS .................... 0%
 
 Per-regime (`--fixed`, blatency 120, 60 games): phantom 0, cross-bout 0,
 final-mismatch 0 for both reordered and disconnect (vs. 60/60/47 and 60/60/1
-unfixed). The only residual is "un-cover" counts under heavy reordering — that's
+unfixed). The only residual is "un-cover" counts under heavy reordering - that's
 the gate intentionally **skipping** stale intermediate frames and jumping forward
 to the freshest authoritative state (correct behaviour, not a backward
 rubber-band).

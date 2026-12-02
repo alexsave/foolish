@@ -1,4 +1,4 @@
-// Simple heuristic strategy — port of SimpleHeuristicStrategy in
+// Simple heuristic strategy - port of SimpleHeuristicStrategy in
 // server/api/common/strategies/simple_heuristic_strategy.ts.
 //
 // The model: attack with the lowest-value non-trump cards (trump +20),
@@ -8,7 +8,7 @@
 //
 // The TS picks `filtered.sort(cmp)[0]` with an ascending-score comparator.
 // Array.prototype.sort is stable, so that is exactly the first move (in
-// original enumeration order) achieving the minimum score — implemented
+// original enumeration order) achieving the minimum score - implemented
 // here as an argmin with strict `<` (first wins ties). The comparator's
 // `if (!a.cards || !b.cards) return 0` guard can't fire (attack/cover/pass
 // moves always carry cards) and is dropped.
@@ -75,7 +75,7 @@ static bool should_give_up(const Game *g, const Player *bot) {
 
     // Give up if attacks are too strong for a weak hand. bot->hand_count is
     // never 0 here (this is only reached from the cover branch, so the bot
-    // holds at least one card) — the TS NaN-average case can't occur.
+    // holds at least one card) - the TS NaN-average case can't occur.
     double avg_attack = (double)attack_value_sum / (double)n_uncovered;
     int hand_value_sum = 0;
     for (int j = 0; j < bot->hand_count; j++) hand_value_sum += bot->hand[j].value;
@@ -85,7 +85,7 @@ static bool should_give_up(const Game *g, const Player *bot) {
     return false;
 }
 
-// First move of the minimum summed score among moves of `type` — mirrors
+// First move of the minimum summed score among moves of `type` - mirrors
 // selectAttackMove / selectDefenseMove / selectPassMove (stable sort, [0]).
 // Returns -1 when no move of that type exists.
 static int argmin_by_type(const LegalMoves *moves, int8_t type,
@@ -135,7 +135,7 @@ int simple_heuristic_strategy_choose(const Game *g, int bot_idx,
     }
 
     // Pass strategy: prefer passing when possible (selectPassMove, note the
-    // TS scores passes with getCardValue — the same +20 trump bonus as
+    // TS scores passes with getCardValue - the same +20 trump bonus as
     // attacks, not the defense +10).
     {
         int best = argmin_by_type(moves, MOVE_PASS, power, 20);

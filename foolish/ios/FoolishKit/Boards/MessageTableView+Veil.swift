@@ -14,11 +14,11 @@ import Foundation
 
 extension MessageTableView {
 
-    // MARK: the veil (round-4 notes 3/5) — see `settled`
+    // MARK: the veil (round-4 notes 3/5) - see `settled`
 
     /// The open-replay this board has NOT started yet, if any: the cards it will
     /// move and the counts the board should show until it does. A pure function
-    /// of the controller, so `body` may read it on the very first paint — which
+    /// of the controller, so `body` may read it on the very first paint - which
     /// is the whole point, that being the paint the onChange path misses.
     /// nil once `settled`, or when there is nothing to replay.
     /// THE OPEN REPLAY THIS BOARD HAS NOT STARTED YET - the window itself, as
@@ -213,12 +213,12 @@ extension MessageTableView {
     }
     static func trumpAtLanding(_ board: GameView) -> TrumpSlot { TrumpSlot.of(board) }
 
-    /// Freeze every displayed count to `v` — the board as it looked BEFORE the
+    /// Freeze every displayed count to `v` - the board as it looked BEFORE the
     /// move we are about to animate. Synchronous on purpose, and it must run
     /// BEFORE `controller.apply` (`play` does), not from the onChange the view
     /// change triggers: onChange fires after body, so a freeze there is already
     /// one paint late and shows up as a badge that jumps to its final value,
-    /// snaps back, and then counts up again — the twitch.
+    /// snaps back, and then counts up again - the twitch.
     ///
     /// My own seat is deliberately left alone: my hand is the fan, not a badge,
     /// and the cards it is about to gain are hidden by `animator.preHide`

@@ -1,4 +1,4 @@
-// Cordite — successor to blackpowder (smokeless powder replaced black powder).
+// Cordite - successor to blackpowder (smokeless powder replaced black powder).
 // Belief-constrained determinized Monte Carlo with exact endgame play on both
 // sides (take wins AND avoid losses), exact leaf endgames inside rollouts,
 // rank-floor inference, and per-player constraint trust. Public info only.
@@ -26,7 +26,7 @@ int cordite_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves,
 // Install / clear a per-seat posterior WEIGHT vector over the policy basis
 // (cordite_core.ts setSeatWeights, lines 1596-1600). While installed, the MC
 // world loop samples a concrete per-seat policy table once per sampled world
-// (shared by all candidates in that world — preserves CRN) and seats whose
+// (shared by all candidates in that world - preserves CRN) and seats whose
 // sampled policy differs from CORDITE_POL_HANDWRITTEN play their archetype
 // chooser in the rollout. While cleared (the default), cordite's play is
 // bit-for-bit unchanged. Thread-local, like all cordite deliberation state:

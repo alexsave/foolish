@@ -1,7 +1,7 @@
 // endgame_retro/alphabeta_probe.c (oracle/offline-only; not a shipped target).
 // Replicate octogen's EXACT per-root-move endgame solve on one position: build
 // the round boundary, generate the attacker's legal moves, and for each, apply
-// it and solve the child from depth0=1 with a full window — exactly as
+// it and solve the child from depth0=1 with a full window - exactly as
 // octogen_strategy.c's verdict probe does. Report per-move value/abort/nodes;
 // on a cyclic endgame every move aborts (why the oracle falls back to MC).
 // #includes cordite_sim.c to reach the static move-gen + apply helpers.

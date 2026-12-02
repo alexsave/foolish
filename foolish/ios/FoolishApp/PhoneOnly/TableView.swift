@@ -1,7 +1,7 @@
-// TableView.swift — the product screen (§6 screen 3). One layout drives offline
+// TableView.swift - the product screen (§6 screen 3). One layout drives offline
 // (LocalGame) today and online (OnlineGame) after the D refactor. Zones per
 // §16.B3: opponents strip (top), battles (center), deck well (trailing), own fan
-// (bottom), action bar (above the fan). Chrome-free while the round is live —
+// (bottom), action bar (above the fan). Chrome-free while the round is live -
 // status communicates through the board, not banners (§5.5).
 //
 // Interaction is the ONE pattern in the app (§16.B3): tap a card / battle →
@@ -50,7 +50,7 @@ public struct TableView<Session: GameSession>: View {
                     // The felt is one round table: opponents sit on a ring, the
                     // battle/deck well is its hub, and the local player IS the
                     // fan along the bottom edge (§6 screen 3; the web PlayerRing
-                    // seats every player on a circle, self at the bottom — here
+                    // seats every player on a circle, self at the bottom - here
                     // the fan takes self's seat). Everything shares one ZStack so
                     // a card can fly between any two zones under one geometry.
                     // Battles are the hub; the deck well pins top-left with the
@@ -73,7 +73,7 @@ public struct TableView<Session: GameSession>: View {
                     // call is a DIFFERENT layout mechanism (centring the whole
                     // 92x108 frame) than the corner-pinned `.frame(alignment:)`
                     // MessageTableView uses, so nothing here needed to change for
-                    // notes 1/10 to hold in the iMessage board — but this +16 is
+                    // notes 1/10 to hold in the iMessage board - but this +16 is
                     // now a slightly stale eyeball on the OFFLINE app board
                     // specifically, and could stand a fresh look against a live
                     // screenshot of THIS screen in a future pass.
@@ -120,7 +120,7 @@ public struct TableView<Session: GameSession>: View {
     // MARK: zones
 
     private var tableBackground: some View {
-        // Woven wool — the website's table material (§IOS_PHONE_LAYOUT §4) — with
+        // Woven wool - the website's table material (§IOS_PHONE_LAYOUT §4) - with
         // the subtle vignette baked into TableBackground.
         TableBackground()
     }
@@ -177,7 +177,7 @@ public struct TableView<Session: GameSession>: View {
         return "P\(p.seat)"
     }
 
-    /// The hub of the ring — the seat-free centre of the ellipse. Battles grow
+    /// The hub of the ring - the seat-free centre of the ellipse. Battles grow
     /// out from here and wrap; the deck and discard live in the top corners.
     private func battlesHub(_ view: GameView) -> some View {
         FBattleGrid(
@@ -200,7 +200,7 @@ public struct TableView<Session: GameSession>: View {
     }
 
     /// Discard, top-right: a randomly-rotated stack of red backs with the count
-    /// centred on it — the web's DiscardPile (counts only; beaten cards are out
+    /// centred on it - the web's DiscardPile (counts only; beaten cards are out
     /// of play). Web-layout parity per IOS_APP_DESIGN §17.10.
     private func discardPile(_ view: GameView) -> some View {
         let layers = min(max(view.discardCount, 1), 5)
@@ -270,7 +270,7 @@ public struct TableView<Session: GameSession>: View {
     private func onDragEnded(_ card: Card, at point: CGPoint, _ view: GameView) {
         dragCard = nil
         let target = BoardDrop.target(at: point, battles: battleFrames, handFrame: handFrame)
-        if target == .hand { return }   // dropped back in the fan — cancel
+        if target == .hand { return }   // dropped back in the fan - cancel
         playAt(target, playCards(for: card, view), view)
     }
 

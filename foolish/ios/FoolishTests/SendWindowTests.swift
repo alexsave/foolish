@@ -1,4 +1,4 @@
-// SendWindowTests — `markSent` must never leave the board describing a state
+// SendWindowTests - `markSent` must never leave the board describing a state
 // the player has already moved past, not even for one paint.
 //
 // THE REPORT (owner, 1.0(23), twice). "a king of clubs was covered by a ace of

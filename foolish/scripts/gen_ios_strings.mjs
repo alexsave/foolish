@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// gen_ios_strings.mjs — Milestone E4 (§16.E4). Parses the web's
+// gen_ios_strings.mjs - Milestone E4 (§16.E4). Parses the web's
 // src/common/strings.ts and emits ios/FoolishKit/Localizable.xcstrings
 // (Xcode String Catalog), en/ru/ko per key. Keys keep the web's names so the
 // Swift and web string tables read the same; iOS-only keys (added elsewhere
 // with an `ios.` prefix) are merged in and MUST exist in all three languages.
 //
-// CI contract (§16.E4): the three language columns have identical key sets — a
+// CI contract (§16.E4): the three language columns have identical key sets - a
 // mismatch fails this script (and therefore CI).
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -57,7 +57,7 @@ if (existsSync(OUT)) {
 }
 
 // Key-set parity (§16.E4). The output catalog ALWAYS has every key in every
-// language — where the web source lacks a ru/ko value, we fall back to the
+// language - where the web source lacks a ru/ko value, we fall back to the
 // English text flagged `needs_translation` (honest parity, not invention). Only
 // a key missing from English is fatal.
 const keySets = LANGS.map((l) => new Set(Object.keys(tables[l])));

@@ -1,4 +1,4 @@
-// FDiscardPile.swift — the beaten pile, matching the WEB DiscardPile: a small
+// FDiscardPile.swift - the beaten pile, matching the WEB DiscardPile: a small
 // messy stack of red card backs with the count centred on it (±20° per-layer
 // tilt, deterministic). Beaten cards are out of play, so only the count matters.
 // Pinned to the table's top-right corner by the board.
@@ -37,18 +37,18 @@ struct FDiscardPile: View {
                     // the existing deterministic ±20° per-layer jitter on top.
                     .rotationEffect(.degrees(90 + rotation(i)))
             }
-            // Round-5 m9: matches FDeckWell/FSeatBadge — a near-black chip
+            // Round-5 m9: matches FDeckWell/FSeatBadge - a near-black chip
             // with the card backs' subdued edge red instead of a bare
             // white-on-red numeral reading as an iOS unread badge.
             FCountChip("\(count)", font: .system(size: countSize ?? 15 * scale, weight: .bold))
         }
-        // Landscape footprint (44×62 rotated ~90°) is wider than tall — swap the
+        // Landscape footprint (44×62 rotated ~90°) is wider than tall - swap the
         // old portrait 68×78 buffer accordingly.
         .frame(width: Self.footprint.width * scale, height: Self.footprint.height * scale)
         .accessibilityElement(children: .ignore)
         // Round-5 m2: was a hard-coded English literal.
         .accessibilityLabel(FStrings.t("ios.a11y.discard", ["n": "\(count)"]))
-        // Publish the pile's rect so a bout-end discard flight has a target — even
+        // Publish the pile's rect so a bout-end discard flight has a target - even
         // when the pile is empty (count 0), so the FIRST discard can fly to it.
         .background(GeometryReader { g in
             Color.clear.preference(key: DiscardFrameKey.self, value: g.frame(in: .named(boardSpace)))

@@ -12,7 +12,7 @@ import Foundation
 extension MessageTableView {
 
     /// Bug 10: the REAL card identities THIS event lands in MY hand (a deal /
-    /// refill / pickup to my own seat). Empty for everything else — an opponent's
+    /// refill / pickup to my own seat). Empty for everything else - an opponent's
     /// draw (masked backs to a badge), a table placement, a discard sweep. These
     /// are exactly the cards whose fan slot `openSlots` cuts as this step begins,
     /// so the fan opens for them then instead of at the whole sequence's start.
@@ -244,7 +244,7 @@ extension MessageTableView {
     }
 
     /// - `crop` (round-5 M5b, made continuous in round-6): how much of each hand
-    ///   card to hide off the bottom — 0 the whole card (expanded), 1 the top
+    ///   card to hide off the bottom - 0 the whole card (expanded), 1 the top
     ///   half (fully compact drawer), any value between as the drawer collapses.
     ///   See `boardContent`'s `collapse`.
     func hand(_ view: GameView, reserveNoSlot: Set<String>) -> some View {

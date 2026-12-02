@@ -1,7 +1,7 @@
-// Round5LobbyTests — the round-5 lobby/nickname decisions that reduce to pure
+// Round5LobbyTests - the round-5 lobby/nickname decisions that reduce to pure
 // functions, pinned so they cannot quietly regress (docs/APP_REVIEW_NOTES.md
 // B1, M9). Style-matched to Round4Tests.swift: these are all synchronous, pure
-// checks, no kernel and no async — MessageLobbyTests.swift already covers the
+// checks, no kernel and no async - MessageLobbyTests.swift already covers the
 // end-to-end lobby/kernel path.
 import XCTest
 @testable import FoolishKit
@@ -18,11 +18,11 @@ final class Round5LobbyTests: XCTestCase {
     }
 
     /// THE bug this round fixes. "Владимир" is 8 CHARACTERS but 16 UTF-8
-    /// bytes — under the OLD 12-byte wire cap (docs/APP_REVIEW_NOTES.md B1)
+    /// bytes - under the OLD 12-byte wire cap (docs/APP_REVIEW_NOTES.md B1)
     /// this failed to seal and landed the user on "this game link is
     /// damaged". The wire cap is being raised to 64 bytes this same round
     /// (MSG_MAX_NAME, c/src/msg_wire.h) specifically so ordinary Cyrillic
-    /// names like this one fit — NicknameGate's own `maxBytes` must agree
+    /// names like this one fit - NicknameGate's own `maxBytes` must agree
     /// with that new budget, not the old one, or this test would still fail.
     func testCyrillicNameWithinTheNewByteCapIsOK() {
         let name = "Владимир"
@@ -47,14 +47,14 @@ final class Round5LobbyTests: XCTestCase {
         XCTAssertEqual(NicknameGate.check(name), .tooLong)
     }
 
-    /// A name over the BYTE cap while still under the CHARACTER cap — the
+    /// A name over the BYTE cap while still under the CHARACTER cap - the
     /// owner's rule is explicitly "if it goes over EITHER", so a short string
     /// of multi-byte grapheme clusters must be caught even though `.count`
     /// alone would wave it through. Family emoji (person-ZWJ-person-ZWJ-...)
     /// are each ONE Swift `Character` (one extended grapheme cluster) but
     /// several multi-byte Unicode scalars wide.
     func testShortEmojiStringOverTheByteCapIsTooLong() {
-        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}" // 👨‍👩‍👧‍👦 — one grapheme cluster
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}\u{200D}\u{1F466}" // 👨‍👩‍👧‍👦 - one grapheme cluster
         let name = String(repeating: family, count: 4)
         XCTAssertLessThanOrEqual(name.count, NicknameGate.maxChars,
                                  "sanity: still within the character cap — this must exercise the BYTE path")
@@ -81,7 +81,7 @@ final class Round5LobbyTests: XCTestCase {
     // MARK: - LobbyControls.offered (round-5 M9)
 
     /// M9's headline case: I sent the newest bubble (I just joined, or just
-    /// re-staged the invite) and the lobby still has room — Start is withheld
+    /// re-staged the invite) and the lobby still has room - Start is withheld
     /// and I get `.waiting` instead, at every joined count short of full.
     func testLastSenderWithRoomDoesNotOfferStart() {
         for joined in 2...7 {
@@ -108,7 +108,7 @@ final class Round5LobbyTests: XCTestCase {
                       .start, "the DM's second-and-last joiner may start right away")
     }
 
-    /// Authorship only matters once 2+ have joined AND there is room — a
+    /// Authorship only matters once 2+ have joined AND there is room - a
     /// player who is NOT the last sender may always start once 2+ have
     /// joined, exactly as before M9.
     func testNonLastSenderMayStartOnceTwoHaveJoined() {
@@ -131,7 +131,7 @@ final class Round5LobbyTests: XCTestCase {
     /// Full enumeration of the round-5 gate over every (joined, capacity,
     /// authorship) a joined player can be in: the newest sender is NEVER
     /// offered `.start` while the lobby has room, and IS offered `.start` the
-    /// instant the lobby is full — the two halves of M9's rule, holding at
+    /// instant the lobby is full - the two halves of M9's rule, holding at
     /// every capacity and every joined count, not just the specific cases
     /// spelled out above.
     func testExhaustiveGateHoldsTheRound5RuleAtEveryCapacityAndCount() {
@@ -158,7 +158,7 @@ final class Round5LobbyTests: XCTestCase {
         }
     }
 
-    /// A non-joined player's answer (join/full) never depends on authorship —
+    /// A non-joined player's answer (join/full) never depends on authorship -
     /// `iSentTheInvite` is meaningless when I have no seat, and must not leak
     /// into that branch.
     func testNonJoinedPlayerIsUnaffectedByAuthorship() {
@@ -186,14 +186,14 @@ final class Round5LobbyTests: XCTestCase {
         let full = (0..<8).map { MessageJoin(seat: $0, name: "P\($0)") }
 
         // A never-joined 9th human taps the full 8-join lobby: no seat
-        // resolves, and the one control offered is "lobby full" — no Join.
+        // resolves, and the one control offered is "lobby full" - no Join.
         XCTAssertNil(SeatIdentity.resolveInLobby(cachedSeat: nil, senderIsLocal: false,
                                                  nPlayers: 8, lastActorSeat: 7, joins: full,
                                                  chatIsDM: false))
         XCTAssertEqual(LobbyControls.offered(mySeat: nil, joined: 8, capacity: 8,
                                              iSentTheInvite: false), .full)
 
-        // The RACED variant: the 9th human's claim for seat 7 lost the fork —
+        // The RACED variant: the 9th human's claim for seat 7 lost the fork -
         // their cache says 7, but the winning chain's seat 7 carries the other
         // claimant's name. Disowned -> nil -> the same "lobby full" dead end,
         // never "(you)" on somebody else's seat.
@@ -201,7 +201,7 @@ final class Round5LobbyTests: XCTestCase {
                                                  nPlayers: 8, lastActorSeat: 7, joins: full,
                                                  chatIsDM: false, recordedName: "Igor"))
         // And on the STARTED chain the same disownment reads as no-cache, so
-        // board resolution falls to ambiguous (Release: spectator) — never
+        // board resolution falls to ambiguous (Release: spectator) - never
         // seat 7's hand.
         XCTAssertTrue(SeatIdentity.cacheDisownedByJoins(cachedSeat: 7, recordedName: "Igor",
                                                         joins: full))
@@ -210,7 +210,7 @@ final class Round5LobbyTests: XCTestCase {
                        .ambiguous)
 
         // The race WINNER (seat 7, their own name on the chain) is untouched:
-        // seated, and — M9's full-lobby exemption — allowed to Start.
+        // seated, and - M9's full-lobby exemption - allowed to Start.
         XCTAssertEqual(SeatIdentity.resolveInLobby(cachedSeat: 7, senderIsLocal: false,
                                                    nPlayers: 8, lastActorSeat: 7, joins: full,
                                                    chatIsDM: false, recordedName: "P7"), 7)
@@ -221,7 +221,7 @@ final class Round5LobbyTests: XCTestCase {
     // MARK: - per-chain name uniqueness (the identity the payload leans on)
 
     /// Names are the only identity a payload carries (§6), and the ghost-seat
-    /// guard, the §6.3 picker and the "(you)" tag all key on them — so within
+    /// guard, the §6.3 picker and the "(you)" tag all key on them - so within
     /// one chain they must be unique. The Join button refuses a taken name.
     func testATakenNameCannotJoin() {
         let joins = [MessageJoin(seat: 0, name: "Alex"), MessageJoin(seat: 1, name: "Vera")]
@@ -231,7 +231,7 @@ final class Round5LobbyTests: XCTestCase {
         XCTAssertFalse(NicknameGate.isTaken("Alex", in: []), "an empty lobby holds no names")
     }
 
-    /// Exact match on the sealed, trimmed string — "alex" and "Alex" are two
+    /// Exact match on the sealed, trimmed string - "alex" and "Alex" are two
     /// different names on the wire, so they are two different identities here
     /// too. (Whether that is friendly enough is a UX question; the guard's job
     /// is only to mirror what the chain actually stores.)

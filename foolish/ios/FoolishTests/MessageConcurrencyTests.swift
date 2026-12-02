@@ -47,7 +47,7 @@ final class MessageConcurrencyTests: XCTestCase {
     // MARK: - Rule P: the stale verdict MessagesRootView.load() gates on
 
     /// §7.5 pickup ∥ throw-in: the defender's pickup closes the bout, so its chain
-    /// has the higher round and WINS Rule P everywhere — in both delivery orders.
+    /// has the higher round and WINS Rule P everywhere - in both delivery orders.
     /// This is the exact comparison load() runs to decide "adopt" vs "stale".
     func testPickupBeatsThrowInInBothOrders() async throws {
         let k = MessageKernel.shared
@@ -70,7 +70,7 @@ final class MessageConcurrencyTests: XCTestCase {
         XCTAssertGreaterThan(ad, 0, "D must win with the arguments swapped — delivery order is not an input")
     }
 
-    /// Adopt `parent`, play one move, seal the child chain — the send path.
+    /// Adopt `parent`, play one move, seal the child chain - the send path.
     private func playOn(_ parent: Data, env: MessageEnvelope, seat: Int, move: Move) async throws -> Data {
         let k = MessageKernel.shared
         _ = try await k.decode(payload: parent, viewer: -1)

@@ -1,16 +1,16 @@
-// Espresso (production) strategy — exact behavioral mirror of
+// Espresso (production) strategy - exact behavioral mirror of
 // EspressoStrategy in
 // server/api/common/strategies/espresso_strategy.ts.
 //
 // NOTE: this is NOT src/espresso_strategy.c. That file is the arena /
-// cordite-rollout espresso (tuned and frozen — cordite's Monte-Carlo
+// cordite-rollout espresso (tuned and frozen - cordite's Monte-Carlo
 // behavior depends on it); it drifted from the TS production bot. This
 // file mirrors the production TS move-for-move.
 //
 // Behavioral notes (this must match the TS move-for-move):
 // - Math.random() maps to random_strategy_random(). Call sites, in order:
 //     1. choose1v1Logic trump-attack gate: `allowTrumpAttack ||
-//        Math.random() < getTrumpAttackProbability(game)` — one draw
+//        Math.random() < getTrumpAttackProbability(game)` - one draw
 //        consumed only when the JS || short-circuit reaches it (i.e. no
 //        non-trump attacks exist, some trump attack exists, and the
 //        opponent cannot cover our lowest attack trump).
@@ -21,7 +21,7 @@
 //     3. choose1v1Logic final fallback: Math.floor(Math.random() * n).
 //   getTrumpAttackProbability / rolloutRound / predictCover are RNG-free.
 //   The handwritten fallback (hw.chooseMove) consumes its own draws inside
-//   handwritten_prod_strategy_choose, after tryRandomTweaks' draw — same
+//   handwritten_prod_strategy_choose, after tryRandomTweaks' draw - same
 //   order as the TS.
 // - Discard memory: the TS keeps `private memory = new Map<gameId,
 //   {seenCards}>`, fed by rescanning game.logs on every chooseMove and never
@@ -36,7 +36,7 @@
 // - Every TS .sort(cmp) here is consumed only through element [0] or a
 //   "top count" filter:
 //     * doneAttacks.sort(count desc, scoreSum asc)[0] == first move (in
-//       enumeration order) with the max count, min sum among those — a
+//       enumeration order) with the max count, min sum among those - a
 //       first-strict-best two-key scan is provably identical to the stable
 //       sort (same trick as hacker_strategy.c).
 //     * tryPositionBias / tryRandomTweaks sort by count desc, filter the
@@ -83,7 +83,7 @@ static inline int ep_card_score(Card c, int power_suit) {
     return c.value + (c.suit == power_suit ? 1000 : 0);
 }
 
-// getOpponent — returns a seat index, or -1 for null. The TS `defender &&`
+// getOpponent - returns a seat index, or -1 for null. The TS `defender &&`
 // / `firstAttacker &&` truthy guards map to index range checks.
 static int ep_get_opponent(const Game *g, int bot_idx) {
     int in_count = 0;
@@ -349,7 +349,7 @@ static int ep_choose_1v1(const Game *g, int bot_idx, const LegalMoves *moves) {
                     }
                 }
             }
-            // `allowTrumpAttack || Math.random() < prob` — the draw happens
+            // `allowTrumpAttack || Math.random() < prob` - the draw happens
             // only when the || short-circuit reaches it.
             if (allow_trump_attack
                 || random_strategy_random() < bot_trump_attack_probability(g)) {
@@ -538,7 +538,7 @@ static int ep_choose_1v1(const Game *g, int bot_idx, const LegalMoves *moves) {
         if (any_full) {
             // known = every hand (all seats, any status) + table + flipped +
             // seenCards; deck = the complement over suit 0..3, value
-            // startValue..14 (verbatim TS bound — value 14 is phantom).
+            // startValue..14 (verbatim TS bound - value 14 is phantom).
             bool known[NUM_SUITS][EP_VAL_SLOTS];
             // Seed with the game's discard memory (mem.seenCards).
             const BotMemory *M = bot_mem_of(g);

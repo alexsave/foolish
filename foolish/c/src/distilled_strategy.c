@@ -1,4 +1,4 @@
-// Distilled — a linear ranker trained to imitate cordite (CD_BUDGET=prod),
+// Distilled - a linear ranker trained to imitate cordite (CD_BUDGET=prod),
 // with an optional confidence gate that falls back to the real Monte-Carlo
 // bot on uncertain decisions.
 //
@@ -8,7 +8,7 @@
 // (distilled_weights.h), and pick the argmax. Microseconds instead of
 // cordite's milliseconds.
 //
-// DL_TAU — the gate, an int in HUNDREDTHS OF A LOGIT (the natural score unit
+// DL_TAU - the gate, an int in HUNDREDTHS OF A LOGIT (the natural score unit
 // of w·x: the pairwise trainer fits P(a beats b) = sigmoid(w·(xa-xb)), so a
 // margin of 100 means "the model gives the runner-up < 27% odds"). If the
 // top-two score margin is below DL_TAU/100, defer to cordite_strategy_choose.
@@ -16,7 +16,7 @@
 // DL_TAU_DEFAULT below.
 //
 // DL_STATS=1 (native builds only): count decisions/deferrals and time the
-// choose body; a report prints at process exit. Counters are plain globals —
+// choose body; a report prints at process exit. Counters are plain globals -
 // run with OMP_NUM_THREADS=1 for exact numbers.
 //
 // wasm-clean: no libm, no exp; the wasm build compiles the stats path out.
@@ -32,7 +32,7 @@
 
 // Measured at pc4 vs espresso (400 games, cordite baseline 40.0%/1.990):
 // tau=0 defers 0% (8 us/decision) but plays at 22.5%/2.665; tau=49 defers
-// ~21% at 25.8%/2.470; tau=130 defers ~66-68% at 39.0%/2.100 — the cheapest
+// ~21% at 25.8%/2.470; tau=130 defers ~66-68% at 39.0%/2.100 - the cheapest
 // gate within ~0.1 mean finish of cordite (~1.4x end-to-end speedup);
 // parity itself needs tau~200 (>90% deferred, no real speedup). Distillation
 // is NOT strength-neutral here; 130 is the least-bad compromise default.
@@ -106,7 +106,7 @@ int distilled_strategy_choose(const Game *g, int bot_idx,
     if (dl_stats) {
         dl_n_decisions++;
         if (defer) dl_n_deferred++;
-        // Deferred decisions bill cordite's time too — the mean reflects the
+        // Deferred decisions bill cordite's time too - the mean reflects the
         // real end-to-end cost of the gated policy.
         if (!defer) { dl_secs += dl_wall() - t0; }
     }

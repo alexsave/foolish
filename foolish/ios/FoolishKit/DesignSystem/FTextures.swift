@@ -1,4 +1,4 @@
-// FTextures.swift — THE loader for the baked wool/wood surfaces, and the only
+// FTextures.swift - THE loader for the baked wool/wood surfaces, and the only
 // thing the shipping app knows about either texture.
 //
 // Round-6 #16. Both materials used to be GENERATED at launch: WoolTexture wove
@@ -20,7 +20,7 @@
 // would: `Variant` grew a `dark` case, the generators grew dark `Palette`s, the
 // bake grew three more files, and the two accessors became functions of a
 // Variant that `Variant(_ scheme:)` derives from the environment. NOTHING
-// outside this file names a resource or a hex — `Materials.swift` asks for the
+// outside this file names a resource or a hex - `Materials.swift` asks for the
 // variant's image and the variant's fallback colour, and that is the whole of
 // the app's knowledge about which look is on screen.
 
@@ -97,7 +97,7 @@ public enum FTextures {
     ///
     /// A colour rather than a palette, because the two materials have different
     /// `Palette` TYPES (a weave is described by fibre passes, a baize by cloud
-    /// and grain — see FeltTexture's header for why one cannot be a palette of
+    /// and grain - see FeltTexture's header for why one cannot be a palette of
     /// the other) and `fallbackHex` is the only thing any caller wanted.
     public static func tableFallbackHex(_ variant: Variant) -> UInt32 {
         switch variant {
@@ -108,16 +108,16 @@ public enum FTextures {
         }
     }
 
-    /// The wood palette a variant wears. The controls are wood on both tables —
-    /// only the table changes material — so this splits on scheme alone.
+    /// The wood palette a variant wears. The controls are wood on both tables -
+    /// only the table changes material - so this splits on scheme alone.
     public static func woodPalette(_ variant: Variant) -> WoodTexture.Palette {
         variant.isDark ? .dark : .classic
     }
 
     // MARK: - The images
 
-    /// THE table surface — the wool weave or the green baize, whichever the
-    /// player chose — at 1 texel = 1 point of the image's own coordinate space
+    /// THE table surface - the wool weave or the green baize, whichever the
+    /// player chose - at 1 texel = 1 point of the image's own coordinate space
     /// (see `WoolTexture.pointsPerTexel` for the one magnification every table
     /// surface then applies; the felt shares it by construction, so switching
     /// material cannot change the scale). Nil only if the resource is missing
@@ -146,8 +146,8 @@ public enum FTextures {
     /// resource is missing, in which case FCard.back falls back to flat black.
     public static var fernBack: UIImage? { Cache.image(FernCardBack.resourceName) }
 
-    /// The cache: lazy, thread-safe, and — the part that matters on an
-    /// extension's memory budget — a variant nobody looks at is never opened at
+    /// The cache: lazy, thread-safe, and - the part that matters on an
+    /// extension's memory budget - a variant nobody looks at is never opened at
     /// all. A dictionary built up front would decode both looks on the first
     /// draw of either.
     ///
@@ -155,7 +155,7 @@ public enum FTextures {
     /// behind a lock rather than the seven `static let`s it used to be. Measured
     /// (FoolishTests/MemoryProfileTests): every bake resident is ~17.9 MB of
     /// decoded bitmap, and a session that only ever draws one table wears ~7.5
-    /// of it — but a player who toggles scheme or material in Settings pays for
+    /// of it - but a player who toggles scheme or material in Settings pays for
     /// every variant they have looked at, for the life of the process, on a
     /// memory budget an iMessage extension cannot grow. A `static let` cannot be
     /// given back; this can, and `purge(keeping:)` does exactly that when iOS
@@ -164,7 +164,7 @@ public enum FTextures {
     /// Giving one back costs almost nothing to undo: `load` is "open a file,
     /// hand ~600KB of JPEG to UIImage", the same work the first draw did, and
     /// the accessors below call it again on the next body evaluation. That is
-    /// the trade this makes — a hitch under memory pressure instead of a kill.
+    /// the trade this makes - a hitch under memory pressure instead of a kill.
     private enum Cache {
         private static let lock = NSLock()
         private static var images: [String: UIImage] = [:]
@@ -198,7 +198,7 @@ public enum FTextures {
     }
 
     /// Give back every baked texture EXCEPT the ones `variant` is drawing right
-    /// now. Called from the extension's memory warning — the one moment iOS
+    /// now. Called from the extension's memory warning - the one moment iOS
     /// tells us it is about to start killing things, and (before round 16) the
     /// one the app ignored entirely.
     ///
@@ -239,7 +239,7 @@ public enum FTextures {
     ///
     /// `scale: 1` deliberately: the baked images carry no @2x/@3x suffix and are
     /// not meant to. Their size in POINTS is their size in texels, which is what
-    /// makes `pointsPerTexel` the single honest scale knob — a UIImage that
+    /// makes `pointsPerTexel` the single honest scale knob - a UIImage that
     /// silently reported itself at 1/3 size would put a device-dependent factor
     /// back into a number whose whole job is to be device-independent.
     ///
@@ -261,7 +261,7 @@ public enum FTextures {
     }
     #endif
 
-    /// Anchors `Bundle(for:)` to FoolishKit rather than the host app — the
+    /// Anchors `Bundle(for:)` to FoolishKit rather than the host app - the
     /// extension, the standalone iMessage app and the harness all load the same
     /// framework, so this finds the resource in all three.
     private final class BundleToken {}

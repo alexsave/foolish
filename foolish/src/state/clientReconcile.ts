@@ -36,7 +36,7 @@ export const mergeHandOrder = (oldHand: readonly Card[], newHand: readonly Card[
 // hole can never be created.
 export const reorderHand = (order: readonly Card[], fromIndex: number, toIndex: number): readonly Card[] => {
     // Number.isInteger rejects NaN (parseInt on a missing/garbled data-card-index)
-    // and floats — NaN would slip past `< 0` / `>= length` (both false for NaN).
+    // and floats - NaN would slip past `< 0` / `>= length` (both false for NaN).
     if (!order
         || fromIndex === toIndex
         || !Number.isInteger(fromIndex) || fromIndex < 0 || fromIndex >= order.length

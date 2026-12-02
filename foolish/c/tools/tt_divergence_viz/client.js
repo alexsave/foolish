@@ -148,7 +148,7 @@ function draw(){
         const pts=cell.ccdf.filter(d=>d.bits>=B_MIN&&d.bits<=B_MAX);
         // confidence band: Wilson CI on the empirical CCDF at each bit (n = games).
         // Its upper edge stays above zero even where the estimate hits the floor
-        // (rule of three) — that gap is "no table is provably perfect", drawn.
+        // (rule of three) - that gap is "no table is provably perfect", drawn.
         if(state.band){
           const up=[], dn=[];
           pts.forEach(pt=>{

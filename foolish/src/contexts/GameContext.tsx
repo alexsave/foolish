@@ -17,8 +17,8 @@ export const GameProvider = ({ children }: { children: React.ReactNode }) => {
     // we chose a card to cover WITH, now we choose WHICH card to cover
     const [isSelectingCover, setIsSelectingCover] = useState(false);
     // optimistic "this action was just fired" flags, keyed by action name
-    // (good/attack/pickup/pass/cover). Setting one hides that button instantly —
-    // on click OR keyboard — until the server state catches up (or the move
+    // (good/attack/pickup/pass/cover). Setting one hides that button instantly -
+    // on click OR keyboard - until the server state catches up (or the move
     // fails and we clear it). Shared here so keyboard play hides buttons exactly
     // like a click does. ActionButtons clears each flag when its button should
     // legitimately reappear.

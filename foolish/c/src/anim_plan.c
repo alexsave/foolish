@@ -1,4 +1,4 @@
-// anim_plan.c — the animation core (see anim_plan.h). Pure data transformation:
+// anim_plan.c - the animation core (see anim_plan.h). Pure data transformation:
 // no allocation, no I/O, no rules question. Every function here is the single C
 // port of a web behaviour the glitch-fixing hardened, with the iOS re-derivation
 // noted where it agrees.
@@ -12,7 +12,7 @@
 // (the header inlines anim_card_key for callers).
 static int card_id_or_neg(Card c) {
     // A viewer-masked back is {-1,-1}; the "no card" sentinel is {-2,-2}. Neither
-    // has a dense id — return -1 so the veil skips it.
+    // has a dense id - return -1 so the veil skips it.
     if (c.suit < 0 || c.value < 1 || c.value > 13) return -1;
     return card_to_id(c);
 }

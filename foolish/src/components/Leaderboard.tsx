@@ -13,7 +13,7 @@ import { useBotName } from '../common/botName';
  * Global standings: the server's top players and top bots who have played
  * (GET /v1/leaderboard). Both are rated by the same per-game pairwise Elo, so
  * they share one ladder; ranks are computed once over the merged list and the
- * tabs only filter — an entry keeps its overall rank on every tab.
+ * tabs only filter - an entry keeps its overall rank on every tab.
  */
 
 type Filter = 'all' | 'humans' | 'bots';

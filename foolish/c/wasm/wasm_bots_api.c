@@ -1,5 +1,5 @@
 // WebAssembly bridge for the cnitro BOT STRATEGIES (compiled together with
-// the rules kernel into bots.wasm — a separate module from rules.wasm, with
+// the rules kernel into bots.wasm - a separate module from rules.wasm, with
 // the arena's compact struct sizes, loaded only by server/offline bot paths).
 //
 // Adds on top of wasm_api.c:
@@ -9,7 +9,7 @@
 //     (shared/c/wasm/bump_alloc.c);
 //   - log import (cordite's belief tracking reads the session log);
 //   - wasm_choose_move: enumerate legal moves in-kernel and let a strategy
-//     pick — only the CHOSEN move crosses back to JS, never the full list.
+//     pick - only the CHOSEN move crosses back to JS, never the full list.
 
 #include "game.h"
 #include "wire.h"
@@ -127,7 +127,7 @@ void wasm_clearenv(void) { g_env_n = 0; }
 // ---------- log import -----------------------------------------------------
 // Same wire layout wasm_api.c exports: u16 count, then per log
 // (i8 type, i8 player_idx, i8 defender_index, u8 num_pairs,
-//  num_pairs x (u8 primary, u8 target) — 1-byte wire cards).
+//  num_pairs x (u8 primary, u8 target) - 1-byte wire cards).
 // Cordite's belief reads these; hidden cards arrive as 0xFE ({-1,-1}).
 
 extern Game *wasm_game_ptr_internal(void);
@@ -282,7 +282,7 @@ extern LegalMoves *wasm_moves_ptr_internal(void);
 
 // Runs the full bot turn in-kernel: enumerate legal moves for `bot_idx`,
 // dispatch strategy `strat` (a STRAT_* id from strategy.h), write the chosen
-// move into the IO buffer (u8 type, u8 n_cards, cards, attack_cards — same
+// move into the IO buffer (u8 type, u8 n_cards, cards, attack_cards - same
 // per-move layout as wasm_export_moves) and return the chosen index, or -1
 // when there are no legal moves.
 int wasm_choose_move(int strat, int bot_idx) {
@@ -293,7 +293,7 @@ int wasm_choose_move(int strat, int bot_idx) {
 
     // ONE roster (docs/C_CORE_CONSOLIDATION.md F1/A1). This was a switch that
     // dispatched the brain at its C defaults and left the KNOBS to whatever env
-    // the caller had installed — so a host choosing move-by-move could play a
+    // the caller had installed - so a host choosing move-by-move could play a
     // measurably different bot than bot_drive's cycle, which has resolved brain
     // AND knobs through the table since A2. Same lookup here, same answer.
     //
@@ -359,7 +359,7 @@ extern void wasm_begin_action_internal(void);
 //   per pref: u8 seat, u8 type, u8 n_cards,
 //             n_cards x u8 wire card, n_cards x u8 wire attack card
 //
-// Only the server's CAS-retry path sends these — see BotDrivePref. The kernel
+// Only the server's CAS-retry path sends these - see BotDrivePref. The kernel
 // re-checks each against the CURRENT menu, so a stale one costs nothing but a
 // re-choose. Decoded up front because the IO buffer is the output slot too.
 static BotDrivePref g_pref[MAX_PLAYERS];
@@ -391,11 +391,11 @@ static int decode_prefs(const unsigned char *in, int n_pref) {
 //
 // `n_pref` preferred moves are read from the IO buffer first (see above).
 // Returns n, or -1 on error. The caller exports state/logs/events with the
-// existing exports afterwards — the products of the WHOLE cycle, which is
+// existing exports afterwards - the products of the WHOLE cycle, which is
 // exactly what the server commits.
 // Where the cycle's own log records begin. Non-zero whenever a belief bot was
 // eligible: its session log is resident beneath them (wasm_import_logs), and
-// the commit must see only what the cycle wrote — see
+// the commit must see only what the cycle wrote - see
 // wasm_export_logs_masked_from / wasm_events_serialize_from, which the caller
 // passes this to. Mirrors ios_api.c's g_last_event_log_start.
 static int g_drive_log_start;
@@ -410,7 +410,7 @@ int wasm_bot_drive_log_start(void) { return g_drive_log_start; }
 // derive (wasm_set_rng_base from the deal seed), and the kernel decides what
 // every decision draws.
 //
-// Both read the resident g_game — the game bot_drive is mutating — so each
+// Both read the resident g_game - the game bot_drive is mutating - so each
 // decision seeds off the state in front of it.
 extern void wasm_set_strategy_seed_deterministic(void);
 extern void wasm_seed_rng_deterministic(void);
@@ -455,7 +455,7 @@ int wasm_bot_drive(int human_mask, int max_actions, int n_pref) {
 
 // ---------- replay steps (docs/C_CORE_CONSOLIDATION.md F4.2 / A5) -----------
 // A v6 code, replayed through the REAL engine, serialized as the SAME packed
-// evwire frames live play broadcasts — so a replay screen decodes and renders
+// evwire frames live play broadcasts - so a replay screen decodes and renders
 // what it already decodes and renders, with no replay-side projection.
 //
 // Lives in bots.wasm, not rules.wasm, and not by preference: replay_steps.c's

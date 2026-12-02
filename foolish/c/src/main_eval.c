@@ -36,7 +36,7 @@ static double wall_secs(void) {
     return host_mono_s();
 }
 
-// Dispatch on strategy_key — seat 0 uses `protagonist`, others use `opp`.
+// Dispatch on strategy_key - seat 0 uses `protagonist`, others use `opp`.
 
 static void format_card_short(Card c, char *buf, size_t n) {
     const char *v = card_rank_text(c.value);
@@ -58,7 +58,7 @@ static int play_one_verbose(uint32_t seed, int n_players, int protagonist, int o
     // across the worlds of a decision (sound: exact fingerprints), but
     // letting it persist ACROSS GAMES couples the two games of a --control
     // pair (game B inherits game A's warmth; budget-dependent solves then
-    // differ) — measured as 5/200 phantom divergences between bit-identical
+    // differ) - measured as 5/200 phantom divergences between bit-identical
     // strategies at pc2, an anti-hero artifact in every pc2 paired cell.
     cd_sim_solve_reset();
     game_set_seed(seed ? seed : 1);
@@ -141,7 +141,7 @@ static int play_one_audit(uint32_t seed, int n_players, int protagonist, int opp
     // across the worlds of a decision (sound: exact fingerprints), but
     // letting it persist ACROSS GAMES couples the two games of a --control
     // pair (game B inherits game A's warmth; budget-dependent solves then
-    // differ) — measured as 5/200 phantom divergences between bit-identical
+    // differ) - measured as 5/200 phantom divergences between bit-identical
     // strategies at pc2, an anti-hero artifact in every pc2 paired cell.
     cd_sim_solve_reset();
     game_set_seed(seed ? seed : 1);
@@ -192,7 +192,7 @@ static int play_one_audit(uint32_t seed, int n_players, int protagonist, int opp
 // Play one game. Returns seat-0 finish position (1..N). Position N == durak.
 // -1 if the game aborted incomplete.
 // GAME_SIG=1: print a per-game FNV-1a hash of the PROTAGONIST's move sequence
-// (seat 0) plus its finish, to stdout — the exact "did this bot play
+// (seat 0) plus its finish, to stdout - the exact "did this bot play
 // identically" signal for the TT divergence-rate measurement (see
 // docs/WASM_L1_BUDGET.md). Two builds that print the same SIG for a seed
 // played that game bit-identically.
@@ -214,7 +214,7 @@ static int play_one(uint32_t seed, int n_players, int protagonist, int opp) {
     // across the worlds of a decision (sound: exact fingerprints), but
     // letting it persist ACROSS GAMES couples the two games of a --control
     // pair (game B inherits game A's warmth; budget-dependent solves then
-    // differ) — measured as 5/200 phantom divergences between bit-identical
+    // differ) - measured as 5/200 phantom divergences between bit-identical
     // strategies at pc2, an anti-hero artifact in every pc2 paired cell.
     cd_sim_solve_reset();
     game_set_seed(seed ? seed : 1);
@@ -282,7 +282,7 @@ int main(int argc, char **argv) {
     }
 
     // Replay-seeds path: --replay-seeds=<file> ("seed" or "pc seed ..."
-    // lines) — play each seed once with the chosen protagonist and print the
+    // lines) - play each seed once with the chosen protagonist and print the
     // finish position. For rescue-rate comparisons over a fixed loss set.
     const char *replay_file = get_arg(argc, argv, "replay-seeds", NULL);
     if (replay_file) {
@@ -353,7 +353,7 @@ int main(int argc, char **argv) {
     }
 
     // Paired A/B path: --control=<strategy> plays every seed TWICE on the
-    // same deal — protagonist at seat 0, then the control bot at seat 0 —
+    // same deal - protagonist at seat 0, then the control bot at seat 0 -
     // with the same opponents, and reports the PAIRED finish-position delta
     // (mean diff +- SE, win rates, better/worse/equal counts). Same-deal
     // pairing cancels most deal luck, so a significant delta needs far fewer
@@ -482,8 +482,8 @@ int main(int argc, char **argv) {
             struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
             // First game single-threaded: it initializes any lazy shared state
             // (cordite_sim's precomputed masks) before the parallel region.
-            // Games are independent — play_one seeds a per-game, thread-local
-            // RNG — so OpenMP just fans them across cores and the histogram is
+            // Games are independent - play_one seeds a per-game, thread-local
+            // RNG - so OpenMP just fans them across cores and the histogram is
             // bit-identical to the serial run. Build `make OMP=1` to enable;
             // without -fopenmp the pragmas are ignored and this runs serially.
             if (games > 0) {

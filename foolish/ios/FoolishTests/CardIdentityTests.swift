@@ -1,4 +1,4 @@
-// CardIdentityTests.swift — the two Card facts nothing else pins.
+// CardIdentityTests.swift - the two Card facts nothing else pins.
 //
 // This file used to be MoveCodecTests: four checks on the exact JSON shape
 // Move.jsonString() produced for the C parser to read back. Both ends of that

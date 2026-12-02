@@ -5,7 +5,7 @@
 
 // Emission state threaded through the per-event writers. `fail` latches on
 // the first overflow so callers can bail with -1 (the buffer is bounds-
-// checked before every byte run — a hostile/corrupt snapshot set degrades to
+// checked before every byte run - a hostile/corrupt snapshot set degrades to
 // an error, never an OOB write).
 typedef struct {
     unsigned char *out;
@@ -34,7 +34,7 @@ static void put_snapshot(Emit *e, const Game *g) {
 
 // Shared event header + card list. `mask_cards` implements the DEAL/REFILL
 // redaction: hand-bound cards become card backs for every viewer except the
-// receiving seat (spectators included) — the shouldSanitizeCards rule.
+// receiving seat (spectators included) - the shouldSanitizeCards rule.
 static void put_event(Emit *e, int type, int seat, int msg, int from, int to,
                       const Card *cards, int n_cards, int mask_cards,
                       int has_target, Card target, int has_battle, int battle,
@@ -85,7 +85,7 @@ static void ev_emit(EvwSink sink, void *ctx, int type, int seat, int msg,
     sink(ctx, &ev);
 }
 
-// First log of a type, or NULL — buildEvents' `find`.
+// First log of a type, or NULL - buildEvents' `find`.
 static const GameLog *find_log(const GameLog *logs, int n, int type) {
     for (int i = 0; i < n; i++) if (logs[i].log_type == type) return &logs[i];
     return 0;
@@ -111,7 +111,7 @@ void evwire_walk(const EvSnap *snaps, int n_snaps,
                  const GameLog *logs, int n_logs, int viewer,
                  EvwSink sink, void *ctx) {
     // Sequential readers (each DRAW/COVER hook consumes the next matching
-    // log) and single-instance logs — mirrors buildEvents exactly.
+    // log) and single-instance logs - mirrors buildEvents exactly.
     const GameLog *discard_log = find_log(logs, n_logs, LOG_DISCARD);
     int draw_i = 0, cover_i = 0;
     Card cards[MAX_LOG_PAIRS];
@@ -263,7 +263,7 @@ int evwire_serialize(const EvSnap *snaps, int n_snaps,
     if (e.fail) return -1;
 
     // The game-over MAGIC_TRANSITION executeWithGameLock appended after
-    // finalizeEndedGame — final state as its snapshot, no message.
+    // finalizeEndedGame - final state as its snapshot, no message.
     if (append_final_transition) {
         ev_emit(sink_packed, &e, EVW_T_MAGIC_TRANSITION, -1, EVW_MSG_NONE,
                 EVW_LOC_NONE, EVW_LOC_NONE, 0, 0, 0,

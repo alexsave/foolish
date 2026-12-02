@@ -1,8 +1,8 @@
-// ReplaysView.swift — §6 screen 5 / §16.C. The saved-replays list (local codes,
+// ReplaysView.swift - §6 screen 5 / §16.C. The saved-replays list (local codes,
 // ReplayStore) plus paste-a-code, which validates by decoding natively
 // (EngineC.replayDecode → the shared replay.c). A web-generated code decodes and
 // plays here. The Oracle button slot is behind Flags.oracleUI (hidden in v1,
-// §10.3). Camera QR scan (§16.C4) is a follow-up — the paste path is wired now.
+// §10.3). Camera QR scan (§16.C4) is a follow-up - the paste path is wired now.
 //
 // Playback: the decoded step list feeds a transport (play/pause/step). Rendering
 // each step on the full board via the B4 diff engine is the remaining C UI work;

@@ -6,12 +6,12 @@ import type { ViewCard as Card } from './view';
  * optimistic table cards.
  *
  * Without this, a resync replaces the table with authoritative server state, which
- * doesn't yet contain a card the player just played — so the card vanishes, then
+ * doesn't yet contain a card the player just played - so the card vanishes, then
  * reappears a moment later when its confirming broadcast arrives. AnimationContext
  * registers a provider that reads its live optimistic tracking; the load path
  * re-applies those cards onto the loaded state before committing it.
  *
- * Live broadcasts don't need this — AnimationContext already injects optimistic
+ * Live broadcasts don't need this - AnimationContext already injects optimistic
  * cards into incoming broadcast states. This only covers the load/resync path.
  */
 interface OptimisticEntry {

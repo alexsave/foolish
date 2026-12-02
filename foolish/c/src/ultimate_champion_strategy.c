@@ -1,7 +1,7 @@
-// Ultimate Champion strategy — direct port of UltimateChampionStrategy in
+// Ultimate Champion strategy - direct port of UltimateChampionStrategy in
 // server/api/common/strategies/ultimate_champion_strategy.ts.
 //
-// The TS never uses Array.sort here — every "best move" selection is a
+// The TS never uses Array.sort here - every "best move" selection is a
 // `reduce` that only replaces the incumbent on a STRICT `<` of the score, so
 // ties keep the earliest move in legalMoves order. We mirror that with
 // single-pass first-strict-min scans over the (identically ordered) moves
@@ -11,7 +11,7 @@
 // draws is preserved exactly (see the per-site comments below).
 //
 // The TS class also declares coverage_consideration / duplicate_preference /
-// positional_strategy, but chooseMove never reads them — omitted.
+// positional_strategy, but chooseMove never reads them - omitted.
 
 #include "card.h"
 #include "game.h"
@@ -75,7 +75,7 @@ typedef bool (*MovePred)(const LegalMove *m, int power_suit);
 // The TS reduce pattern (getBestAttackMove / getLowestCostDefense /
 // selectPassMove): first strict minimum over matching moves, in list order.
 // Returns the move index, or -1 if no move matches (TS never reduces an
-// empty filter result — callers check emptiness first).
+// empty filter result - callers check emptiness first).
 static int reduce_lowest(const LegalMoves *moves, int type, MovePred pred,
                          int power_suit, int trump_bonus) {
     int best = -1;
@@ -200,7 +200,7 @@ static bool ultimate_give_up_decision(const Game *g, const Player *bot) {
         }
     }
 
-    // Endgame Strategy Switch — dead in TS: 0.50 > 0.5 is false. Kept verbatim.
+    // Endgame Strategy Switch - dead in TS: 0.50 > 0.5 is false. Kept verbatim.
     if (bot->hand_count <= 3 && endgame_strategy_switch > 0.5) {
         int trump_cards = 0;
         for (int h = 0; h < bot->hand_count; h++) {
@@ -247,7 +247,7 @@ static int select_defense_card(const Game *g, const Player *bot,
         }
     }
 
-    // Risk Taking Propensity — dead in TS: 0.40 > 0.7 is false. Kept verbatim.
+    // Risk Taking Propensity - dead in TS: 0.40 > 0.7 is false. Kept verbatim.
     // (The TS only draws Math.random() when trumpDefenses is non-empty.)
     if (risk_taking_propensity > 0.7) {
         int idx = reduce_lowest(moves, MOVE_COVER, pred_any_trump, g->power_suit, 10);
@@ -302,7 +302,7 @@ static int select_attack_move(const Game *g, const LegalMoves *moves) {
         if (idx >= 0) return idx;
     }
 
-    // Risk Taking Propensity — both arms dead in TS (0.40). Kept verbatim.
+    // Risk Taking Propensity - both arms dead in TS (0.40). Kept verbatim.
     if (risk_taking_propensity > 0.7) {
         int n = count_matching(moves, MOVE_ATTACK, pred_any_value_8_to_11, g->power_suit);
         if (n > 0) {
@@ -373,7 +373,7 @@ int ultimate_champion_strategy_choose(const Game *g, int bot_idx,
             // Passing Aggressiveness: one draw when a pass move exists.
             double pass_chance = 0.3 + (passing_aggressiveness * 0.4);
             if (random_strategy_random() < pass_chance) {
-                // TS: (game.defender + 1) % game.players.length — includes
+                // TS: (game.defender + 1) % game.players.length - includes
                 // OUT players; the `if (nextDefender && ...)` existence check
                 // is always true since the index is in range.
                 int next_defender = (g->defender + 1) % g->num_players;
@@ -389,7 +389,7 @@ int ultimate_champion_strategy_choose(const Game *g, int bot_idx,
     // Good moves (if not chosen earlier probabilistically).
     if (first_good >= 0) return first_good;
 
-    // Wait when appropriate (TS also console.logs here — side effect only).
+    // Wait when appropriate (TS also console.logs here - side effect only).
     if (first_wait >= 0) return first_wait;
 
     // Pickup as last resort.

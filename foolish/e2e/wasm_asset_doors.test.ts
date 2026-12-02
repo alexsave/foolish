@@ -7,7 +7,7 @@
  *   Node ESM   -> await import('node:fs/promises')
  *   browser    -> fetch()
  *
- * This test exists because the whole suite runs under tsx, which is CJS — so the
+ * This test exists because the whole suite runs under tsx, which is CJS - so the
  * CJS door is the ONLY one the tests exercised, and it hid a real production
  * break: Next's server bundle is ESM, where `require` is undefined. The sync
  * probe returned null, the async path fell through to `fetch('file:///…')`,

@@ -1,6 +1,6 @@
-// TableScreen.swift — Option H, "all vertical" (docs/WATCHOS_LAYOUT.md §4.6). The only
+// TableScreen.swift - Option H, "all vertical" (docs/WATCHOS_LAYOUT.md §4.6). The only
 // screen needed in play. Top→bottom: InfoLine · SeatStrip (tap → Roster) · then a split
-// band — the table as a VERTICAL LIST on the left (cover ▸ attack, one pair per row) and
+// band - the table as a VERTICAL LIST on the left (cover ▸ attack, one pair per row) and
 // the hand as a crown-driven FISHEYE LANE hugging the right (crown) edge, with the action
 // verb as a caption beneath it. Nothing moves horizontally; there is no pager, no chip
 // strip, no focus slot and no pill.
@@ -16,7 +16,7 @@ struct TableScreen: View {
     let onOpenRoster: () -> Void
 
 
-    /// `focusDetent` snaps to whole items — it drives legality, the caption and commits.
+    /// `focusDetent` snaps to whole items - it drives legality, the caption and commits.
     /// `focusLive` is the crown's continuous position and drives ONLY the lane's rendering.
     /// See FocusCrown for why both exist.
     @State private var focusDetent: Double = 0
@@ -38,7 +38,7 @@ struct TableScreen: View {
         min(max(Int(focusDetent.rounded()), 0), max(game.focusCount - 1, 0))
     }
 
-    /// Move the lane as one — the snapped value and the drawn value must not drift apart.
+    /// Move the lane as one - the snapped value and the drawn value must not drift apart.
     private func setFocus(_ i: Int, animated: Bool = true) {
         focusDetent = Double(i)
         if animated {
@@ -51,7 +51,7 @@ struct TableScreen: View {
     private var focusedItem: FocusItem { game.item(at: focusIndex) }
 
     /// True when the lane has settled onto a card. The verb names what a tap will do, so it
-    /// must not be shown mid-scroll — while the lane is moving there is no "the" card, and
+    /// must not be shown mid-scroll - while the lane is moving there is no "the" card, and
     /// a caption flickering through ATTACK/GOOD/nothing as cards slide past reads as noise.
     private var isResting: Bool { abs(focusLive - focusDetent) < 0.02 }
 
@@ -91,7 +91,7 @@ struct TableScreen: View {
                 }
             }
             .frame(width: w, height: h)
-            // RejectGlow — inset red edge flash on a reject (§7).
+            // RejectGlow - inset red edge flash on a reject (§7).
             .overlay(
                 RoundedRectangle(cornerRadius: w * 0.5, style: .continuous)
                     .strokeBorder(WColor.red, lineWidth: HTuning.glowWidth * sx)
@@ -101,7 +101,7 @@ struct TableScreen: View {
             )
         }
         // H's y-coordinates are absolute on the 197 pt face (the InfoLine tucks under the
-        // clock, §2), so the canvas must span the whole screen — not the nav-bar-inset
+        // clock, §2), so the canvas must span the whole screen - not the nav-bar-inset
         // content area a pushed page gets by default.
         .ignoresSafeArea()
         .background(WColor.bg.ignoresSafeArea())
@@ -162,10 +162,10 @@ struct TableScreen: View {
         withAnimation(.easeOut(duration: HTuning.glowDuration)) { glow = 0 }
     }
 
-    // MARK: InfoLine (§2) — a label line naming the columns, values under it
+    // MARK: InfoLine (§2) - a label line naming the columns, values under it
 
     /// Owner review: the header carries the words, so the row beneath is just
-    /// `card icon / number / number` — no SF-symbol deck/discard glyphs to decode. The
+    /// `card icon / number / number` - no SF-symbol deck/discard glyphs to decode. The
     /// first column names itself: FLIP while the flipped card is still in the deck,
     /// TRUMP once it's been drawn (`game.c:321-333`).
     private var cols: [CGFloat] { [HTuning.colFlip, HTuning.colDeck, HTuning.colDisc] }
@@ -200,10 +200,10 @@ struct TableScreen: View {
             .frame(width: cols[i])
     }
 
-    // MARK: caption (§4.6) — the whole action UI
+    // MARK: caption (§4.6) - the whole action UI
 
     /// The verb, sitting directly under the focused card: uppercase, gray, and the same
-    /// size as the header's column labels (owner review — one size for all chrome words).
+    /// size as the header's column labels (owner review - one size for all chrome words).
     /// Blank on a dead card.
     private var caption: some View {
         Text(game.decision(for: focusedItem)?.caption ?? "")
@@ -216,11 +216,11 @@ struct TableScreen: View {
     }
 }
 
-// MARK: - TableList (§4.6) — the whole table as rows; no pages
+// MARK: - TableList (§4.6) - the whole table as rows; no pages
 
 /// One pair per row: cover column ▸ attack column. Open attacks sit alone in the attack
 /// column at full brightness; resolved rows desaturate. Rows are simply visible (centred);
-/// past that the list scrolls — the app's only drag.
+/// past that the list scrolls - the app's only drag.
 ///
 /// Owner review made the glyphs and the ▸ larger, which costs a row: four fit now, not
 /// five (which is what H §4.6 asked for in the first place).
@@ -250,7 +250,7 @@ private struct TableList: View {
 
     /// Cards arrive from the direction the play came from: an **attack rises from the
     /// bottom** (thrown in by a player) and a **cover drops from the top** (laid down onto
-    /// it). Driven off `battles` itself, so a bot's move animates exactly like your own —
+    /// it). Driven off `battles` itself, so a bot's move animates exactly like your own -
     /// the snapshot is the only source either way.
     private var rows: some View {
         VStack(spacing: HTuning.tableRowGap * sy) {
@@ -276,7 +276,7 @@ private struct TableList: View {
         .frame(height: rowH * sy)
         // A whole new row IS a new attack, so it enters from below like one. It must NOT
         // leave the same way: a pickup moves these very cards INTO your hand, so any slow
-        // exit paints them on the table while the lane already holds them — a card in two
+        // exit paints them on the table while the lane already holds them - a card in two
         // places, which this game can never actually do (single 52-card deck,
         // game.c:305-316). Leaving is a quick fade, and it is deliberately not the deal
         // spring.
@@ -284,7 +284,7 @@ private struct TableList: View {
             insertion: .move(edge: .bottom).combined(with: .opacity),
             removal: .opacity.animation(.easeOut(duration: HTuning.tableClearFade))))
         // A beaten pair recedes by OPACITY ALONE. The mock desaturated it as well, but that
-        // throws away the suit colour — the fastest thing you read a card by — and you can
+        // throws away the suit colour - the fastest thing you read a card by - and you can
         // still be thrown more of that rank. Dim, still red.
         .opacity(isOptimistic ? HTuning.tableOptimisticOpacity : (resolved ? HTuning.tableResolvedOpacity : 1))
     }
@@ -307,14 +307,14 @@ private struct TableList: View {
     }
 }
 
-// MARK: - FisheyeLane (§4.6) — the hand, and the only hand rendering
+// MARK: - FisheyeLane (§4.6) - the hand, and the only hand rendering
 
 /// The crown-driven lane hugging the right (crown) edge: the focused chip IS the big
 /// card, growing in place; two neighbours shrink away above and below. The terminal item
 /// (✓ GOOD / red +n pickup) is the lane's last stop and obeys the same physics.
 private struct FisheyeLane: View {
     @ObservedObject var game: WatchGame
-    /// The crown's CONTINUOUS position, in item indices — 2.4 means "40 % of the way from
+    /// The crown's CONTINUOUS position, in item indices - 2.4 means "40 % of the way from
     /// item 2 to item 3". Not an index: that's the whole point.
     let position: Double
     let sx: CGFloat
@@ -322,12 +322,12 @@ private struct FisheyeLane: View {
     let onCommit: () -> Void
 
 
-    /// The ring values are STOPS on a continuous curve, sampled at |d| = 0, 1, 2 — not five
+    /// The ring values are STOPS on a continuous curve, sampled at |d| = 0, 1, 2 - not five
     /// fixed slots. Every item's size, offset and opacity is interpolated from its real
     /// distance `d` to the crown's position, so a card grows into the focus as you turn
     /// instead of teleporting between rings. The down-offsets are the larger pair because
-    /// the caption sits in that gap. (Owner's calls: focus ~36 pt — the mock's 42 cannot fit
-    /// a ±2 window on a 197 pt face — and ±2 draws at the ±1 size, graded by opacity alone.)
+    /// the caption sits in that gap. (Owner's calls: focus ~36 pt - the mock's 42 cannot fit
+    /// a ±2 window on a 197 pt face - and ±2 draws at the ±1 size, graded by opacity alone.)
     private var sizes: [CGFloat] { [HTuning.focusSize, HTuning.ring1Size, HTuning.ring2Size] }
     private var ups: [CGFloat] { [0, HTuning.ring1Up, HTuning.ring2Up] }
     private var downs: [CGFloat] { [0, HTuning.ring1Down, HTuning.ring2Down] }
@@ -393,7 +393,7 @@ private struct FisheyeLane: View {
         }
     }
 
-    /// Bare ✓ / ↓ — no background, sized off the same scale as a card at this ring.
+    /// Bare ✓ / ↓ - no background, sized off the same scale as a card at this ring.
     @ViewBuilder private func terminal(size: CGFloat) -> some View {
         Group {
             switch game.terminalKind {
@@ -420,7 +420,7 @@ private struct SeatStrip: View {
 
     /// The shield is drawn ONCE, floating over the row, and slides between seats; the seats
     /// themselves never draw it. `slot` is its rendered position and deliberately leaves
-    /// 0..<n mid-wrap — that overshoot is what carries it off the end. See `moveShield`.
+    /// 0..<n mid-wrap - that overshoot is what carries it off the end. See `moveShield`.
     @State private var slot: Int?
     @State private var shieldOpacity: Double = 1
 
@@ -497,7 +497,7 @@ private struct SeatStrip: View {
     }
 
     /// You are the one seat you must find instantly, and the mark is the digit's **weight**:
-    /// your count is heavy, everyone else's is light. Colour never says "you" — it says
+    /// your count is heavy, everyone else's is light. Colour never says "you" - it says
     /// state, and only state. (Two dead ends got here: an underline, which the shield sits
     /// on top of when you defend; and an outline, which SwiftUI cannot draw before watchOS
     /// 11's `textRenderer(_:)`.)
@@ -512,7 +512,7 @@ private struct SeatStrip: View {
             .frame(width: cell, height: cell * HTuning.stripCellAspect)
     }
     /// Colour is state and ONLY state (§4.6.1): out ▸ defender ▸ good ▸ opening ▸ plain.
-    /// Red is transient — it marks the seat the table is WAITING ON to open the bout, and
+    /// Red is transient - it marks the seat the table is WAITING ON to open the bout, and
     /// clears to white the moment they attack, so it never fights the green tally.
     private func color(_ c: SeatChip) -> Color {
         if c.isOut { return WColor.out }
@@ -530,7 +530,7 @@ private struct SeatStrip: View {
 ///
 /// TWO values, and the split is the whole trick:
 ///
-/// - `detent` snaps to whole items. It is what the caption reads and what a tap commits —
+/// - `detent` snaps to whole items. It is what the caption reads and what a tap commits -
 ///   the game only ever deals in real cards.
 /// - `live` is the crown's raw continuous offset, which the lane draws. It is why cards
 ///   grow smoothly into the focus instead of jumping ring to ring.

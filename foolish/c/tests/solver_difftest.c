@@ -1,8 +1,8 @@
 // Exact-solver difftest: struct bot_solve vs bitboard cd_sim_solve.
 //
 // Plays real games (handwritten rollout policy on the struct engine). At every
-// node where the deck is empty and exactly 2 players are IN — the regime the
-// exact endgame solver runs in — it solves the FULL game value from each IN
+// node where the deck is empty and exactly 2 players are IN - the regime the
+// exact endgame solver runs in - it solves the FULL game value from each IN
 // player's perspective with a large budget and a wide window, with BOTH
 // engines, and asserts the values are bit-identical. Any genuine divergence is
 // a solver bug (one engine plays a different exact game). Reports the count.
@@ -36,7 +36,7 @@ static void compare_at(const Game *g, int gi, int verbose) {
     for (int k = 0; k < nin; k++) {
         int me = in[k];
         int sa = 0, ba = 0;
-        // wide window so neither engine prunes — full exact resolution
+        // wide window so neither engine prunes - full exact resolution
         int sv = cd_struct_solve_test(g, me, -2000, 2000, BIG_BUDGET, &sa);
         SimState s; cd_sim_from_game(&s, g);
         cd_sim_solve_reset();

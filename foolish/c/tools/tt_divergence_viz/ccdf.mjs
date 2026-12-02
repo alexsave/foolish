@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Turn per-game, seed-keyed working-set records into empirical CCDF curves.
 //
-// Input: data/W/<bot>_pc<pc>.gw — one line per game, "<seed> <W>", where W is
+// Input: data/W/<bot>_pc<pc>.gw - one line per game, "<seed> <W>", where W is
 // the largest key-set that had to coexist in the direct-mapped table during that
 // game (0 if the game never invoked the endgame solver). The seed is the game's
 // identity; the whole tuple (bot, player-count, seed) identifies a game, and
 // each cell file already fixes bot + player-count, so seed is the key WITHIN a
-// cell. We DEDUP on seed — a game is a deterministic function of its seed, so a
+// cell. We DEDUP on seed - a game is a deterministic function of its seed, so a
 // re-measured seed is the same outcome and must be counted once. Different
 // player counts live in different files and are never pooled.
 //
@@ -14,7 +14,7 @@
 // reused-key eviction; the necessary condition is overflow, so
 //   CCDF(bits) = P(W > 2^bits) = (#games with W > 2^bits) / (#distinct games)
 // is a baseline-free upper bound on the per-game divergence rate. n = distinct
-// games (INCLUDING the W=0 no-solve games — they can't diverge, so they belong
+// games (INCLUDING the W=0 no-solve games - they can't diverge, so they belong
 // in the denominator), which is what the measured divergence rate compares to.
 import fs from 'node:fs';
 import path from 'node:path';

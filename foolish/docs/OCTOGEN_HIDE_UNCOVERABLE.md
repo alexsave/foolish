@@ -11,7 +11,7 @@
 card on the table*, it used to still cover SOME of them before the inevitable
 pickup. Because a pickup returns the defender's own cover cards to its hand **and
 logs them** (`handle_pickup`, `game.c`: `log_add_card(l, b->defense)`), every card
-it played to partially cover became public — free knowledge for the memory-keeping
+it played to partially cover became public - free knowledge for the memory-keeping
 MC opponents (octogen pins observed cards to a seat). The rule below closes that
 leak, and a paired A/B (below) measured a real, significant win.
 
@@ -36,13 +36,13 @@ In `octogen_strategy_choose`, right after the move is chosen:
 
 Detection is exact and local: count the uncovered battles `U`; if no legal
 `MOVE_COVER` covers all `U` of them (`n_cards == U`), any cover octogen picks is a
-partial one it can't complete, so it will pick up anyway — take the pickup now and
+partial one it can't complete, so it will pick up anyway - take the pickup now and
 reveal nothing. Full successful defenses, passes, and already-chosen pickups are
 untouched. (This is deliberately conservative: it never aborts a defense octogen
 *could* complete, only doomed partial covers.)
 
-Note the rule is weakly card-neutral by construction — covers you play and then
-pick up return to your hand (net zero cards) — so any measured effect is almost
+Note the rule is weakly card-neutral by construction - covers you play and then
+pick up return to your hand (net zero cards) - so any measured effect is almost
 purely the information tax, plus the second-order effect that covering adds ranks
 to the table and can invite more throw-ins into your pickup.
 
@@ -52,7 +52,7 @@ Everything in this section describes code that is no longer in the tree.
 It is kept because it is how the numbers below were produced.
 
 `c/tools/hide_tax/hide_eval.c` self-plays octogen-vs-octogen (all seats
-octogen — the opponents keep perfect memory and exploit any leak) over a seed
+octogen - the opponents keep perfect memory and exploit any leak) over a seed
 range and prints seat-0's finish position per seed. Seat 0 hides iff bit 0 of
 `OG_HIDE_MASK` is set. Run it twice over the SAME seeds and join with `analyze.py`
 for a paired comparison (same deals → variance-reduced).
@@ -67,7 +67,7 @@ python3 tools/hide_tax/analyze.py hide.txt --ctrl ctrl.txt
 ```
 
 The `fires=` field in the stderr summary counts how often the rule actually
-overrode a partial cover (≈1.2×/game at a 4-player table — the rule is well
+overrode a partial cover (≈1.2×/game at a 4-player table - the rule is well
 exercised, not a corner case).
 
 ## Results
@@ -95,7 +95,7 @@ card-neutral, so it only ever changes what opponents *know*, and the leak matter
 only in the fraction of rounds that (a) reach an uncoverable multi-card table and
 (b) whose revealed cards actually inform a later opponent decision. The upside is
 free (never costs cards or tempo), so it is a strictly-worth-taking information
-tax — larger with more opponents watching (4p > 2p expected).
+tax - larger with more opponents watching (4p > 2p expected).
 
 ## Reproduce
 

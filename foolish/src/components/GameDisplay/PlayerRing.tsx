@@ -12,7 +12,7 @@ import { SovietCardBack } from "./SovietCardBack";
 import { useBotName } from "../../common/botName";
 import { useHandShape } from "./handShape";
 
-// Mini stacked card back — same SVG as the full CardBack, absolutely positioned
+// Mini stacked card back - same SVG as the full CardBack, absolutely positioned
 // to fill the stacked ring slot.
 const MiniSovietCardBack = () => (
     <SovietCardBack style={{ position: 'absolute', top: 0, left: 0 }} />
@@ -182,7 +182,7 @@ export const PlayerRing = () => {
 
             // Only surface bubbles for live messages. On initial load / reconnect,
             // chatMessages is hydrated from history and the newest entry can be
-            // hours old — without this guard it would pop up as if just sent.
+            // hours old - without this guard it would pop up as if just sent.
             const ageMs = latestMessage.created_at
                 ? Date.now() - new Date(latestMessage.created_at).getTime()
                 : 0;

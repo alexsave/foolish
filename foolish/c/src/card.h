@@ -14,7 +14,7 @@
 
 // Card values: 1..13 (Ace=13). THE deck rule, settled: 2..5 players use the
 // 36-card deck (values 5..A); 6..8 players use the full 52-card deck
-// (values 1..A). This is the single source of truth for every deployment —
+// (values 1..A). This is the single source of truth for every deployment -
 // the WASM production server, the cnitro arena, and the replay projection
 // (replay.c uses min_value_for directly). Historical 5-player replays encoded under the old
 // 5+ → 52 rule no longer decode; accepted when the rule was settled.
@@ -30,11 +30,11 @@ static inline int min_value_for(int num_players) {
 // Back-compat alias: existing call sites used MIN_VALUE_2P.
 #define MIN_VALUE_2P MIN_VALUE_SMALL
 
-// ONE byte, not two: suit lives in 3 signed bits (-4..3 — real suits 0..3
-// plus the -1 hidden-card sentinel), value in 5 signed bits (-16..15 — real
+// ONE byte, not two: suit lives in 3 signed bits (-4..3 - real suits 0..3
+// plus the -1 hidden-card sentinel), value in 5 signed bits (-16..15 - real
 // values 1..13 plus -1). Bitfields keep the `.suit`/`.value` access syntax
 // unchanged across ~490 call sites while halving every Card array (hands,
-// battles, log pairs, legal moves — the bulk of the wasm modules' memory).
+// battles, log pairs, legal moves - the bulk of the wasm modules' memory).
 // The wasm IO marshal reads/writes the FIELDS, so the wire layout stays
 // independent of this in-memory representation.
 typedef struct {
@@ -78,7 +78,7 @@ static inline int card_to_id(Card c) { return c.suit * 13 + (c.value - 1); }
 
 // Several bots mark which VALUES are on the table in a small bool table indexed
 // by card value (`bool table_v[CARD_VALUE_MARKS]`). Values are 1..13 on a
-// well-formed board, so `marks[c.value] = true` reads as obviously safe — but a
+// well-formed board, so `marks[c.value] = true` reads as obviously safe - but a
 // BOT is handed state it never validated, and a malformed board carries
 // anything. Under bots.wasm's `--stack-first` these tables sit near address 0,
 // so a NEGATIVE value indexes below linear memory and TRAPS the whole module:

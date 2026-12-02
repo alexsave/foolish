@@ -5,22 +5,22 @@
 A recorded octogen-vs-octogen game (deal seed
 `da645ff5…d2327d5f`) could not be reproduced from its stored `game_seed`, and
 octogen appeared to "play differently" than a fresh run on the same deal. The
-deal LOOKED right — trump, flip (5♠), first attacker, and the opening attack
-(Q♣) all matched — but the game diverged a few moves in.
+deal LOOKED right - trump, flip (5♠), first attacker, and the opening attack
+(Q♣) all matched - but the game diverged a few moves in.
 
 ## Investigation (scientific method, each step tested)
 
 1. **The deal is fully reproducible.** Native `dealcheck` on the stored seed
    produced a 36-card layout whose **multiset is identical** to the true deal
    reconstructed from the recorded moves (flip, both opening hands, and the
-   whole draw pile — same cards). So the deal seed reproduces the deal
+   whole draw pile - same cards). So the deal seed reproduces the deal
    *contents* exactly. The deal code (`deal_shuffle` in `game.c`,
    `deal_rng.c`) is byte-identical across every build since it landed
    (76a96d7 → HEAD), so no deal-side build drift.
 
 2. **The divergence is mid-game draw ORDER, not the deal.** Driving the
    recorded moves against the seed-dealt deck failed at the first move that
-   needed a card the deterministic deck hadn't dealt to that seat yet — e.g.
+   needed a card the deterministic deck hadn't dealt to that seat yet - e.g.
    `attack 0 3,6`: the 6♥ was in the seed's deck, just not drawn in
    pop-the-top order. Production had drawn it at *random*.
 
@@ -42,7 +42,7 @@ deal LOOKED right — trump, flip (5♠), first attacker, and the opening attack
      `wasm_set_strategy_seed(Math.random())`). octogen's Monte-Carlo **rollout
      opponent models** draw from this stream, so a fresh random seed each
      decision made octogen pick differently from *identical* state. This is the
-     one that actually changed octogen's moves — proven by stubbing
+     one that actually changed octogen's moves - proven by stubbing
      `Math.random` and watching two separate processes converge to the same
      game.
 
@@ -64,12 +64,12 @@ or `crypto` per move.
   (new exports): seed the draw LCG and the strategy LCG (distinct salts) from
   `state_fnv()`, replacing the per-move / per-decision `Math.random` reseeds
   (`engine.ts`, `bots.ts`).
-- **`wasm_set_rng_base(base)`** (new export) — the security boundary. `state_fnv`
+- **`wasm_set_rng_base(base)`** (new export) - the security boundary. `state_fnv`
   folds in this secret base, set from `rngBaseFromSeed(game.game_seed)`. The bot
   RNG must NOT be a pure function of the public board: the Monte-Carlo bots'
   rollout opponent models draw from the strategy stream, so if the seed were a
   hash of visible state a source-code holder could recompute it and predict
-  octogen's every move. `game_seed` is SERVER-ONLY — never on `PublicGame`, never
+  octogen's every move. `game_seed` is SERVER-ONLY - never on `PublicGame`, never
   in the state blob or any per-viewer view (`gameToPublicGame` / `personalize_game`
   drop it; the deck in the blob is masked `WIRE_CARD_HIDDEN`), and the commit RPC
   keeps it via `COALESCE(p_game_seed, game_seed)`. So the seed is reproducible
@@ -85,11 +85,11 @@ format bump and no migration: the seed already lives in its own server-only
 
 ## Security: reproducible to the server, unpredictable to players
 
-The determinism must be one-directional — the *server* can replay a game from
+The determinism must be one-directional - the *server* can replay a game from
 `game_seed` (audit/replay), but a *player* must not be able to predict the bots.
 An earlier version of this fix seeded the bots from `state_fnv()` of the visible
 board alone; that was a regression vs the `Math.random` it replaced, because the
-board is (largely) public and, in the endgame, fully reconstructible — so a
+board is (largely) public and, in the endgame, fully reconstructible - so a
 source-code holder could recompute the seed and predict octogen. Folding the
 server-only `game_seed` into every bot seed closes that: without it the seed is
 unrecoverable. Proven by `e2e/deal_determinism.test.ts` (now c/tests/tests.c `test_table_octogen_game_is_its_deal_seeds`) - octogen replays
@@ -99,7 +99,7 @@ attacker's view), so its play is not a function of anything a player can see.
 ## Validation
 
 - `e2e/deal_determinism.test.ts` (new; since ported to c/tests/tests.c `test_table_bots_only_game_replays_from_its_seed` and `test_table_octogen_game_is_its_deal_seeds`): a whole game replays byte-identically
-  from a pinned deal seed, for both simple_heuristic (no RNG — isolates draws)
+  from a pinned deal seed, for both simple_heuristic (no RNG - isolates draws)
   and octogen (samples worlds from state). Two *different* seeds still produce
   different games.
 - octogen is byte-identical across two **separate processes** on the same seed
@@ -110,7 +110,7 @@ attacker's view), so its play is not a function of anything a player can see.
 ## Note on the recorded game
 
 The recorded game was played on a build with all three randomness sources live,
-so it is not retroactively reproducible — its mid-game draws and octogen choices
+so it is not retroactively reproducible - its mid-game draws and octogen choices
 were genuinely random at play time. These changes make **future** games
 reproducible from their `game_seed`. octogen was never "weak" or seed-reading;
 it was fed a different, randomly-drawn deck order and a random rollout seed each

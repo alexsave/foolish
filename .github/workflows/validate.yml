@@ -1,7 +1,7 @@
 name: validate
 
 # Fast regression validation: small, deterministic, handpicked scenarios that
-# guard the bugs behind every e2e suite — NOT the full fuzzers. Each scenario
+# guard the bugs behind every e2e suite - NOT the full fuzzers. Each scenario
 # LIVES in its domain test file (e.g. pass cases in e2e/pass_parity.test.ts,
 # alongside the fuzzer) and is exported as register*Validation(); the thin
 # runners in e2e/validation/ import and execute them with VALIDATION_ONLY=1 so

@@ -1,4 +1,4 @@
-// MessageDevBoard.swift — DEBUG-only seeded board state for verification runs.
+// MessageDevBoard.swift - DEBUG-only seeded board state for verification runs.
 //
 // NEVER COMPILED INTO A SHIPPING BUILD. The whole file is inside
 // `#if DEBUG || SOLO_TESTING`, the same gate MessageDebugFlags uses: a

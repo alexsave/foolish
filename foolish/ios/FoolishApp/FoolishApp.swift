@@ -1,4 +1,4 @@
-// FoolishApp.swift — @main entry, dependency injection root, routing.
+// FoolishApp.swift - @main entry, dependency injection root, routing.
 // Dark-first (§5.1): the whole app runs in the Gosizdat dark palette; the
 // Info.plist forces UIUserInterfaceStyle=Dark so system chrome matches.
 

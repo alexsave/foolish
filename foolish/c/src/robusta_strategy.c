@@ -1,4 +1,4 @@
-// Robusta — public-info-only strategy. Same intent as espresso (beat
+// Robusta - public-info-only strategy. Same intent as espresso (beat
 // handwritten), but never looks at opponent hands. The "guess" is an
 // unseen-pool inference: every card not visible to us (not in my hand,
 // not on the table, not in discards, not the flipped trump) is a
@@ -18,7 +18,7 @@
 // The MC rollout puts a full Game (~67 KiB) and a LegalMoves (~232 KiB) in play
 // per sample. Natively that lives on an 8 MB stack, but bots.wasm ships a 22 KiB
 // shadow stack, so those buffers must not be stack locals (an on-stack LegalMoves
-// alone traps under --stack-first) — and malloc'ing them would grow the module
+// alone traps under --stack-first) - and malloc'ing them would grow the module
 // past octogen's footprint. Instead firecracker's rollout reuses the SHARED
 // scratch octogen already reserves: the sampled world goes in world_scratch_game()
 // (a short log-capped slot) and the rollout move list in rollout_moves_scratch().
@@ -26,13 +26,13 @@
 
 // Build the unseen pool: cards in the full deck minus everything I've
 // publicly seen. Anything in this pool could be in the deck or in some
-// opponent's hand — that's the irreducible uncertainty we model.
+// opponent's hand - that's the irreducible uncertainty we model.
 //
 // We *also* track cards that we know are specifically in a given opp's
-// hand right now, via LOG_PICKUP — when opp X picks up an uncovered attack
+// hand right now, via LOG_PICKUP - when opp X picks up an uncovered attack
 // pile, those cards enter X's hand publicly. We follow them through X's
 // subsequent attack/cover/pass plays and remove them when X discards them.
-// These "pinned" cards are NOT in the unseen pool — we know exactly where
+// These "pinned" cards are NOT in the unseen pool - we know exactly where
 // they are.
 typedef struct {
     Card pool[80];
@@ -97,7 +97,7 @@ static void build_unseen_pool(const Game *g, int bot_idx, UnseenPool *u) {
 // + deck order drawn from the unseen pool, matching everyone's public
 // hand-counts), apply the move, then simulate the rest of the game with
 // every player using handwritten. Returns expected seat-0 finish position
-// — lower = better.
+// - lower = better.
 
 // Sample a fictional consistent state into `g_out`. Pinned cards (from
 // pickup logs) go to their known holder; the unseen pool shuffles into the
@@ -143,7 +143,7 @@ static bool sample_consistent_state(Game *g_out, const Game *g_in, int my_idx,
 // cover) so cover enumeration doesn't blow up. Callers pass:
 //   - handwritten_strategy_choose for robusta (safe deterministic baseline)
 //   - espresso_strategy_choose  for firecracker (cheats inside the
-//     fictional state — which is robusta's own MC sample, not real cards)
+//     fictional state - which is robusta's own MC sample, not real cards)
 static int simulate_to_end(Game *g, int my_idx, int max_turns, StrategyFn rollout_fn) {
     LegalMoves *moves = rollout_moves_scratch();  // shared rollout buffer, no new memory
     int turns = 0;
@@ -204,7 +204,7 @@ int robusta_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves,
     return robusta_mc_choose(g, bot_idx, moves, handwritten_strategy_choose);
 }
 
-// Generic MC move selector — Monte Carlo over fictional consistent states,
+// Generic MC move selector - Monte Carlo over fictional consistent states,
 // scored by simulating to game end with `rollout_fn` for every seat.
 int robusta_mc_choose(const Game *g, int bot_idx, const LegalMoves *moves,
                        StrategyFn rollout_fn) {

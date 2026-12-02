@@ -1,4 +1,4 @@
-// Event wire ("evwire" v1) — one recipient's animation sequence as packed
+// Event wire ("evwire" v1) - one recipient's animation sequence as packed
 // bytes. This is the C port of the
 // TS buildEvents (in the since-deleted sdk/ts/wasm/engine.ts) fused with the
 // per-recipient masking that convertToPersonal/PublicAnimationEvents did:
@@ -7,13 +7,13 @@
 //
 //   u8 EVWIRE_FORMAT_VERSION
 //   u8 viewer seat (0xFF spectator)
-//   u8 actor seat  (0xFF none) — lets the client reproduce the good_players
+//   u8 actor seat  (0xFF none) - lets the client reproduce the good_players
 //                   insertion-order rule without the order on the wire
 //   u8 n_events
 //   per event:
 //     u8 type       EVW_T_* (mirrors ANIMATION_EVENT_TYPE)
 //     u8 seat       event player seat, 0xFF none
-//     u8 msg_code   EVW_MSG_* — which message template this step carries
+//     u8 msg_code   EVW_MSG_* - which message template this step carries
 //                   (strings are reconstructed by the decoder; the client UI
 //                   never rendered them, tests assert template parity)
 //     u8 from_loc, u8 to_loc   EVW_LOC_*, 0xFF none
@@ -33,7 +33,7 @@
 
 #define EVWIRE_FORMAT_VERSION 1
 
-// Event types — mirrors ANIMATION_EVENT_TYPE in _shared/core/types.ts.
+// Event types - mirrors ANIMATION_EVENT_TYPE in _shared/core/types.ts.
 #define EVW_T_MAGIC_TRANSITION 0
 #define EVW_T_DEAL             1
 #define EVW_T_FLIPPED          2
@@ -81,7 +81,7 @@ typedef struct {
 
 // One derived animation event, before anything writes it down.
 //
-// The kernel already knows which card flies where — it is the only thing that
+// The kernel already knows which card flies where - it is the only thing that
 // does. Exposing the derived event (rather than only the packed evwire bytes)
 // lets a second destination consume it without re-deriving anything, which is
 // why `BoardDiff.swift` is cancelled

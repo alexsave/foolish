@@ -1,10 +1,10 @@
-// Round5BoardTests — the round-5 board findings that reduce to pure, static
+// Round5BoardTests - the round-5 board findings that reduce to pure, static
 // math, pinned the same way CoverTiltTests pins the tilt sequence: no
 // simulator, no snapshot, just the functions the view actually calls.
 //
 // M6 ("a big hand compresses to slivers... maybe add a second row?") and its
 // M5b sibling ("in the collapsed view, show only the top half of the cards")
-// both live entirely in `FHandFan.rowCount`/`FHandFan.height` — the same
+// both live entirely in `FHandFan.rowCount`/`FHandFan.height` - the same
 // arithmetic `body` uses to lay itself out and `MessageTableView` uses to lift
 // the buttons that float above the hand. Nothing about drag gestures, taps, or
 // SwiftUI state is exercised here (that needs a live view); what's pinned is
@@ -15,14 +15,14 @@ import XCTest
 
 final class Round5BoardTests: XCTestCase {
 
-    /// `n` distinct cards — only the COUNT matters to `rowCount`/`height`, but
+    /// `n` distinct cards - only the COUNT matters to `rowCount`/`height`, but
     /// distinct identities keep this honest against any future change that
     /// starts caring about which cards they are.
     private func hand(_ n: Int) -> [Card] {
         (0..<n).map { Card(s: $0 % 4, v: ($0 % 12) + 1) }
     }
 
-    // MARK: M6 — the row-split threshold
+    // MARK: M6 - the row-split threshold
 
     /// A small hand at an ordinary board width stays one row. 6 cards is a
     /// common mid-game hand size and must never wrap just because the hand
@@ -32,7 +32,7 @@ final class Round5BoardTests: XCTestCase {
     }
 
     /// M6's own worst case: "Durak routinely leaves a defender holding 15-20
-    /// cards after two pickups" — exactly the range the finding names, and
+    /// cards after two pickups" - exactly the range the finding names, and
     /// exactly where the pre-M6 math put a card below Apple's 44pt minimum.
     func testFifteenToTwentyCardsSplitIntoTwoRows() {
         for n in 15...20 {
@@ -41,7 +41,7 @@ final class Round5BoardTests: XCTestCase {
         }
     }
 
-    /// The threshold is a per-card-width cutoff, not a card-count cutoff — so
+    /// The threshold is a per-card-width cutoff, not a card-count cutoff - so
     /// it must have an exact boundary at a fixed width. At 340pt available,
     /// 8 cards land a hair AT-OR-ABOVE the ~34pt floor (38pt) and 9 cards a
     /// hair below it (33.3pt); pinning both sides of that boundary is what
@@ -55,7 +55,7 @@ final class Round5BoardTests: XCTestCase {
     }
 
     /// A 0- or 1-card hand is always one row, no matter how degenerate the
-    /// width is — there is nothing to split, and `rowGroups` (body's actual
+    /// width is - there is nothing to split, and `rowGroups` (body's actual
     /// layout) relies on `rowCount` agreeing with that or it would report a
     /// two-row height for a board that only ever renders one (empty) row.
     func testDegenerateHandsNeverSplit() {
@@ -63,10 +63,10 @@ final class Round5BoardTests: XCTestCase {
         XCTAssertEqual(FHandFan.rowCount(cards: hand(1), availableWidth: 0), 1)
     }
 
-    // MARK: M6 — the height MessageTableView reserves for the hand
+    // MARK: M6 - the height MessageTableView reserves for the hand
 
     /// One row's height does not depend on how many cards are IN that row
-    /// (only whether it's one row or two) — a 6-card hand and a 20-card hand
+    /// (only whether it's one row or two) - a 6-card hand and a 20-card hand
     /// that both happen to render one/two rows respectively at the SAME width
     /// must report exactly the two-vs-one relationship, not something that
     /// drifts with count.
@@ -99,7 +99,7 @@ final class Round5BoardTests: XCTestCase {
 
     /// `MessageTableView.boardContent` computes its `handLift` as the
     /// difference between the ACTUAL hand's height and an empty hand's height
-    /// at the same width — this is the guarantee that subtraction relies on:
+    /// at the same width - this is the guarantee that subtraction relies on:
     /// an empty hand is always exactly one (uncropped-count) row.
     func testEmptyHandIsAlwaysOneRowBaseline() {
         XCTAssertEqual(FHandFan.height(cards: [], availableWidth: 340),
@@ -110,7 +110,7 @@ final class Round5BoardTests: XCTestCase {
                           "…but must be shorter than a hand that actually splits into two rows")
     }
 
-    // MARK: slotRects — the analytical landing slot a flight targets (round-7)
+    // MARK: slotRects - the analytical landing slot a flight targets (round-7)
 
     /// Two cards in a 300pt row, uncropped: centred, 52pt wide, 72 tall, sitting
     /// 4pt down (the 8pt of row padding, halved by the centred VStack). These are
@@ -173,7 +173,7 @@ final class Round5BoardTests: XCTestCase {
         XCTAssertEqual(slot.height, 72)
     }
 
-    // MARK: round-8 #4 — the display-order reconcile (the web's displayedHand)
+    // MARK: round-8 #4 - the display-order reconcile (the web's displayedHand)
 
     /// The persisted arrangement decides the RELATIVE order of the cards it
     /// knows; cards it does not know append in kernel order; ids for cards no

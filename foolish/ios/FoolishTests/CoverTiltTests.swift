@@ -1,4 +1,4 @@
-// CoverTiltTests — "when I cover and the cover is replayed, the covered card
+// CoverTiltTests - "when I cover and the cover is replayed, the covered card
 // very quickly goes from a rotated orientation back to centre, then rotates
 // again once the cover is sent. It should start unrotated." Round 4: "I see
 // that the first cover rotates a bit as soon as we load." And 1.0(47), the
@@ -10,8 +10,8 @@
 // asserted `FBattleGrid.coverLanded`, which round 7 replaced with `coverTilted`
 // (a cover tilts in lockstep with its flight now, not once it lands) and left
 // with no caller at all. Every test below passed against a rule the board had
-// stopped asking. So they ask `coverTilted` now, and the sweep case — where
-// the hole actually was — asks it through the same two derivations the board
+// stopped asking. So they ask `coverTilted` now, and the sweep case - where
+// the hole actually was - asks it through the same two derivations the board
 // composes: `MessageTableView.pendingSweepUnplaced` and `Veil.grid`.
 import XCTest
 @testable import FoolishKit
@@ -25,7 +25,7 @@ final class CoverTiltTests: XCTestCase {
     /// table that is ALREADY covered. Only the first was ever wrong.
     func testAReplayedCoverIsUprightUntilItFlies() {
         // 1. first paint. The replay has not started, but the veil already
-        //    names the cover as not-yet-there, so the pair is upright — this is
+        //    names the cover as not-yet-there, so the pair is upright - this is
         //    precisely where it used to flash tilted.
         XCTAssertFalse(FBattleGrid.coverTilted(defense: defense,
                                                hidden: [defense.identity], flyingNow: []),
@@ -43,7 +43,7 @@ final class CoverTiltTests: XCTestCase {
 
     /// THE BOUT-ENDING COVER (1.0(47)), through the board's own composition.
     ///
-    /// The final view has no table at all — it was swept — so the replay's
+    /// The final view has no table at all - it was swept - so the replay's
     /// table IS the pre-bout grid, and that grid comes out of the kernel with
     /// the cover already lying on it. `battlesArea` renders it synchronously so
     /// the board does not blink empty, and the veil for it has to be derived on
@@ -73,7 +73,7 @@ final class CoverTiltTests: XCTestCase {
                       "the sweep grid tilts the attack as its cover comes down")
     }
 
-    /// A placement the pre-bout grid holds no slot for is somewhere else — a
+    /// A placement the pre-bout grid holds no slot for is somewhere else - a
     /// pickup's cards go to a hand. Veiling those would carry off a table with
     /// holes in it.
     func testOnlyWhatTheGridHoldsASlotForIsWaitedFor() {
@@ -86,8 +86,8 @@ final class CoverTiltTests: XCTestCase {
                        "no pending table, nothing to wait on")
     }
 
-    /// Round-4 note 3, second half. A cover this open does NOT replay — one from
-    /// an earlier bubble, already on the table before I looked — is never in
+    /// Round-4 note 3, second half. A cover this open does NOT replay - one from
+    /// an earlier bubble, already on the table before I looked - is never in
     /// `hidden`, so it is tilted from the very first paint and never animates
     /// its tilt. The old global "have we settled yet" gate got this wrong: it
     /// forced EVERY cover upright for a paint, so untouched ones visibly rotated
@@ -97,7 +97,7 @@ final class CoverTiltTests: XCTestCase {
                       "a cover that is not being replayed must not rotate on load")
     }
 
-    /// An uncovered attack is upright in every state — nothing above may tilt a
+    /// An uncovered attack is upright in every state - nothing above may tilt a
     /// battle that has no defender.
     func testAnUncoveredAttackNeverTilts() {
         for hidden in [Set<String>(), [attack.identity], [defense.identity]] {
@@ -116,7 +116,7 @@ final class CoverTiltTests: XCTestCase {
     }
 
     /// A cover hidden for a DIFFERENT reason than its own flight (some other
-    /// card in the same step) must not tilt either — `hidden` is the authority,
+    /// card in the same step) must not tilt either - `hidden` is the authority,
     /// not "is this the card we just played".
     func testAnyHiddenCoverIsUpright() {
         let other = Card(s: 1, v: 6)

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 /**
  * NFL-instant-replay style telestrator: a transparent canvas overlay that lets
  * a commentator scribble in red over the frozen / playing replay board. Purely
- * client-side and purely additive — it sits absolutely on top of its parent
+ * client-side and purely additive - it sits absolutely on top of its parent
  * (which must be `position: relative/absolute`) and only intercepts pointer
  * events while `active`. When inactive it is `pointer-events: none`, so the
  * replay scrubs / seeks exactly as before.
@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
  * Drawing itself lives here; the ENTER / EXIT (+ clear) toggle is owned by the
  * parent so the same hotkey and on-screen button can drive it. Each time the
  * overlay becomes active it mounts a blank canvas, and the parent clears it on
- * exit by flipping `active` off — so every entry starts fresh.
+ * exit by flipping `active` off - so every entry starts fresh.
  */
 
 const STROKE = '#ff1414';

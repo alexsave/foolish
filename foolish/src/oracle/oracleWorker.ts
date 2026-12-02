@@ -1,5 +1,5 @@
 /* =============================================================================
- * Infinite Oracle — Worker entry: protocol + batch loop (§8.5, §8.6)
+ * Infinite Oracle - Worker entry: protocol + batch loop (§8.5, §8.6)
  * One oracle.wasm instance per worker (Mode A: instance fleet). Loops
  * import -> seed -> choose -> read the answer, posts each batch to the controller,
  * adapts OG_W1 to device speed, and honours the exact/forced/defuse stop rules.
@@ -84,12 +84,12 @@ async function runLoop(job: OracleJob, seedSalt: number, gen: number): Promise<v
         const cands = rec.candidates || [];
         const hasWinLoss = cands.some((c) => c.verdict === 'win' || c.verdict === 'loss');
 
-        // 11a EXACT — proven; stop the fleet.
+        // 11a EXACT - proven; stop the fleet.
         if (solverApplied && hasWinLoss) { post({ t: 'exact', decisionId: job.decisionId, gen }); return; }
-        // 11b FORCED/SOLVED — nothing to accumulate; stop after this batch.
+        // 11b FORCED/SOLVED - nothing to accumulate; stop after this batch.
         const allZero = cands.length > 0 && cands.every((c) => (c.nsim || 0) === 0);
         if (allZero && !hasWinLoss) { post({ t: 'forced', decisionId: job.decisionId, gen }); return; }
-        // 11c UNPROVEN-SOLVER DEFUSE — solver gate passes but proves nothing;
+        // 11c UNPROVEN-SOLVER DEFUSE - solver gate passes but proves nothing;
         // set the probe budget to 0 (the kernel asks for it per probe) so later
         // batches are pure-MC-priced, and keep batching.
         if (solverApplied && !hasWinLoss && solveBudget !== 0) { solveBudget = 0; knobsDirty = true; }

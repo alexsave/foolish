@@ -142,14 +142,14 @@ struct FGameOverList: View {
                             // used to be tinted (brass for 1st, red for the
                             // fool). Those tints were an attempt to make the two
                             // rows a player actually cares about stand out, and
-                            // on device they did the opposite — mid-value colours
+                            // on device they did the opposite - mid-value colours
                             // on bright orange wood are the two LEAST legible
                             // things on the screen (the review's own M10 reading).
                             // Owner's call after seeing it: "just make it white
                             // for #1 and Fool. If it's thick enough text, it
                             // looks fine on the wood background." Round-6 #17
                             // promoted that exact treatment to `onWoodText`
-                            // (Tokens.swift) — used here for both columns, since
+                            // (Tokens.swift) - used here for both columns, since
                             // the name column was ALSO plain text on the same
                             // wood plank and used to fight the rank column with
                             // dark instead of light text.
@@ -170,7 +170,7 @@ struct FGameOverList: View {
             }
             // Round-5 B2: WoodFill is an aspect-FILL image, so height-only sizing
             // let it propose a width that grew right along with the plank's
-            // height — more players -> taller plank -> WIDER plank, overflowing
+            // height - more players -> taller plank -> WIDER plank, overflowing
             // the surface and clipping the rank column first, then the names
             // (worst case: 8 players, the plank goes blank but for a stray `)`).
             // Pinning the width alongside the height is the fix the finding names
@@ -178,7 +178,7 @@ struct FGameOverList: View {
             // count 2...8, and WoodFill fills THAT box instead of dictating it.
             //
             // Spelled as min/maxHeight rather than `height:` because SwiftUI has
-            // no `frame(maxWidth:height:)` overload — the fixed-size and the
+            // no `frame(maxWidth:height:)` overload - the fixed-size and the
             // flexible-size frames are two different modifiers, and mixing one
             // argument from each does not compile.
             .frame(maxWidth: .infinity, minHeight: plankHeight, maxHeight: plankHeight)
@@ -188,7 +188,7 @@ struct FGameOverList: View {
             // should be same width as the new game button"). The plank used to
             // carry .padding(.horizontal, 4) that the button below does not, so
             // the two wooden blocks on this screen were 4pt out of alignment on
-            // each side — enough to read as a mistake once both are full width.
+            // each side - enough to read as a mistake once both are full width.
             // Both now rely on the VStack's outer .padding() alone.
         }
     }

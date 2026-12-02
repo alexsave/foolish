@@ -1,8 +1,8 @@
-// WatchGame.swift — the watch's view-model over the REAL engine (Option G,
+// WatchGame.swift - the watch's view-model over the REAL engine (Option G,
 // docs/WATCHOS_SPEC.md). Wraps a FoolishKit `LocalGame` (offline vs the C bots)
 // and derives exactly what the Table/Roster screens render: the seat strip, the
-// battle pairs, the Crown focus list (hand + terminal), and — for each focused
-// item — the single pill/tap outcome from §5. No Durak rule lives here; every
+// battle pairs, the Crown focus list (hand + terminal), and - for each focused
+// item - the single pill/tap outcome from §5. No Durak rule lives here; every
 // legality answer is the kernel's legal menu.
 
 import SwiftUI
@@ -10,13 +10,13 @@ import Combine
 
 // MARK: - Seat / roster rows
 
-/// One entry of the SeatStrip (§2) — counts only, no names.
+/// One entry of the SeatStrip (§2) - counts only, no names.
 struct SeatChip: Identifiable {
     let seat: Int
     let count: Int
     let isSelf: Bool
     let isDefender: Bool
-    /// The seat that still OWES the opening attack — the strip's red. Transient: red says
+    /// The seat that still OWES the opening attack - the strip's red. Transient: red says
     /// "the table is waiting on them", so it clears the moment they attack.
     let isOpening: Bool
     let isGood: Bool
@@ -46,16 +46,16 @@ enum FocusItem: Equatable {
 }
 
 /// What the terminal item *is* for this role (§4). Attacker/bystander vote GOOD;
-/// the defender takes the table. Both are bare icons — the count the mock printed next to
+/// the defender takes the table. Both are bare icons - the count the mock printed next to
 /// pickup is gone (owner review); the table list already shows what you'd be taking.
 enum TerminalKind: Equatable {
     case good          // bare green ✓
-    case pickup        // red ↓ — the cards come down into your hand
+    case pickup        // red ↓ - the cards come down into your hand
 }
 
 /// The verb under the fisheye (§4.6). H replaces G's coloured pill with a
 /// complication-sized caption; per owner review it is uppercase and gray for every
-/// verb — the lane, not the caption, carries the colour.
+/// verb - the lane, not the caption, carries the colour.
 enum Verb: String {
     case attack    = "ATTACK"
     case cover     = "COVER"
@@ -68,12 +68,12 @@ enum Verb: String {
 
 /// One cover target inside the chooser (§5 G2b).
 struct CoverOption: Identifiable { let attack: Card; let move: Move; var id: String { attack.identity } }
-/// The pass choice. It carries no receiver name — the chooser shows a bare ↑ (owner
+/// The pass choice. It carries no receiver name - the chooser shows a bare ↑ (owner
 /// review); who catches it is the engine's business, and naming them cluttered the screen.
 struct PassOption { let move: Move }
 
 /// The modal presented for an ambiguous cover/pass (§5 G2b). In play this is always built
-/// from the kernel's legal-move list (see `decision(for:)`) — never hand-assembled.
+/// from the kernel's legal-move list (see `decision(for:)`) - never hand-assembled.
 struct ChooserSpec: Identifiable {
     let id = UUID()
     let card: Card
@@ -84,7 +84,7 @@ struct ChooserSpec: Identifiable {
     ///
     /// It must be a state the kernel could actually deal, so: you hold 9♥ with hearts
     /// trump, and the table's attacks are 9♠ and 9♣. The trump 9 beats both (cover), and
-    /// because every attack shares rank 9 it may also be passed on (`game.c:731` — pass
+    /// because every attack shares rank 9 it may also be passed on (`game.c:731` - pass
     /// requires the table's attacks to share the passed value). A card that could cover
     /// *different* ranks could never also pass.
     static let demo = ChooserSpec(
@@ -97,7 +97,7 @@ struct ChooserSpec: Identifiable {
 }
 
 /// The resolved caption + tap outcome for a focused item (§5, rendered per §4.6).
-/// `action` is what a tap on the focused lane card (or the caption) commits — a move,
+/// `action` is what a tap on the focused lane card (or the caption) commits - a move,
 /// a chooser to present, or nothing.
 struct ActionDecision {
     let verb: Verb
@@ -110,7 +110,7 @@ struct ActionDecision {
 final class WatchGame: ObservableObject {
     /// nil ONLY for a preview game (see `init(preview:)`), which has no kernel behind it.
     @Published private(set) var local: LocalGame!
-    /// Bumped whenever the kernel rejects a commit — the Table flashes RejectGlow (§7).
+    /// Bumped whenever the kernel rejects a commit - the Table flashes RejectGlow (§7).
     @Published private(set) var rejectPulse = 0
     /// A card thrown/covered optimistically, rendered translucent until the next
     /// authoritative snapshot replaces it (§7).
@@ -120,13 +120,13 @@ final class WatchGame: ObservableObject {
     let botStrategy: Int
     private var bag = Set<AnyCancellable>()
 
-    /// octogen — the top of the ladder (semtex + a stage-3 opponent-reply tournament) and
+    /// octogen - the top of the ladder (semtex + a stage-3 opponent-reply tournament) and
     /// the watch's opponent. It ships in the offline roster already (`ios_api.c` ROSTER,
     /// built with `-DCD_LEAFBOOK` so its endgame oracle is live); the watch simply never
     /// asked for it. The fallbacks matter only if a slimmer library is ever linked.
     ///
     /// It is a heavy MC solver, so a hot device still downgrades seats to espresso via
-    /// LocalGame's thermal guard (§7.2) — that guard is the reason this is safe to ask for.
+    /// LocalGame's thermal guard (§7.2) - that guard is the reason this is safe to ask for.
     static let defaultStrategy: Int = strategy(named: "octogen")
 
     /// Resolve a roster name to its id, falling back down the ladder.
@@ -145,7 +145,7 @@ final class WatchGame: ObservableObject {
 
     /// The watch reads slower than the phone. Bots act asynchronously to you now (they no
     /// longer wait for your move), so at the server's 600–1200 ms an 8-seat table rewrites
-    /// itself faster than you can follow it on a wrist — especially the one column you're
+    /// itself faster than you can follow it on a wrist - especially the one column you're
     /// actually reading. Tunable per surface; the phone keeps the server's pace.
     static let botPacing: ClosedRange<UInt64> = 1500...2600
 
@@ -161,7 +161,7 @@ final class WatchGame: ObservableObject {
 
     // MARK: - Preview seam
 
-    /// A game backed by a FIXED view and legal menu — no kernel, no bots, no LocalGame.
+    /// A game backed by a FIXED view and legal menu - no kernel, no bots, no LocalGame.
     /// This exists so `#Preview` can render any table state instantly and deterministically
     /// (see Previews.swift); booting a real game in a preview would be slow, random, and
     /// would fight the single-global C kernel. Nothing in the app uses this.
@@ -237,7 +237,7 @@ final class WatchGame: ObservableObject {
     var amDefender: Bool { view.map { $0.defender == $0.viewer } ?? false }
     var amOut: Bool { view?.me?.isOut ?? false }
     var iVoted: Bool { view.map { $0.hasSaidGood($0.viewer) } ?? false }
-    /// Cards currently on the table (all attacks + covers) — TAKE's n.
+    /// Cards currently on the table (all attacks + covers) - TAKE's n.
     var tableCardCount: Int { battles.reduce(0) { $0 + 1 + ($1.defense == nil ? 0 : 1) } }
 
     var foolName: String? {
@@ -331,7 +331,7 @@ final class WatchGame: ObservableObject {
 
     /// The terminal item exists ONLY when it actually does something. The opener cannot say
     /// GOOD before attacking (`legal.c:377-384`), so during that window the lane is just
-    /// your hand — showing a ✓ there offers an option the kernel would refuse.
+    /// your hand - showing a ✓ there offers an option the kernel would refuse.
     var hasTerminal: Bool { decision(for: .terminal) != nil }
 
     /// hand cards (server order) + the terminal if it's live, unless you're out/over.
@@ -350,7 +350,7 @@ final class WatchGame: ObservableObject {
     /// Whether a hand card is playable right now (dims it in the fisheye lane, §4.6).
     func isLegal(_ card: Card) -> Bool { decision(for: .card(card)) != nil }
 
-    // MARK: the §5 decision — one outcome per focused item
+    // MARK: the §5 decision - one outcome per focused item
 
     func decision(for item: FocusItem) -> ActionDecision? {
         switch item {

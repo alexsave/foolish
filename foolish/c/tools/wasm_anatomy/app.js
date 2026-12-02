@@ -70,7 +70,7 @@
         const ds = new DecompressionStream('gzip');
         const stream = new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
         // Watchdog: a stalled stream in a locked-down sandbox never rejects, so
-        // race it against a timer — otherwise the page hangs here forever.
+        // race it against a timer - otherwise the page hangs here forever.
         const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('decompression timed out after 30s (the viewer may be blocking the Streams API)')), 30000));
         text = await Promise.race([stream, timeout]);
       } catch (e) {
@@ -171,7 +171,7 @@
     if (desc) c.appendChild(el('p', 'desc', desc));
     return c;
   }
-  function legend(entries) { // [ [colorValue, label] ] — colorValue is any CSS color (hex or var(...))
+  function legend(entries) { // [ [colorValue, label] ] - colorValue is any CSS color (hex or var(...))
     const l = el('div', 'legend');
     entries.forEach(([cv, lb]) => l.appendChild(el('span', 'lg',
       '<span class="sw" style="background:' + cv + '"></span><b>' + esc(lb) + '</b>')));

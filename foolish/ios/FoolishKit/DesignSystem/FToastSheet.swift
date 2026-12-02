@@ -64,7 +64,7 @@ public extension View {
         .animation(FMotion.chrome, value: message.wrappedValue)
     }
 
-    /// A brief plain-text flash (1.0(4)) — white text, NO background pill — for
+    /// A brief plain-text flash (1.0(4)) - white text, NO background pill - for
     /// the message board's reject reasons. The owner asked for "white text
     /// briefly with no background instead of the pill"; legibility over the wool
     /// comes from a soft shadow, not a surface. Fades, then auto-clears.

@@ -1,16 +1,16 @@
-// HarnessFlowTests — the FoolishHarness game loop, driven headlessly.
+// HarnessFlowTests - the FoolishHarness game loop, driven headlessly.
 //
 // The harness is "just code": HarnessModel is the fake Messages host (transcript,
 // staged bubble, which participant I am), and MessageTurnController + MessageKernel
 // are the real engine. So a whole iMessage game can be played WITHOUT a simulator
-// tap — which is what these tests do. Two things are proven here:
+// tap - which is what these tests do. Two things are proven here:
 //
 //   1. Staging a move never shows "This game link is damaged" (the B4 bug).
 //   2. A full 2-player game plays to game-over while switching between players.
 //
 // SEAT-IDENTITY MOCK: on a real device SeatIdentity.resolve infers "which seat am
 // I" from (cache, senderIsLocal, lastActorSeat). Here the test IS the director, so
-// it assigns seats directly — participant index == seat in a filled game — and
+// it assigns seats directly - participant index == seat in a filled game - and
 // hands each MessageTurnController its `mySeat`. No inference, no ambiguity.
 
 import XCTest
@@ -25,8 +25,8 @@ final class HarnessFlowTests: XCTestCase {
     //   no payloadURL  -> New game setup (no game in the thread yet)
     //   decodable URL  -> load + board
     // (`damaged` is reserved for a link that fails to decode, not reachable from
-    // these inputs.) GameSurface only re-runs this when `viewKey` changes — the
-    // harness keys MessagesRootView with `.id(model.viewKey)` — so staging must NOT
+    // these inputs.) GameSurface only re-runs this when `viewKey` changes - the
+    // harness keys MessagesRootView with `.id(model.viewKey)` - so staging must NOT
     // move viewKey, or a live board is destroyed and reloaded straight into it.
     enum Screen: Equatable { case setup, damaged, board }
     func screen(startNewGame: Bool, payloadURL: URL?) -> Screen {
@@ -43,7 +43,7 @@ final class HarnessFlowTests: XCTestCase {
         return await kernel.residentView(viewer: -1)?.isOver ?? false
     }
 
-    /// The seat with a real move on `payload` — who the human would switch to next.
+    /// The seat with a real move on `payload` - who the human would switch to next.
     /// This is the seat-identity mock: seats are read straight off the kernel menu.
     ///
     /// The HUMAN menu, like HarnessModel's own handoff and `iCanAct`. A handoff
@@ -120,7 +120,7 @@ final class HarnessFlowTests: XCTestCase {
     func test_stagingLeavesViewKeyStable() async throws {
         let m = HarnessModel(count: 2)
         let key = m.viewKey                       // "0-0-0-true" on a fresh 2p launch (chat-scoping
-                                                   // added a currentChat segment — see HarnessModel)
+                                                   // added a currentChat segment - see HarnessModel)
 
         let g = MessageTurnController(genesisSeed: Data(repeating: 3, count: 32),
                                       players: 2, gameId: 0xCAFE, myNickname: "You")
@@ -134,7 +134,7 @@ final class HarnessFlowTests: XCTestCase {
     }
 
     /// Switching to a player who has no bubble to open yet must NOT show the
-    /// damaged board — there is simply nothing delivered for them to read. (This is
+    /// damaged board - there is simply nothing delivered for them to read. (This is
     /// the "game link is broken" a human hits by tapping the other player before the
     /// first move is ever sent.)
     func test_switchingBeforeAnyDeliveryIsNotDamaged() async throws {
@@ -261,11 +261,11 @@ final class HarnessFlowTests: XCTestCase {
 
     /// The exact production bug, reproduced through the harness's own two-chat
     /// model: cache a row for "You" in Chat A (mirroring what GameSurface.cache()
-    /// writes on adopt — done directly here since GameSurface is a SwiftUI view
+    /// writes on adopt - done directly here since GameSurface is a SwiftUI view
     /// the headless tests above don't render, per this file's MOCK note), then
     /// switch to Chat B AS THE SAME PARTICIPANT. `switchChat` deliberately does
-    /// NOT rebind the store (see its doc) — Chat A and Chat B share one App
-    /// Group suite, exactly like one iPhone's two conversations — so this only
+    /// NOT rebind the store (see its doc) - Chat A and Chat B share one App
+    /// Group suite, exactly like one iPhone's two conversations - so this only
     /// passes if `MessageGameStore`'s chatKey scoping, not device/store
     /// isolation, is what is keeping Chat B blind to Chat A's game. Before the
     /// fix (`games`/`record`/`seat` took no chatKey and the map was read
@@ -273,7 +273,7 @@ final class HarnessFlowTests: XCTestCase {
     func test_chatSwitchDoesNotLeakACachedSeatAcrossChats() throws {
         // Round 7: the preferred-chain game-record cache is gone; the SEAT store is
         // the one per-game fact left, and it must stay chat-scoped for the same
-        // reason the record cache was — a seat from Chat A must never resolve in
+        // reason the record cache was - a seat from Chat A must never resolve in
         // Chat B on the one shared App Group suite.
         let m = HarnessModel(count: 2)
         let chatAKey = m.chatKey
@@ -328,7 +328,7 @@ final class HarnessFlowTests: XCTestCase {
     }
 
     /// Tapping a transcript bubble opens the extension ON THAT MESSAGE, like a
-    /// phone — and brings a dismissed drawer back, since with the drawer gone
+    /// phone - and brings a dismissed drawer back, since with the drawer gone
     /// the bubbles are the only thing left on screen to tap.
     func testTappingABubbleSelectsItAndReopensTheDrawer() async throws {
         let m = HarnessModel(count: 2)
@@ -345,7 +345,7 @@ final class HarnessFlowTests: XCTestCase {
     /// The double animation, pinned at its source: sending my own move must not
     /// rebuild the board. `viewKey` drives `.id(...)` on the live
     /// MessagesRootView, so a change there tears the surface down and reloads it
-    /// from the bubble I just sent — whose last move is the one I just watched
+    /// from the bubble I just sent - whose last move is the one I just watched
     /// myself play, which the open-replay then plays again.
     func testDeliveringMyOwnMoveDoesNotRebuildTheBoard() async throws {
         let m = HarnessModel(count: 2)
@@ -377,7 +377,7 @@ final class HarnessFlowTests: XCTestCase {
     /// `deliver()` appends my bubble and clears the selection, so `payloadURL`
     /// used to become the NEW message's URL. That changes `GameSurface.loadKey`,
     /// which tears the live controller down and rebuilds it from the chain I
-    /// had just sent — and the rebuilt board replays the move I had just
+    /// had just sent - and the rebuilt board replays the move I had just
     /// watched myself play. The real extension already refuses this
     /// (StagedBubbleRouting.lastSentPayload); the harness had no equivalent, and
     /// the auto-game hid it by switching player immediately after delivering.
@@ -394,7 +394,7 @@ final class HarnessFlowTests: XCTestCase {
                                      parent8: Data(repeating: 0, count: 8), joins: joins)
         await m.stage(first, seat: 0)
         m.deliver()
-        m.become(1)                       // Vera opens it — this IS a real reload
+        m.become(1)                       // Vera opens it - this IS a real reload
         let opened = m.payloadURL
         XCTAssertEqual(opened, MessageEnvelope.link(payload: first))
 
@@ -552,13 +552,13 @@ final class HarnessFlowTests: XCTestCase {
                        "a resize must not rebuild the surface - that is what would drop it")
     }
 
-    /// NEWEST bubble when they open the extension — the owner's screenshot had
+    /// NEWEST bubble when they open the extension - the owner's screenshot had
     /// Boris looking at a three-name lobby while the thread's last bubble was a
     /// started five-player game ("there is a game currently in play, with the
     /// current player in it, yet the extension is stuck on the lobby").
     ///
     /// This is the HOST half of that: what `payloadURL` hands the surface. It
-    /// does not (cannot) test the surface's own state — but if this ever fails,
+    /// does not (cannot) test the surface's own state - but if this ever fails,
     /// no amount of correctness inside the surface can save it.
     func testEveryPlayerOpensTheNewestBubbleAfterAGameStarts() async throws {
         let k = MessageKernel.shared
@@ -592,7 +592,7 @@ final class HarnessFlowTests: XCTestCase {
             m.deliver()
         }
 
-        // Dima joins and STARTS it — the thread is now mid-game.
+        // Dima joins and STARTS it - the thread is now mid-game.
         m.become(3)
         let lobbyEnv = try await MessageEnvelope.decode(payload: newest, viewer: -1)
         joins.append(MessageJoin(seat: 3, name: "Dima"))
@@ -603,7 +603,7 @@ final class HarnessFlowTests: XCTestCase {
         m.deliver()
 
         // Boris comes back. The newest bubble is the started game, and that is
-        // what his extension must be handed — not the lobby he last saw.
+        // what his extension must be handed - not the lobby he last saw.
         m.become(2)
         XCTAssertEqual(m.payloadURL, MessageEnvelope.link(payload: live),
                        "Boris must open the STARTED game, not the lobby he last looked at")

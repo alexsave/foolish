@@ -1,8 +1,8 @@
-// DecodedReplay.swift — the decoded replay: header + the log/event stream,
+// DecodedReplay.swift - the decoded replay: header + the log/event stream,
 // matching the web's DecodedReplay (@shared/replay/core.ts). Card values are the
 // {s,v} form; hidden cards decode to {s:-1,v:-1}, and `target` is null for
 // single-card pairs. `decode(packed:)` parses the kernel's raw replay DECODE
-// binary (fio_replay_decode_packed) — no JSON crosses the boundary (#17).
+// binary (fio_replay_decode_packed) - no JSON crosses the boundary (#17).
 
 import Foundation
 
@@ -33,7 +33,7 @@ public struct DecodedReplay: Codable, Equatable, Sendable {
         return Card(s: v / 13, v: (v % 13) + 1)
     }
 
-    /// Parse the kernel's raw replay DECODE binary (fio_replay_decode_packed) —
+    /// Parse the kernel's raw replay DECODE binary (fio_replay_decode_packed) -
     /// the same 20-byte header + log records fio_replay_decode_json walked into
     /// JSON. Returns nil if the buffer is short or a log record runs past the end.
     public static func decode(packed d: Data) -> DecodedReplay? {

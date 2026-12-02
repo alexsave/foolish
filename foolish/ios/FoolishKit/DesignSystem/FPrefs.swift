@@ -1,4 +1,4 @@
-// FPrefs.swift — the player's settings, as something SwiftUI can WATCH.
+// FPrefs.swift - the player's settings, as something SwiftUI can WATCH.
 //
 // Why this type exists at all. Both settings here are read through STATIC
 // accessors deep in the view tree (`FStrings.t` for language, `FTextures

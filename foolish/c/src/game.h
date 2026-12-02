@@ -1,6 +1,6 @@
 // Game state, players, logs. Mirrors the TS structures in types.ts and the
 // behaviors in common_utils.ts / actions/*.ts. We don't model the production
-// fields (animations, ELO, message broadcasting) — only what the bots need.
+// fields (animations, ELO, message broadcasting) - only what the bots need.
 #ifndef CNITRO_GAME_H
 #define CNITRO_GAME_H
 
@@ -30,7 +30,7 @@
 _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower than a legal table");
 #define MAX_DECK       64         // 36 for 2p, with slack.
 #ifndef MAX_LOGS
-#define MAX_LOGS       1024       // build parameter, sized on p99 — NOT on max.
+#define MAX_LOGS       1024       // build parameter, sized on p99 - NOT on max.
                                   // Game length is unbounded (pickups can cycle,
                                   // even at 3p), so a max is only ever whatever
                                   // the sample happened to reach: the same config
@@ -49,13 +49,13 @@ _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower t
                                   //   8    375   479   567   600
                                   //
                                   // 6+ players deal the 52-card deck, which is
-                                  // why they run long — 7p is the worst case, not
+                                  // why they run long - 7p is the worst case, not
                                   // 8p. The old 512 sat BELOW p99 for 6-8p and so
                                   // overflowed 2-5% of those games. 1024 is 1.8x
                                   // the worst p99 and 1.6x its p99.9.
                                   //
                                   // NO cap is safe, because the tail is unbounded
-                                  // — this only makes overflow rare, it does not
+                                  // - this only makes overflow rare, it does not
                                   // retire it. Overflow is still ungraceful:
                                   // log_alloc DROPS records, so belief bots
                                   // silently forget discards AND
@@ -69,7 +69,7 @@ _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower t
                                   // MEASURE before changing it: the caps are not
                                   // independent. MAX_LOG_PAIRS truncates the CARDS
                                   // in a record, and belief bots read discard logs
-                                  // back — so the native default (16) makes bots
+                                  // back - so the native default (16) makes bots
                                   // play differently, and longer, than production
                                   // (64). A measurement at the wrong caps is not
                                   // about this game.
@@ -86,7 +86,7 @@ _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower t
                                   // array of full Games.
                                   //
                                   // The session-log importers (bots.wasm, TS
-                                  // MAX_KERNEL_LOGS) mirror this — move both.
+                                  // MAX_KERNEL_LOGS) mirror this - move both.
                                   // rules.wasm overrides to 128 and is unaffected.
 #endif
 
@@ -282,12 +282,12 @@ typedef struct {
     bool     rep_live;
 
     // Log storage control for SHORT-log instances (sampled-world slots whose
-    // logs[] array is allocated smaller than MAX_LOGS — see WORLD_LOG_CAP in
+    // logs[] array is allocated smaller than MAX_LOGS - see WORLD_LOG_CAP in
     // cordite_sim.h). 0 (the default everywhere else) = full MAX_LOGS
     // capacity, byte-identical behavior to before these fields existed.
     // When log_cap > 0, log_alloc keeps ONLY LOG_DISCARD entries (the one
     // log type any rollout policy reads back) up to log_cap, and log_virt
-    // counts every append — kept or filtered — so the MAX_LOGS capacity
+    // counts every append - kept or filtered - so the MAX_LOGS capacity
     // cliff lands on exactly the same append as a full-size instance.
     int16_t  log_cap;
     int16_t  log_virt;
@@ -342,7 +342,7 @@ double game_random(void);            // 0..1
 uint32_t game_random_u32(void);
 
 // The wide deal seed's length: two 128-bit ChaCha lanes. A SHORT seed does not
-// half-seed the deal — it silently leaves wide mode off and degrades the game
+// half-seed the deal - it silently leaves wide mode off and degrades the game
 // to the legacy 32-bit seed, which is catastrophic for any host that must
 // reproduce a deal from it (iMessage deals the same game on both devices; the
 // v6 replay encoder re-derives a finished game's true hands from it). So the
@@ -352,7 +352,7 @@ uint32_t game_random_u32(void);
 
 // Wide, reproducible, full-universe deal seed (see deal_rng.h). Supplying
 // FOOLISH_SEED_LEN bytes (two 128-bit lanes) switches the DEAL's random card
-// picks from the 32-bit-seeded draw stream to an unbiased ChaCha stream — lifting reachable
+// picks from the 32-bit-seeded draw stream to an unbiased ChaCha stream - lifting reachable
 // deals from 2^32 to the whole 52!/36! space and making the deal reproducible
 // from the seed. len must be >= FOOLISH_SEED_LEN; fewer bytes is ignored (wide
 // mode stays off). Any later game_set_seed() call turns wide mode back off, so
@@ -361,7 +361,7 @@ uint32_t game_random_u32(void);
 void   game_set_deal_seed_bytes(const uint8_t *seed, int len);
 int    game_deal_seed_active(void);  // 1 if a wide deal seed is in effect
 
-// Save/restore the DEAL RNG — the wide flag plus the ChaCha stream position —
+// Save/restore the DEAL RNG - the wide flag plus the ChaCha stream position -
 // the same idea as game_rng_get/set one level down. A scratch re-deal
 // (replay_encode_v6_from_game re-derives a finished game's deal from its seed)
 // calls start_game, which consumes the stream and sets wide mode; wide mode is
@@ -381,7 +381,7 @@ void   game_deal_rng_set(const unsigned char in[GAME_DEAL_RNG_STATE_MAX]);
 // simulations (which consume game_random via draws and rollout policies)
 // without perturbing the outer game's random stream, and gives all
 // simulations of competing moves identical RNG streams (common random
-// numbers). Purely additive — no behavior change for existing callers.
+// numbers). Purely additive - no behavior change for existing callers.
 uint64_t game_rng_get(void);
 void     game_rng_set(uint64_t s);
 
@@ -432,13 +432,13 @@ uint32_t game_state_seed(const Game *g, uint32_t base, uint32_t salt);
 
 // _Thread_local (Stage 5, SERVER_SCALING.md): bot_drive's choose_move saves,
 // clears and restores this hook around every bot decision (see bot_drive.c),
-// which is a WRITE — safe under the old single g_kernel_lock (one kernel
+// which is a WRITE - safe under the old single g_kernel_lock (one kernel
 // mutation in flight process-wide) but a write/write race the instant two
 // DIFFERENT games' bot_drive calls run concurrently. Thread-local makes each
 // thread's save/restore act on its own instance; wasm neutralizes this via
 // c/Makefile's `-D_Thread_local=` (single-threaded module, so a plain global
 // is unchanged), and every other single-threaded caller (tests, iOS, replay
-// tooling) is likewise unaffected — same reasoning as g_seed/g_rand_seed above.
+// tooling) is likewise unaffected - same reasoning as g_seed/g_rand_seed above.
 extern _Thread_local void (*engine_snap_hook)(const Game *g, int tag, int aux);
 
 // THE VIEWER'S OWN DRAWS, handed to an apply that runs on a MASKED board (the
@@ -521,7 +521,7 @@ _Static_assert(MAX_SNAPS >= ENGINE_DEAL_HOOKS, "MAX_SNAPS cannot hold one deal's
 #define ENGINE_REJECT_PASS_DISABLED       22
 
 // _Thread_local (Stage 5): every handle_* writes this at entry and the caller
-// reads it right after — with two games' handle_* calls running on different
+// reads it right after - with two games' handle_* calls running on different
 // threads (per-game locks, no shared kernel lock) a process-wide instance is a
 // write/write and read/write race between unrelated games. Thread-local keeps
 // each thread reading only what its own handle_* just wrote. See the
@@ -629,7 +629,7 @@ void game_copy_head(Game *dst, const Game *src, size_t n);
 // A seat whose strategy_key is this is a HUMAN: the auto-driver (bot_drive) must
 // not act for it. strategy_key is otherwise a bot's roster index (>= 0), so this
 // sentinel never collides. It is application-defined data the host writes and is
-// NOT serialized (identity stays with the caller, see the Player comment) — but
+// NOT serialized (identity stays with the caller, see the Player comment) - but
 // it is the one value the kernel reserves, so a host that marks its human seats
 // can ask the kernel for the drive mask (game_human_mask) instead of tracking an
 // is_ai array of its own.
@@ -716,7 +716,7 @@ int game_lobby_set_rules(Game *g, int passing);
 // with nothing changed.
 int game_rearrange_hand(Game *g, int seat, const unsigned char *idx, int n);
 
-// Seat `n` players and DEAL, in one kernel call — the whole "go from a lobby to a
+// Seat `n` players and DEAL, in one kernel call - the whole "go from a lobby to a
 // dealt board" the hosts used to hand-roll. Sets the seat count; if
 // `strategy_keys` is non-NULL, writes each seat's kind (STRATEGY_KEY_HUMAN, or a
 // bot roster index); then deals via start_game, which assigns each seated
@@ -734,21 +734,21 @@ void start_game(Game *g);
 
 // start_game with the deck supplied instead of shuffled: `deck` is the
 // PRE-deal pile in pop order (deal_initial takes CARDS_PER_PLAYER per seat,
-// player-major, then the flip). Everything after the deck exists — the deal,
-// the flip, first_attacker/defender, and every snapshot hook — is the SAME
+// player-major, then the flip). Everything after the deck exists - the deal,
+// the flip, first_attacker/defender, and every snapshot hook - is the SAME
 // code start_game runs, so a game rebuilt this way is a real played game and
 // not a projection of one.
 //
 // This is how a v6 replay comes back to life (replay_steps.c): its decode
 // yields the exact hands and the exact draw order, which is exactly a deck.
-// The caller owns feasibility — a deck that cannot produce the recorded game
+// The caller owns feasibility - a deck that cannot produce the recorded game
 // simply produces a different one; replay_steps_v6 is the checked entry.
 void start_game_with_deck(Game *g, const Card *deck, int n_deck);
 
 // Pin the opening seat for the ONE deal that cannot derive it: when no player
 // holds a trump, the engine rolls for the first attacker, and a replay has no
 // way to reproduce that roll. A replay passes the seat its code recorded; -1
-// (the default) restores the roll. Consulted only on that branch — see
+// (the default) restores the roll. Consulted only on that branch - see
 // determine_lowest_power_index. Set it before start_game*, clear it after.
 void game_force_first_attacker(int seat);
 
@@ -773,7 +773,7 @@ void game_open_at_seat(int seat);
 // override decided the actual opener.
 int game_derived_opening(void);
 
-// The lobby a finished game resets to on "continue"/rematch — the one
+// The lobby a finished game resets to on "continue"/rematch - the one
 // definition of that transition (docs/C_CORE_CONSOLIDATION.md F6). Three hosts
 // hand-zeroed this list independently: the server (handleContinue), the web
 // client (clientReconcile.resetToLobby, which had to "match byte-for-byte or
@@ -782,8 +782,8 @@ int game_derived_opening(void);
 //
 // `bot_mask` bit s = seat s is a bot, which resets to READY; humans reset to
 // IDLE. It is a PARAMETER because it cannot be a guess: seat identity
-// (strategy_key, and the id and name the Roster holds) is deliberately not in the state blob —
-// it lives with the caller — so the kernel is told, not left to infer.
+// (strategy_key, and the id and name the Roster holds) is deliberately not in the state blob -
+// it lives with the caller - so the kernel is told, not left to infer.
 //
 // Logs are left alone: this is a board reset, not a new game. start_game
 // clears them.

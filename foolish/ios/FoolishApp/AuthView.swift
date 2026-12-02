@@ -1,4 +1,4 @@
-// AuthView.swift — username+password sign-in / sign-up (§9, §16.D2). Guest-first:
+// AuthView.swift - username+password sign-in / sign-up (§9, §16.D2). Guest-first:
 // the app never walls play behind this; it appears only when the user chooses an
 // online action that needs an account. Uses AuthService (the tested nameToEmail
 // derivation + reserved-prefix rule under the hood).

@@ -1,14 +1,14 @@
 // MessagesRootView - WHERE the extension's surface is, per presentation style
 // (§10), and the tween that carries it between the two.
 //
-// Compact is the KEYBOARD AREA (§3.5): no text field, no horizontal scrollers —
+// Compact is the KEYBOARD AREA (§3.5): no text field, no horizontal scrollers -
 // so it is a label and buttons. Expanded is the table. What this view owns is
 // the BOX: it measures the drawer, arms and drives the collapse
 // (CollapseDriver/CollapseTween/CollapseLayers, round 10d), publishes the
 // drawer's live height and the host's own expanded answer into the
 // environment, and hands the result to one child.
 //
-// WHAT IT SHOWS inside that box is GameSurface.swift — the §5/§6/§7 machine
+// WHAT IT SHOWS inside that box is GameSurface.swift - the §5/§6/§7 machine
 // wearing a UI: a selected bubble is decoded + adopted, my seat is resolved
 // (§6), and I either play (MessageTableView, staging a reply) or, when
 // three-plus players leave my seat ambiguous, pick who I am (§6.3). The
@@ -17,7 +17,7 @@
 // drawer geometry above ~1000 lines of surface routing, with no reason beyond
 // history for either half to be able to reach into the other's state.
 //
-// No Durak rule is answered in any of them — MessageTurnController relays the
+// No Durak rule is answered in any of them - MessageTurnController relays the
 // kernel and MessageComposer only stages. Seat identity is the one non-kernel
 // decision, and it is SeatIdentity's pure §6 logic, fed the conversation's
 // `senderIsLocal`.
@@ -88,7 +88,7 @@ public struct MessagesRootView: View {
     let incomingToken: Int
     /// This conversation's identity (`ChatKey.make` over its participant set),
     /// threaded down to every `MessageGameStore` lookup so a game cached from a
-    /// DIFFERENT chat on this device can never resolve `.known` here — see the
+    /// DIFFERENT chat on this device can never resolve `.known` here - see the
     /// chat-scoping fix in `MessageGameStore`'s type doc.
     let chatKey: String
     let chatIsDM: Bool
@@ -482,18 +482,18 @@ public struct MessagesRootView: View {
     }
 
     public var body: some View {
-        // ONE surface for both presentation styles — NOT a compact/expanded switch.
+        // ONE surface for both presentation styles - NOT a compact/expanded switch.
         // The switch made SwiftUI destroy the expanded @State (the whole in-progress
         // game) whenever you dragged to the compact drawer, so the two sizes looked
         // like two separate games (B4 bug). GameSurface is always the root's child,
         // so its game state survives a style change; it renders the SAME table in
         // both, just sized to the strip (compact) or full-screen (expanded).
-        // The wool is a `.background` on the content — NOT a ZStack sibling. As a
+        // The wool is a `.background` on the content - NOT a ZStack sibling. As a
         // sibling, `TableBackground().ignoresSafeArea()` expands the stack into the
         // safe areas and `GameSurface` (maxHeight: .infinity) fills THAT taller
         // box, so the hand fan dropped off the bottom edge (cards "barely fit", cut
         // off). As a background the wool extends behind, into the safe area via its
-        // own `.ignoresSafeArea()`, WITHOUT changing GameSurface's frame — so the
+        // own `.ignoresSafeArea()`, WITHOUT changing GameSurface's frame - so the
         // content keeps the safe-area height the hand was laid out against and the
         // wool still paints the whole screen. The "wool too short vertically" that
         // remained was the WEAVE IMAGE itself being a fixed size shorter than a
@@ -604,12 +604,12 @@ public struct MessagesRootView: View {
         // "background gap at the bottom" seen after send-brings-up-the-keyboard,
         // then reopening the bubble).
         .ignoresSafeArea(.keyboard)
-            // Round-5 M4/B3/M3: Dynamic Type had no POLICY at all — some
+            // Round-5 M4/B3/M3: Dynamic Type had no POLICY at all - some
             // controls never scaled (M4), the card faces scaled straight out
             // of their own bounds (B3), and the game-over list collapsed
             // independently of both (M3). Owner's call this round: opt OUT of
             // Dynamic Type entirely rather than pick apart which of dozens of
-            // small-screen surfaces can safely grow — "make a clamp so that
+            // small-screen surfaces can safely grow - "make a clamp so that
             // dynamic type does nothing in my game." The single-value overload
             // (not a range) pins the WHOLE hierarchy below this line to the
             // default, non-accessibility size regardless of the system

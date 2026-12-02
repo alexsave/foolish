@@ -1,14 +1,14 @@
-// Format-6 (partial-game, hidden-state-lossless) codec test — the native proof
+// Format-6 (partial-game, hidden-state-lossless) codec test - the native proof
 // that option 3 (docs/IMESSAGE_GAME_DESIGN.md §16) works end to end:
 //
-//   engine game (game.c + legal.c) — the ONLY place the true deck lives
+//   engine game (game.c + legal.c) - the ONLY place the true deck lives
 //     -> capture the real initial hands + the real stock-draw order
 //     -> replay_encode_v6  (feeds those real hidden cards in)
 //     -> replay_decode
 //     -> the decoded stream must carry EVERY hidden card's REAL identity:
 //        * one leading LOG_DRAW per seat = that seat's true initial hand
 //        * every later LOG_DRAW = the true drawn card (never CARD_HIDDEN)
-//        so NO retrodiction guess is ever needed — the whole point.
+//        so NO retrodiction guess is ever needed - the whole point.
 //
 // Also asserts: encode determinism, decode->re-encode fixed point, a MID-GAME
 // prefix decodes cleanly with no fool, and reports the size on the wire.
@@ -49,7 +49,7 @@ static unsigned char g_init_hand[MAX_PLAYERS][CARDS_PER_PLAYER];
 static int g_init_len[MAX_PLAYERS];
 
 // seed32 = NULL: the legacy 32-bit LCG deal (what this file has always tested).
-// seed32 != NULL: the wide ChaCha deal — the only kind replay_encode_v6_from_game
+// seed32 != NULL: the wide ChaCha deal - the only kind replay_encode_v6_from_game
 // can re-derive, and the only kind production deals.
 static bool play_game_ex(Game *g, int np, int strat, uint32_t seed,
                          const unsigned char *seed32) {
@@ -100,7 +100,7 @@ static int build_v6_input(const GameLog *logs, int num_logs, int np,
     for (int s = 0; s < np; s++)
         for (int k = 0; k < g_init_len[s]; k++) reveals[nr++] = g_init_hand[s][k];
 
-    // actions (v5 layout) — but capped at max_atoms, and reveals only counted
+    // actions (v5 layout) - but capped at max_atoms, and reveals only counted
     // for draws that happen BEFORE the cut. We walk logs once, tracking atoms.
     int q = 7;
     int n_actions = 0;
@@ -256,7 +256,7 @@ static void run_one(int np, int strat, uint32_t seed) {
                   ei, el->log_type, dl.n_pairs, el->num_pairs);
         }
         for (int j = 0; j < cmp && j < dl.n_pairs; j++) {
-            // v6: DRAW carries the REAL identity — including the flip — never hidden.
+            // v6: DRAW carries the REAL identity - including the flip - never hidden.
             unsigned char want_p = wire_of(el->pairs[j].primary);
             unsigned char want_t = card_is_none(el->pairs[j].target)
                 ? (unsigned char)REPLAY_CARD_NONE : wire_of(el->pairs[j].target);
@@ -340,9 +340,9 @@ static void run_one(int np, int strat, uint32_t seed) {
 /* ================= A4: replay_encode_v6_from_game (seeded) ================= */
 // The production v6 producer: the kernel re-derives the deal from the seed and
 // reads the actions straight out of the game's own logs, so no host marshals
-// anything. The ORACLE is this file's build_v6_input + replay_encode_v6 — the
+// anything. The ORACLE is this file's build_v6_input + replay_encode_v6 - the
 // path the TS finalize choreography drove, with the true hands captured at deal
-// time — and the two must agree TO THE BYTE. That equality is what makes
+// time - and the two must agree TO THE BYTE. That equality is what makes
 // from_game a port of the v6 producer rather than a second one.
 
 static unsigned char g_seed32[FOOLISH_SEED_LEN];
@@ -368,7 +368,7 @@ static void run_one_from_game(int np, int strat, uint32_t seed) {
     if (g.num_logs >= MAX_LOGS) { n_skip++; return; }
     // NOTE: no `has_flipped` skip. The marshalled oracle needs the caller to
     // hand it a trump, so run_one only trusts games whose stock dried; the
-    // re-deal knows the trump either way, so this path covers BOTH — including
+    // re-deal knows the trump either way, so this path covers BOTH - including
     // the games (most short ones) run_one has always skipped.
 
     int fa = replay_first_attacker_from_logs(g.logs, g.num_logs);
@@ -456,7 +456,7 @@ static void run_one_from_game(int np, int strat, uint32_t seed) {
 
     // The deal RNG must come back byte-identical. start_game consumes the
     // ChaCha stream and leaves wide mode SET, and draw_index reads wide mode for
-    // every game in this thread — so an unrestored re-deal would change how the
+    // every game in this thread - so an unrestored re-deal would change how the
     // next game in a warm isolate draws its cards.
     //
     // Park a DIFFERENT stream first, or this proves nothing: re-dealing the same
@@ -476,7 +476,7 @@ static void run_one_from_game(int np, int strat, uint32_t seed) {
 
     // The wide FLAG specifically: a legacy (LCG-dealt) game in this thread must
     // still draw at random after a re-deal ran. This is the one that silently
-    // changes an unrelated game's cards — draw_index checks `g_deal_wide ||
+    // changes an unrelated game's cards - draw_index checks `g_deal_wide ||
     // g->deterministic_deck`.
     game_set_seed(seed);   // clears wide mode
     (void)replay_encode_v6_from_game(&g, g_seed32, FOOLISH_SEED_LEN,

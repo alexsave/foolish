@@ -1,4 +1,4 @@
-// FActionBar.swift — the action buttons, matching the WEB ActionButtons: a
+// FActionBar.swift - the action buttons, matching the WEB ActionButtons: a
 // VERTICAL stack of small wooden pills on the RIGHT (Attack / Cover / Pass / Take
 // / Good), plus an optional Undo used only by the iMessage board once a move is
 // staged. EVERY enable state is driven by the kernel's legal menu (via PlayWire),
@@ -23,7 +23,7 @@ public struct FActionBar: View {
     public let canPass: Bool       // defender: the selection is a legal pass/transfer
     public let canPickup: Bool     // defender: MOVE_PICKUP available (take the table)
     public let canDone: Bool       // attacker: MOVE_GOOD available (бито), all covered
-    public let canUndo: Bool       // iMessage: a move is staged — un-stage it
+    public let canUndo: Bool       // iMessage: a move is staged - un-stage it
     public let onAttack: () -> Void
     public let onCover: () -> Void
     public let onPass: () -> Void

@@ -35,7 +35,7 @@ function openDB(): Promise<IDBDatabase> {
 }
 
 // iOS Safari has a long-standing bug where indexedDB.open() can hang forever
-// right after page load — no success, no error. Anything awaiting the cache
+// right after page load - no success, no error. Anything awaiting the cache
 // would then never proceed to generation (textures silently never appear, no
 // console output). Race every cache read against a deadline and fall back to
 // regeneration instead.

@@ -24,7 +24,7 @@
 *The wire contract between a Foolish client and the Supabase backend, extracted
 from the web client (the protocol's only spec) for the native iOS port
 (`IOS_APP_DESIGN.md` §8, §16.D). Verified anchors 2026-07-14. This is now a
-resolved contract, not a skeleton — the native `Net/` layer implements it. What
+resolved contract, not a skeleton - the native `Net/` layer implements it. What
 remains is END-TO-END testing against a live/staging backend (no wire unknowns).*
 
 Anchors: `src/contexts/ServerContext.tsx` (create `:433`; channels `:228,355,
@@ -40,7 +40,7 @@ meta_actions.ts`, `server/impls/supabase/functions/_shared/packed_action.ts`,
 ## 1. Transport
 
 Edge functions via `supabase.functions.invoke(name, { body })`; realtime via
-Supabase Realtime (both Postgres-change notifications AND broadcast — see §3).
+Supabase Realtime (both Postgres-change notifications AND broadcast - see §3).
 Auth is Supabase Auth (§6). Config: `SUPABASE_URL` / `SUPABASE_KEY` (anon,
 public), in `ios/Config/*.xcconfig`.
 
@@ -61,22 +61,22 @@ and `seat` is the creator's seat** (always 0 for create). No separate id/seat
 call. iOS: `PackedGame.decode` (native mirror) → `DecodedGame{gameId, seat,
 version, view}`.
 
-## 3. Realtime channels (RESOLVED — note the transport per channel)
+## 3. Realtime channels (RESOLVED - note the transport per channel)
 
 | Channel | Transport | Carries |
 | --- | --- | --- |
-| `pv-<user_id>` | **Postgres changes** on `player_views` (filter `player_id=eq.<uid>`) | the user's authoritative masked view — `row.view` is bare-hex of the §5 envelope; `row.version` is the committed version |
+| `pv-<user_id>` | **Postgres changes** on `player_views` (filter `player_id=eq.<uid>`) | the user's authoritative masked view - `row.view` is bare-hex of the §5 envelope; `row.version` is the committed version |
 | `game-<gameId>` | Postgres changes on `spectator_views` (spectator) / broadcast `animation_events` | the public masked view / animation events |
-| `gu-<gameId>-<user_id>` | **broadcast**, event `animation_events` | packed event envelope `{t:'as2', s, v, b}` — `b` is base64 masked EVENT bytes (animation polish, NOT a full view) |
+| `gu-<gameId>-<user_id>` | **broadcast**, event `animation_events` | packed event envelope `{t:'as2', s, v, b}` - `b` is base64 masked EVENT bytes (animation polish, NOT a full view) |
 | `chat:<gameId>` | broadcast, event `INSERT` | chat rows |
 
-**Stage C1 (what the app renders from):** the `player_views` row — the FULL
+**Stage C1 (what the app renders from):** the `player_views` row - the FULL
 resulting masked view, decoded per row (`applyRow` on the web). The
 `animation_events` broadcast is animation-only and is deferred to Stage C2.
 iOS `GameFeed` subscribes the `player_views` (or `spectator_views`) Postgres
 changes and hands each `row.view` to `PackedGame`.
 
-## 4. `action` (packed move) — RESOLVED, byte-verified
+## 4. `action` (packed move) - RESOLVED, byte-verified
 
 Request (`encodeActionRequest`, ported byte-for-byte in `Net/PackedAction.swift`
 and verified against `awire.h`):
@@ -88,7 +88,7 @@ and verified against `awire.h`):
 ```
 
 `intent_version` = the client's current `games.version` (from the last decoded
-envelope) — the stale-round guard (already live, `round_epoch_stale_guard.sql`)
+envelope) - the stale-round guard (already live, `round_epoch_stale_guard.sql`)
 rejects cross-round moves. Response (7 bytes, `action/index.ts:17`):
 
 ```
@@ -118,7 +118,7 @@ discards - the nudge is the point, not the answer.
 [q]      u16 LE view length          (q = 9 + rosterLen)
 [q+2]    VIEW_FORMAT_VERSION (1)
 [q+3]    viewer seat
-[q+4..]  masked state — view.c state_put layout (writeMaskedState is its TS mirror)
+[q+4..]  masked state - view.c state_put layout (writeMaskedState is its TS mirror)
 [q+viewLen..]  PACKED roster (present iff flags bit1):
          u8 ROSTER_WIRE_FORMAT (1)
          u16 LE len + id | u16 LE len + name | u8 status (0 waiting, 1 playing, 2 game_over)
@@ -176,9 +176,9 @@ overload, which never decodes a body, so it is unaffected. The seat is NOT
 returned explicitly - the client reads it from the masked view (§5). Types
 (`meta_actions.ts`):
 
-- `join {game_id}` — appends the caller to `game.players` (seat = new array
+- `join {game_id}` - appends the caller to `game.players` (seat = new array
   index); the `player_views` feed then delivers their masked view.
-- `continue {game_id}` — rematch; resets a GAME_OVER game to WAITING (mirror
+- `continue {game_id}` - rematch; resets a GAME_OVER game to WAITING (mirror
   `resetToLobby`, `clientReconcile.ts:10-40`).
 - `start {game_id}` · `add-bot {game_id, bot_id?}` · `exit {game_id, bot_id?,
   player_id?}` · `update-name {game_id, new_name}` · `rearrange-hand

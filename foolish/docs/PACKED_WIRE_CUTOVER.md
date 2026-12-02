@@ -1,4 +1,4 @@
-# Packed wire cut-over — C buffers end to end
+# Packed wire cut-over - C buffers end to end
 
 > **Historical, 2026-07.**
 > The cut-over below shipped.
@@ -45,16 +45,16 @@ DOM event ──JS──▶ action wire bytes ──guards.wasm validate──�
    ──▶ React renders
 ```
 
-The per-viewer **masking — "you only see your own hand" — is computed by the C
+The per-viewer **masking - "you only see your own hand" - is computed by the C
 kernel** (`view.c`), not TypeScript: other players' hands and the deck leave
 the kernel as `0xFE` hidden bytes (counts preserved). The TS server never holds
 a JS `Game` object on the human-move path.
 
 ## Wire formats (all little-endian, 1-byte wire cards per c/wasm/wire.h)
 
-### Action wire (`awire` v1) — c/src/awire.h
+### Action wire (`awire` v1) - c/src/awire.h
 The bytes the client validates with guards.wasm are the exact bytes the server
-kernel applies — one decoder (`awire_decode`), compiled into both modules.
+kernel applies - one decoder (`awire_decode`), compiled into both modules.
 
 ```
 u8 kind        0=attack 1=cover 2=pass 3=pickup 4=good
@@ -74,7 +74,7 @@ u8 reject_code (ENGINE_REJECT_*, 0 if n/a) | u32 committed version
 ```
 JSON bodies on `action` still work (`bump`, legacy callers, tests).
 
-### Masked view blob (`view` v1) — c/src/view.c
+### Masked view blob (`view` v1) - c/src/view.c
 `wasm_view_serialize(viewer)`: `u8 VIEW_FMT=1 | u8 viewer_seat (0xFF spectator)`
 followed by the put_state layout with masking: deck cards → `0xFE`, every hand
 except the viewer's → `0xFE` per card (counts intact), other seats'
@@ -83,11 +83,11 @@ except the viewer's → `0xFE` per card (counts intact), other seats'
 roster JSON (identity only: ids/names/is_ai + good order/timestamp + status) |
 u16 view_len | view blob` when the request body carries `packed: true`.
 
-### Event wire (`evwire` v1) — c/src/evwire.c
+### Event wire (`evwire` v1) - c/src/evwire.c
 `wasm_events_serialize(viewer, actor, ended)` emits the whole animation
 sequence for one recipient; a TS encoder (`sdk/ts/wire/evwire.ts`) produces
 the byte-identical stream from JS `AnimationEvent[]` for the paths that still
-run on JS Games (bot loop, meta/lobby) — parity-tested against the C output.
+run on JS Games (bot loop, meta/lobby) - parity-tested against the C output.
 
 ```
 u8 EV_FMT=1 | u8 viewer_seat | u8 actor_seat (0xFF none) | u8 n_events
@@ -111,18 +111,18 @@ trailer:
 ```
 Realtime payload: `{ t:'as2', s: sequence_id, v: version, b: base64(evwire) }`
 on the same `gu-<game>-<player>` / `game-<game>` topics. A move that produces
-zero events (a plain `good`) still broadcasts nothing — unchanged.
+zero events (a plain `good`) still broadcasts nothing - unchanged.
 
 JS-encoded broadcasts (lobby/meta + bot moves) additionally carry
 `r: { name, players: [{player_id, name, is_ai}] }` and `m: (string|null)[]`
-— the roster, because join/exit/add-bot/rearrange are exactly the actions
+- the roster, because join/exit/add-bot/rearrange are exactly the actions
 that CHANGE it (a client's loaded roster is stale by definition when they
 apply), and the original per-event message strings, because meta
 MAGIC_TRANSITIONs carry arbitrary text the fixed message codes cannot
 reconstruct. Kernel-encoded human moves never set them: a move cannot change
 identities, and its messages rebuild from codes. A client receiving a packed
 envelope for a game it has not loaded (no `r`, no local roster) refetches
-`get_game` once and drops the sequence — the load lands a newer version.
+`get_game` once and drops the sequence - the load lands a newer version.
 
 ## What runs where after the cut-over
 
@@ -135,7 +135,7 @@ envelope for a game it has not loaded (no `r`, no local roster) refetches
 - **TS server** (`_shared/packed_action.ts`): auth, user→seat via the roster
   column, CAS loop, the JSONB public dual for `commit_game` (`p_game`,
   heartbeat/lobby reads), per-move logs (DRAW identities hidden), end-game
-  finalize (ELO/replay — materializes a JS Game exactly once, cold path).
+  finalize (ELO/replay - materializes a JS Game exactly once, cold path).
 - **TS client**: builds awire bytes from the DOM selection, decodes evwire and
   the view blob into `PersonalGame` **only at the render boundary**.
 
@@ -149,21 +149,21 @@ envelope for a game it has not loaded (no `r`, no local roster) refetches
   and the log column (the `continue` reset must never leak the finished
   session's state into the new lobby). game_logs rows are write-never
   (legacy fallback read only). The end-of-game replay snapshot decodes the
-  column — the one place session logs become JS objects.
+  column - the one place session logs become JS objects.
 - **Bot loop on the kernel**: every bot move applies via the same awire +
   packed pipeline (`executeBotMovePacked`; the choose-move marshal-skip makes
   the apply marshal free for kernel-brained bots), and `executeWithGameLock`
-  accepts the kernel products directly (`PackedOpProducts`) — commit takes
+  accepts the kernel products directly (`PackedOpProducts`) - commit takes
   the blob + logwire hex, the broadcast takes the per-viewer buffers. No JS
   AnimationEvents or appendLogs on the loop. Legacy
   `processBotAction`/`executeBotMove` remain for offline harnesses/e2e.
 - **Meta state-ops**: `handleStart`'s all-ready deal ships kernel products
-  (`start_game_packed`) — the fattest broadcast goes kernel-native; add-bot's
+  (`start_game_packed`) - the fattest broadcast goes kernel-native; add-bot's
   auto-start stays on the JS path deliberately (its broadcast must carry the
   roster extras, since the roster just changed). In-play `rearrange-hand` is
-  validated and applied in the kernel (`wasm_rearrange_hand` — the
+  validated and applied in the kernel (`wasm_rearrange_hand` - the
   permutation uniqueness check that prevents duplicate-card minting is C
-  now). Pure roster I/O (join/exit/add-bot/update-name/continue) stays TS —
+  now). Pure roster I/O (join/exit/add-bot/update-name/continue) stays TS -
   it is membership plumbing, not game state.
 - **`get_my_games` = packed list**: per game, the caller's kernel-masked
   view blob (+ roster JSON); lobbies/legacy rows ride as byte-wrapped
@@ -180,11 +180,11 @@ envelope for a game it has not loaded (no `r`, no local roster) refetches
 `e2e/bench_packed.ts` (per-move server COMPUTE, the part this cutover owns)
 and `e2e/bench_e2e_move.ts` (full path against real Postgres). Note that
 `bench_engine.ts` deliberately drives the LEGACY exports kept for offline
-tooling — it does not measure this pipeline.
+tooling - it does not measure this pipeline.
 
 | per move, 4 players            | legacy JSON path | packed |
 |--------------------------------|------------------|--------|
-| server compute (apply + events + commit prep) | 45.9 µs | **14.8 µs (3.1×)** — kernel floor 9.7 µs |
+| server compute (apply + events + commit prep) | 45.9 µs | **14.8 µs (3.1×)** - kernel floor 9.7 µs |
 | end-to-end w/ real local Postgres (load + kernel + CAS + broadcast) | 8.3 ms | **5.1 ms** |
 
 The end-to-end residue is DB round trips, not compute. Two mitigations ship
@@ -193,11 +193,11 @@ session log GROWS all game and must never ride a state fetch), and a
 CAS-fenced per-isolate cache (`game_cache.ts`) skips the load entirely when
 this isolate wrote the previous state (the common case: consecutive human
 moves and the bot loop the move scheduled). A stale cache can only cost one
-conflict + reload — the version fence, not freshness, is what's trusted; a
+conflict + reload - the version fence, not freshness, is what's trusted; a
 kernel REJECT computed from cached state is retried against a fresh load
 before it's surfaced (an apply self-corrects through the CAS; a reject never
 reaches it). On production Supabase the cache removes one of the two
-DB round trips per move (~1–15 ms each in-region — the dominant server cost;
+DB round trips per move (~1–15 ms each in-region - the dominant server cost;
 local-socket Postgres understates it).
 
 Perceived latency in the client is dominated by neither: ANIMATION_TIME is
@@ -210,4 +210,4 @@ Masking in the kernel is worthless if the raw blob is readable elsewhere:
 the `games.state` column holds the UNMASKED state, and the pre-existing
 "Anyone can view games" RLS policy exposed it to any client via PostgREST.
 Migration `20260707140000_hide_state_blob.sql` (mirrored in seed.sql)
-switches `games` to column-level SELECT grants — everything except `state`
+switches `games` to column-level SELECT grants - everything except `state`

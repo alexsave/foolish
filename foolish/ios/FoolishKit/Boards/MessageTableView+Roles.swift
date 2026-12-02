@@ -13,11 +13,11 @@ import Foundation
 extension MessageTableView {
 
     /// Does this seat wear the sword? An attacker keeps it until THEY say good,
-    /// even once every attack on the table is covered — not "any uncovered
+    /// even once every attack on the table is covered - not "any uncovered
     /// battle exists", which erased every sword the instant the table filled up.
     ///
     /// But on an EMPTY table only ONE seat can act at all: the seat that opens
-    /// the bout. Marking every non-defender then was just wrong — "when no cards
+    /// the bout. Marking every non-defender then was just wrong - "when no cards
     /// are on the table, and only the first attacker can move, ONLY the first
     /// attacker gets the sword. Everyone else has no icon." Once the bout is
     /// open, throw-ins make the others attackers for real, and they get one.

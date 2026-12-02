@@ -1,4 +1,4 @@
-// StagedCancelTests — the X on the staged bubble (1.0(37)).
+// StagedCancelTests - the X on the staged bubble (1.0(37)).
 //
 // THE BUG. Playing a move auto-stages it into Messages' input field, and the
 // bubble Messages inserts carries an X. Pressing it deletes the bubble, and the

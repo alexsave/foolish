@@ -1,4 +1,4 @@
-// The LOCAL turn loop, end to end through the kernel — no Messages harness (that
+// The LOCAL turn loop, end to end through the kernel - no Messages harness (that
 // is the live-only part). Adopt a real mid-game bubble, let a seat play a legal
 // move, and prove the sealed chain is one the same rules accept as newer than its
 // parent (Rule P), then that undo rebuilds the parent exactly. If this passes,
@@ -9,7 +9,7 @@ import XCTest
 @MainActor
 final class MessageTurnControllerTests: XCTestCase {
 
-    // 2p, turn 7, round 1 — sealed by the native kernel (the §8.2 gate fixture).
+    // 2p, turn 7, round 1 - sealed by the native kernel (the §8.2 gate fixture).
     private let fixtureHex =
         "f7020002efcdab89674523010800000200020000000000000000ae15293755bd748b2919627cd0591ffb42d7f9b2e9b57da5c2839ed47bd7ced7020004416e6e300104416e6e31080001160bfd262e4eebc37f5185633815bb"
 
@@ -66,7 +66,7 @@ final class MessageTurnControllerTests: XCTestCase {
         XCTAssertEqual(env.joins, parent.joins, "identities survive the seal")
         XCTAssertEqual(env.lastActorSeat, seat, "the bubble records who moved")
 
-        // Undo rebuilds the parent — state is derived, so there is nothing to
+        // Undo rebuilds the parent - state is derived, so there is nothing to
         // unwind but the replay (§10).
         await c.undo()
         XCTAssertTrue(c.pending.isEmpty)
@@ -76,7 +76,7 @@ final class MessageTurnControllerTests: XCTestCase {
     }
 
     /// §12 funnel, revised by batch 6 item B: the FINISHED bubble itself now
-    /// links to a normal `/m/` payload (MessagesViewController.stage — a bare
+    /// links to a normal `/m/` payload (MessagesViewController.stage - a bare
     /// `replayLink` cannot be re-decoded by `payloadBytes(url:)`, so a receiver
     /// tapping it got the damaged-link screen instead of the final board). The
     /// replay funnel moved one hop out to the web `/m/` page, which decodes the
@@ -84,9 +84,9 @@ final class MessageTurnControllerTests: XCTestCase {
     /// proves is the underlying KERNEL capability the web page's derivation
     /// mirrors: a genesis game played to the end yields a REPLAY code
     /// (`residentReplayCode`) that decodes to a finished game, and
-    /// `MessageEnvelope.replayLink` still builds the funnel URL from a code —
+    /// `MessageEnvelope.replayLink` still builds the funnel URL from a code -
     /// both remain real, just no longer the bubble's own URL. Drives to
-    /// completion through MessageKernel.apply — the same path a turn uses.
+    /// completion through MessageKernel.apply - the same path a turn uses.
     func testFinishedGameProducesAReplayFunnelLink() async throws {
         let k = MessageKernel.shared
         let seed = Data((0..<32).map { UInt8(($0 &* 5 &+ 1) | 1) })
@@ -116,7 +116,7 @@ final class MessageTurnControllerTests: XCTestCase {
         XCTAssertEqual(MessageEnvelope.replayLink(code: code).absoluteString,
                        "https://foolish.cards/" + code, "the funnel link is /<code>, not /m/")
 
-        // The code decodes to a FINISHED game (fool known) — decode doesn't touch
+        // The code decodes to a FINISHED game (fool known) - decode doesn't touch
         // the resident game, so this is a clean read.
         let decoded = try await EngineC().replayDecode(code: code)
         XCTAssertEqual(decoded.nPlayers, 2)
@@ -182,7 +182,7 @@ final class MessageTurnControllerTests: XCTestCase {
     }
 
     /// The first seat with a legal non-wait move on the currently-resident game,
-    /// and that move — the parent must already be decoded/adopted (decode adopts).
+    /// and that move - the parent must already be decoded/adopted (decode adopts).
     private func firstActingSeatAndMove(_ parent: MessageEnvelope) async -> (seat: Int, move: Move)? {
         let k = MessageKernel.shared
         for seat in 0..<parent.nPlayers {
@@ -194,8 +194,8 @@ final class MessageTurnControllerTests: XCTestCase {
 
     /// Round-6 bug 4: after the human SENDS, the live controller must forget the
     /// staged move (`markSent`), so `canSend`/`canUndo` go false and the collapsed
-    /// drawer's Undo button — which otherwise re-staged and re-sent an already-sent
-    /// move — disappears. The board still shows the sent state afterwards.
+    /// drawer's Undo button - which otherwise re-staged and re-sent an already-sent
+    /// move - disappears. The board still shows the sent state afterwards.
     ///
     /// IT SEALS FIRST, which round 6 did not have to. Back then `pending` was
     /// bookkeeping and the move stayed applied to the resident game whatever
@@ -230,17 +230,17 @@ final class MessageTurnControllerTests: XCTestCase {
         XCTAssertTrue(c.pending.isEmpty)
     }
 
-    /// parent8 is the first 8 bytes of the parent digest, zero-padded — the exact
+    /// parent8 is the first 8 bytes of the parent digest, zero-padded - the exact
     /// tag the next chain points back with (§7.4).
     func testParent8IsFirstEightDigestBytes() {
         let d = MessageTurnController.firstEight(hex: "aabbccddeeff00112233")
         XCTAssertEqual([UInt8](d), [0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x00, 0x11])
-        // Short/odd digests never overrun — they zero-pad to 8.
+        // Short/odd digests never overrun - they zero-pad to 8.
         XCTAssertEqual([UInt8](MessageTurnController.firstEight(hex: "aabb")),
                        [0xaa, 0xbb, 0, 0, 0, 0, 0, 0])
     }
 
-    // MARK: round-9 #5 — the send that replayed itself
+    // MARK: round-9 #5 - the send that replayed itself
 
     /// The durable just-sent marker is exact-match, and survives a MISS.
     ///
@@ -305,7 +305,7 @@ final class MessageTurnControllerTests: XCTestCase {
         XCTAssertNotNil(quiet.view, "the board itself still renders the sent state")
     }
 
-    // MARK: round-8 #4 — the persisted hand arrangement
+    // MARK: round-8 #4 - the persisted hand arrangement
 
     /// The store half: a per-game arrangement round-trips, clears, and the map
     /// is capped so abandoned games (which never hit the end-of-game clear)

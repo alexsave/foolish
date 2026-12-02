@@ -24,7 +24,7 @@
 // Client and server are kernel-to-kernel, so this hands out the SAME bytes the
 // wasm build does, and Swift decodes them directly (MoveWire).
 
-// The seat's legal moves as the packed move wire — identical layout to
+// The seat's legal moves as the packed move wire - identical layout to
 // wasm_export_moves: u32 count, then per move {type, n_cards, cards[n_cards],
 // attacks[n_cards]}. Cards use card_to_id (== wire_from_card for real cards);
 // the reader ignores the attack bytes except on COVER.

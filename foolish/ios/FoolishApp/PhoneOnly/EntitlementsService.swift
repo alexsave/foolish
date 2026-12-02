@@ -1,8 +1,8 @@
-// Entitlements — the billing-ready seam (§10). v1 ships ONLY FreeEntitlements.
+// Entitlements - the billing-ready seam (§10). v1 ships ONLY FreeEntitlements.
 // The future paid Oracle drops in as `StoreKitEntitlements` implementing this
 // same protocol (StoreKit 2 + App Store Server Notifications → entitlements
 // table, Oracle doc §5); nothing here imports StoreKit and a CI lint forbids
-// `import StoreKit` anywhere outside this module — including this file (§16.E1).
+// `import StoreKit` anywhere outside this module - including this file (§16.E1).
 //
 // This is its own module boundary on purpose: adding the Oracle later must
 // touch only (a) a new implementer of this protocol and (b) flipped Flags.
@@ -21,7 +21,7 @@ import FoolishKit
 /// What the user is entitled to. v1 is always all-false.
 public struct EntitlementSet: Equatable, Sendable {
     public let oraclePremium: Bool
-    /// Where the entitlement came from (e.g. "storekit", "promo") — nil when free.
+    /// Where the entitlement came from (e.g. "storekit", "promo") - nil when free.
     public let source: String?
 
     public static let free = EntitlementSet(oraclePremium: false, source: nil)

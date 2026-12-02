@@ -24,7 +24,7 @@ export const CreateGameButton: React.FC = () => {
         // returns a PACKED binary view buffer (the game is persisted in the
         // background after responding), and createGame decodes it with the shared
         // codec. Reading `data.id` off the raw Blob response would always be
-        // undefined — the game still gets created server-side, but the client would
+        // undefined - the game still gets created server-side, but the client would
         // wrongly report failure.
         createGame()
             .then(({ game_id }) => {

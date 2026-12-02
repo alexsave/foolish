@@ -1,7 +1,7 @@
-// GameRoot.swift — Option H root (docs/WATCHOS_LAYOUT.md §4.6). The TableScreen is the
+// GameRoot.swift - Option H root (docs/WATCHOS_LAYOUT.md §4.6). The TableScreen is the
 // whole game screen; the Roster sits one page to its right. Two ways there, both owner-
 // specified: drag right→left (the page swipe) or tap the seat strip. There are no page
-// dots — the face is too tight for them, and the strip is the discoverable door.
+// dots - the face is too tight for them, and the strip is the discoverable door.
 //
 // This is the one place H relaxes its "zero horizontal gestures" rule (§4.6.1). Opening
 // on the table keeps the system back-swipe (left edge → pop to the games list) unshadowed;

@@ -1,4 +1,4 @@
-// CollapseTween — what the surface's box height does while the drawer collapses.
+// CollapseTween - what the surface's box height does while the drawer collapses.
 //
 // Round 10d tweened the box from its expanded height down to the compact one on
 // the host's own curve, because the host snaps our MODEL box to the compact

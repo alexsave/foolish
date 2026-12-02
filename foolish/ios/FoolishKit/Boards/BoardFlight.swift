@@ -1,11 +1,11 @@
-// BoardFlight.swift — flights to/from the deck and discard piles.
+// BoardFlight.swift - flights to/from the deck and discard piles.
 //
-// matchedGeometryEffect (FlightID) is the primary card animation — a card that
+// matchedGeometryEffect (FlightID) is the primary card animation - a card that
 // persists as a view in both places (hand↔table) flies there for free, GPU-driven.
 // But cards leaving TO the discard pile (which shows only backs + a count) or
 // coming FROM the deck have no persistent destination/source view to match, so
 // those get a small overlay of cards whose centre is interpolated by a single
-// `withAnimation` over a `progress` value — SwiftUI's own animation curve, not a
+// `withAnimation` over a `progress` value - SwiftUI's own animation curve, not a
 // hand-rolled timer loop. It matches the web's flight FEEL (the web uses one
 // overlay for everything; iOS uses matchedGeometry where it can and this overlay
 // only where it must). Anchor preference keys publish the deck/discard/hand-card
@@ -149,7 +149,7 @@ public struct HandCardFramesKey: PreferenceKey {
     }
 }
 
-/// Per-battle-CARD rects in `boardSpace`, keyed by card.identity — where each
+/// Per-battle-CARD rects in `boardSpace`, keyed by card.identity - where each
 /// attack/defense card ACTUALLY sits on the table. Round-7 #2: a bout-end discard
 /// sweep flies each trashed card from ITS OWN rect, so the overlay ghost spawns
 /// exactly where the real card was (reading as that card flying to the pile),
@@ -162,7 +162,7 @@ public struct BattleCardFramesKey: PreferenceKey {
     }
 }
 
-/// Opponent seat rects in `boardSpace`, keyed by seat — the target for opponent
+/// Opponent seat rects in `boardSpace`, keyed by seat - the target for opponent
 /// draws/pickup (masked card backs fly to their badge).
 public struct SeatFramesKey: PreferenceKey {
     public static let defaultValue: [Int: CGRect] = [:]
@@ -181,7 +181,7 @@ public struct Flight: Identifiable, Equatable {
     /// Round-6 bug 1: the card's FINAL on-table rotation in degrees. A laid-across
     /// cover lands tilted, so its overlay ghost ROTATES 0 -> `angle` as it flies
     /// (matching the card it becomes) instead of arriving flat and the real card
-    /// snapping tilted the instant the ghost is removed — the "blend transforms
+    /// snapping tilted the instant the ghost is removed - the "blend transforms
     /// mid flight from not rotated to rotated" the round-6 device pass flagged.
     /// Defaulted 0 (upright), so every deck / discard / pickup / attack flight
     /// stays flat exactly as before; only the cover flight sets it.
@@ -343,8 +343,8 @@ public final class BoardAnimator: ObservableObject {
 
     /// note 8: block until no animated sequence is running, instead of a
     /// caller guessing how long one might take. A plain attack/cover (no
-    /// bout end) never touches `sequenceDepth` at all — matchedGeometry's own
-    /// spring animates it — so this returns almost immediately then; a bout
+    /// bout end) never touches `sequenceDepth` at all - matchedGeometry's own
+    /// spring animates it - so this returns almost immediately then; a bout
     /// end or open-delta replay can run several steps at their plan duration +
     /// `flightGap` (≈0.55s for a refill) each, and this waits out the real total instead
     /// of a constant tuned for the common short case (the bug an all-players-
@@ -373,12 +373,12 @@ public final class BoardAnimator: ObservableObject {
     /// drives the position/scale tween.
     @Published public private(set) var flights: [Flight] = []
     @Published public private(set) var progress: Double = 0
-    /// Card identities currently in flight — the board hides these so the ghost
+    /// Card identities currently in flight - the board hides these so the ghost
     /// reads as the card lifting out and landing (web CardFace opacity:0).
     @Published public private(set) var hidden: Set<String> = []
     @Published public private(set) var isAnimating = false
     /// note 36: cards that already exist in the model (a refilled hand) but
-    /// have not YET had their deck→hand (or table→hand) flight play — hidden
+    /// have not YET had their deck→hand (or table→hand) flight play - hidden
     /// the instant a caller predicts them, synchronously, well before `play`
     /// gets around to that step. Without this a newly-drawn card renders at
     /// its landing spot for a beat, THEN vanishes and re-flies in (the flash).
@@ -390,7 +390,7 @@ public final class BoardAnimator: ObservableObject {
     /// is a deal/pickup PREDICTED for a step that has not started, so the hand
     /// fan must not widen for it yet (my present cards must not slide left in
     /// anticipation while OTHER seats' deals animate first). `openSlots` pulls a
-    /// card out of here the instant its own step begins — still opacity-hidden
+    /// card out of here the instant its own step begins - still opacity-hidden
     /// (`hidden` keeps it) but now laid out, so its landing frame publishes and
     /// the fan opens for it AS it arrives. Published so the board's layout reacts.
     @Published public private(set) var preHidden: Set<String> = []
@@ -437,7 +437,7 @@ public final class BoardAnimator: ObservableObject {
     public init() {}
 
     /// Synchronously hide `ids` before their flight is even scheduled (note
-    /// 36). Callers predict these — e.g. "my hand minus what I had before" —
+    /// 36). Callers predict these - e.g. "my hand minus what I had before" -
     /// and must call this BEFORE the state change that would render them
     /// renders, so there is no gap for the flash. `play` removes an id from
     /// this set the moment its OWN step actually plays it;
@@ -453,7 +453,7 @@ public final class BoardAnimator: ObservableObject {
 
     /// Round-6 bug 10: this step is about to fly, so its incoming hand cards
     /// stop being "future predictions" and start reserving their real hand
-    /// slots NOW — a beat before their flight builds and plays. They leave
+    /// slots NOW - a beat before their flight builds and plays. They leave
     /// `preHidden` (so `MessageTableView.handSlotDeferred` no longer excludes
     /// them and the fan opens for them, publishing their landing frame) but
     /// stay in `hidden`, so they are still invisible until their flight lands.
@@ -470,7 +470,7 @@ public final class BoardAnimator: ObservableObject {
     /// flight that then played, one that never got built, or one that was
     /// abandoned. The targeted twin of `clearPreHidden` below: that one hands
     /// back EVERYTHING still pending, which a caller cleaning up after its own
-    /// cards must not do — it would also reveal what a newer, unrelated sequence
+    /// cards must not do - it would also reveal what a newer, unrelated sequence
     /// has pre-hidden but not yet flown (the bug-9 double animation). A no-op
     /// for ids that are not hidden, so it is safe to call as a blanket net.
     public func reveal(_ ids: Set<String>) {

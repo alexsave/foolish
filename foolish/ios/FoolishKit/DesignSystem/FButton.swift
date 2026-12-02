@@ -1,4 +1,4 @@
-// FButton.swift — the ENTIRE button family (§5.4): primary (red) and secondary
+// FButton.swift - the ENTIRE button family (§5.4): primary (red) and secondary
 // (outline). No third style. One primary action per screen (§5.5).
 
 import SwiftUI
@@ -47,7 +47,7 @@ public struct FButton: View {
                         // Round-6 #19: a disabled button used to be the WHOLE
                         // view at 40% opacity (`.opacity(enabled ? 1 : 0.4)`
                         // below it), which made the button translucent and let
-                        // the wool weave behind it show straight through — the
+                        // the wool weave behind it show straight through - the
                         // owner's complaint verbatim ("should not be
                         // transparent at all, just dimmed"). A black tint
                         // composited INTO the button's own opaque fill reads as
@@ -69,7 +69,7 @@ public struct FButton: View {
 
     /// The label itself. Wood buttons get round-6 #17's thick-white-on-wood
     /// treatment (via `onWoodText`, Tokens.swift) instead of the flat
-    /// `foreground` colour every other kind uses — wood is a textured surface,
+    /// `foreground` colour every other kind uses - wood is a textured surface,
     /// not a flat fill, so it needs the weight+shadow pairing to stay legible.
     @ViewBuilder private var titleText: some View {
         let base = Text(title).font(compact ? FType.title(15) : FType.title(17))

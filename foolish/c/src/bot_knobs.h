@@ -16,7 +16,7 @@
 // Env winning is what keeps the arena sweeps, ablation switches and
 // CD_W*/OG_W* overrides working exactly as before: a researcher exporting
 // CD_BUDGET=max still gets max, whatever the roster says. Hosts that set no
-// env — the phone, the iMessage extension, any future client — get the roster
+// env - the phone, the iMessage extension, any future client - get the roster
 // value instead of the C default, which is the bug this fixes.
 //
 // The roster spec is a compile-time constant ("CD_BUDGET=prod,CD_RACE=1"),
@@ -28,7 +28,7 @@
 #define CNITRO_BOT_KNOBS_H
 
 // Install the roster knob spec: "KEY=VAL,KEY2=VAL2", or NULL/"" for none.
-// The string is borrowed, not copied — callers pass a static const.
+// The string is borrowed, not copied - callers pass a static const.
 void bot_knobs_set(const char *spec);
 void bot_knobs_clear(void);
 

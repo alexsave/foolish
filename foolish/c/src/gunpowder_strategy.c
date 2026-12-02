@@ -1,4 +1,4 @@
-// Gunpowder — picks rollout per decision, by both player count *and* the
+// Gunpowder - picks rollout per decision, by both player count *and* the
 // stage of the game (deck depletion). Two switch axes:
 //
 //   1. in_count: if 2 active players (1v1 now) → handwritten matches the
@@ -14,7 +14,7 @@
 //   else, deck still active       → handwritten
 //   else (3+ IN, deck empty)      → espresso
 //
-// This is the "card-based" variant — switches mid-game when the deck
+// This is the "card-based" variant - switches mid-game when the deck
 // empties. To test the player-based variant set GUNPOWDER_MODE = 1.
 
 #include "gunpowder_strategy.h"
@@ -30,7 +30,7 @@ int gunpowder_strategy_choose(const Game *g, int bot_idx,
     (void)ctx;
     if (moves->n == 0) return -1;
 
-    // PC=5+: too many unknown opp hands for MC sampling to help — robusta
+    // PC=5+: too many unknown opp hands for MC sampling to help - robusta
     // matches handwritten exactly at these counts (5000-game data), and
     // espresso rollout regresses. Skip MC entirely; play handwritten.
     if (g->num_players >= 5) {

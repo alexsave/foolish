@@ -1,4 +1,4 @@
-// Handwritten 1v1 strategy — port of HandwrittenBotStrategy in
+// Handwritten 1v1 strategy - port of HandwrittenBotStrategy in
 // server/api/common/strategies/handwritten_strategy.ts.
 //
 // The model: never done attacking, attack with as many cards as possible,
@@ -40,7 +40,7 @@ static int sum_card_score(const LegalMove *m, int power_suit) {
     return s;
 }
 
-// (pick_max_cards_lowest_score removed — the "max n_cards, then lowest score"
+// (pick_max_cards_lowest_score removed - the "max n_cards, then lowest score"
 // reduction it did over a stored index subset is now streamed inline via hw_mcl
 // in handwritten_strategy_choose, so no per-category index array is built.)
 
@@ -51,7 +51,7 @@ static int sum_card_score(const LegalMove *m, int power_suit) {
 
 // "max n_cards, then lowest summed score, first-index tie-break" as a streaming
 // reduction (M2-stream, docs/BOTS_WASM_MEMORY_PLAN.md): raising the running
-// max_nc resets the best; an equal max_nc refines by score — one pass, identical
+// max_nc resets the best; an equal max_nc refines by score - one pass, identical
 // result to the two-pass pick_max_cards_lowest_score.
 typedef struct { int nc, score, idx; } HwMcl;   // nc<0 => empty
 static inline void hw_mcl(HwMcl *a, int n_cards, int idx, int sum) {
@@ -66,8 +66,8 @@ int handwritten_strategy_choose(const Game *g, int bot_idx,
     int power = g->power_suit;
 
     // M2-stream prototype: the original bucketed move INDICES into five
-    // int[MAX_LEGAL_MOVES] arrays (+2 more in the attack branch) — a 112 KiB
-    // stack frame at MAX_LEGAL_MOVES=4096 — only to run per-category argmax/
+    // int[MAX_LEGAL_MOVES] arrays (+2 more in the attack branch) - a 112 KiB
+    // stack frame at MAX_LEGAL_MOVES=4096 - only to run per-category argmax/
     // argmin reductions. Those reductions are computed here in ONE streaming
     // pass over `moves` with a handful of scalars: behavior-identical (same
     // selection, same branch order, same game_random() draw points), frame ~0.
@@ -135,7 +135,7 @@ int handwritten_strategy_choose(const Game *g, int bot_idx,
     // ---- Pass branch (lowest-value cards) ---------------------------
     if (n_passes > 0) return pass_best;
 
-    // ---- Cover branch — only if we can cover ALL uncovered attacks --
+    // ---- Cover branch - only if we can cover ALL uncovered attacks --
     // (full_best is the lowest score-PRODUCT full cover; product penalizes
     // power cards multiplicatively, matching the original aiDefend logic.)
     if (n_covers > 0 && full_best >= 0) return full_best;
@@ -143,7 +143,7 @@ int handwritten_strategy_choose(const Game *g, int bot_idx,
 
     // ---- Non-attack/cover/pass/pickup moves: pick GOOD if available -
     if (n_goods > 0) {
-        // The TS picks randomly among "non-attack non-pickup non-wait" — only
+        // The TS picks randomly among "non-attack non-pickup non-wait" - only
         // GOOD ever lands here for our legal-move set. Consume the identical
         // draw, then walk to the idx-th GOOD (goods are rare; no stored list).
         int idx = (int)(game_random() * n_goods);
@@ -161,7 +161,7 @@ int handwritten_strategy_choose(const Game *g, int bot_idx,
             if (n_nt > 0) return nt.idx;     // most cards, ties → lowest score
             if (n_goods > 0) return first_good;
         }
-        // No good fallback — most-cards, lowest-score among all attacks.
+        // No good fallback - most-cards, lowest-score among all attacks.
         return atk.idx;
     }
 

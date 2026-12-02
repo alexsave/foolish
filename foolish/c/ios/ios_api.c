@@ -3,7 +3,7 @@
 //
 // One static Game, no threads inside (the Swift EngineC wrapper serializes every
 // call onto a single queue). Everything crosses as the kernel's own packed bytes
-// — the same wire the wasm build hands the web — and Swift decodes them
+// - the same wire the wasm build hands the web - and Swift decodes them
 // directly (MaskedView / MoveWire / awire). No Durak rule lives here either:
 // this file only marshals to and from game.c / legal.c / view.c / replay.c
 // (docs/IOS_APP_DESIGN.md §3, §16.0).
@@ -120,7 +120,7 @@ __attribute__((constructor)) static void fio_session_init(void) {
 // A Game is 136,328 B at the shipped caps, and this bridge used to hold THREE
 // of them: the resident game above, plus a private static scratch inside each
 // of fio_legal_from_packed and fio_msg_encode. The resident one has to be
-// resident — its log IS the session history the FMSG encoder reads back. The
+// resident - its log IS the session history the FMSG encoder reads back. The
 // other two never were: each is filled from the caller's own bytes at the top
 // of a call, consumed before that call returns, and read by nobody afterwards.
 // They were static only to keep a 133 KB frame off the stack, which one shared
@@ -134,7 +134,7 @@ __attribute__((constructor)) static void fio_session_init(void) {
 // SAFE BECAUSE THE TWO USES CANNOT OVERLAP. This bridge has no threads inside
 // (see the file header: the Swift EngineC wrapper serializes every call onto a
 // single queue), neither user keeps state across its own return, and neither
-// call path re-enters the other — the kernel never calls back out into fio_*.
+// call path re-enters the other - the kernel never calls back out into fio_*.
 // A future entry point may borrow this slot under exactly those terms: fill it
 // before you read it, and do not hold it across a return. It is now shared
 // ACROSS translation units (fio_scratch_game), which widens the blast radius of
@@ -196,7 +196,7 @@ int fio_state_packed(int viewer, char *out, int cap) {
 // replay_steps.c and arms its own hook), so the slots were filled on every move
 // and read by nobody.
 
-// The client sends the awire action bytes — fio_apply_awire is the one apply
+// The client sends the awire action bytes - fio_apply_awire is the one apply
 // entry, and the FMSG rebase path (fio_msg_rebase_awire) reads the same frame.
 int fio_apply_awire(int actor_seat, const uint8_t *buf, int len) {
     if (!g_session.has_game) return FIO_ENOGAME;
@@ -220,7 +220,7 @@ int fio_last_reject(void) { return g_last_reject; }
 int fio_new_game(const uint8_t *seed, int seed_len, int n_players) {
     if (n_players < 2 || n_players > MAX_PLAYERS) return FIO_EBADARG;
 
-    // Deal RNG: wide (ChaCha) mode when 32+ seed bytes are supplied — the whole
+    // Deal RNG: wide (ChaCha) mode when 32+ seed bytes are supplied - the whole
     // deal space, reproducible on any platform (deal_rng.h). Otherwise fall back
     // to the legacy 32-bit LCG seed from the first 4 bytes (golden fixtures).
     g_session.has_deal_seed = 0;
@@ -228,7 +228,7 @@ int fio_new_game(const uint8_t *seed, int seed_len, int n_players) {
         game_set_deal_seed_bytes(seed, seed_len);
         // Keep it: it is what makes this game's replay v6 (exact hands) instead
         // of v5 (retrodicted). Held here rather than handed back to Swift at
-        // share time so the app never has to know a replay needs a deal seed —
+        // share time so the app never has to know a replay needs a deal seed -
         // fio_replay_encode_v6_b32 takes no arguments.
         memcpy(g_session.deal_seed, seed, FOOLISH_SEED_LEN);
         g_session.has_deal_seed = 1;
@@ -272,19 +272,19 @@ int fio_new_game(const uint8_t *seed, int seed_len, int n_players) {
 }
 
 // Re-deal the CURRENT resident game's own LOCKED seed at a different player
-// count — the iMessage lobby's "Start" action (docs/IMESSAGE_LOBBY_V3.md): a
+// count - the iMessage lobby's "Start" action (docs/IMESSAGE_LOBBY_V3.md): a
 // group lobby is created OPEN (fio_new_game with the wire's max capacity, 8,
 // §5.2) so seats stay free to fill; when the joined players decide to start,
 // this re-derives the SAME seed's deal at the ACTUAL joined count (seats are
-// claimed lowest-first, so it is always a contiguous 0..<n) — never a new
+// claimed lowest-first, so it is always a contiguous 0..<n) - never a new
 // random seed, which is the "locked at create" guarantee the lobby promises.
 //
 // Just fio_new_game fed the session's own seed back to itself: the seed already
 // lives in the session (kept there from whichever call last dealt or decoded it
-// — fio_new_game or fio_msg_decode), so it never has to cross back out to Swift
+// - fio_new_game or fio_msg_decode), so it never has to cross back out to Swift
 // and back in, mirroring the same "the kernel keeps the seed, the app never
 // touches it" discipline fio_replay_encode_v6_b32 already relies on. Returns
-// FIO_ENOSEED if no wide seed is resident (nothing to re-derive from — a lobby
+// FIO_ENOSEED if no wide seed is resident (nothing to re-derive from - a lobby
 // is always created wide-seeded, so this is only reachable by calling it out of
 // order), or whatever fio_new_game returns for a bad n_players.
 int fio_reseat_game(int n_players) {

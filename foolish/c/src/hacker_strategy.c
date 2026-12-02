@@ -1,20 +1,20 @@
-// Hacker strategy — port of HackerStrategy in
+// Hacker strategy - port of HackerStrategy in
 // server/api/common/strategies/hacker_strategy.ts.
 //
 // Perfect-information "cheating" strategy: it inspects every player's hand
 // (defender's hand for attack scoring, all other hands for cover safety).
-// Fully deterministic — the TS source never calls Math.random(), so this
+// Fully deterministic - the TS source never calls Math.random(), so this
 // port consumes zero RNG draws.
 //
 // The TS code sorts candidate (move, score) arrays with a stable sort on
 // `a.score - b.score` and takes element [0]. That is exactly "earliest move
 // (in enumeration order) with the strictly minimal score", so we use a
-// first-min scan instead of materializing and sorting an array — provably
+// first-min scan instead of materializing and sorting an array - provably
 // identical to the stable sort + [0].
 //
 // selectOptimalPass in the TS computes the next defender's hand size, but
 // BOTH branches return passMoves[0]; the computation only selects a log
-// line. Dropped here (presentation only) — we return the first pass move.
+// line. Dropped here (presentation only) - we return the first pass move.
 //
 // cardDisplay/console.log strings are presentation and are dropped; every
 // computation feeding the choice is mirrored.
@@ -47,7 +47,7 @@ static int analyze_attack_effectiveness(Card attack_card, const Player *defender
     if (!can_defender_cover && !can_defender_pass) return 1;
     // Good attack: can't cover but can pass.
     if (!can_defender_cover && can_defender_pass) return 2;
-    // Mediocre attack: coverable but not passable — cost of cheapest defense.
+    // Mediocre attack: coverable but not passable - cost of cheapest defense.
     if (can_defender_cover && !can_defender_pass) {
         // TS reduce keeps the FIRST minimum (strict <); only the value feeds
         // the score, so tracking the min value is enough.
@@ -167,7 +167,7 @@ int hacker_strategy_choose(const Game *g, int bot_idx,
         }
 
         // selectOptimalCover: ranks held by every OTHER player (all seats,
-        // regardless of status — OUT players just have empty hands).
+        // regardless of status - OUT players just have empty hands).
         uint32_t other_ranks_mask = 0;
         for (int p = 0; p < g->num_players; p++) {
             if (p == bot_idx) continue;
@@ -188,7 +188,7 @@ int hacker_strategy_choose(const Game *g, int bot_idx,
         }
         return best;
         // (TS falls back to pickup / legalMoves[0] only when coverMoves is
-        // empty, which can't happen here — any_cover guards this branch.)
+        // empty, which can't happen here - any_cover guards this branch.)
     }
 
     // ---- Pass (selectOptimalPass returns passMoves[0] either way) ----

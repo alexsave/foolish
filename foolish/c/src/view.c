@@ -2,7 +2,7 @@
 #include "../wasm/wire.h"
 #include "../../../shared/c/le_bytes.h"
 #include "../../../shared/c/fnv.h"
-#include <string.h>   // memset — the hidden-run fill in state_put (see below)
+#include <string.h>   // memset - the hidden-run fill in state_put (see below)
 
 // Whether the hand of seat `seat` is visible to `viewer`.
 static int hand_visible(int viewer, int seat) {
@@ -30,7 +30,7 @@ static int state_put_rules(const Game *g, int viewer, int rules, unsigned char *
     *q++ = (unsigned char)((g->has_flipped ? STATE_FLAG_FLIPPED : 0)
                            | (unsigned)(uint8_t)rules << STATE_FLAG_RULES_SHIFT);
     // Canonical no-flip byte: after the flipped trump is drawn the kernel
-    // keeps the stale card in g->flipped (gated by has_flipped) — writing it
+    // keeps the stale card in g->flipped (gated by has_flipped) - writing it
     // would make byte-equal states serialize differently depending on
     // whether they came from a marshal round-trip (which normalizes to the
     // {0,0} no-flip value -> WIRE_CARD_HIDDEN) or stayed kernel-resident.

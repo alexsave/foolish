@@ -110,7 +110,7 @@ extension MessageTableView {
         handBeforeMyMove = nil
         guard let new = newView else { return false }
         // Once this returns, `animator.hidden` and the count overrides are the
-        // whole truth — so this is exactly where the board stops veiling.
+        // whole truth - so this is exactly where the board stops veiling.
         defer { controller.consumeReplayPending() }
         // …and any path that returns WITHOUT starting a sequence has to hand the
         // counts back, because `play` now freezes them before every move, not
@@ -280,7 +280,7 @@ extension MessageTableView {
         setSweep(old.battles)
         // …and freeze every count to the board BEFORE this move. `play` already
         // did this for a move I made (which is the only way to be early enough
-        // — see `settled`); repeating it from `old` costs nothing and keeps the
+        // - see `settled`); repeating it from `old` costs nothing and keeps the
         // sequence correct on any view change that did not come through `play`.
         freezeCounts(to: old)
 

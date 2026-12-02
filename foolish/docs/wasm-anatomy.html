@@ -271,7 +271,7 @@ table.t td.m{font-family:ui-monospace,monospace;color:var(--text)}
         const ds = new DecompressionStream('gzip');
         const stream = new Response(new Blob([bin]).stream().pipeThrough(ds)).text();
         // Watchdog: a stalled stream in a locked-down sandbox never rejects, so
-        // race it against a timer — otherwise the page hangs here forever.
+        // race it against a timer - otherwise the page hangs here forever.
         const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('decompression timed out after 30s (the viewer may be blocking the Streams API)')), 30000));
         text = await Promise.race([stream, timeout]);
       } catch (e) {

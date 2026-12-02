@@ -1,4 +1,4 @@
-// GamesAndOver.swift — the root New-game list (§5.3) and the fool-reveal screen
+// GamesAndOver.swift - the root New-game list (§5.3) and the fool-reveal screen
 // (§4b). The C kernel is a single global game, so the root is a menu of table
 // sizes; picking one deals a REAL offline game vs the C bots.
 
@@ -42,7 +42,7 @@ struct GamesListView: View {
         .background(WColor.bg)
     }
 
-    /// The opponent every row deals against — named, because "7 bots" and "7 octogen bots"
+    /// The opponent every row deals against - named, because "7 bots" and "7 octogen bots"
     /// are very different games. Read straight off the roster: building a WatchGame here
     /// would boot a second kernel game (the C kernel is a single global).
     private var botLabel: String {

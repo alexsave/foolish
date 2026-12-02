@@ -9,7 +9,7 @@
 //
 //   1. Embed parse blowup. The wasm embeds were ~2300 base64 chunks joined
 //      with '+'; V8 folds the chain pairwise at parse time, allocating ~N
-//      intermediate strings (~300MB transient for the 274KB bots embed) —
+//      intermediate strings (~300MB transient for the 274KB bots embed) -
 //      edge workers died DURING MODULE IMPORT, before any bot ran. Guarded
 //      by a format check plus importing each embed in a child node whose
 //      old-space is capped far below the old transient cost.
@@ -133,7 +133,7 @@ test('the kernel ships as small gzip static assets (not base64 embeds)', () => {
 });
 
 const PAGE = 65536;
-// Parse the memory section's (min, max) page limits straight from the binary —
+// Parse the memory section's (min, max) page limits straight from the binary -
 // the pin is a link-time fact, so assert on the module, not a live instance.
 function memLimits(wasm: Uint8Array): { min: number; max: number | null } {
     let p = 8; // skip the 8-byte module header

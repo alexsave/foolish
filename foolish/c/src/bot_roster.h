@@ -3,9 +3,9 @@
 // them every host uses.
 //
 // docs/C_CORE_CONSOLIDATION.md F1/A1. Before this file the same roster was
-// written out three times — the TS registry (bot_strategy.ts) with its env
+// written out three times - the TS registry (bot_strategy.ts) with its env
 // knobs, the iOS bridge's ROSTER[] with no knobs at all, and the wasm
-// dispatch switch — and the three had already drifted apart in three separate
+// dispatch switch - and the three had already drifted apart in three separate
 // ways (§3.1, §3 and the arena/prod mix-up below). A bot's identity is
 // kernel data, like the rules; hosts look it up, they do not restate it.
 //
@@ -122,7 +122,7 @@ int bot_nickname_read(const char *name, int len, BotNickname *out);
 int bot_nickname_write(int strat, int instance, char *out, int cap);
 
 // Run entry `idx`'s brain over `moves`, with the entry's knobs installed for
-// the duration (env still overrides — see bot_knobs.h). Returns the chosen
+// the duration (env still overrides - see bot_knobs.h). Returns the chosen
 // index into moves->moves[], or -1 for an unknown idx / no legal moves.
 // This is THE way to run a named bot; calling a *_strategy_choose directly
 // gets the C defaults and is therefore only for the arena/research paths.

@@ -142,7 +142,7 @@ test('no em dash in a translated string', async () => {
     // This is the same rule over the source the strings live in now, and over
     // twenty-five languages rather than three.
     //
-    // ZHONGWEN IS THE EXEMPTION, and it is not a loophole: `——` is the Chinese
+    // ZHONGWEN IS THE EXEMPTION, and it is not a loophole: ` -  - ` is the Chinese
     // dash (破折号), a real mark of that language's own punctuation, always
     // doubled, and the twenty-seven in strings_zh.c are correct Chinese. The
     // rule is about English typography written by a machine, so it is asked of

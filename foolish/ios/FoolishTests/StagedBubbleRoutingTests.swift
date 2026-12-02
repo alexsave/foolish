@@ -29,7 +29,7 @@ final class StagedBubbleRoutingTests: XCTestCase {
     }
 
     /// A genuinely different incoming bubble (an opponent's real reply, or a
-    /// human tap on some other bubble) must still route normally — the fix
+    /// human tap on some other bubble) must still route normally - the fix
     /// must not swallow every selection while a stage is pending.
     func testADifferentIncomingBubbleIsNotSwallowed() {
         let staged = Data([9, 9, 9, 9, 9])
@@ -42,7 +42,7 @@ final class StagedBubbleRoutingTests: XCTestCase {
     }
 
     /// No stage pending: the selection always passes through untouched,
-    /// pending or not — this is the ordinary (non-note-11) path.
+    /// pending or not - this is the ordinary (non-note-11) path.
     func testNoPendingStagePassesSelectionThrough() {
         let selected = Data([4, 4, 4])
         let resolved = StagedBubbleRouting.resolvedPayloadURL(
@@ -51,7 +51,7 @@ final class StagedBubbleRoutingTests: XCTestCase {
         XCTAssertEqual(resolved, url(selected))
     }
 
-    /// New game always wins, regardless of what's selected or pending — the
+    /// New game always wins, regardless of what's selected or pending - the
     /// existing (pre-note-11) contract, unaffected by this fix.
     func testStartingNewGameAlwaysResolvesToNil() {
         let staged = Data([9, 9, 9])
@@ -71,7 +71,7 @@ final class StagedBubbleRoutingTests: XCTestCase {
     }
     /// …and the same must hold AFTER the send. `didStartSending` clears
     /// `pendingStage` (that is the commit), but Messages leaves my bubble
-    /// selected — so the next present() saw a "new" selection, reloaded the
+    /// selected - so the next present() saw a "new" selection, reloaded the
     /// surface from my own just-sent chain, and the open-replay played the move
     /// I had just watched myself make. The second half of round-3's double
     /// animation, and the reason `lastSentPayload` exists.
@@ -80,7 +80,7 @@ final class StagedBubbleRoutingTests: XCTestCase {
         let url = MessageEnvelope.link(payload: mine)
         let previous = URL(string: "https://foolish.cards/m/1PREVIOUS")!
 
-        // pendingStage is nil now (the send committed it) — lastSentPayload is
+        // pendingStage is nil now (the send committed it) - lastSentPayload is
         // what recognises the bubble as mine.
         XCTAssertEqual(
             StagedBubbleRouting.resolvedPayloadURL(selectedURL: url, startingNewGame: false,

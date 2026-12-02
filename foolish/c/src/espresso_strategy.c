@@ -1,11 +1,11 @@
-// Espresso 1v1 strategy — direct port of EspressoStrategy.choose1v1Logic in
+// Espresso 1v1 strategy - direct port of EspressoStrategy.choose1v1Logic in
 // server/api/common/strategies/espresso_strategy.ts.
 //
 // We don't need the multi-player code paths (chooseNP, tryPositionBias,
 // tryRandomTweaks): for 2-player IN counts, espresso always falls into
 // choose1v1Logic (see the inCount switch in chooseMove).
 //
-// Discard memory is reconstructed each call from game.logs (same as TS — the
+// Discard memory is reconstructed each call from game.logs (same as TS - the
 // TS code persists `seenCards` per-game-id via a Map, but it only ever adds,
 // so a fresh scan of the logs is equivalent).
 
@@ -22,7 +22,7 @@
 // espresso is now reachable as a full-Game rollout policy (firecracker's every
 // rollout; blackpowder's multi-player endgames), so stacking them traps under
 // --stack-first. Instead of a dedicated static buffer (which would push
-// bots.wasm's declared initial memory into a 14th page — see
+// bots.wasm's declared initial memory into a 14th page - see
 // e2e/mem/wasm_memory), they borrow two slices of the shared, log-less solver
 // child arena via rollout_index_scratch. That arena is idle whenever a rollout
 // policy runs (an exact solve always returns before the move it feeds is played
@@ -233,7 +233,7 @@ int espresso_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves
         }
     }
 
-    // We pick "candidateMoves" — either non-trump (if any) or all-trump under
+    // We pick "candidateMoves" - either non-trump (if any) or all-trump under
     // a probability gate. Stash indices into moves->moves[].
     int *candidate_idx = esp_idx_scratch(0);
     if (!candidate_idx) return handwritten_strategy_choose(g, bot_idx, moves, ctx);
@@ -445,7 +445,7 @@ int espresso_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves
             int start_v = min_value_for(g->num_players);
             Card deck_pool[80]; int dn = 0;
             for (int suit = 0; suit < 4; suit++) {
-                for (int v = start_v; v <= 14; v++) {  // TS uses 14 (not ACE_VALUE) — port verbatim
+                for (int v = start_v; v <= 14; v++) {  // TS uses 14 (not ACE_VALUE) - port verbatim
                     Card c = { (int8_t)suit, (int8_t)v };
                     bool seen = false;
                     for (int i = 0; i < kn; i++) if (card_eq(known[i], c)) { seen = true; break; }
@@ -562,7 +562,7 @@ int espresso_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves
     // ---- pickup -------------------------------------------------------
     for (int i = 0; i < moves->n; i++) if (moves->moves[i].type == MOVE_PICKUP) return i;
 
-    // ---- random fallback (uses Math.random — game_random) -------------
+    // ---- random fallback (uses Math.random - game_random) -------------
     int idx = (int)(game_random() * moves->n);
     if (idx < 0) idx = 0;
     if (idx >= moves->n) idx = moves->n - 1;

@@ -1,4 +1,4 @@
-# cnitro — pure-C Durak engine + bot arena
+# cnitro - pure-C Durak engine + bot arena
 
 Self-contained C implementation of the Russian Durak engine and its
 heuristic / Monte-Carlo bots. Native code so we can simulate and evaluate
@@ -15,7 +15,7 @@ everywhere (historical 5-player replays encoded under the old 5+ → 52 rule
 no longer decode). Log/battle/move capacities remain build parameters
 (`-DMAX_LOG_PAIRS=64 -DMAX_BATTLES=64 -DMAX_LEGAL_MOVES=65536` for
 production). The kernel fires `engine_snap_hook` at the exact points the old
-TS handlers captured animation snapshots — a NULL no-op for native builds.
+TS handlers captured animation snapshots - a NULL no-op for native builds.
 
 **The bots here are ALSO the production bots.** The server links them natively
 (c_base). In wasm they run only in the Oracle's modules (`make wasm-oracle`).
@@ -36,28 +36,28 @@ the C-tuned budget); `fulminate` is cordite + per-seat opponent profiling
 ## What's here
 
 Engine:
-- `src/card.h`, `src/game.{h,c}` — cards, game state, the engine (deal,
+- `src/card.h`, `src/game.{h,c}` - cards, game state, the engine (deal,
   defender rotation, draws, eliminations, logs).
-- `src/legal.{h,c}` — legal-move enumeration (`calculateLegalMoves`).
-- `src/strategy.h` — the `STRAT_*` ids + `parse_strategy` name↔id mapping.
-- `src/cli_util.h` — shared `--key=value` / int arg parsing for the mains.
+- `src/legal.{h,c}` - legal-move enumeration (`calculateLegalMoves`).
+- `src/strategy.h` - the `STRAT_*` ids + `parse_strategy` name↔id mapping.
+- `src/cli_util.h` - shared `--key=value` / int arg parsing for the mains.
 
 Bots (weakest → strongest):
-- `random`, `espresso`, `handwritten` — heuristics (espresso/handwritten are
+- `random`, `espresso`, `handwritten` - heuristics (espresso/handwritten are
   1v1-focused; espresso peeks at hands, so it's used only as a rollout policy).
-- `robusta` — public-info Monte-Carlo; `firecracker` / `gunpowder` are
+- `robusta` - public-info Monte-Carlo; `firecracker` / `gunpowder` are
   robusta with different rollout policies.
-- `blackpowder` — belief-constrained determinized MC + exact endgame.
+- `blackpowder` - belief-constrained determinized MC + exact endgame.
 - `cordite` - blackpowder's successor. See `CORDITE.md` (and `BLACKPOWDER.md`).
 - `octogen` - **the current apex and the top shipped tier** (`OCTOGEN.md`).
-- `fulminate` — cordite + in-game per-seat opponent profiling (skews each
+- `fulminate` - cordite + in-game per-seat opponent profiling (skews each
   profiled seat's rollout policy toward its best-fit archetype).
 - `semtex`, `torpex` and `novichok` are retired and removed.
   Semtex was cordite's successor and octogen's predecessor, torpex was semtex's search with a learned value net (a measured negative result), and novichok was a cheating ceiling probe.
   Their sources, trainer and write-ups are in the git history, and their `STRAT_*` ids (18, 19, 22, 23) are retired in `src/strategy.h`, not reused.
 - `astrolite`, `distilled` - research arms; see `CORDITE_RESEARCH.md`.
 - Production TS mirrors: `simple_heuristic`, `champion`, `ultimate_champion`,
-  `hacker`, `espresso_prod`, `handwritten_prod` — ported move for move from
+  `hacker`, `espresso_prod`, `handwritten_prod` - ported move for move from
   the retired TS bots; the TS originals and their parity suite are gone.
 
 Each strategy uses its own deterministic LCG (seeded per game) so a given
@@ -70,16 +70,16 @@ make all          # builds the binaries below into build/
 make tests        # build + run the engine unit tests
 ```
 
-- `cnitro_eval`   — protagonist (seat 0) vs `--opp` everywhere else; reports
+- `cnitro_eval` - protagonist (seat 0) vs `--opp` everywhere else; reports
   win-rate / mean finish position. e.g.
   `./build/cnitro_eval --strategy=cordite --opp=espresso --players=4 --games=500`
-- `cnitro_elo`    — mixed-pool ELO arena. e.g.
+- `cnitro_elo` - mixed-pool ELO arena. e.g.
   `./build/cnitro_elo --games=3000 --pcs=2,3,4,5,6,7,8 \`
   `    --pool=random,handwritten,espresso,robusta,firecracker,gunpowder,blackpowder,cordite`
-- `cnitro_replay` — replay one game move-by-move from a seed.
+- `cnitro_replay` - replay one game move-by-move from a seed.
   `./build/cnitro_replay --code="<share link or code>" [--from=N]` prints a share link's decoded
   log stream instead, with the seat names and move gaps its extras carry.
-- `cnitro_tests`  — engine smoke tests.
+- `cnitro_tests` - engine smoke tests.
 - `cnitro_distill`, `cnitro_analyse` - the distillation arm (`CORDITE_RESEARCH.md`) and the
   post-game analyser (`docs/POST_GAME_ANALYSER.md`).
 

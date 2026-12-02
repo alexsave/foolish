@@ -1,9 +1,9 @@
-// MessageCaptionRowTests — the row under the bubble picture
+// MessageCaptionRowTests - the row under the bubble picture
 // (`MSMessageTemplateLayout.caption`), which used to be the literal string
 // "Foolish" on every bubble of every game and now reports the table.
 //
 // Not the same row as `MessageCaptionBoundaryTests`, which despite its name
-// pins `summaryText` — the backward-looking line that says what the sender did.
+// pins `summaryText` - the backward-looking line that says what the sender did.
 // This one is the forward-looking half: who the table is waiting on. The two
 // come from ONE read of the bubble's bytes (MessageSummary's type doc), and the
 // point of testing the caption over whole played games rather than over a
@@ -14,7 +14,7 @@
 //
 // It also pins what the caption must NEVER carry. The bubble picture is the
 // public table by construction (BubbleSnapshot renders viewer -1), and this row
-// rides the same balloon onto the same lock screens — so it is held to the same
+// rides the same balloon onto the same lock screens - so it is held to the same
 // rule by the same means: it is built from the spectator's view, and a card
 // face appearing in it at all would be a leak.
 import XCTest
@@ -45,7 +45,7 @@ final class MessageCaptionRowTests: XCTestCase {
         return FStrings.t(key, ["name": name])
     }
 
-    /// The composer's own caption, for the chain `payload` describes — through
+    /// The composer's own caption, for the chain `payload` describes - through
     /// `publicRead`, which is the single read `MessagesViewController.stage`
     /// makes before it builds the picture, the caption and the summary.
     private func captionFor(payload: Data) async throws -> (text: String, view: GameView?,
@@ -55,7 +55,7 @@ final class MessageCaptionRowTests: XCTestCase {
     }
 
     /// Every live bubble of twelve whole games names the seat the kernel calls
-    /// the defender — and nobody else.
+    /// the defender - and nobody else.
     ///
     /// The assertion is deliberately the WHOLE string and not "contains the
     /// name": a caption that named the defender by accident while also naming
@@ -85,7 +85,7 @@ final class MessageCaptionRowTests: XCTestCase {
                 await c.apply(move)
                 guard !c.pending.isEmpty else { continue }
                 // A minute ago, so the round-16 pickup hold never gates the
-                // sweep — this test is about the caption, not about timing.
+                // sweep - this test is about the caption, not about timing.
                 let sealed = try await c.stagedPayload(sentAt: MessageKernel.clockNow() - 60)
                 let (text, view, e) = try await captionFor(payload: sealed)
                 bubbles += 1
@@ -131,7 +131,7 @@ final class MessageCaptionRowTests: XCTestCase {
         XCTAssertEqual(mismatches, [], "captions that do not name the kernel's own defender")
     }
 
-    /// The caption is names and words. No rank, no suit, no card — the same
+    /// The caption is names and words. No rank, no suit, no card - the same
     /// rule the picture keeps, and for the same reason: this row shows on a
     /// lock screen, to everyone in the thread.
     func testCaptionNeverCarriesACardFace() async throws {
@@ -173,7 +173,7 @@ final class MessageCaptionRowTests: XCTestCase {
     }
 
     /// A WAITING lobby names the room and NOT the count. Round-5 M9, the owner:
-    /// "no capacity text, too confusing" — the lobby's picture is its roster,
+    /// "no capacity text, too confusing" - the lobby's picture is its roster,
     /// and the caption must not turn into the "N of M" line that ruling threw
     /// out. Pinned by asserting the exact string, so adding a count breaks it.
     func testLobbyCaptionNamesTheRoomAndNotTheCount() async throws {
@@ -190,7 +190,7 @@ final class MessageCaptionRowTests: XCTestCase {
         XCTAssertFalse(text.contains("8"), "no capacity text on a lobby caption")
     }
 
-    /// Bytes that would not parse still get a caption — the brand line. The
+    /// Bytes that would not parse still get a caption - the brand line. The
     /// extension stages such a bubble anyway (they are its own seal), and a
     /// balloon with an empty row under the picture is worse than one carrying
     /// the app's name.

@@ -1,4 +1,4 @@
-// BoardDrag.swift — the shared drag-to-play plumbing (web DragContext parity).
+// BoardDrag.swift - the shared drag-to-play plumbing (web DragContext parity).
 //
 // A hand card can be DRAGGED onto the table (attack, or pass/auto-cover for a
 // defender) or onto a specific uncovered attack (cover). To decide which, the
@@ -22,7 +22,7 @@ public struct BattleFramesKey: PreferenceKey {
     }
 }
 
-/// The hand's frame in `boardSpace` — dropping back inside it cancels the play.
+/// The hand's frame in `boardSpace` - dropping back inside it cancels the play.
 public struct HandFrameKey: PreferenceKey {
     public static let defaultValue: CGRect = .zero
     public static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
@@ -32,7 +32,7 @@ public struct HandFrameKey: PreferenceKey {
 }
 
 /// Applies a card-flight matchedGeometryEffect only when a shared namespace is
-/// given — so a card animates as it moves between the hand and the table (same
+/// given - so a card animates as it moves between the hand and the table (same
 /// card.identity in both places). No namespace ⇒ no effect (previews/tests).
 ///
 /// THE INVARIANT THAT MAKES THIS SAFE, and the reason two guards could be
@@ -76,7 +76,7 @@ public enum BoardDrop {
     /// the open table (attack / pass).
     /// The slack each slot's rect grows by, so a release just outside a card still
     /// covers it. It is larger than FBattleGrid's own gap (10 across, 12 down), so
-    /// neighbouring inflated rects OVERLAP by a few points — which is why the hit
+    /// neighbouring inflated rects OVERLAP by a few points - which is why the hit
     /// below must break ties deterministically rather than take whichever it meets
     /// first.
     private static let slack: CGFloat = 8
@@ -85,7 +85,7 @@ public enum BoardDrop {
                               handFrame: CGRect) -> PlayTarget {
         // NEAREST CENTRE WINS among the slots the point falls in. Two things make
         // the obvious `first(where:)` wrong: the inflated rects overlap (see
-        // `slack`), and `battles` is a DICTIONARY — Swift seeds hash order randomly
+        // `slack`), and `battles` is a DICTIONARY - Swift seeds hash order randomly
         // per process, so `first` over an overlap band picked an arbitrary battle,
         // and not even the same one across launches. That made a release in the gap
         // cover the wrong attack (when both were coverable), and made the drag verb

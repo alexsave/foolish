@@ -9,7 +9,7 @@
 import Foundation
 
 /// WHICH control a lobby offers, pulled out of `LobbyView` as a pure function
-/// for one reason: the view had a state with NO control at all — joined, but
+/// for one reason: the view had a state with NO control at all - joined, but
 /// fewer than two players, so no Start (needs 2), no Join (already in), no
 /// invite (notes 14/16 removed that button as redundant with the auto-stage).
 /// A lobby listing one player and offering nothing is a dead end, and it is
@@ -17,7 +17,7 @@ import Foundation
 /// there is always exactly one answer, and a test can enumerate every
 /// (mySeat, joined, capacity) and assert so.
 public enum LobbyControls {
-    /// Start the game at the joined count. Round-5 M9 narrows this further —
+    /// Start the game at the joined count. Round-5 M9 narrows this further -
     /// it is withheld from whoever sent the newest bubble while the lobby
     /// still has room (see `offered`'s doc): "2+ have joined" is no longer
     /// sufficient on its own.
@@ -28,12 +28,12 @@ public enum LobbyControls {
     /// Nothing to do but wait. Two distinct situations render this way
     /// (round-5 M9 added the second one):
     ///  1. I'm in, nobody else is yet, and the invite sitting at the head of
-    ///     this chain is the one I put there — unchanged from before M9.
+    ///     this chain is the one I put there - unchanged from before M9.
     ///  2. I'm in, 2+ have joined, the lobby still has room, and the newest
     ///     bubble on the chain is mine (I just joined, or just re-staged the
-    ///     invite) — M9's whole point: I cannot also be the one who starts.
+    ///     invite) - M9's whole point: I cannot also be the one who starts.
     /// Both read the same "Waiting for the others" text; the owner explicitly
-    /// ruled out a capacity/"N of M" line to tell them apart (M9 — "no
+    /// ruled out a capacity/"N of M" line to tell them apart (M9 - "no
     /// capacity text, too confusing").
     case waiting
     /// Claim a seat (I'm not in, and there is room).
@@ -48,7 +48,7 @@ public enum LobbyControls {
     /// renaming it would break that file's BUILD, not just one of its
     /// assertions, over a docstring nicety.
     ///
-    /// Round-4 note 1 — "if you were the last one to send an invite,
+    /// Round-4 note 1 - "if you were the last one to send an invite,
     /// shouldn't have the Send invite pop up." Offering it then asks the
     /// human to send a second copy of the invite already sitting in the
     /// thread (or in the compose field, freshly auto-staged), which is the
@@ -61,18 +61,18 @@ public enum LobbyControls {
     /// who deletes their own draft has no in-lobby way to re-stage it and must
     /// use New game. That is the cost of not nagging everyone else.
     ///
-    /// Round-5 M9 — "if you were the last to send one of those join texts,
+    /// Round-5 M9 - "if you were the last to send one of those join texts,
     /// you can't send a start text... that will make it a bit more difficult
     /// to lock people out." Extends the SAME authorship check to `.start`:
     /// once 2+ have joined, whoever sent the newest bubble (the last joiner,
     /// or whoever last re-staged the invite) is withheld from Start too, as
-    /// long as the lobby still has room — so whoever is currently able to act
+    /// long as the lobby still has room - so whoever is currently able to act
     /// is never the same person who could instead invite one more player in.
     ///
     /// EXEMPTION: a FULL lobby (`joined == capacity`) always offers Start to
     /// its last joiner regardless of authorship. Nobody else could join
     /// instead, so withholding Start there would just strand a full lobby
-    /// with no way forward — and in a 2-player DM (capacity 2) it would force
+    /// with no way forward - and in a 2-player DM (capacity 2) it would force
     /// an extra, pointless round-trip into every single game: the joiner
     /// filling the last seat immediately starting is the designed "join and
     /// start" flow (note 2), not the lockout M9 is guarding against.

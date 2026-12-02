@@ -2,7 +2,7 @@
 // (solver ON) to a target ply, then at that decision: (1) classify every legal
 // move WIN/LOSS with the retrograde solver, (2) compare octogen's real pick
 // (solver on) vs its MC-only pick (OG_NO_SOLVE=1). If MC-only picks a LOSS, the
-// winning move is "non-obvious" — only the exact solver finds it.
+// winning move is "non-obvious" - only the exact solver finds it.
 // Compile the WHOLE program with -DOG_EXPLAIN_BUILD -DFOOLISH_ORACLE_BUILD so
 // og_reload_flags() is available and flags re-read between the two chooses.
 #include "cordite_sim.c"

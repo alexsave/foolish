@@ -1,4 +1,4 @@
-// GameSwitchTests — tapping a DIFFERENT game's bubble (1.0(37)).
+// GameSwitchTests - tapping a DIFFERENT game's bubble (1.0(37)).
 //
 // Owner: "I notice (and this is rare) that if you have one game open, and you
 // scroll up and hit a different game bubble, it should completely switch to that

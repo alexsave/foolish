@@ -1,4 +1,4 @@
-// CollapseRuler.swift — the debug ruler the collapse was measured with.
+// CollapseRuler.swift - the debug ruler the collapse was measured with.
 //
 // Round 10d measured the auto-collapse by drawing a ruler on the LIVE surface
 // and reading the bands back per frame (see `MessagesRootView.follow`'s comment,

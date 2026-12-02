@@ -1,20 +1,20 @@
-// Tokens.swift — the single source of the "Gosizdat Card Table" identity
+// Tokens.swift - the single source of the "Gosizdat Card Table" identity
 // (§5.1, §5.2). One theme, dark-first: deep matte felt, bone-white cards, a
 // single Soviet-red accent, brass for wins. No gradients (except a subtle table
 // vignette), no glassmorphism, at most ONE accent color on screen at a time.
 //
-// Everything visual references these tokens — never a raw hex or magic number
+// Everything visual references these tokens - never a raw hex or magic number
 // in a view. This file IS the style mandate; the DEBUG GalleryView renders it.
 
 import SwiftUI
 
 public enum FColor {
-    // Surfaces. "Light" mode only lifts surfaces ~6% — the app is dark-first
+    // Surfaces. "Light" mode only lifts surfaces ~6% - the app is dark-first
     // and forces UIUserInterfaceStyle=Dark, so the light values exist mainly
     // for snapshot coverage and future opt-in.
     public static let table   = Color(hex: 0x14231C)   // deep green-black felt
     public static let tableLo = Color(hex: 0x1B2E24)   // light-mode felt (+lift)
-    /// The web's fallback beige (--color-concrete / --color-wood-base, #F5E6C8) —
+    /// The web's fallback beige (--color-concrete / --color-wood-base, #F5E6C8) -
     /// the solid colour to show BEHIND a texture before it renders (the wool base,
     /// the message bubble), so a bare moment reads beige, never green or red.
     public static let fallback = Color(hex: 0xF5E6C8)
@@ -33,7 +33,7 @@ public enum FColor {
     /// is still in the game gets - the state still reads at a glance, by ink
     /// rather than by fading out.
     public static let textOut     = Color(hex: 0x3F3F3F)
-    public static let win     = Color(hex: 0xD8B24A)   // brass — victories, streaks
+    public static let win     = Color(hex: 0xD8B24A)   // brass - victories, streaks
 
     /// Suit ink on a bone card: red suits use the accent red, black suits the ink.
     public static func suitColor(_ suit: Suit) -> Color { suitColor(suit, scheme: .light) }
@@ -59,7 +59,7 @@ public enum FRadius {
     public static let chip: CGFloat = 999
 }
 
-/// 4pt grid — the only spacing values allowed (§5.2).
+/// 4pt grid - the only spacing values allowed (§5.2).
 public enum FSpace {
     public static let xs: CGFloat = 4
     public static let s: CGFloat = 8
@@ -106,12 +106,12 @@ extension Color {
 
 // MARK: - Text on a surface (round-6 #17)
 //
-// Two textures, two treatments — the owner's exact words: "The thicker white
+// Two textures, two treatments - the owner's exact words: "The thicker white
 // text we use for the ranks is good. Use it everywhere we put text on wood.
 // Thicker black text over wool though." The "ranks" are the game-over rank
 // column (MessageTableView.FGameOverList): `.heavy` weight, flat white, a
 // dark drop shadow. `onWoodText` lifts that treatment out to every wood
-// surface; `onTableText` is its wool mirror — round-5 M10 already worked out
+// surface; `onTableText` is its wool mirror - round-5 M10 already worked out
 // that dark ink on the lighter wool weave wants a LIGHT shadow, the inverse
 // of wood's dark one, or the shadow adds nothing. Round-6 only asked for more
 // WEIGHT on top of that pairing, so weight is the one thing both share.
@@ -120,12 +120,12 @@ extension Color {
 // ink is right in both schemes and `onWoodText` is unchanged (a darker plank
 // only helps it). Wool was the LIGHT surface, and that is the one assumption
 // dark mode breaks: black ink on a walnut weave is invisible, so the dark
-// wool takes wood's treatment instead — bone ink over a dark shadow. Note
+// wool takes wood's treatment instead - bone ink over a dark shadow. Note
 // what does NOT change: the weight, the shadow radius, and the dimmed ratio.
 // Only which end of the scale the ink sits at flips, which is the whole of
 // "a half-dark board is worse than none" expressed as code.
 public extension View {
-    /// Text sitting directly on `WoodFill` — wooden buttons, the game-over
+    /// Text sitting directly on `WoodFill` - wooden buttons, the game-over
     /// plank, any wood-surfaced control. `dimmed` is round-6 #19's disabled
     /// state: NOT reduced opacity on the whole control (that let the wool
     /// behind a disabled button show straight through it), just a lighter
@@ -137,7 +137,7 @@ public extension View {
     }
 
     /// Text sitting directly on the wool weave (`TableBackground` / `TableWeave`
-    /// / the bubble snapshot's own wool crop) — labels, headlines, captions.
+    /// / the bubble snapshot's own wool crop) - labels, headlines, captions.
     /// `dimmed` mirrors `onWoodText`'s disabled case.
     func onTableText(dimmed: Bool = false) -> some View {
         modifier(OnWoolText(dimmed: dimmed))
@@ -147,7 +147,7 @@ public extension View {
 /// A ViewModifier, not a plain `some View` chain, for one reason: it has to read
 /// `@Environment(\.colorScheme)`, and a `View` extension method has no
 /// environment of its own to read. Being a modifier also means every call site
-/// picks up the scheme it is actually drawn in — including the bubble snapshot,
+/// picks up the scheme it is actually drawn in - including the bubble snapshot,
 /// which pins `.light` around its whole ImageRenderer content and therefore gets
 /// the light treatment even on a sender's dark phone.
 private struct OnWoolText: ViewModifier {

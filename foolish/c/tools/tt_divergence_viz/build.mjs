@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build docs/tt-divergence.html — an interactive presentation of the cordite
+// Build docs/tt-divergence.html - an interactive presentation of the cordite
 // transposition-table divergence model: theoretical CCDF curves P(W > 2^b)
 // derived from measured per-game working-set (W) distributions, overlaid with
 // directly-measured move-divergence rates. Self-contained, no external assets.
@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..');
 const OUT = process.argv[2] || path.join(REPO, 'docs', 'tt-divergence.html');
 
-// Both are optional — a from-scratch checkout with no measurements still builds
+// Both are optional - a from-scratch checkout with no measurements still builds
 // a valid (empty) page; add data with generate.sh and rebuild.
 function readJSON(p, dflt) {
   try { return JSON.parse(fs.readFileSync(p, 'utf8')); }

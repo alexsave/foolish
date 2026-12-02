@@ -2,7 +2,7 @@
 
 *Landed July 2026. The third-reimplementation problem, closed: animation policy
 was hardened once in React, re-derived a second time in Swift, and a Steam client
-would have been a third. It now lives once, in C — `c/src/anim_plan.{c,h}` — and
+would have been a third. It now lives once, in C - `c/src/anim_plan.{c,h}` - and
 every host reaches it (the web through wasm, iOS through `ios_api.c`, a future
 Steam client through either). This is the same argument `msg_wire.h` and
 `evwire.h` make for their layers: the same bytes must mean the same game, and the
@@ -16,24 +16,24 @@ transformation and moved to C:
 
 | Layer | Was (web) | Was (iOS) | Now (C) |
 |---|---|---|---|
-| **Plan building** — a viewer's event sequence → an ordered plan of timed steps + count-freeze + veil | `AnimationContext` queue + `ANIMATION_TIME` pacing + `inFlightFromDeck` | `MessageTableView.preCounts` (the freeze) + `preHide` veil | `anim_build_plan`, read through `sdk/swift/AnimPlanWire.swift` |
-| **Optimistic policy** — predicted-move synthesis, confirm/revert matching, dedup, version gate | `src/state/*` + `AnimationContext` | (iOS has no optimism yet) | `anim_*` policy fns |
-| **Timing policy** — `ANIMATION_TIME` and per-event durations | `constants.ts` | Swift `Task.sleep` | `ANIM_TIME_MS` / `anim_step_duration_ms` |
+| **Plan building** - a viewer's event sequence → an ordered plan of timed steps + count-freeze + veil | `AnimationContext` queue + `ANIMATION_TIME` pacing + `inFlightFromDeck` | `MessageTableView.preCounts` (the freeze) + `preHide` veil | `anim_build_plan`, read through `sdk/swift/AnimPlanWire.swift` |
+| **Optimistic policy** - predicted-move synthesis, confirm/revert matching, dedup, version gate | `src/state/*` + `AnimationContext` | (iOS has no optimism yet) | `anim_*` policy fns |
+| **Timing policy** - `ANIMATION_TIME` and per-event durations | `constants.ts` | Swift `Task.sleep` | `ANIM_TIME_MS` / `anim_step_duration_ms` |
 
 Evwire **decoding** (packed bytes → events + per-step snapshots) did **not** move:
 it already lives in the platform decoders (`sdk/ts/wire/evwire.ts`,
 `sdk/swift/EvWire.swift`) that the replay-parity tests pin, and the C core
 consumes their *output*. The React `setState`/`setTimeout` queue and the SwiftUI
-`matchedGeometry` flights stay per-platform — they are the rendering the boundary
+`matchedGeometry` flights stay per-platform - they are the rendering the boundary
 deliberately leaves behind.
 
 ## The C API surface (`c/src/anim_plan.h`)
 
 ### Timing policy
-- `#define ANIM_TIME_MS 500` — `ANIMATION_TIME` (`src/common/constants.ts`).
-- `#define ANIM_GAP_MS 25` — the inter-event gap the web queue waits before
+- `#define ANIM_TIME_MS 500` - `ANIMATION_TIME` (`src/common/constants.ts`).
+- `#define ANIM_GAP_MS 25` - the inter-event gap the web queue waits before
   creating the next event's cards (a matched pair with the overlay clear).
-- `int anim_step_duration_ms(int event_type)` — the one place a duration is
+- `int anim_step_duration_ms(int event_type)` - the one place a duration is
   decided (all events pace at `ANIM_TIME_MS` today; the seam for a per-type rule).
 
 ### Plan building
@@ -43,7 +43,7 @@ deliberately leaves behind.
   FIRST event's own board and undoing exactly **one** event; each step's post
   counts are that step's own board. Plus `duration_ms`, `start_ms`,
   `in_flight_from_deck`/`in_flight_to_flipped` (the web `inFlightFromDeck` lag),
-  and the **veil** (`veil_ids` — dense card ids of real cards in transit into a
+  and the **veil** (`veil_ids` - dense card ids of real cards in transit into a
   hand or onto the table, the C twin of `preHide`).
   The walk BACKWARD over every event - what this used to do - is wrong and is
   kept only as the fallback for a stream carrying no boards: undoing a REFILL
@@ -53,16 +53,16 @@ deliberately leaves behind.
   and now I have 6?".
 
 ### Optimistic policy
-- `uint64_t anim_event_key(type, card, from, to, seat)` — the dedup signature
+- `uint64_t anim_event_key(type, card, from, to, seat)` - the dedup signature
   (`createCardEventString`); a confirming broadcast collides with the optimistic
   entry iff the five fields match, so a played card is skipped, not re-animated.
-- `int anim_should_drop_stale(has_last, last, has_incoming, incoming)` —
+- `int anim_should_drop_stale(has_last, last, has_incoming, incoming)` -
   `clientReconcile.shouldDropStaleSequence`, the live-broadcast version gate.
 - `int anim_stale_optimistic_on_table(opt_cards, table_cards, named_cards, out_release, cap)`
-  — `optimisticAnimation.staleOptimisticKeysOnTable`; releases a lingering
+  - `optimisticAnimation.staleOptimisticKeysOnTable`; releases a lingering
   optimistic card the authoritative table shows but this broadcast does not name.
 - `int anim_resolve_unconfirmed_attack_covers(pending, server_table, events, fin, out)`
-  → `AnimResolve{revert,merge,clear}` — `optimisticConflicts.resolveUnconfirmedAttackCovers`,
+  → `AnimResolve{revert,merge,clear}` - `optimisticConflicts.resolveUnconfirmedAttackCovers`,
   the revert-vs-keep-vs-clear decision that fixed the "card jumps to the table,
   snaps back, re-appears" flicker.
   Since the transport landed this is **marshalling**, not a second rule: it
@@ -212,13 +212,13 @@ caller's storage (like `EvwEvent`).
 
 ## How each host reaches it
 
-**Native / tests.** `c/tests/anim_plan_test.c` — the C twins of the React
+**Native / tests.** `c/tests/anim_plan_test.c` - the C twins of the React
 animation-quality tests (see the mapping below), wired into `c/Makefile`
 (`build/anim_plan_test`, and into `make difftests`).
 
 **Web (wasm).** `c/wasm/wasm_api.c` exports `wasm_anim_should_drop_stale`,
 `wasm_anim_stale_optimistic`, `wasm_anim_resolve`
-(bots-only — the web loads `bots.wasm` at boot). `sdk/ts/wasm/bots.ts` bridges
+(bots-only - the web loads `bots.wasm` at boot). `sdk/ts/wasm/bots.ts` bridges
 them (`animShouldDropStale`, `animStaleOptimisticOnTable`, `animResolveUnconfirmed`).
 The web plan bridge (`wasm_anim_build_plan` / `animBuildPlan`) had no caller and
 was removed; `anim_build_plan` itself is read by iOS through `fio_anim_plan_packed`. The `src/state/*` modules now **delegate** to these; the React
@@ -240,12 +240,12 @@ order), with `fio_conflict_dest` beside it, decoded by
 | Module | Status |
 |---|---|
 | `src/state/clientReconcile.ts` `shouldDropStaleSequence` | **delegates** to `animShouldDropStale` |
-| `src/state/clientReconcile.ts` `mergeTableBattles` | **remains** — a JS-null coalesce over `Battle[]`, no decision for C to make (documented in place) |
-| `src/state/clientReconcile.ts` `resetToLobby`/`reorderHand`/`isHandPermutation`/hand-memory | **remain** — hand/DOM reconciliation, not animation policy |
+| `src/state/clientReconcile.ts` `mergeTableBattles` | **remains** - a JS-null coalesce over `Battle[]`, no decision for C to make (documented in place) |
+| `src/state/clientReconcile.ts` `resetToLobby`/`reorderHand`/`isHandPermutation`/hand-memory | **remain** - hand/DOM reconciliation, not animation policy |
 | `src/state/optimisticAnimation.ts` `staleOptimisticKeysOnTable` | **delegates** to `animStaleOptimisticOnTable` |
 | `src/state/optimisticConflicts.ts` `resolveUnconfirmedAttackCovers` | **delegates** to `animResolveUnconfirmed` |
-| `src/state/optimisticOverlay.ts` / `authoritativeVersion.ts` | **remain** — a React-registered provider and a per-game version store; state plumbing, not policy |
-| `src/utils/animationUtils.ts` `getCardKey`/`createCardEventString` | **remain** — used by the wrappers to marshal; the dedup key's C twin is `anim_event_key` |
+| `src/state/optimisticOverlay.ts` / `authoritativeVersion.ts` | **remain** - a React-registered provider and a per-game version store; state plumbing, not policy |
+| `src/utils/animationUtils.ts` `getCardKey`/`createCardEventString` | **remain** - used by the wrappers to marshal; the dedup key's C twin is `anim_event_key` |
 
 ## Deferred TS deletion (parity soak) - DONE
 
@@ -266,11 +266,11 @@ against, which was the point.
 What did **not** move this pass, and why it is safe to leave:
 
 - **The React queue itself** (`processAnimationQueue`, the `setState`/`setTimeout`
-  chain, `animatingCards`, `inFlightFromDeck` state) is rendering — it *drives*
+  chain, `animatingCards`, `inFlightFromDeck` state) is rendering - it *drives*
   the plan's timings but is not the policy. It should be re-expressed as a driver
   over `anim_build_plan`'s output (which would need a web bridge again); today it still computes its own `ANIMATION_TIME`
   loop. The pacing NUMBERS it uses are now the C constants' twins.
-- **Optimistic-event synthesis** — `AnimationContext`'s `attack`/`pass`/`pickup`/
+- **Optimistic-event synthesis** - `AnimationContext`'s `attack`/`pass`/`pickup`/
   `cover`/`good` build predicted `ClientAnimationEvent`s, register them in
   `optimisticAnimations`/`optimisticCardPositions`, and revert on server reject.
   This is entangled with React refs and the server-promise lifecycle. The
@@ -298,13 +298,13 @@ session:
    left on the board is rects, angles, springs, timing against the host and the
    DEBUG traces - see "What stayed in Swift, and why" below.
 4. Replace the per-step `deckCountOverride`/`discardCountOverride`/`seatCountOverride`
-   advance in `runEventStream` with `plan.steps[i].{deck,discard,hand}` — a count
+   advance in `runEventStream` with `plan.steps[i].{deck,discard,hand}` - a count
    never jumps ahead of its flight because the plan already staggers them.
 5. Replace the `preHide` set (`myNewIds` / `openReplayTouchedCardIds`) with
    `plan.veil` (dense card ids → identities), and reveal a card when its step
    plays (`plan.steps[i]`'s `startMs`/duration).
 6. Keep the flight builders (`openReplayFlights`, `myDrawFlights`, spring
-   animation) — that is the rendering the boundary keeps in Swift.
+   animation) - that is the rendering the boundary keeps in Swift.
 
 ### Web/iOS divergences to reconcile (iMessage is the spec)
 
@@ -405,9 +405,9 @@ that shape; it is pinned in `anim_plan_test.c` rather than left implicit.
 
 | Original React test | C twin (`anim_plan_test.c`) | Still exercised end-to-end |
 |---|---|---|
-| `e2e/optimistic_animation.test.ts` | `test_optimistic_animation` | yes — `optimistic_animation.test.ts` now runs through the C bridge |
-| `e2e/optimistic_revert.test.ts` | `test_optimistic_revert` | yes — `optimistic_revert.test.ts` (real games) through the C bridge |
-| `e2e/reconcile.test.ts` | `test_reconcile` | yes — `reconcile.test.ts` (real broadcasts, reordered) through the C bridge |
+| `e2e/optimistic_animation.test.ts` | `test_optimistic_animation` | yes - `optimistic_animation.test.ts` now runs through the C bridge |
+| `e2e/optimistic_revert.test.ts` | `test_optimistic_revert` | yes - `optimistic_revert.test.ts` (real games) through the C bridge |
+| `e2e/reconcile.test.ts` | `test_reconcile` | yes - `reconcile.test.ts` (real broadcasts, reordered) through the C bridge |
 | (new - the choreography no TS test covered) | `test_plan_building` + `test_plan_anchors_on_the_first_events_own_board` | `tests.c` `test_the_freeze_is_the_board_before_every_move` |
 | (new - the sound cues) | `test_plan_sound_cues` | `tests.c` `test_plan_cues_over_real_games`; the bridge and the web's delivery in `e2e/audio_cues.test.ts`; the real page in `e2e/ui_animation_trace.test.ts` |
 
@@ -459,5 +459,5 @@ A new platform implements only the **rendering**: decode the plan
 (`AnimPlan`/`fio_anim_plan_packed`), tween sprites from each step's `startMs` for
 its `durationMs`, obey the `pre` count-freeze until each step lands, and hide the
 `veil` cards until their step reveals them. It answers **no** animation-policy
-question — no pacing, no count arithmetic, no revert/keep/clear decision, no
-version gate — because all of that is `anim_plan.h`, shared and tested.
+question - no pacing, no count arithmetic, no revert/keep/clear decision, no
+version gate - because all of that is `anim_plan.h`, shared and tested.

@@ -1,11 +1,11 @@
-# Foolish on the phone — iPhone SE layout study (decision record)
+# Foolish on the phone - iPhone SE layout study (decision record)
 
 > **SUPERSEDED (2026-07-16, owner): the horseshoe below is PARKED.** v1 copies
 > the web app's round `PlayerRing` layout directly (self at the bottom, seats on
 > an ellipse), not the flattened "Horseshoe" arc this study chose. See
 > `IOS_APP_DESIGN.md` §17.10. This study's numbers (zone bands, materials, the
 > roster sheet, fan scrub) remain useful reference, and the horseshoe stays on
-> the shelf if the circle proves cramped at 8 seats — but the shipped layout is
+> the shelf if the circle proves cramped at 8 seats - but the shipped layout is
 > the web's circle. The materials decision (§4, wool/wood/fern) is unchanged and
 > in force.
 
@@ -13,19 +13,19 @@
 *July 2026. The offline-first phone table: how an 8-player Durak game fits an
 iPhone SE tastefully, leaning on the website's design. Deliverables:*
 
-- **`docs/ios-phone-layout.html`** — the canonical mockups: three options at
+- **`docs/ios-phone-layout.html`** - the canonical mockups: three options at
   native SE points inside a bezel, real-size control, thumb-reach and
   zone-map overlays, stress states, the Russia-roster picker (en + ko), and a
   tap-to-attack live demo. **Option B ("Horseshoe") is the final layout.**
-- **This doc** — the constraints, the option comparison, the decision, and
+- **This doc** - the constraints, the option comparison, the decision, and
   the platform research that de-risks "watch later, network later."
 
 Relationship to `docs/IOS_APP_DESIGN.md`: that doc remains the build plan and
-already prescribes the banded table (§6 row 3, §16.B3 — "opponents arced top,
+already prescribes the banded table (§6 row 3, §16.B3 - "opponents arced top,
 battles center, deck well trailing, fan bottom"). This study **confirms that
 skeleton against the SE worst case, fixes its numbers, and reverses one §5
 decision**: the game screen wears the website's materials (wool table, wood
-buttons, fern backs), not flat "Gosizdat" felt — see §4. The strategic
+buttons, fern backs), not flat "Gosizdat" felt - see §4. The strategic
 context (why offline-first now): the watch design is finished and parked
 (no hardware for ~a month, `IOS_APP_DESIGN.md` §17.8); the push is
 bots-on-the-phone with zero network, then iMessage.
@@ -46,18 +46,18 @@ bots-on-the-phone with zero network, then iMessage.
 
 ## 2 · Options considered
 
-- **A · "The website, verbatim"** — port the radial `PlayerRing` ellipse.
+- **A · "The website, verbatim"** - port the radial `PlayerRing` ellipse.
   Rejected: at 375 pt wide the ellipse drops side seats into the fan zone,
   battles compress to ~180 pt, seat names collide with the deck/discard
   wells. The ring is a desktop luxury. (Frame A1.)
-- **B · "Horseshoe" — CHOSEN.** The IOS_APP_DESIGN banded layout with the
+- **B · "Horseshoe" - CHOSEN.** The IOS_APP_DESIGN banded layout with the
   web's materials and one new idea: opponents sit on a **flattened arc** that
   preserves seating order (left neighbor at the left edge, right neighbor at
   the right) without ever dropping below y≈150. Zones degrade independently:
   the arc zigzag-staggers at 6+ opponents, battles wrap 4-per-row and shrink
   at 9+, the fan compresses to ~21 pt exposure at 15 cards. (Frames B1–B4,
   S1–S2.)
-- **C · "Strip"** — the watch's Option-H economy scaled up (flat count strip,
+- **C · "Strip"** - the watch's Option-H economy scaled up (flat count strip,
   huge midfield). Viable; kept as the landscape/iPad-compact direction and as
   a fallback if Dynamic-Type-XL breaks the arc chips. On SE portrait it
   wastes its won space in typical rounds and erases identity. (Frame C1.)
@@ -70,11 +70,11 @@ skinned in the flat "Gosizdat" felt. Where the two passes disagreed:
 
 | Question | This study | Parallel study | Kept |
 |---|---|---|---|
-| Opponent zone | horseshoe arc (seating order preserved) | flat strip + roster sheet | **Arc** — identity on-screen matters on a phone; but the **roster sheet is adopted** as the arc's tap-through detail view |
-| Materials | website's wool/wood/fern | flat felt + wool tint | **Wool/wood/fern** — the owner's "lean on the website" direction |
-| Big-hand handling | tighter overlap (~21 pt exposure) | **press-drag fan scrub** (touched card lifts/magnifies; release arms) | **Both** — overlap to ~15 cards, scrub as the interaction from ~12 up; keeps a 19-card hand playable with no second row |
-| Cover interaction | tap-select, tap/drag commit | **arm-then-target** (tap card, tap open attack) | **Both** — arm-then-target ships as the precision path alongside drag |
-| Convergences | — | zone-stack bands, kernel-only gating, count+shield chips, ko-locale proof | agreement counts as evidence: the banded skeleton is right |
+| Opponent zone | horseshoe arc (seating order preserved) | flat strip + roster sheet | **Arc** - identity on-screen matters on a phone; but the **roster sheet is adopted** as the arc's tap-through detail view |
+| Materials | website's wool/wood/fern | flat felt + wool tint | **Wool/wood/fern** - the owner's "lean on the website" direction |
+| Big-hand handling | tighter overlap (~21 pt exposure) | **press-drag fan scrub** (touched card lifts/magnifies; release arms) | **Both** - overlap to ~15 cards, scrub as the interaction from ~12 up; keeps a 19-card hand playable with no second row |
+| Cover interaction | tap-select, tap/drag commit | **arm-then-target** (tap card, tap open attack) | **Both** - arm-then-target ships as the precision path alongside drag |
+| Convergences | - | zone-stack bands, kernel-only gating, count+shield chips, ko-locale proof | agreement counts as evidence: the banded skeleton is right |
 
 ## 3 · The Option B zone spec (SE reference; layout is proportional above SE)
 
@@ -87,7 +87,7 @@ skinned in the flat "Gosizdat" felt. Where the two passes disagreed:
 | **Discard** | x 312–370, y 170–260 | Fanned backs + count. Counts only. |
 | **Battles** | x 70–305, y 176–436 | Pairs 56×76, covers rotated +12°, 4/row, 3 rows; at 9+ pairs drop to 44×61; at 13+ show "+N ▾" chip → sheet. Drop-target rings amber (`--color-warning`). In-flight cards 45% opacity. |
 | Status line | y 442–458 | One transient toast; never a banner. |
-| **You-defend mark** | y 472 left | Gold shield + "you defend" beside the action bar when you are the defender (replaces the web's center arrow — clutter at SE size; watch-proven idiom). |
+| **You-defend mark** | y 472 left | Gold shield + "you defend" beside the action bar when you are the defender (replaces the web's center arrow - clutter at SE size; watch-proven idiom). |
 | **Action bar** | y 462–506 right | Wooden 72×40 buttons, ≤3, kernel-gated, contextual from {Attack · Cover · Pass · Pickup · Good}. |
 | **Hand fan** | y 510–650 | 52×73 cards, ±3°/card fan; compresses, never paginates. Tap = select (red ring + 14 pt lift), tap again / drag up = commit; illegal = shake + `.rigid`, zero dialogs. |
 
@@ -98,11 +98,11 @@ see the consolidation report for where the diff engine should ultimately live).
 ## 4 · The materials decision (the one deviation from IOS_APP_DESIGN §5)
 
 The owner's direction for this phase: the phone app should **lean on what the
-website does** — wool/wood/fern — rather than the doc's flat "Gosizdat" felt.
+website does** - wool/wood/fern - rather than the doc's flat "Gosizdat" felt.
 Concretely:
 
 - **Table background = procedural wool** (port `WoolBackground.tsx`'s
-  generator to CGContext, drawn once per seed and cached — the identical
+  generator to CGContext, drawn once per seed and cached - the identical
   pattern already used by `FernCardBack.swift`).
 - **Buttons = procedural wood** (port `WoodTexture.tsx` the same way).
 - **Card backs = fern** (already ported).
@@ -110,7 +110,7 @@ Concretely:
   spring, SF Compressed numerals).
 
 Until the two generators land, `FColor.table` + vignette remains the interim
-skin — but the wool is the brand; schedule it inside the offline milestone,
+skin - but the wool is the brand; schedule it inside the offline milestone,
 not after.
 
 ## 5 · Research: is it safe to defer the watch app and networking? (Yes.)
@@ -125,16 +125,16 @@ added this doc):
    penalty. Gotchas to plan for, none blocking: watch bundle id must be
    prefixed by the iOS app's (`cards.foolish.app.watchkitapp`), watch
    version/build must match the iOS app's at upload (CI pitfall), and we want
-   the *companion* (not watch-only) template — which is exactly
+   the *companion* (not watch-only) template - which is exactly
    `WATCHOS_APP_PLAN.md`'s plan. The only repo prerequisite stays "watchOS
    slices in `make ios-lib`."
 2. **Shipping offline-only v1 is unproblematic.** Nothing in the review
    guidelines requires networking; 4.2 (minimum functionality) is about
    usefulness, which offline bots + replays + tutorial clears. When accounts
    arrive later: guideline 4.8 does **not** apply to an own-account
-   (username/password) system — Sign in with Apple is only forced if a
+   (username/password) system - Sign in with Apple is only forced if a
    third-party login ships; 5.1.1(v) in-app account deletion applies the
-   moment accounts exist (the endpoint already merged — `4108a5e`); privacy
+   moment accounts exist (the endpoint already merged - `4108a5e`); privacy
    labels must be updated in the same release. Adding IAP later is a normal
    update.
 3. **Practical consequence for milestones:** nothing about the current
@@ -146,13 +146,13 @@ added this doc):
 ## 6 · Handoff pointers
 
 - Components exist, uncompiled (`ios/FoolishKit/Boards/*`,
-  `IOS_APP_DESIGN.md` §17.4) — this study adjusts their composition/skins,
+  `IOS_APP_DESIGN.md` §17.4) - this study adjusts their composition/skins,
   not their contracts. First Mac session checklist in §17.6 still governs.
 - Bot names on all picker/table surfaces go through the display mapping in
   `docs/IOS_BOT_NAMING.md` (the 10-rung km-to-Moscow ladder; ⚙ icon; `%`
-  never renders; the picker shows the km flavor line — mockup frames R1–R3).
+  never renders; the picker shows the km flavor line - mockup frames R1–R3).
 - The iMessage extension reuses this exact table at 2–4 players inside its
-  expanded sheet — see `docs/imessage-layout.html` M4.
+  expanded sheet - see `docs/imessage-layout.html` M4.
 - Acceptance items to add to milestone B's DoD: B1/B2/S1/S2 frames
   reproduced on device at SE size; zigzag arc verified at 8 players; card
   counts sum to 52 in every screenshot (the watch study's conservation rule).
