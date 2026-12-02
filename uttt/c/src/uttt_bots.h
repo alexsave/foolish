@@ -373,8 +373,6 @@ typedef struct {
  * in forty, and sixty rounds would hand out a free promotion; asking twice
  * makes it one in sixteen hundred. Five candidates died at that gate,
  * including one that read 57.0% and then 44.5%. */
-UtttWeights uttt_weights_default(void);
-void        uttt_weights_set(const UtttWeights *w);
 
 /* THE SHORTEST FORCED WIN for the side to move, in plies, or 0 if there is
  * none inside `nodes`. `out` receives the move when there is one.
@@ -394,17 +392,6 @@ int uttt_tree_proof(const UtttGame *g, long playouts, uint64_t *rs);
  * against an exhaustive one. +1 win, 0 draw, -1 loss for the side to move,
  * and 2 when `depth` plies were not enough to settle it. */
 int uttt_solve(const UtttGame *g, int depth);
-
-/* How many empty squares the bots will still switch to exact play at. The
- * shipped value is the one in uttt_bots.c; this moves it so a test or a
- * head-to-head can hold two settings against each other. */
-void uttt_solve_gate(int empties);
-
-/* How many nodes exact play may spend on one move. */
-void uttt_solve_budget(long nodes);
-
-/* Whether the root drops moves that a symmetry makes duplicates of others. */
-void uttt_root_symmetry(int on);
 
 /* WHAT QUILL THINKS OF A POSITION: the expected score of the side to move,
  * 0..1 with a draw worth half, from a fresh tree of `playouts` playouts.

@@ -378,7 +378,6 @@ void uttt_dl_init(UtttDL *d, UtttPt *pt, int cap_pt,
     d->pt = pt; d->cap_pt = cap_pt; d->n_pt = 0;
     d->poly = poly; d->cap_poly = cap_poly; d->n_poly = 0;
 }
-void uttt_dl_reset(UtttDL *d) { d->n_pt = 0; d->n_poly = 0; }
 
 /* A flat stroke, as ONE polygon.
  *

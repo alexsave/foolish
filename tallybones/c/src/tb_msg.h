@@ -114,8 +114,6 @@ extern const MsgWholeSpec TB_MSG_SPEC;
  * id); it never reaches the wire. */
 void tb_tag(const uint8_t seed[32], const uint8_t *id, int id_len, uint8_t out[TB_TAG_LEN]);
 
-/* The game's identity (D21): SHA-256("tallybones.game.1|" || seed)[0..8). */
-void tb_game_id(const uint8_t seed[32], uint8_t out[8]);
 
 /* A NICKNAME, JUDGED (foolish's msg_nickname_verdict) by shared/c/msg_seat_tag's
  * msg_seat_name_verdict. The host trims; the caps are there. Rejects rather
@@ -261,7 +259,5 @@ int tb_rec_find(const uint8_t *recs, int n, const TbMsg *m);
 /* Record `seat`'s tag for this game at the front, replacing any record of
  * it; the oldest fall off. `recs` holds TB_REC_BYTES. The new byte count. */
 int tb_rec_put(uint8_t *recs, int n, const TbMsg *m, int seat);
-/* Drop this game's records. The new byte count. */
-int tb_rec_forget(uint8_t *recs, int n, const TbMsg *m);
 
 #endif

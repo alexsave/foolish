@@ -37,7 +37,6 @@ typedef struct {
 
 void uttt_dl_init(UtttDL *d, UtttPt *pt, int cap_pt,
                   UtttPoly *poly, int cap_poly);
-void uttt_dl_reset(UtttDL *d);
 
 /* ---------------------------------------------------------- rough.js port */
 typedef struct {

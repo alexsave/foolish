@@ -18,7 +18,6 @@ int         uttt_lang(void);                /* the current FS_L_*, English (0) b
 void        uttt_lang_set(int lang);        /* out of range is English                    */
 int         uttt_lang_count(void);
 const char *uttt_lang_code(int lang);       /* "en", "ru", ...; "" out of range           */
-int         uttt_lang_rtl(int lang);
 
 /* THE PHONE DECIDES: `tags` is its ordered preference list, comma separated
  * ("de-CH,fr-CH,en-US"), and the FIRST tag whose language subtag this table

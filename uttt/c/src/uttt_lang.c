@@ -58,11 +58,6 @@ const char *uttt_lang_code(int lang)
     return lang >= 0 && lang < FS_L_COUNT ? FS_LANGUAGES[lang].code : "";
 }
 
-int uttt_lang_rtl(int lang)
-{
-    return lang >= 0 && lang < FS_L_COUNT && FS_LANGUAGES[lang].rtl;
-}
-
 static int lower(int c) { return c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c; }
 
 /* One tag's language subtag (up to the first '-' or '_'), against the

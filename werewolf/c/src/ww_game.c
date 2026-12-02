@@ -111,10 +111,6 @@ static const WwRecord *record_of(const WwGame *g, int seat, int night) {
     return 0;
 }
 
-int ww_night_has_record(const WwGame *g, int seat) {
-    return record_of(g, seat, g->night) != 0;
-}
-
 // Append one record. The only writer of g->rec and g->turn, so "turn counts
 // accepted records" is true by construction rather than by every caller
 // remembering - and Rule P clause 2 reads that count.
