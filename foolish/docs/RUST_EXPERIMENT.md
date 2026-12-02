@@ -1,4 +1,7 @@
-# rust/ - evidence against rewriting the kernel in Rust
+# Rust experiment (October 2026): evidence against rewriting the kernel in Rust
+
+The code was deleted on 2026-12-02; it is at commit 91dc6b3f6 under `foolish/rust/` (`git show 91dc6b3f6:foolish/rust/README.md`, `git checkout 91dc6b3f6 -- foolish/rust` to re-run it).
+Paths below are as they were in that directory.
 
 > ## Read this first
 >
