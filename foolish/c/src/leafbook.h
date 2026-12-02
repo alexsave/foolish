@@ -34,14 +34,6 @@
 #define LEAFBOOK_K 6
 #endif
 
-// Pack a rank-compacted 52-bit hand (suit su => bits su*13.., each suit block
-// already using only compacted rank bits 0..5) into 24 bits: 6 bits/suit.
-static inline uint32_t leafbook_pack24(uint64_t H) {
-    uint32_t out = 0;
-    for (int su = 0; su < 4; su++)
-        out |= (uint32_t)((H >> (su * 13)) & 0x3Full) << (su * 6);
-    return out;
-}
 
 // ---- CHD minimal-perfect-hash primitives (shared by builder + probe) ----
 // At K=5 the ~20k entries fit L1 only as a 1-byte-per-entry value array indexed

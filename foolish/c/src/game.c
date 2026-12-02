@@ -1018,11 +1018,6 @@ void game_copy_head(Game *dst, const Game *src, size_t n) {
     if (n > offsetof(Game, rep_live)) dst->rep_live = false;
 }
 
-uint64_t game_rep_fingerprint(const Game *g) {
-    GameRepPosition p;
-    return rep_position(g, &p) ? game_rep_position(&p) : 0;
-}
-
 // The engine's checkpoint, right after a pickup, on a game still running.
 // `drew` says whether the pickup's refill handed anyone a card. True for a draw.
 static bool rep_checkpoint(Game *g, bool drew) {

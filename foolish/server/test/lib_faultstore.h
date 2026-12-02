@@ -18,7 +18,6 @@
 cb_store *fs_wrap(cb_store *inner);
 void fs_fail_at(long k, int rc);
 void fs_off(void);
-long fs_calls(void);     // store calls since fs_fail_at
 bool fs_failed(void);    // the chosen call has failed
 
 #endif

@@ -611,8 +611,6 @@ uint64_t game_rep_position(const GameRepPosition *p);
 // the ring's, records `fp`, and returns true when `fp` was already held twice:
 // the position's third occurrence.
 bool game_rep_checkpoint(GameRepetition *r, uint64_t fp, int stock, int discard, uint32_t in_mask);
-// The engine's position of `g` (the stock read off g->deck), for the tests.
-uint64_t game_rep_fingerprint(const Game *g);
 
 // MARKS `g` A FULL GAME THAT CARRIES THE RULE (Game.rep_live) and starts its
 // ring empty. EVERY DEAL attaches its own Game (start_game, start_game_with_deck),

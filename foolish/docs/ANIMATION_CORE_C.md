@@ -226,7 +226,7 @@ layer keeps only rendering + React state mechanics.
 
 **iOS.** `c/ios/ios_api.c` exports `fio_anim_plan_packed(in, len, out, cap)` -
 the stream and its per-step boards cross as PACKED BYTES, in, and the plan comes
-back packed - plus `fio_anim_should_drop_stale(...)`. `sdk/swift/AnimPlanWire.swift`
+back packed. `sdk/swift/AnimPlanWire.swift`
 is the decoder. There is no JSON plan: `fio_anim_plan_json` is deleted, since two
 plans in two formats are two rules waiting to disagree. Exercised natively by
 `make ios-smoke` (`plan_wire_check`).
