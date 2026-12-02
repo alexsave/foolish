@@ -72,8 +72,3 @@
   font-weight: bold;
 }
 
-[data-theme="soviet"] .form-label {
-  font-family: var(--font-family-primary) !important;
-  text-shadow: none;
-  font-weight: bold;
-}

@@ -178,30 +178,6 @@ a {
   font-weight: normal;
 }
 
-/* Big titles - Red on gold banner */
-[data-theme="soviet"] .title--brand,
-[data-theme="soviet"] p.title--brand {
-  color: var(--color-soviet-red) !important;
-  text-shadow: none;
-  letter-spacing: 4px;
-  font-weight: bold;
-  background-color: #E79743;
-  padding: 15px 80px;
-  display: inline-block;
-  transform: translateY(-50px) rotate(-20deg);
-}
-
-[data-theme="soviet"] .title--page,
-[data-theme="soviet"] p.title--page {
-  color: var(--color-soviet-red) !important;
-  text-shadow: none;
-  letter-spacing: 4px;
-  font-weight: bold;
-  background-color: #F5E6C8;
-  padding: 15px 40px;
-  display: inline-block;
-}
-
 /* Secondary elements - Bold black text */
 [data-theme="soviet"] .title--section,
 [data-theme="soviet"] .subtitle {
@@ -217,9 +193,6 @@ a {
 [data-theme="soviet"] .btn-action-text {
   text-transform: uppercase;
   letter-spacing: 2px;
-  font-weight: bold;
-  color: #B32929 !important;
-  text-shadow: none;
 }
 
 /* General text - cream on dark */
