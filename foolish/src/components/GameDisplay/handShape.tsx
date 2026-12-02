@@ -1,8 +1,7 @@
 // handShape - where my hand's cards sit, which is the KERNEL's answer.
 //
-// The hand used to be a flex row that kept squeezing its cards (down to 20px,
-// then off both screen edges). It now splits into two rows exactly the way the
-// iMessage fan does, because both ask the same C rule: c/src/hand_layout.h
+// The hand splits into two rows exactly the way the iMessage fan does, rather
+// than squeezing its cards, because both ask the same C rule: c/src/hand_layout.h
 // hand_layout, reached through ClientTable.handLayout. This file holds the
 // web's units for it, the one width rule, the set of cards the hand lays out,
 // and the context that hands the answer to everything that has to move with it

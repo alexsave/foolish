@@ -76,7 +76,7 @@ c/tools/wasm_anatomy/wasm-anatomy.sh a.wasm b.wasm \
     -o out.html -t "My modules" -s "subtitle"
 ```
 
-Requires only `node` — no build step, no toolchain. Each module is parsed and
+Requires `node`, and runs straight from the source. Each module is parsed and
 disassembled straight from its bytes; the page degrades gracefully by what the
 binary carries:
 

@@ -49,7 +49,7 @@ when still in doubt, skip.
    corruption.
 4. **Ship only behind green gates** (§6).
 
-### How to measure module pages (no external tools needed)
+### How to measure module pages with node and the built modules
 
 ```sh
 cd c && make build/rules.wasm build/guards.wasm

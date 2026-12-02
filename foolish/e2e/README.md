@@ -9,7 +9,6 @@ to the backend, `src/common/backend.ts`, stood in for by
 Whole games run on the C Table in memory (`helpers/server_table.ts`,
 `helpers/table_mem.ts`, `helpers/table_fixture.ts`).
 
-There is no server here and no database.
 The server is c_base, in C, and its tests are c_base's (`c_base/test`: the
 routes through `cb_handle`, the stores on SQLite and DynamoDB Local, the push
 stream over a real socket, and a smoke that plays whole games against

@@ -61,8 +61,8 @@ The dev server needs the backend (c_base, `cbase serve` locally), configured thr
 | `npm run gen` | Regenerate the TS and Swift modules from the C. Ten other scripts run it first. |
 | `npm run sounds` | Synthesise the placeholder sounds into `public/audio/gen/` (see [`docs/AUDIO.md`](docs/AUDIO.md)). `dev` and `build` run it first. |
 | `npm run dev` / `build` / `start` | The website. |
-| `npm run test:e2e` | The kernel through the shipped wasm, the client and the page in jsdom; no server, no database (see [`e2e/README.md`](e2e/README.md)). |
-| `npm run test:validate` | The 17 derived gates in `e2e/validation/`. No database, no network, no compiler. |
+| `npm run test:e2e` | The kernel through the shipped wasm, the client and the page in jsdom, against a kernel-backed stand-in for the backend (see [`e2e/README.md`](e2e/README.md)). |
+| `npm run test:validate` | The 17 derived gates in `e2e/validation/`: node tests that read the repo's own files. |
 | `npm run typecheck` | The app and the e2e suite, separately. |
 | `npm run bot:game` | Headless bot-vs-bot games through the C kernel. |
 | `npm run metrics` | The numbers the `metrics` workflow posts on a pull request. |
@@ -124,7 +124,7 @@ ios/          Ten Xcode targets, generated from project.yml by xcodegen.
                    on a simulator, deterministically, for QA and store photos.
 
 e2e/          198 files: the kernel through the shipped wasm, the client and
-              the page in jsdom. No server and no database.
+              the page in jsdom, against a kernel-backed backend stand-in.
   validation/ derived gates: tests that walk the repo and assert about it.
 
 foolyard/     a discrete-event simulation of the whole table: simulated server,
@@ -212,7 +212,7 @@ One shared driver runs encode and decode.
 Derived events cost zero bits, every hidden card's identity is entropy-coded at the moment it is dealt, and an optional blob packs player names and per-move timing spanning nanoseconds to weeks.
 The server verifies the round trip byte for byte before persisting.
 
-**The iMessage game has no server.**
+**The iMessage game runs entirely on the players' devices.**
 The entire game state rides the `MSMessage` URL and is replayed locally on each device, 2 to 8 players.
 The shipped extension links no network stack at all, and that is verified on the archive rather than asserted: `otool -L` shows no CFNetwork or Network.framework, and a symbol grep for websocket and URLSession returns nothing.
 Keeping the bot ladder out of that bundle takes enforcement at two levels, C archive and Swift module, because either one alone can be undone by link order.
@@ -239,7 +239,7 @@ The answer the experiment produced was "do not do the rewrite", and its README o
 
 `npm run test:e2e` runs the **actually shipped** kernel through the same wasm the browser loads, the real client reconciliation, and the real page tree in jsdom.
 Only the page's one seam to the backend, `src/common/backend.ts`, is stood in for, and what stands in serves real kernel-made envelopes and pushes.
-There is no server and no database in it: the server is c_base, and its own tests (`c_base/test`) cover the routes, both stores, the push stream and a smoke that plays whole games against `cbase serve`.
+The server is c_base, and its own tests (`c_base/test`) cover the routes, both stores, the push stream and a smoke that plays whole games against `cbase serve`.
 Nothing about gameplay is mocked, and the fuzz and rearrange suites have found real card-duplication exploits; the ones whose every question was for the kernel now live in `c/tests/tests.c`.
 
 `e2e/validation/` is a different animal: gates that **derive** their answer by walking the repo, because a hand-written list rots silently and several already did.

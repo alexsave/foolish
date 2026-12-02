@@ -5,7 +5,7 @@ make -C uttt/c run        1000 games, encoded, decoded, checked
 make -C uttt/c asan       the same under ASan + UBSan
 ./uttt/c/build/uttt_test 50000 12345     more games, different seed
 
-make -C uttt/c render     the board, to build/board.png, without Xcode
+make -C uttt/c render     the board, to build/board.png, with clang alone
 ./uttt/c/build/uttt_render rulebook 54   just the door, blown up
 make -C uttt/c ios-smoke  every entry point Swift calls, without a Mac
 make -C uttt/c analyse CODE=<code or link>   every ply held against quill

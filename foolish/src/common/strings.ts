@@ -1,15 +1,8 @@
 // The site's strings - the type, the English floor, and how a language is
-// loaded. THE TABLE ITSELF IS NOT HERE ANY MORE.
-//
-// It used to be: three languages and a hundred and sixty keys written out in
-// this file, while the phone app carried twenty-five languages and its own
-// table in Swift. Two tables, no seam. They shared ten key names and disagreed
-// about sixteen of the thirty cells those ten covered, which is what a seam
-// being absent looks like.
-//
-// The strings are C now - c/i18n/strings_<code>.c, one file per language, keys
-// in c/i18n/keys.h - and tools/datagen writes this side and FoolishKit's from
-// them at build time. Changing a string is editing the C.
+// loaded. The table itself is C: c/i18n/strings_<code>.c, one file per
+// language, keys in c/i18n/keys.h. tools/datagen writes this side and
+// FoolishKit's from them at build time, so the site and the phone app read one
+// table. Changing a string is editing the C.
 //
 // ONE MODULE PER LANGUAGE, LOADED ON DEMAND. English is imported statically: it
 // is the prerendered shell's language and the fallback floor, so it has to be
