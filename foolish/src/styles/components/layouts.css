@@ -304,27 +304,10 @@
   width: 100%;
 }
 
-/* No column cap. For a page that is a WALL of text and deliberately does not
-   scroll (support, privacy), 800px throws away most of a desktop window and
-   pushes the tail of the page off the bottom. The block stays centred; only the
-   ceiling on its width goes. */
-.content--full-width {
-  max-width: none;
-  width: 100%;
-}
-
 .content--centered {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.content--gap-sm {
-  gap: var(--spacing-sm);
-}
-
-.content--gap-md {
-  gap: var(--spacing-lg);
 }
 
 .content--gap-lg {
@@ -436,10 +419,6 @@
   flex-direction: column;
 }
 
-.flex-row {
-  flex-direction: row;
-}
-
 .flex-wrap {
   flex-wrap: wrap;
 }
@@ -449,24 +428,12 @@
   justify-content: center;
 }
 
-.flex-between {
-  justify-content: space-between;
-}
-
 .flex-end {
   justify-content: flex-end;
 }
 
 .items-center {
   align-items: center;
-}
-
-.items-start {
-  align-items: flex-start;
-}
-
-.items-end {
-  align-items: flex-end;
 }
 
 .justify-center {
@@ -489,20 +456,6 @@
   gap: var(--spacing-md);
 }
 
-.gap-lg {
-  gap: var(--spacing-lg);
-}
-
-/* ===== Player List (Lobby) ===== */
-.player-list {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  position: relative;
-  z-index: var(--z-content);
-}
-
 /* ===== Player Card (Lobby) ===== */
 .player-card {
   border: var(--border-wood);
@@ -523,10 +476,6 @@
   z-index: var(--z-drag-overlay);
 }
 
-.player-card--drop-target {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
 .player-card__name {
   z-index: var(--z-content);
   text-align: center;
@@ -540,23 +489,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-}
-
-/* Player card wrapper (for drag operations) */
-.player-card-wrapper {
-  position: relative;
-  width: 250px;
-  margin-bottom: var(--spacing-xs);
-  user-select: none;
-  cursor: move;
-  transition: var(--transition-base);
-}
-
-.player-card-wrapper--dragging {
-  opacity: 0.3;
-  transform: scale(1.05);
-  transition: none;
-  pointer-events: none;
 }
 
 /* ===== Game Card (Dashboard) ===== */
@@ -660,98 +592,6 @@
 .badge--gameover {
   background-color: var(--color-status-gameover);
   color: var(--color-text-muted);
-}
-
-/* ===== Player Ring (Game Display) ===== */
-.player-ring__item {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 80px;
-  height: 80px;
-  transform: translate(-50%, -50%);
-}
-
-.player-ring__name {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-primary);
-  text-align: center;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.player-ring__sword {
-  font-size: var(--font-size-md);
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ===== QR Code Container ===== */
-.qr-container {
-  margin-bottom: 10px;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 120px;
-  height: 120px;
-  padding: 5px;
-  border: var(--border-wood);
-  box-sizing: border-box;
-  box-shadow: var(--shadow-wood-card);
-  z-index: var(--z-content);
-}
-
-/* ===== Deck Area ===== */
-.deck-area {
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 0;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 240px;
-  width: 100px;
-}
-
-.deck-area__count {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  text-shadow: var(--text-shadow-dark);
-  pointer-events: none;
-  z-index: 1003;
-}
-
-.deck-area__trump {
-  font-size: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ===== Table Battles Container ===== */
-.table-battles {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 300px;
-  margin: 0 auto;
 }
 
 /* ===== Win Screen ===== */
@@ -937,11 +777,6 @@
   border: none !important;
 }
 
-[data-theme="soviet"] .qr-container {
-  border-color: #CC0000;
-  box-shadow: 3px 3px 0 #0A0A0A;
-}
-
 [data-theme="soviet"] .win-screen__title {
   color: var(--color-soviet-red);
   text-transform: uppercase;
@@ -961,11 +796,7 @@
 /* Game display fonts */
 [data-theme="soviet"] .game-container,
 [data-theme="soviet"] .game-container *,
-[data-theme="soviet"] .title--game-display,
-[data-theme="soviet"] .player-ring__name,
-[data-theme="soviet"] .deck-area__count,
-[data-theme="soviet"] .action-buttons,
-[data-theme="soviet"] .action-buttons * {
+[data-theme="soviet"] .title--game-display {
   font-family: var(--font-family-primary) !important;
 }
 
