@@ -19,11 +19,6 @@ void tb_tag(const uint8_t seed[32], const uint8_t *id, int id_len, uint8_t out[T
     msg_whole_tag(&TB_MSG_SPEC, seed, id, id_len, out);
 }
 
-void tb_game_id(const uint8_t seed[32], uint8_t out[8])
-{
-    msg_whole_game_id(&TB_MSG_SPEC, seed, out);
-}
-
 static int started(const TbMsg *m)
 {
     return msg_whole_started(&m->w);
@@ -266,11 +261,6 @@ int tb_msg_resolve(const TbMsg *m, int record, int tag_seat, int is_dm, int i_se
 int tb_rec_find(const uint8_t *recs, int n, const TbMsg *m)
 {
     return msg_whole_rec_find(&TB_MSG_SPEC, recs, n, &m->w);
-}
-
-int tb_rec_forget(uint8_t *recs, int n, const TbMsg *m)
-{
-    return msg_whole_rec_forget(&TB_MSG_SPEC, recs, n, &m->w);
 }
 
 int tb_rec_put(uint8_t *recs, int n, const TbMsg *m, int seat)

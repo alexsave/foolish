@@ -163,8 +163,6 @@ int ww_night_order(const WwGame *g, int night, uint8_t *out);
 // WW_NO_SEAT when no wolf is alive.
 int ww_night_decider(const WwGame *g);
 
-// Has this seat's record for the current night landed yet?
-int ww_night_has_record(const WwGame *g, int seat);
 
 // THE one night entry point. `seat` chooses `target` (WW_NO_SEAT for no
 // choice), optionally carrying `chat` (wolves only - a non-wolf that tries is

@@ -22,25 +22,12 @@ static uint32_t rnd(uint64_t *s, uint32_t n)
  * Scores a MOVE, not a position. Cheap on purpose: it is also the playout
  * policy for the strongest bot, where it runs millions of times. */
 
-static UtttWeights W = {
+static const UtttWeights W = {
     .win_block = 120, .deny_block = 70, .decided_target = -55,
     .closer = -25, .meta_gift = -400, .bias_one_in = 4, .leaf_cutoff = 12,
     .cell_w  = { 3, 2, 3,  2, 4, 2,  3, 2, 3 },
     .block_w = { 3, 2, 3,  2, 4, 2,  3, 2, 3 },
 };
-
-UtttWeights uttt_weights_default(void)
-{
-    UtttWeights d = {
-        .win_block = 120, .deny_block = 70, .decided_target = -55,
-        .closer = -25, .meta_gift = -400, .bias_one_in = 4, .leaf_cutoff = 12,
-        .cell_w  = { 3, 2, 3,  2, 4, 2,  3, 2, 3 },
-        .block_w = { 3, 2, 3,  2, 4, 2,  3, 2, 3 },
-    };
-    return d;
-}
-
-void uttt_weights_set(const UtttWeights *w) { W = *w; }
 
 /* BOTH OF THESE WERE A NINE-BYTE COPY AND A NINE-BYTE SCAN to ask one
  * question about one block. They are the playout policy of the strongest
@@ -412,7 +399,7 @@ static int sym_fixes(const UtttGame *g, int s)
  *
  * Which is why the check runs first and leaves immediately: after the
  * opening it is seven comparisons that find nothing. */
-static int use_root_sym = 1;
+static const int use_root_sym = 1;
 
 static int root_dedupe(const UtttGame *g, uint8_t *list, int n)
 {
@@ -489,11 +476,11 @@ static uint64_t pos_key(const UtttGame *g)
  * is bought for exactness, not for Elo, and the next person to wonder why
  * a stronger endgame did not show up in the ladder can stop here. */
 #define SOLVE_NODES 20000L
-static long solve_nodes = SOLVE_NODES;
+static const long solve_nodes = SOLVE_NODES;
 /* A cheap filter so the opening does not pay the budget to learn nothing:
  * with this many squares still empty a proof is hopeless anyway. */
 #define SOLVE_EMPTIES 30
-static int solve_gate = SOLVE_EMPTIES;
+static const int solve_gate = SOLVE_EMPTIES;
 
 static int solve(UtttGame *g, int depth_left, long *nodes)
 {
@@ -1479,11 +1466,6 @@ int uttt_solve(const UtttGame *g, int depth)
     return solve(&t, depth, &left);
 }
 
-/* For the measurement only: flip canonical-by-symmetry hashing on or off and
- * empty the table, so one binary can run both sides of the comparison. */
-void uttt_solve_gate(int empties) { solve_gate = empties; }
-void uttt_solve_budget(long nodes) { solve_nodes = nodes; }
-void uttt_root_symmetry(int on) { use_root_sym = on; }
 
 
 
