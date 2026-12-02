@@ -145,18 +145,12 @@ function productCopies(): string[] {
     // own stdio.h says a build that needs a different stdio keeps its own, and
     // the card kernel does (c/wasm/include/stdio.h, fprintf for research builds).
     const wasm = ['c/wasm/libc.c', 'c/wasm/libm.c', 'c/wasm/include/string.h', 'c/wasm/include/math.h'];
-    // THE ONE KNOWN COPY, left out by name so it is not a silent hole. The third
-    // product forked before the registry moved to shared/ and still reads its
-    // own (its i18n_source_of_truth test and its datagen are rooted at it). It
-    // is paused and out of this gate's reach; retiring it is its own change,
-    // and deleting this line is how that change proves itself.
-    const known = new Set(['werewolf/c/i18n/languages.h']);
     const out: string[] = [];
     for (const p of products) {
         for (const d of flatDirs) for (const f of flat) out.push(`${p}/${d}/${f}`);
         for (const h of [...headers, ...wasm]) out.push(`${p}/${h}`);
     }
-    return out.filter((p) => !known.has(p));
+    return out;
 }
 
 test('the product does not keep its own copy of a shared file', () => {

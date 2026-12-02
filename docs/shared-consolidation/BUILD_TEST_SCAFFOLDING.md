@@ -162,7 +162,7 @@ This is a real "(c) liftable after parameterising" case in REUSE_AUDIT's own tax
 | --- | --- | --- |
 | foolish | 25 (`foolish/c/i18n/strings_*.c`, one file per language) | not applicable - foolish's generator reads it (`shared/README.md:20`) |
 | uttt | 25, named explicitly in `uttt/c/Makefile:27` (`LANGS := en ru ko zh vi es pt fr de it ja pl uk tr id th nl sv da no fi cs ro he ar`) | yes - compiled into its kernel, indexed by `FsLang` |
-| werewolf | 25 (`werewolf/c/i18n/strings_*.c`) | no - has its own `werewolf/c/i18n/languages.h`, a separate copy, not the shared one |
+| werewolf | 0 (its forked copy of foolish's Durak tables was deleted on 2026-12-02) | no |
 | pickemup | 1 (English only - `pickemup/c/i18n/` has only `keys.h` and `strings_en.c`) | no - `grep -rln "languages.h\|FS_L_" pickemup/c chuiniu/c tallybones/c` returns nothing |
 | chuiniu | 1 (English only) | no |
 | tallybones | 1 (English only) | no |

@@ -61,14 +61,11 @@ inherited C that compiles into this product.
 
 ### Kept, unread, and honestly stale
 
-- `c/i18n/**` (25 files) - a C string table plus one generated module per
-  language. The MECHANISM is exactly right and belongs in a core; the CONTENTS
-  are 24 languages of Durak. Nothing here compiles into this product yet.
-- `e2e/validation/**` (18 files) - the derived-gate pattern, which is genuinely
-  worth keeping. They are stale against this tree (they name deleted paths) and
-  there is no npm here to run them with. Kept as the pattern, not as a gate; the
-  gate that actually runs is `ios/scripts/release_gate.sh`, which is the same
-  idea written for this product.
+- `c/i18n/**` and `e2e/validation/**` were deleted on 2026-12-02: 24 languages
+  of Durak strings that nothing compiled, and 18 derived gates that named paths
+  this tree never had and had no npm to run them. Both are in git at 4f6d9c92c
+  if the patterns are wanted for a core. The gate that runs here is
+  `ios/scripts/release_gate.sh`, the same idea written for this product.
 
 ---
 
