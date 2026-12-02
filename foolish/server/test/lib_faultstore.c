@@ -11,22 +11,19 @@ typedef struct {
     cb_store *inner;
 } fault_store;
 
-static atomic_long g_left = -1, g_calls;
+static atomic_long g_left = -1;
 static atomic_int g_rc, g_failed;
 
 void fs_fail_at(long k, int rc) {
-    atomic_store(&g_calls, 0);
     atomic_store(&g_failed, 0);
     atomic_store(&g_rc, rc);
     atomic_store(&g_left, k);
 }
 void fs_off(void) { atomic_store(&g_left, -1); }
-long fs_calls(void) { return atomic_load(&g_calls); }
 bool fs_failed(void) { return atomic_load(&g_failed) != 0; }
 
 // true when this call is the one to fail.
 static bool take(void) {
-    atomic_fetch_add(&g_calls, 1);
     long left = atomic_load(&g_left);
     while (left >= 0) {
         if (atomic_compare_exchange_weak(&g_left, &left, left - 1)) {

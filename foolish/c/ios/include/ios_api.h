@@ -371,12 +371,6 @@ int fio_last_reject(void);
 int fio_anim_plan(const uint8_t *in, int len);
 const void *fio_anim_plan_ptr(void);
 
-// The live-broadcast version gate (anim_should_drop_stale): should a broadcast
-// at `incoming` be dropped as stale given the newest applied `last`? The has_*
-// flags model a missing version (a replay sequence, never gated): pass 0 for
-// "none". Returns 1 (drop) or 0 (apply). Provided for a future iOS/Steam optimism
-// layer; the web already routes its feed gate through the same C.
-int fio_anim_should_drop_stale(int has_last, int last, int has_incoming, int incoming);
 
 // ---------- the shape of a sequence (anim_plan.h beats + role beat) ---------
 //
@@ -1540,7 +1534,6 @@ uint32_t fio_net_do(const void *intent, int64_t now_ms);
 const void *fio_net_next_request(int64_t now_ms);
 const void *fio_net_on_response(uint32_t id, int status, const uint8_t *body, int len, int64_t now_ms);
 const void *fio_net_next_done(void);
-const void *fio_net_row(int kind, const uint8_t *body, int len, int i);
 int fio_net_due_ms(int64_t now_ms);
 // The stream: its address, the subscriptions held, the socket's life, every
 // frame in (how many events it made), every frame to send.

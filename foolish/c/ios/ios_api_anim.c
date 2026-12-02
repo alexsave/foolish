@@ -200,10 +200,6 @@ int fio_anim_plan(const uint8_t *in, int len) {
 const void *fio_anim_plan_ptr(void) { return &g_anim_plan; }
 
 
-int fio_anim_should_drop_stale(int has_last, int last, int has_incoming, int incoming) {
-    return anim_should_drop_stale(has_last, last, has_incoming, incoming);
-}
-
 // ---------- the shape of a sequence ----------------------------------------
 //
 // The layout is documented once, in ios_api.h. Reads nothing but its arguments:

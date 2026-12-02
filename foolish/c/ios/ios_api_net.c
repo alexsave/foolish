@@ -20,7 +20,6 @@ const void *fio_net_on_response(uint32_t id, int status, const uint8_t *body, in
     return nc_on_response(id, status, body, len, now_ms);
 }
 const void *fio_net_next_done(void) { return nc_next_done(); }
-const void *fio_net_row(int kind, const uint8_t *body, int len, int i) { return nc_row(kind, body, len, i); }
 int fio_net_due_ms(int64_t now_ms) { return nc_due_ms(now_ms); }
 const void *fio_net_stream_request(void) { return nc_req_stream(); }
 int fio_net_stream_sub(int what, const char *gid, int gid_len) { return nc_stream_sub(what, gid, gid_len); }

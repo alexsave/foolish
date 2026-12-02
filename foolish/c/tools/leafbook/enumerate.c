@@ -30,8 +30,6 @@ static uint64_t *hkey;         // 0 == empty slot (key is never 0: >=1 card set)
 static long cnt_by_c[KMAX + 1];       // distinct forms with exactly c cards
 static long cnt_nonempty_by_c[KMAX + 1]; // ... and both hands non-empty
 
-static inline int hand_pop(uint64_t H) { return __builtin_popcountll(H); }
-
 static void hset_add(uint64_t key, int c, int both_nonempty) {
     uint32_t i = (uint32_t)((key * 0x9E3779B97F4A7C15ull) >> (64 - HBITS)) & HMASK;
     for (;;) {
