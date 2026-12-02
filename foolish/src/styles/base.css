@@ -79,17 +79,6 @@ input, textarea {
   touch-action: manipulation !important;
 }
 
-/* ===== iOS Safari Fixes ===== */
-@supports (-webkit-touch-callout: none) {
-  /* NOTE: do not override body height with 100dvh here. In standalone (PWA)
-     mode 100dvh reads short on cold start and clips the web view, leaving a
-     band below the home indicator. body uses 100vh above, which is correct. */
-  .ios-keyboard-fix {
-    height: 100vh;
-    height: 100dvh;
-  }
-}
-
 /* ===== Code/Monospace ===== */
 code {
   font-family: var(--font-family-mono);
@@ -115,13 +104,6 @@ p {
 a {
   color: inherit;
   text-decoration: none;
-}
-
-/* ===== User Select Prevention ===== */
-.no-select {
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
 }
 
 /* ===== Animations ===== */

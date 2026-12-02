@@ -282,66 +282,6 @@
   position: relative;
 }
 
-/* ===== Chat Toggle Button ===== */
-.btn-chat-toggle {
-  position: fixed;
-  top: 70%;
-  left: 0;
-  transform: translateY(-50%);
-  width: 60px;
-  height: 60px;
-  background-color: var(--color-chat-bg-solid);
-  border-top: var(--border-chat);
-  border-right: var(--border-chat);
-  border-bottom: var(--border-chat);
-  border-left: none;
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: var(--z-chat);
-  transition: var(--transition-slow);
-  touch-action: manipulation;
-}
-
-.btn-chat-toggle__icon {
-  color: var(--color-text-primary);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-}
-
-/* ===== Chat Close Button ===== */
-.btn-chat-close {
-  background-color: transparent;
-  border: none;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-xl);
-  cursor: pointer;
-}
-
-/* ===== Chat Send Button ===== */
-.btn-chat-send {
-  padding: 10px 15px;
-  background-color: var(--color-info);
-  color: var(--color-text-primary);
-  border: none;
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-}
-
-.btn-chat-send:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-chat-send--sm {
-  padding: 5px 10px;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-}
-
 /* ===== Error Boundary Buttons ===== */
 .btn-error {
   padding: var(--spacing-sm) var(--spacing-lg);
@@ -382,11 +322,6 @@
   background-color: transparent;
 }
 
-.btn-language--active {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .btn-language__flag {
   position: absolute;
   font-size: 50px;
@@ -415,9 +350,7 @@
 [data-theme="soviet"] .btn-remove-player,
 [data-theme="soviet"] .btn-add-bot,
 [data-theme="soviet"] .btn-bot-cycle,
-[data-theme="soviet"] .btn-ready,
-[data-theme="soviet"] .btn-chat-send,
-[data-theme="soviet"] .btn-chat-toggle {
+[data-theme="soviet"] .btn-ready {
   font-family: var(--font-family-primary) !important;
   text-transform: uppercase;
   letter-spacing: 2px;
@@ -452,22 +385,6 @@
   color: #B32929 !important;
   text-shadow: none;
   font-weight: bold;
-}
-
-/* Chat send button */
-[data-theme="soviet"] .btn-chat-send {
-  background-color: var(--color-soviet-red);
-  border: 3px solid #0A0A0A;
-  border-radius: 0;
-  box-shadow: 3px 3px 0 #0A0A0A;
-}
-
-/* Chat toggle button */
-[data-theme="soviet"] .btn-chat-toggle {
-  background-color: #0A0A0A;
-  border: 3px solid var(--color-soviet-red);
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--color-soviet-red);
 }
 
 /* Error buttons */
