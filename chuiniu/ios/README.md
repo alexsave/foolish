@@ -22,7 +22,7 @@ xcodebuild -project Chuiniu.xcodeproj -scheme ChuiniuMessagesApp \
 chuiniu/ios/scripts/mac_tests.sh              # ios-lib, the lint, xcodegen, ChuiniuKitTests, the shipping build
 chuiniu/ios/scripts/mac_tests.sh app          # the shipping build only
 DEST='platform=iOS Simulator,id=<udid>' chuiniu/ios/scripts/mac_tests.sh unit
-chuiniu/ios/scripts/lint_architecture.sh      # the lint alone (needs Generated/), no Xcode
+chuiniu/ios/scripts/lint_architecture.sh      # the lint alone (needs Generated/ and a shell)
 ```
 
 Each test's mutation, and the assertion it went red on, is in `TESTS_MUTATED.md`.

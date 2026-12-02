@@ -1,4 +1,4 @@
-/* LOOK AT THE PEN, AND MEASURE IT, without Xcode.
+/* LOOK AT THE PEN, AND MEASURE IT, with clang alone.
  *
  * `make render` draws one board to eyeball. This draws the pieces the owner
  * reviews on TestFlight at a phone's own scale, the way Core Graphics fills

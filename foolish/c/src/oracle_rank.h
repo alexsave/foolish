@@ -12,11 +12,8 @@
 //                 class, whether it is Best (tied with fusion's pick), whether
 //                 it IS fusion's pick, and its bar.
 //
-// It used to be four rules in TypeScript, two of them twice: a sort in each
-// mode, fusion's Best pick (accumulator.ts fusionBest) and the class chips
-// (types.ts oracleClassify), and the chips measured from the lowest number
-// while Best was fusion's pick - two yardsticks, so of eleven rows printing
-// "EF 3.76 +-0.00" one read BEST and ten read BLUNDER.
+// The order, Best and the class chips are measured with one yardstick (fusion's
+// noisy race), so rows that print the same number get the same class.
 //
 // Compiled only into the two oracle modules (-DFOOLISH_ORACLE_BUILD) and the
 // native test that holds the rule (tests/oracle_rank_test.c).

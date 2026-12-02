@@ -7,7 +7,7 @@ log-scale toggle.
 
 ## Bring it up locally
 
-Just open the file — it is self-contained (no server, no external assets):
+Just open the file — it is one HTML file with its data inline:
 
 ```
 open docs/tt-divergence.html            # macOS

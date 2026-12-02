@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocalization, Language } from '../contexts/LocalizationContext';
 
-// The language picker. THE LIST COMES FROM THE C (shared/c/i18n/languages.h, through
-// the generated registry) - it is not written here any more.
+// The language picker. The list comes from the C (shared/c/i18n/languages.h,
+// through the generated registry), the same twenty-five languages the phone
+// app offers.
 //
-// It used to be three hard-coded rows, `{ code, flag, label }` for en/ru/ko,
-// sitting next to a phone app that carried twenty-five languages. That array
-// was the whole reason the site offered three: the strings for the others did
-// not exist on this side, and nothing here could have listed them anyway.
-//
-// Twenty-five will not fit in a row of fixed buttons, so the shape changed with
-// the count: one button showing the active language, and a panel that opens
-// with all of them, each naming itself. A player looking for their language
-// finds it written the way they write it.
+// Twenty-five do not fit in a row of fixed buttons, so the picker is one button
+// showing the active language and a panel that opens with all of them, each
+// naming itself. A player looking for their language finds it written the way
+// they write it.
 
 // Soviet-style flag icons - proper flags with Soviet color palette.
 // Red (#B32929) replaces reds, Cream (#F5E6C8) replaces whites, Black (#0A0A0A)

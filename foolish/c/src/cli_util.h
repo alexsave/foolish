@@ -1,6 +1,5 @@
 // Shared command-line helpers for the cnitro_* main programs. Header-only
-// (static inline) so there is nothing extra to link. Replaces the get_arg /
-// parse_int copies that used to live in every main_*.c.
+// (static inline), one get_arg / parse_int for every main_*.c.
 #ifndef CNITRO_CLI_UTIL_H
 #define CNITRO_CLI_UTIL_H
 

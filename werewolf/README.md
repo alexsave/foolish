@@ -1,7 +1,7 @@
 # Werewolf
 
 A social-deduction game that lives entirely inside an iMessage thread, 5 to 10
-players, with no server. Forked from `foolish` at `689630eb`.
+players, its whole state carried in the message bubbles. Forked from `foolish` at `689630eb`.
 
 ## Read this first
 

@@ -56,7 +56,7 @@ An app's Makefile includes `cdom.mk`, which provides:
 - the sources (`CDOM_SRC`, plus one `CDOM_<NAME>_SRC` per module);
 - `APP_WASM`, a rule that builds the module from `APP_SRC`, `APP_MODULES` and the app's own `APP_CFLAGS` and `APP_LDFLAGS`;
 - `APP_PAGE`, a rule that inlines the minified shim where the page says `/*CDOM_SHIM*/`.
-No Node or npm is needed to build or run an app.
+Building and running an app takes make and clang with the wasm32 target.
 The page starts the app with exactly one call, `cdom.start(url, mount, env, options)`, documented in cdom's README ("Starting an app").
 
 ### What it costs
@@ -252,7 +252,7 @@ The page is C compiled to WebAssembly on cdom.
 Page and server talk over a binary wire layout (`ui/wire/wire.c`), never JSON.
 JSON stays only where something outside amgi forces it: the model's structured answer (`server/json/`) and Anki's own formats, each behind a scan test.
 amgi is storeless on cbase: it keeps no database of its own, and the user's Anki collection is the only store.
-Everything starts with `make start`; there is no Node on the start or build path.
+Everything starts with `make start`, which builds and serves on make and clang alone.
 npm stays only for eslint and the node:test suites.
 
 How amgi reaches the collection, two transports behind one interface (`server/collection/transport.c`):
