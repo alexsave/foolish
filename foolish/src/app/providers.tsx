@@ -13,7 +13,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 // Next.js App Router these live in the root layout so they persist across
 // client-side navigations. Imported statically (not via dynamic/ssr:false) so
 // they are bundled and preloaded with the page rather than fetched as a
-// separate late-discovered chunk — this avoids a client-side load waterfall.
+// separate late-discovered chunk - this avoids a client-side load waterfall.
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ErrorBoundary context="App Root">

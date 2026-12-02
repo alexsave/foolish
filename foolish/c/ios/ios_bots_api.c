@@ -1,4 +1,4 @@
-// ios_bots_api.c — the bridge's bot half, and the ONLY object in it that names
+// ios_bots_api.c - the bridge's bot half, and the ONLY object in it that names
 // a bot symbol.
 //
 // Split out of ios_api.c so the strategy ladder stops riding into binaries that
@@ -28,7 +28,7 @@
 
 // ---------- strategy roster (offline bots, §7.2) --------------------------
 //
-// The roster itself lives in the kernel (src/bot_roster.c) — one table shared
+// The roster itself lives in the kernel (src/bot_roster.c) - one table shared
 // with the server and every future client, so a bot named "cordite" here is
 // the same brain at the same tuning as the website's cordite. This file used
 // to carry its own copy, which mapped the player-facing rungs at the arena
@@ -36,7 +36,7 @@
 // bugs are gone with the table (docs/C_CORE_CONSOLIDATION.md §3.1, §4.1).
 //
 // A FIO strategy id is an index into the OFFLINE projection of the roster (the
-// picker's rungs in strength order, docs/IOS_BOT_NAMING.md §1) — not a raw
+// picker's rungs in strength order, docs/IOS_BOT_NAMING.md §1) - not a raw
 // roster index and not a STRAT_* id, so the ids stay stable as unshipped
 // research brains come and go from the table.
 static int fio_roster_idx(int strategy_id) {

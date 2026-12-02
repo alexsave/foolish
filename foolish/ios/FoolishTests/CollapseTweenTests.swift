@@ -1,4 +1,4 @@
-// CollapseTweenTests — the drawer collapse, replayed instead of re-filmed.
+// CollapseTweenTests - the drawer collapse, replayed instead of re-filmed.
 //
 // The report (owner, 1.0(22)): "i saw that one time the lobby screen collapsed,
 // and it collapsed to a height even shorter than the normal collapsed height.

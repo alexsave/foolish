@@ -1,6 +1,6 @@
 # How high does latency have to be before the bugs show?
 
-Short answer: **not high at all — for moves that land close together, single-digit
+Short answer: **not high at all - for moves that land close together, single-digit
 to ~tens of milliseconds is enough**, which is below ordinary Supabase Realtime
 latency. The threshold is not an absolute latency; it's a *relationship*:
 
@@ -11,7 +11,7 @@ Two un-awaited broadcasts emitted `G` ms apart, each delivered after a random
 `0..L` ms, swap order with probability `(L−G)²/(2L²)` for `L>G` (and 0 for `L≤G`).
 So the onset is the diagonal `L ≈ G`.
 
-## Evidence 1 — capture-once, replay-across-grid (`client_sim.ts --sweep`)
+## Evidence 1 - capture-once, replay-across-grid (`client_sim.ts --sweep`)
 
 40 real games captured once, replayed under the reordered regime across a grid.
 Each cell = % of games whose client table ends up **permanently wrong**:
@@ -34,9 +34,9 @@ The 0%/non-0% boundary tracks `L ≈ G` exactly. Transient glitches (a covering 
 flickering, a phantom card for one bout) appear a notch *earlier* than permanent
 corruption.
 
-## Evidence 2 — real emission timing (`stress.ts`, independent)
+## Evidence 2 - real emission timing (`stress.ts`, independent)
 
-`stress.ts` doesn't parameterize the gap — broadcasts are emitted at the real
+`stress.ts` doesn't parameterize the gap - broadcasts are emitted at the real
 wall-clock times moves commit. Sweeping only the delivery jitter:
 
 ```
@@ -58,11 +58,11 @@ game. Matches the grid.
 ## Verdict against the "only at high latency" suspicion
 
 - **Partly fair, mostly not.** Well-spaced moves (the deliberate 3 s bot pacing)
-  genuinely don't reorder until absurd latencies — so a calm, turn-by-turn game
+  genuinely don't reorder until absurd latencies - so a calm, turn-by-turn game
   rarely glitches.
-- **But the dangerous case is the opposite.** Whenever moves cluster — multiple
+- **But the dangerous case is the opposite.** Whenever moves cluster - multiple
   attackers throwing in, a player tapping quickly, or a human move that kicks the
-  bot loop so both broadcast within milliseconds — the gap collapses to a few ms
+  bot loop so both broadcast within milliseconds - the gap collapses to a few ms
   and the bug triggers at **ordinary** Supabase Realtime latency (p50 commonly
   ~20–50 ms; tail and free-tier/mobile well into the hundreds). That clustering is
   exactly the high-stakes moment in a Durak bout.

@@ -1,4 +1,4 @@
-// ChatListView — the FoolishHarness chat list, reached via the back chevron in
+// ChatListView - the FoolishHarness chat list, reached via the back chevron in
 // HarnessRootView's ContactNavBar (Messages-host redesign, requirement 2).
 // NOT SHIPPING CODE (see FoolishHarnessApp.swift).
 //
@@ -7,18 +7,18 @@
 // "Chat B" switcher (which used to live inside the top control strip) is
 // gone; this screen is what replaces it. It shows one row per simulated
 // conversation (`HarnessModel.chatSummaries`), labeled from whichever
-// participant is currently "you" — e.g. "Vera chat A" / "Vera chat B" for a
-// 2-player game, or "Group chat A" / "Group chat B" for 3+ — because in every
+// participant is currently "you" - e.g. "Vera chat A" / "Vera chat B" for a
+// 2-player game, or "Group chat A" / "Group chat B" for 3+ - because in every
 // case both rows are the SAME people, just two separate threads (not
 // possible on a real phone, but exactly what the cross-chat isolation fix
 // this harness reproduces needs: see HarnessModel's type doc for why "same
 // participants, two chatKeys" is the precondition for that bug).
 //
-// Deliberately does NOT show the participant ("who am I") swap — that lives
+// Deliberately does NOT show the participant ("who am I") swap - that lives
 // in HarnessRootView's DevBar, OUTSIDE the simulated phone entirely
 // (requirement 3), a different axis from "which conversation is open" that
 // this screen answers. Sized to exactly fill the shared SEScreen frame
-// (requirement 4) — no `.ignoresSafeArea()` of its own; the parent
+// (requirement 4) - no `.ignoresSafeArea()` of its own; the parent
 // `simulatedPhone` already clips everything to that fixed 375x667pt box.
 
 import SwiftUI

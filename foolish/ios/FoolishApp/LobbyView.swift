@@ -1,4 +1,4 @@
-// LobbyView.swift — the online pre-game lobby (§6 screen 2 / §16.D5), mirroring
+// LobbyView.swift - the online pre-game lobby (§6 screen 2 / §16.D5), mirroring
 // the web Lobby (src/components/Lobby.tsx): the game code + QR to share, the
 // seated players with their ready state, an Add-bot button, and a Ready button
 // that starts the game once everyone is ready (Ready = `meta start`; the server
@@ -58,7 +58,7 @@ struct LobbyView: View {
         .padding(.top, FSpace.xl)
     }
 
-    /// The join code as a QR + a share sheet — how a second player joins (web
+    /// The join code as a QR + a share sheet - how a second player joins (web
     /// Lobby shows the same QR of `/​<game_id>`).
     private var shareRow: some View {
         let url = joinBase + game.gameId

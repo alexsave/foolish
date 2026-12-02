@@ -385,7 +385,7 @@ ul{max-width:78ch}
 
 <script>
 /* ============================================================ *
- * Procedural materials — tiny cousins of src/utils generators.  *
+ * Procedural materials - tiny cousins of src/utils generators.  *
  * ============================================================ */
 function makeWool(w,h){
   const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -637,7 +637,7 @@ const P8=[
   {name:'Brighton Beach 2',bot:1,count:0,out:1},
 ];
 
-/* A — web ring, verbatim */
+/* A - web ring, verbatim */
 frame('framesA','A1 · 8 players, web ring','Faithful ellipse port. Seats 1 and 7 sink into the fan zone; battles get 180 pt. Rejected.',
   board({ring:1,players:P8,deck:4,trump:['9',1],discard:12,
     battles:[{a:['7',0],c:['K',0]},{a:['8',2],target:1},{drop:1}],
@@ -677,7 +677,7 @@ frame('framesB','B4 · Heads-up','2 players. One chip top-center; the board brea
     hand:[['7',3],['8',2],['T',2],['J',0],['Q',3],['A',2]],
     buttons:[{l:'ATTACK',hot:1}]}));
 
-/* C — strip */
+/* C - strip */
 frame('framesC','C1 · 8 players, strip','Flat count strip (watch idiom). Board huge, but identity gone and typical rounds waste the space. Kept as fallback.',
   board({strip:1,players:P8.map(p=>({...p,name:p.name.split(' ')[0]})),
     deck:4,trump:['9',1],discard:12,
@@ -704,7 +704,7 @@ frame('framesS','S2 · The 15-card hand','After a brutal pickup the fan compress
           ['Q',0],['Q',1],['K',2],['K',0],['A',0],['A',2],['6',2]],
     buttons:[{l:'GOOD',off:1},{l:'ATTACK'}]}));
 
-/* roster picker — the merged 10-rung "road to Moscow" ladder
+/* roster picker - the merged 10-rung "road to Moscow" ladder
    (docs/IOS_BOT_NAMING.md §1): strength = closeness to the Kremlin,
    surfaced as a km flavor line. */
 function rosterScreen(title,rows,dealLabel){

@@ -1,5 +1,5 @@
 /* =============================================================================
- * KeyboardPlayMode — arrow-key driver for playing moves
+ * KeyboardPlayMode - arrow-key driver for playing moves
  * =============================================================================
  * A second input path alongside taps/drag and the letter/number shortcuts in
  * KeyboardInputHandler. It depends only on the shared read surface (useServer
@@ -7,7 +7,7 @@
  * and on the data-attributes the render pieces already expose:
  *   - hand cards:    [data-location="hand"][data-player-id=<my seatKey>][data-card="s-v"]
  *   - table attacks: [data-battle-index=i]
- * so it needs no changes to ActionButtons / TableBattles — it draws its own
+ * so it needs no changes to ActionButtons / TableBattles - it draws its own
  * overlay (a red cursor underline + a cover/pass arrow). Mounted by GameBoard
  * wherever the board is `interactive` (live + tutorial). The replay screen is
  * NOT interactive, so its arrow-key transport is never hijacked.
@@ -37,7 +37,7 @@
  *       above, holding Shift over a card then arrowing right selects that card
  *       AND each one swept onto.
  *   meta/cmd + left/right         -> REARRANGE: drag the cursor card sideways in
- *       the hand (cursor follows it). Reserved for reordering — never plays.
+ *       the hand (cursor follows it). Reserved for reordering - never plays.
  *   up (selectedCards non-empty)  -> commit a move from the SET, like the
  *       attack/pass/cover buttons: attacker -> attack; defender -> unambiguous
  *       cover else pass. Cleared on success; ambiguous covers are a no-op.
@@ -155,7 +155,7 @@ export const KeyboardPlayMode = () => {
 
             if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'ArrowUp' && k !== 'ArrowDown') return;
 
-            // Shift + left/right: SWEEP-SELECT — walk the cursor and toggle each
+            // Shift + left/right: SWEEP-SELECT - walk the cursor and toggle each
             // card it lands on into the shared selection (already-selected ->
             // deselected). Matches the OS "Shift extends the selection" gesture:
             // hold Shift, right, right, right grabs three cards in one motion.
@@ -176,7 +176,7 @@ export const KeyboardPlayMode = () => {
                 return;
             }
 
-            // Cmd/Meta + left/right: REARRANGE — drag the cursored card sideways
+            // Cmd/Meta + left/right: REARRANGE - drag the cursored card sideways
             // in the hand (cursor follows it), persisted via the same
             // localHandOrder the mouse drag uses. Never plays a card; Cmd+up/down
             // are inert.
@@ -238,7 +238,7 @@ export const KeyboardPlayMode = () => {
             // ---------- card-selection mode ------------------------------------
             if (sel == null) {
                 // Down picks up (defender) / goods (attacker) without needing a
-                // cursor first — neither move depends on a selected card.
+                // cursor first - neither move depends on a selected card.
                 if (k === 'ArrowDown') { takeOrGood(); return; }
                 if (k === 'ArrowLeft' || k === 'ArrowRight') { if (h.length) setSelIdx(0); }
                 return;
@@ -379,7 +379,7 @@ export const KeyboardPlayMode = () => {
             {/* arrow-key cursor: a short near-black underline a little below the
                 card (black reads far better than red over the wool table). A soft
                 white halo keeps it visible on dark wood too.
-                Deliberately NOT a border ring — the full-border highlight is
+                Deliberately NOT a border ring - the full-border highlight is
                 reserved for SELECTED cards (Cmd/click), so the two indicators
                 never collide on a card that is both cursored and selected. */}
             {geom.sel && (

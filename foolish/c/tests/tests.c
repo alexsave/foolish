@@ -156,7 +156,7 @@ static void test_awire_refuses_bytes_that_are_not_cards(void) {
 }
 
 // Test: the kernel records its OWN game-over. A full game played through the
-// apply chokepoint (awire_apply — the native server + iOS path) must leave
+// apply chokepoint (awire_apply - the native server + iOS path) must leave
 // g->status == GAME_OVER when it ends, so no host recomputes game_done to keep a
 // status of its own (server-consolidation #3). handle_* alone never touch
 // g->status; awire_apply/bot_drive settle it.
@@ -187,7 +187,7 @@ static void test_awire_apply_settles_game_over(void) {
     CHECK(g.status == GAME_STATUS_GAME_OVER, "settle: the kernel flipped g->status to GAME_OVER");
 }
 
-// Test: game_human_mask reads the kernel's own per-seat strategy_key — a host
+// Test: game_human_mask reads the kernel's own per-seat strategy_key - a host
 // asks the kernel which seats it must not drive (STRATEGY_KEY_HUMAN) instead of
 // keeping an is_ai array of its own (server-consolidation, STRATEGY_KEY_HUMAN).
 static void test_game_human_mask(void) {
@@ -202,7 +202,7 @@ static void test_game_human_mask(void) {
     CHECK(!(m & (1u << 1)) && !(m & (1u << 3)), "game_human_mask: bot seats excluded");
 }
 
-// Test: game_seat_and_deal is the kernel's one lobby->dealt-board entry — seat
+// Test: game_seat_and_deal is the kernel's one lobby->dealt-board entry - seat
 // count + per-seat kind + the deal, so hosts stop hand-rolling it (#5).
 static void test_game_seat_and_deal(void) {
     game_set_seed(7);
@@ -217,7 +217,7 @@ static void test_game_seat_and_deal(void) {
     CHECK(g.players[0].hand_count == 6, "seat_and_deal: hands dealt");
     CHECK(game_human_mask(&g) == ((1u << 0) | (1u << 2)), "seat_and_deal: human mask matches wiring");
 
-    // NULL keeps the seats' existing kinds — the incremental-lobby case.
+    // NULL keeps the seats' existing kinds - the incremental-lobby case.
     Game g2; memset(&g2, 0, sizeof g2);
     g2.num_players = 2;
     g2.players[0].strategy_key = STRATEGY_KEY_HUMAN;
@@ -228,7 +228,7 @@ static void test_game_seat_and_deal(void) {
     CHECK(g2.status == GAME_STATUS_PLAYING && g2.players[1].hand_count == 6,
           "seat_and_deal(NULL): still deals");
 
-    // A bad seat count is a no-op — no deal, no seats.
+    // A bad seat count is a no-op - no deal, no seats.
     Game g3; memset(&g3, 0, sizeof g3);
     game_seat_and_deal(&g3, NULL, 1);
     CHECK(g3.status != GAME_STATUS_PLAYING && g3.num_players == 0, "seat_and_deal: n<2 is a no-op");
@@ -284,14 +284,14 @@ static void test_unambiguous_cover_one_card_one_attack(void) {
 
 static void test_unambiguous_cover_rejects_when_it_cannot_cover(void) {
     Battle t[1] = { uc_uncovered((Card){ SUIT_SPADES, 7 }) };
-    Card cover[1] = { { SUIT_SPADES, 5 } };  // lower, same suit — cannot cover
+    Card cover[1] = { { SUIT_SPADES, 5 } };  // lower, same suit - cannot cover
     Card out[1];
     CHECK(unambiguous_cover(cover, 1, t, 1, SUIT_DIAMONDS, out) == 0,
           "a card that covers nothing is not a cover");
 }
 
 // The core ambiguity: ONE card that can cover EITHER of two attacks. Which one
-// did the player mean? Unknowable — must refuse, or the UI silently picks wrong.
+// did the player mean? Unknowable - must refuse, or the UI silently picks wrong.
 static void test_unambiguous_cover_refuses_a_genuine_ambiguity(void) {
     Battle t[2] = {
         uc_uncovered((Card){ SUIT_SPADES, 5 }),
@@ -303,7 +303,7 @@ static void test_unambiguous_cover_refuses_a_genuine_ambiguity(void) {
           "one card that could cover either attack is ambiguous, not auto-committed");
 }
 
-// Two attacks in different suits, each cover card fits exactly one — one valid
+// Two attacks in different suits, each cover card fits exactly one - one valid
 // pairing, unambiguous, and the output pairs card i with the attack it covers.
 static void test_unambiguous_cover_pairs_by_suit(void) {
     Battle t[2] = {
@@ -319,7 +319,7 @@ static void test_unambiguous_cover_pairs_by_suit(void) {
 }
 
 // The subtle one: two cards, two attacks, BOTH cards can cover BOTH attacks, so
-// there are two valid pairings — but they cover the SAME set of attacks, so the
+// there are two valid pairings - but they cover the SAME set of attacks, so the
 // cover is unambiguous even though the assignment is not unique. A resolver that
 // compared PAIRINGS instead of attack SETS would wrongly refuse this.
 static void test_unambiguous_cover_same_set_different_pairing_is_ok(void) {
@@ -579,8 +579,8 @@ static void test_full_game_random(void) {
 // Reject-matrix & edge-path tests.
 //
 // Full random/handwritten games only ever submit LEGAL moves, so every
-// validation REJECT branch in the handlers — and a handful of end-of-round
-// success sub-branches — go unexercised by the game-playing tests above.
+// validation REJECT branch in the handlers - and a handful of end-of-round
+// success sub-branches - go unexercised by the game-playing tests above.
 // These drive each handler with a crafted state that trips one specific
 // branch, asserting both the false return and the exact engine_last_reject.
 // ===========================================================================
@@ -1130,7 +1130,7 @@ static void test_pickup_rejects_and_success(void) {
 
 static void test_good_rejects_and_success(void) {
     // Leave the battle uncovered so a lone attacker's 'good' does NOT trigger
-    // the all-covered round transition (which would reset the good mask) — the
+    // the all-covered round transition (which would reset the good mask) - the
     // transition itself is exercised by test_good_round_transition below.
     Game g; setup_playing_2p(&g);
     g.num_battles = 1;
@@ -1265,7 +1265,7 @@ static void test_next_player_and_game_done_edges(void) {
 
 // A short-log instance (log_cap > 0, as used by the sampled-world Monte-Carlo
 // slots) keeps only LOG_DISCARD entries and drops everything else into a
-// throwaway scratch log — exercise both the kept and dropped paths.
+// throwaway scratch log - exercise both the kept and dropped paths.
 static void test_short_log_instance(void) {
     Game g; setup_playing_2p(&g);
     fill_deck(&g, 12);
@@ -1844,8 +1844,8 @@ static void test_deal_rng_seed_at(void) {
 
 // Play a full handwritten-vs-handwritten game whose DECK is seed-dealt
 // (shuffle once, then pop) and hash the whole trajectory. The LCG (game_random)
-// drives only the harness's player-ordering; every engine draw — the deal and
-// every mid-game refill — comes from the deterministic deck, so a fixed seed
+// drives only the harness's player-ordering; every engine draw - the deal and
+// every mid-game refill - comes from the deterministic deck, so a fixed seed
 // must reproduce the entire game bit-for-bit.
 static unsigned run_repro_game(const unsigned char *seed) {
     game_set_seed(99);                     // LCG: harness player-ordering only
@@ -1894,7 +1894,7 @@ static void test_bot_roster_table(void) {
     CHECK(n > 0, "roster is non-empty");
 
     // Keys unique, tiers strictly increasing (the roster IS the strength
-    // ladder — the offline picker renders it in order).
+    // ladder - the offline picker renders it in order).
     int dup = 0, unordered = 0, holes = 0;
     for (int i = 0; i < n; i++) {
         const BotDef *a = bot_roster_at(i);
@@ -1926,7 +1926,7 @@ static void test_bot_roster_table(void) {
           "budget was weaker than prod at 6-8 players)");
 
     // handwritten/espresso must be the PRODUCTION mirrors, not the arena
-    // variants — ios_api.c pointed at the arena ones, so offline Handwritten
+    // variants - ios_api.c pointed at the arena ones, so offline Handwritten
     // was not the site's Handwritten (§3).
     CHECK(bot_roster_strat(bot_roster_find("handwritten")) == STRAT_HANDWRITTEN_PROD, "handwritten -> the _PROD mirror");
     CHECK(bot_roster_strat(bot_roster_find("espresso")) == STRAT_ESPRESSO_PROD, "espresso -> the _PROD mirror");
@@ -1970,7 +1970,7 @@ static void test_bot_knobs_precedence(void) {
     CHECK(!strcmp(bot_knob("OTHER"), "xyz"), "roster spec reads a string value");
     CHECK(bot_knob("MISSING") == NULL, "a key absent from the spec reads NULL");
 
-    // Env overrides the roster — the research-override rule (bot_knobs.h).
+    // Env overrides the roster - the research-override rule (bot_knobs.h).
     setenv("FOOLISH_TEST_KNOB", "9", 1);
     CHECK(bot_knob_int("FOOLISH_TEST_KNOB", 7) == 9, "env overrides the roster spec");
     unsetenv("FOOLISH_TEST_KNOB");
@@ -2871,7 +2871,7 @@ static void test_bot_pacing_table(void) {
     CHECK(bot_pacing_ms(BOT_PACE_MOVE, 0) == 300, "bots-only games pace at 300ms");
     CHECK(bot_pacing_ms(BOT_PACE_ROUND_TRANSITION, 1) == 3000, "a round transition waits like a move");
     CHECK(bot_pacing_ms(BOT_PACE_ROUND_TRANSITION, 0) == 300, "bots-only round transition paces at 300ms");
-    // Bundling only pays off if silent actions cost nothing — including with a
+    // Bundling only pays off if silent actions cost nothing - including with a
     // human watching, where the server currently still burns its full delay.
     CHECK(bot_pacing_ms(BOT_PACE_BUNDLED_PASSIVE, 1) == 0, "a silent action never delays, even with humans");
     CHECK(bot_pacing_ms(BOT_PACE_BUNDLED_PASSIVE, 0) == 0, "a silent action never delays, bots-only");
@@ -3197,7 +3197,7 @@ static void test_bot_drive_basic(void) {
         int touched_human = 0;
         for (int a = 0; a < out.n; a++) if (out.actions[a].seat == 0) touched_human = 1;
         CHECK(!touched_human, "bot_drive never moves a seat in human_mask");
-        if (out.n == 0) break;   // only the human can act — a real stop
+        if (out.n == 0) break;   // only the human can act - a real stop
     }
 }
 
@@ -3317,7 +3317,7 @@ static void test_bot_drive_deterministic(void) {
 // A strategy's deliberation must not reach the host's animation plan.
 //
 // The Monte-Carlo bots search by running real handle_* calls over scratch
-// games, and engine_snap_hook is global — so a cycle that left it installed
+// games, and engine_snap_hook is global - so a cycle that left it installed
 // across the choose hands the host a board full of a rollout's IMAGINARY cards
 // (and, since the snapshot ring is small, crowds out the real move's). Hosts
 // that choose and apply in separate calls never see this: they reset the
@@ -3373,7 +3373,7 @@ static void test_bot_drive_choose_emits_no_snapshots(void) {
 }
 
 // The per-decision seeding hook (bot_drive_pre_action_hook): a host that
-// re-seeds per decision must be called once per seat, at each phase, in order —
+// re-seeds per decision must be called once per seat, at each phase, in order -
 // CHOOSE before the search, APPLY before the move lands. Seeding once per CYCLE
 // instead would shift the stream for every seat after a stream-consuming bot,
 // and seeding the draw LCG before the search would feed the search a value the
@@ -3429,7 +3429,7 @@ static void test_bot_drive_preferred(void) {
     CHECK(plain.n >= 1, "the baseline cycle acted");
     int seat = plain.actions[0].seat;
 
-    // Offer that seat a DIFFERENT legal move and it must be taken verbatim —
+    // Offer that seat a DIFFERENT legal move and it must be taken verbatim -
     // that is the retry reusing a decision instead of re-running the search.
     g = base;
     LegalMoves m;
@@ -3486,7 +3486,7 @@ static void test_bot_drive_preferred(void) {
 /* ---------------- A5: replay steps from the kernel ----------------------- */
 //
 // The invariant, stated once: a v6 replay is the SAME GAME, rebuilt. Not a
-// projection that has to be kept in step with one — so what it renders is
+// projection that has to be kept in step with one - so what it renders is
 // checked against what the engine actually played, not against a mirror.
 
 typedef struct {
@@ -3582,7 +3582,7 @@ static bool rs_play_out(Game *g, int np) {
 // The web renders live play from packed evwire frames. A replay must hand it
 // the SAME bytes, or "a replay is the game replayed" is only true on the phone.
 // This walks the frame stream a code produces and holds it against the events
-// the same code produces through the sink — the phone's path — so the two web
+// the same code produces through the sink - the phone's path - so the two web
 // halves and the iOS half cannot drift.
 static void test_replay_frames_are_the_replay_events(void) {
     static unsigned char code[1 << 20];
@@ -3803,7 +3803,7 @@ static void test_replay_step_index_says_what_each_step_is(void) {
         CHECK(len == steps * RS_INDEX_STRIDE, "one index record per step, no more");
         if (len != steps * RS_INDEX_STRIDE) continue;
 
-        // Step 0 is the deal: nobody's action. DEAL never appears again — it is
+        // Step 0 is the deal: nobody's action. DEAL never appears again - it is
         // an atom kind reused for that one step, so a later DEAL would mean an
         // action step was mislabelled as the opening.
         CHECK(idx[0] == REPLAY_ATOM_DEAL, "step 0 is the deal");
@@ -3848,7 +3848,7 @@ static void test_replay_step_index_says_what_each_step_is(void) {
         }
 
         // The index must agree with the game that was actually played, kind for
-        // kind — not merely be self-consistent. Each of these four moves is one
+        // kind - not merely be self-consistent. Each of these four moves is one
         // log record and one step, so the counts are comparable directly, and
         // any collapse (an index that called every pass an attack, say) shows up
         // here as two counts moving in opposite directions.
@@ -4045,8 +4045,8 @@ static void test_replay_step_index_tells_a_pass_from_an_attack(void) {
 // opening seat at random.
 //
 // That was a real break, not a hypothetical: the replay refused the game with
-// REPLAY_EHEADER — whose message says "trump not in alphabet", a different fault
-// entirely — on ~1.4% of 2p deals (12 cards from 36, 9 of them trumps), and
+// REPLAY_EHEADER - whose message says "trump not in alphabet", a different fault
+// entirely - on ~1.4% of 2p deals (12 cards from 36, 9 of them trumps), and
 // whether it refused depended on the RNG state, so it was flaky too. The game
 // encoded and decoded perfectly; only its replay was unrenderable.
 static void test_replay_steps_replays_a_deal_with_no_trump(void) {
@@ -4055,7 +4055,7 @@ static void test_replay_steps_replays_a_deal_with_no_trump(void) {
 
     // Find a seeded 2p deal with no trump in either hand. The search MUST use
     // rs_play_seeded's own seed derivation, or the game found is not the game
-    // played — which is how the first cut of this test came to pass against the
+    // played - which is how the first cut of this test came to pass against the
     // bug it was written to catch.
     int found = -1;
     for (int s = 0; s < 600 && found < 0; s++) {
@@ -5240,7 +5240,7 @@ static void test_evwire_frames_settlement_cut(void) {
     }
 }
 
-// Play until an attacker has said good and the bout is still open — a state
+// Play until an attacker has said good and the bout is still open - a state
 // only reachable with 3+ players (heads-up, the one attacker's good always
 // closes the round). The game is left exactly there, logs ending on the GOOD,
 // which is what a device mid-turn actually holds.
@@ -5274,7 +5274,7 @@ static bool rs_play_until_pending_good(Game *g, int np, int seed, unsigned char 
             }
         }
         if (!acted) return false;
-        // A good that did not trigger the transition — stop on it.
+        // A good that did not trigger the transition - stop on it.
         if (g->good_players_mask != 0) return true;
     }
     return false;
@@ -5282,7 +5282,7 @@ static bool rs_play_until_pending_good(Game *g, int np, int seed, unsigned char 
 
 // A pending good is state the engine holds (good_players_mask) that the action
 // stream cannot re-derive: it is cleared by every other handler, so the only
-// place one is live is the END of a cut stream — and there it is 47% of 4p
+// place one is live is the END of a cut stream - and there it is 47% of 4p
 // states (docs/IMESSAGE_BODY_CODEC.md §3). v6 codes it as its own atom.
 static void test_replay_v6_carries_a_pending_good(void) {
     static unsigned char code[1 << 20];
@@ -5390,11 +5390,11 @@ static void test_replay_steps_mid_game_cut_conserves_the_deck(void) {
     }
 }
 
-// v5 hides the deal, so its atoms are not a deck — there is nothing to rebuild
+// v5 hides the deal, so its atoms are not a deck - there is nothing to rebuild
 // from and the kernel says so rather than inventing hands.
 // A 3+ player game where an attacker's good leaves the bout open: the one step
 // kind that only exists because v6 keeps a trailing good. It must come back as
-// GOOD and name its seat — a ROUND_END here would replay a bout that never
+// GOOD and name its seat - a ROUND_END here would replay a bout that never
 // ended.
 static void test_replay_step_index_reports_a_pending_good(void) {
     static unsigned char code[1 << 20];
@@ -5999,7 +5999,7 @@ static void test_reset_to_lobby(void) {
     CHECK(g.good_players_mask == 0, "good presses are cleared");
     CHECK(!g.has_good_timestamp, "the good timestamp is cleared");
 
-    // A reset lobby must be dealable again — the point of the rematch.
+    // A reset lobby must be dealable again - the point of the rematch.
     start_game(&g);
     CHECK(g.status == GAME_STATUS_PLAYING, "a reset lobby starts a new game");
     for (int i = 0; i < 4; i++)

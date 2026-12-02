@@ -1,4 +1,4 @@
-// ReplayDecodeParityTests.swift — the Swift packed replay decoder
+// ReplayDecodeParityTests.swift - the Swift packed replay decoder
 // (DecodedReplay.decode via fio_replay_decode_packed) parses a finished game's
 // share code into a coherent step list. This replaced the fio_replay_decode_json
 // bridge (#17); byte-parity against that bridge was verified across 24 games at

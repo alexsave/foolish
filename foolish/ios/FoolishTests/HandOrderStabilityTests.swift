@@ -1,4 +1,4 @@
-// ROUND 30 — MY HAND DOES NOT REARRANGE ITSELF.
+// ROUND 30 - MY HAND DOES NOT REARRANGE ITSELF.
 //
 // The owner, on 1.0(29): "when I hit pickup, the card works fine and goes into
 // my hand. However, as it flies to my hand, the other cards in my hand
@@ -28,7 +28,7 @@ import XCTest
 @MainActor
 final class HandOrderStabilityTests: XCTestCase {
 
-    // 2p, turn 7, round 1 — the §8.2 gate fixture, whose seat 0 is a defender
+    // 2p, turn 7, round 1 - the §8.2 gate fixture, whose seat 0 is a defender
     // facing two uncovered attacks, i.e. one tap away from the reported bug.
     private let fixtureHex =
         "f7020002efcdab89674523010800000200020000000000000000ae15293755bd748b2919627cd0591ffb42d7f9b2e9b57da5c2839ed47bd7ced7020004416e6e300104416e6e31080001160bfd262e4eebc37f5185633815bb"

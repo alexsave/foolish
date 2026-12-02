@@ -1,8 +1,8 @@
-# Five subsystem probes — results
+# Five subsystem probes - results
 
 Deliberately aimed at subsystems the broadcast/client work didn't touch. Each
 question was turned into an experiment (`probe.ts`, plus the deterministic
-`cover_repro.ts`). **4 of 5 came back clean; 1 is a real bug** — and the probe
+`cover_repro.ts`). **4 of 5 came back clean; 1 is a real bug** - and the probe
 that found it was looking elsewhere, so it's a bonus on top of the 5.
 
 Run: `npx tsx tests/stress/probe.ts` and `npx tsx tests/stress/cover_repro.ts`.
@@ -12,7 +12,7 @@ Run: `npx tsx tests/stress/probe.ts` and `npx tsx tests/stress/cover_repro.ts`.
 | Q1 | bot lease | exactly-one driver, TTL recovery, stale-token fencing? | ✅ no bug |
 | Q2 | CAS liveness | legit moves dropped by retry exhaustion? | ✅ none at realistic contention (note below) |
 | Q3 | endgame | elimination_order / rankings ever malformed? | ✅ no bug |
-| Q4 | `pass` integrity | rules-legal pass hitting an impossible-state throw? | ✅ pass is clean — **but found a `cover` bug** |
+| Q4 | `pass` integrity | rules-legal pass hitting an impossible-state throw? | ✅ pass is clean - **but found a `cover` bug** |
 | Q5 | leakage | public payloads expose hidden hand cards? | ✅ no bug |
 
 ## Q4 → BUG: `cover` validation/execution matching mismatch (`SEVERE` 500)
@@ -32,7 +32,7 @@ const i = game.table_battles.findIndex(b => card_comp(b.attack, attack_card) && 
 if (i === -1) throw new Error('SEVERE: Card not found on table');
 ```
 
-When two **same-rank** attacks are on the table (e.g. 7♠ and 7♥ — normal Durak
+When two **same-rank** attacks are on the table (e.g. 7♠ and 7♥ - normal Durak
 throw-ins) and the *specific* card the defender names is already covered,
 validation passes (the *other* 7 satisfies the value check) and execution can't
 find the exact card → the uncaught `SEVERE: Card not found on table`, which
@@ -50,18 +50,18 @@ Q4 repro: threw -> "SEVERE: Card not found on table"
 CONFIRMED BUG
 ```
 
-This is distinct from the broadcast findings — it's a server-side
+This is distinct from the broadcast findings - it's a server-side
 validate/execute contract bug, not a delivery issue, and it's *not* protected by
 the CAS (the throw happens inside the operation, before commit).
 
 ### Fix
-Make the two agree. Either validate by exact card —
+Make the two agree. Either validate by exact card -
 
 ```ts
 if (!game.table_battles.some(b => card_comp(b.attack, card) && b.defense === null)) throw ...
 ```
 
-— or have `executeCover` treat a not-found card as a graceful rejection
+- or have `executeCover` treat a not-found card as a graceful rejection
 (re-throw a normal "card is not on the table" 400) instead of `SEVERE`. The first
 is preferable: it makes the validator actually validate what the executor does.
 
@@ -90,7 +90,7 @@ a watch-item, not a bug.
 Over 50 games played to completion: `elimination_order` had **no duplicates** and
 length exactly `players − 1`, exactly **one** fool each game, and
 `calculateGameRankings` returned a full, duplicate-free ranking every time. (The
-defensive de-dup in `calculateGameRankings` never had to fire — good to know it's
+defensive de-dup in `calculateGameRankings` never had to fire - good to know it's
 belt-and-suspenders, not load-bearing.) ELO inputs are sound.
 
 ## Q5 → no bug: no hidden-hand leakage
@@ -98,11 +98,11 @@ belt-and-suspenders, not load-bearing.) ELO inputs are sound.
 14k events run through the real `convertToPublicAnimationEvents` + `gameToPublicGame`:
 the public `game_state` never carries a hand array (players are reduced to
 `hand_length` via `other_player`), and the only events that move genuinely hidden
-cards — `DEAL` and `REFILL` (cards drawn into a hand) — are reduced to card-backs.
+cards - `DEAL` and `REFILL` (cards drawn into a hand) - are reduced to card-backs.
 Everything else (`attack_pass`, `cover`, `pickup`, `discard`) reveals cards that
 are physically face-up on the table, which is correct, not a leak.
 
-> Honesty note: the first draft of the Q5 detector flagged ~7.5k "leaks" — all of
+> Honesty note: the first draft of the Q5 detector flagged ~7.5k "leaks" - all of
 > them `pickup` cards. That was a false positive: those cards were public on the
 > table the instant before pickup. The corrected detector checks the two real
 > leak surfaces (unsanitized DEAL/REFILL, and hand arrays in the public state) and

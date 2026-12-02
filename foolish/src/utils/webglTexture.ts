@@ -10,7 +10,7 @@ export interface PixelData {
 }
 
 // Flatten a width*height*3 colour buffer into parallel GL position/colour
-// arrays — one point per pixel, centred on the texel.
+// arrays - one point per pixel, centred on the texel.
 export function pixelsToPointArrays(
     pixelColors: Float32Array,
     width: number,
@@ -66,7 +66,7 @@ const FRAGMENT_SHADER = `
 
 // CPU-generate pixel data (via generatePixelData), then draw it on the GPU as a
 // point cloud and return a PNG blob URL. Falls back to the supplied CPU path if
-// WebGL is unavailable or anything throws — including Safari's toBlob returning
+// WebGL is unavailable or anything throws - including Safari's toBlob returning
 // null at its canvas memory limit (common on iOS at 4K), which we treat as a
 // failure so the cheaper CPU path retries instead of caching ''.
 export async function generateTextureViaWebGL(

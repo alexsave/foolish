@@ -1,4 +1,4 @@
-// ComponentSnapshotTests.swift — snapshot coverage for DesignSystem components
+// ComponentSnapshotTests.swift - snapshot coverage for DesignSystem components
 // in light/dark, Dynamic Type, and ru/ko strings (§13, §16.A6). Uses
 // pointfreeco/swift-snapshot-testing.
 //
@@ -234,8 +234,8 @@ final class ComponentSnapshotTests: XCTestCase {
     /// dark mode, a mid-grey shield, a bare green check) at three sizes chosen
     /// in three different rounds, so at a glance the board carried three
     /// unrelated objects. The sword and shield now share one white-on-black ink;
-    /// the check keeps its green — a check says something HAPPENED where the
-    /// other two say which role you hold — and takes the black rim so it still
+    /// the check keeps its green - a check says something HAPPENED where the
+    /// other two say which role you hold - and takes the black rim so it still
     /// belongs to the family.
     func testRoleMarksReadAsOneFamily() {
         let marks = HStack(spacing: 18) {
@@ -252,7 +252,7 @@ final class ComponentSnapshotTests: XCTestCase {
     /// ROUND 12: the bare trump glyph beside the same suit on a card face.
     ///
     /// When the stock and the flipped card are both gone, `FDeckWell` draws the
-    /// trump suit as a lone glyph — the only suit on the whole board that is NOT
+    /// trump suit as a lone glyph - the only suit on the whole board that is NOT
     /// drawn by `FCard`. It was in the SYSTEM font while every card is Georgia,
     /// and the two typefaces do not draw the same shape (SF's heart is narrow
     /// and straight-shouldered, Georgia's round and full), so the trump mark and
@@ -291,8 +291,8 @@ final class ComponentSnapshotTests: XCTestCase {
                        as: Self.picture)
     }
 
-    /// The bubble image (§10/§11.3) actually renders headless — ImageRenderer over
-    /// MessageBoardView — at Apple's 300×195pt template size, and it is a public
+    /// The bubble image (§10/§11.3) actually renders headless - ImageRenderer over
+    /// MessageBoardView - at Apple's 300×195pt template size, and it is a public
     /// board (viewer -1 fixture ⇒ no hand can appear). Not a reference snapshot;
     /// it proves the compose path produces a usable UIImage.
     @MainActor

@@ -74,7 +74,7 @@ extension MessageTableView {
                       width: handFrame.width, height: handFrame.height + up + down)
     }
 
-    /// The move a release right now would resolve to, if any — the SAME
+    /// The move a release right now would resolve to, if any - the SAME
     /// `BoardDrop.target` + kernel probe math `onDragEnded` uses, shared by the
     /// verb hint (note 33) and the pass ghost-slot preview (note 34) so neither
     /// can disagree with what actually happens on release.
@@ -113,7 +113,7 @@ extension MessageTableView {
         return probe(view, playCards(for: card, view), target).move == nil
     }
 
-    /// note 33: what a release would do, localized — "Attack" / "Cover" /
+    /// note 33: what a release would do, localized - "Attack" / "Cover" /
     /// "Pass". Nothing over the hand (that's a reorder, not a play) or for a
     /// drop the kernel can't resolve into a legal move.
     private func dragHintText(_ view: GameView) -> String? {
@@ -165,7 +165,7 @@ extension MessageTableView {
     }
 
     /// notes 33/34: FHandFan already delivers the live boardSpace point on
-    /// every change — kept now (previously discarded at the call site) so the
+    /// every change - kept now (previously discarded at the call site) so the
     /// verb hint / ghost-slot preview can resolve the same drop target live.
     func onDragChanged(_ card: Card, at point: CGPoint) {
         if dragCard == nil { passSeenThisDrag = false; passHeldAt = nil }
@@ -194,7 +194,7 @@ extension MessageTableView {
         // compact-drawer rearrange that drifts off the thin cropped strip still
         // reads as a reorder/cancel, not a rejected attack. See `handDropFrame`.
         let target = BoardDrop.target(at: point, battles: battleFrames, handFrame: handDropFrame)
-        // Dropped back in the fan — cancel. Nothing to fly: FHandFan has already
+        // Dropped back in the fan - cancel. Nothing to fly: FHandFan has already
         // sprung the card home to its slot, which is the right animation for a
         // drag that played nothing.
         if target == .hand { return }

@@ -1,13 +1,13 @@
-// MessageEnvelope — the Swift face of FMSG (c/src/msg_wire.h).
+// MessageEnvelope - the Swift face of FMSG (c/src/msg_wire.h).
 //
-// PURE MARSHALLING. Every question this type looks like it answers — which chain
-// wins, whether a pending move survives, what is legal now — is answered in C
+// PURE MARSHALLING. Every question this type looks like it answers - which chain
+// wins, whether a pending move survives, what is legal now - is answered in C
 // and merely relayed here. That is not tidiness: Rule P decides which game every
 // player SEES, so a phone disagreeing with a browser forks the game mid-bout.
 // There is exactly one implementation, in msg_wire.c, and the same fixtures pin
 // it through wasm (e2e/msg_wire.test.ts) and through libfoolish.a
 // (FoolishTests/MessageEnvelopeTests). The M3 plan's Swift port of the
-// concurrency model is cancelled — there is nothing to port.
+// concurrency model is cancelled - there is nothing to port.
 //
 // Base32 + the '1' text-version prefix are the URL layer (§4.3), and they live
 // in Swift only because a URL is a Swift thing; the bytes underneath are the
@@ -24,14 +24,14 @@ import CFoolish
 /// through the kernel and the game it describes is now the resident one.
 public struct MessageEnvelope: Codable, Sendable, Equatable {
     public let phase: Int              // 0 WAITING · 1 ACCEPT · 2 LIVE · 3 FINISHED
-    public let turn: Int               // atoms applied — Rule P's second key
-    public let round: Int              // completed bouts — Rule P's first key
+    public let turn: Int               // atoms applied - Rule P's second key
+    public let round: Int              // completed bouts - Rule P's first key
     public let nPlayers: Int
     public let lastActorSeat: Int
     public let gameId: String          // a u64: a String because JSON numbers are doubles
     public let parent8: String         // hex
-    public let digest: String          // hex — SHA-256 of the payload; Rule P's tiebreak
-    /// ROUND 16 — the SEND CLOCK: unix seconds mod 65536 as the sending device
+    public let digest: String          // hex - SHA-256 of the payload; Rule P's tiebreak
+    /// ROUND 16 - the SEND CLOCK: unix seconds mod 65536 as the sending device
     /// read them, or 0 for a chain that carries none (format 2, i.e. anything
     /// sealed by 1.0(15) or earlier). Feeds one rule and only one:
     /// `MessageKernel.pickupHold`, the 15-second wait a defender owes a fresh
@@ -141,8 +141,8 @@ public struct MessageEnvelope: Codable, Sendable, Equatable {
     }
 
     public enum Failure: Error, Equatable {
-        case notAFoolishLink        // wrong scheme/format version — not ours
-        case damaged(code: Int)     // MSG_E* — the payload does not replay
+        case notAFoolishLink        // wrong scheme/format version - not ours
+        case damaged(code: Int)     // MSG_E* - the payload does not replay
         case rejected(reason: Int)  // a move the kernel refused; reason is an
                                     // ENGINE_REJECT_* code (fio_last_reject),
                                     // mapped to a human line by FStrings.rejectReason
@@ -167,14 +167,14 @@ public struct MessageEnvelope: Codable, Sendable, Equatable {
     }
 
     /// The bubble's link for a payload: https://foolish.cards/m/1<base32>. The
-    /// inverse of `payloadBytes` — the '1' is the §4.3 text-format version. Kept
+    /// inverse of `payloadBytes` - the '1' is the §4.3 text-format version. Kept
     /// pure (no MSMessage) so the URL layer is testable without Apple's framework.
     public static func link(payload: Data) -> URL {
         URL(string: "https://foolish.cards/m/1" + Base32.encode(payload))!
     }
 
     /// The FINISHED bubble's link (§12): the shareable REPLAY code, not `/m/`, so
-    /// a tap lands on the web replay page (Infinite Oracle) on any platform — the
+    /// a tap lands on the web replay page (Infinite Oracle) on any platform - the
     /// ecosystem funnel. `code` is `fio_replay_share_code_b32`'s output.
     public static func replayLink(code: String) -> URL {
         URL(string: ReplayExtras.bare(code))!
@@ -356,7 +356,7 @@ public actor MessageKernel {
         }
     }
 
-    /// Deal a fresh game as the resident one — the start of the send path (a new
+    /// Deal a fresh game as the resident one - the start of the send path (a new
     /// invite). `seed` MUST be 32 bytes (the wide ChaCha deal both devices
     /// reproduce); `seal` then reads that seed into the envelope header, so the
     /// recipient re-deals the identical stock. Throws on a bad seed / seat count.
@@ -367,16 +367,16 @@ public actor MessageKernel {
         guard rc == 0 else { throw MessageEnvelope.Failure.damaged(code: Int(rc)) }
     }
 
-    /// Re-deal the RESIDENT game's own LOCKED seed at a different player count —
+    /// Re-deal the RESIDENT game's own LOCKED seed at a different player count -
     /// the group lobby's Start action (docs/IMESSAGE_LOBBY_V3.md): a lobby is
     /// created OPEN (`newGame(seed:, players: 8)`, the wire's max capacity) so
     /// seats stay free; Start re-derives the SAME seed's deal at the ACTUAL
-    /// joined count (never a new random seed — that is the "locked at create"
+    /// joined count (never a new random seed - that is the "locked at create"
     /// guarantee). The seed itself never crosses back into Swift: the kernel
     /// already holds it resident from whichever call last dealt or decoded it
     /// (`newGame` or `decode`), the same "kernel keeps the seed" discipline
     /// `residentReplayCode` already relies on. Throws FIO_ENOSEED if nothing is
-    /// resident to re-derive from (only reachable by calling this out of order —
+    /// resident to re-derive from (only reachable by calling this out of order -
     /// every real lobby is created wide-seeded) or a bad player count.
     public func reseatResidentGame(players: Int) throws {
         let rc = fio_reseat_game(Int32(players))
@@ -484,12 +484,12 @@ public actor MessageKernel {
         return opening >= 0 ? Int(opening) : nil
     }
 
-    /// Reseat the LOCKED seed at `joins.count` and seal a LIVE handoff — the
+    /// Reseat the LOCKED seed at `joins.count` and seal a LIVE handoff - the
     /// one primitive lobby v3's two Start routes share (docs note 2): any
     /// already-joined player tapping Start after a plain Join, or a fresh
     /// joiner tapping "Join and start" in one step. Both call this with the
     /// same `lobbyPayload` (a chain carrying the locked seed) and the same
-    /// FINAL `joins` list, so they are PROVABLY the same deal — it depends
+    /// FINAL `joins` list, so they are PROVABLY the same deal - it depends
     /// only on the seed already resident on `lobbyPayload` and `joins.count`,
     /// never on which UI path assembled `joins` or when it was sealed as its
     /// own WAITING bubble (MessageLobbyTests proves both routes agree).
@@ -544,7 +544,7 @@ public actor MessageKernel {
                         parent8: parent8, joins: joins, sentAt: sentAt)
     }
 
-    /// Apply one action by `seat` to the resident (adopted) game — the LOCAL half
+    /// Apply one action by `seat` to the resident (adopted) game - the LOCAL half
     /// of a turn, before `seal`. Same packed awire frame the app and server apply
     /// through, and the kernel is the only judge of legality: an illegal move
     /// throws and the resident game is untouched. Kept in THIS actor so a message
@@ -564,7 +564,7 @@ public actor MessageKernel {
         }
     }
 
-    /// Seal the resident game — the send path, after the local player moved.
+    /// Seal the resident game - the send path, after the local player moved.
     /// The kernel derives turn/round from the body it writes, so a device cannot
     /// emit a payload it would itself reject. Seals every phase: a 0-action game (a
     /// WAITING lobby, or the last-joiner LIVE handoff, §5.2) seals to an empty body
@@ -873,7 +873,7 @@ public actor MessageKernel {
 
     /// THE CLOCK, in the one unit the wire speaks: unix seconds mod 65536.
     ///
-    /// Two bytes, and the wrap is deliberate — nothing ever needs the absolute
+    /// Two bytes, and the wrap is deliberate - nothing ever needs the absolute
     /// time, only `now - sent_at` against 15, and unsigned subtraction gets that
     /// right across a rollover (see c/src/msg_wire.h for the full argument and
     /// what the wrap costs).
@@ -891,13 +891,13 @@ public actor MessageKernel {
         UInt64((Date().timeIntervalSince1970 * 1000).rounded(.down))
     }
 
-    /// ROUND 16 — how many seconds `seat` must still wait before it may pick up,
+    /// ROUND 16 - how many seconds `seat` must still wait before it may pick up,
     /// against the game the last `decode` left resident. 0 = it may pick up now.
     ///
     /// The RULE is `msg_pickup_hold_remaining` in C, not here: the defender, a
     /// last action that is an attack or a pass, and spare capacity on the table
     /// are all questions about the game, and this file marshals. Deliberately
-    /// separate from `residentLegal` — the v6 body codes each action as an index
+    /// separate from `residentLegal` - the v6 body codes each action as an index
     /// into the legal-move menu, so a hold that removed `pickup` from that menu
     /// would re-point every replay code ever written.
     public func pickupHold(seat: Int, sentAt: Int, now: Int = MessageKernel.clockNow()) -> Int {
@@ -909,12 +909,12 @@ public actor MessageKernel {
     /// passes to `lastMoveEvents` to animate its OWN turn.
     ///
     /// Measured from the kernel's log mark, which is the only fold-proof answer
-    /// — the atom count of the adopted chain can exceed what the same history
+    /// - the atom count of the adopted chain can exceed what the same history
     /// re-encodes to, and a boundary past the end of the stream animates
     /// nothing at all. -1 when no chain has been adopted.
     public func stagedAtomsBefore() -> Int { Int(fio_msg_staged_atoms_before()) }
 
-    /// The best shareable REPLAY code for the resident (finished) game — the §12
+    /// The best shareable REPLAY code for the resident (finished) game - the §12
     /// funnel code behind `replayLink`. v6 when the deal is re-derivable, else v5;
     /// the kernel chooses, not app code. nil if no game or it cannot encode.
     public func residentReplayCode() -> String? {
@@ -923,7 +923,7 @@ public actor MessageKernel {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The resident message game decoded as a replay — the PACKED LOG_* step
+    /// The resident message game decoded as a replay - the PACKED LOG_* step
     /// stream (fio_replay_decode_packed via the game's own v6 share code), for
     /// driving animations (e.g. replaying the last move when a bubble is opened).
     /// No JSON crosses the boundary. nil if there is no game or it cannot encode.
@@ -1052,7 +1052,7 @@ public actor MessageKernel {
     }
 
     /// Rule P (§7.2). <0 `a` wins, >0 `b`, 0 the same chain. Delivery order is
-    /// never an input — two devices can transiently disagree about "newest".
+    /// never an input - two devices can transiently disagree about "newest".
     public func preferred(_ a: Data, _ b: Data) throws -> Int {
         let r: Int32 = a.withUnsafeBytes { ap in
             b.withUnsafeBytes { bp in

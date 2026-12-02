@@ -7,7 +7,7 @@ out-of-order delivery + optimistic animations/reverts glitch?
 Both reproduced **empirically** with a client-model simulation
 (`client_sim.ts`) that replays **real** broadcast streams (real handlers → real
 per-event `game_state` snapshots from a multi-bout game) through the client's
-**real merge logic** — `mergeGameData`/`mergeTableBattles`/`mergeHandOrder`
+**real merge logic** - `mergeGameData`/`mergeTableBattles`/`mergeHandOrder`
 ported verbatim from `src/contexts/ServerContext.tsx` into `client_merge.ts`.
 
 ```
@@ -32,12 +32,12 @@ blatency  20ms  60ms  120ms  250ms     (permanently-wrong table, /40)
             27    32     36     36
 ```
 
-## Q1 — WS disconnect: YES, cards from different bouts share the table
+## Q1 - WS disconnect: YES, cards from different bouts share the table
 
 Two facts combine:
 
 1. **The client never refetches authoritative state on WS reconnect.**
-   `src/state/RealtimeAnimationFeed.tsx:85-116` — on `CHANNEL_ERROR`/`TIMED_OUT`/
+   `src/state/RealtimeAnimationFeed.tsx:85-116` - on `CHANNEL_ERROR`/`TIMED_OUT`/
    `CLOSED` it only re-subscribes; there is no catch-up fetch, and
    `ServerContext` has no polling / visibility / online refetch. Broadcasts
    missed during the gap are gone forever.
@@ -54,7 +54,7 @@ Two facts combine:
 The sim shows this in **79/80** games. It is **transient** (final mismatch 1/80):
 it self-heals at the *next* round end, when an `incomingBattles.length === 0`
 snapshot finally flushes the orphans. So the player sees a wrong, mixed table for
-~one full bout after a blip — including phantom "uncovered attacks" that wrongly
+~one full bout after a blip - including phantom "uncovered attacks" that wrongly
 imply the defender still owes a cover.
 
 ### Fix
@@ -63,12 +63,12 @@ trigger an authoritative `loadGame(game_id)` refetch and **replace** (not merge)
 the table from it. A reconnect must resync, not just reattach. (The version stamp
 from Finding 1 also lets the client tell whether it missed anything.)
 
-## Q2 — out-of-order delivery: covered cards un-cover, table ends up wrong
+## Q2 - out-of-order delivery: covered cards un-cover, table ends up wrong
 
 Under realistic latency the un-awaited per-broadcast sends (Finding 1) arrive out
 of version order, and the client applies them in **arrival** order with no version
 gate (`AnimationContext.tsx:744-760` only dedupes by the *random* `sequence_id` +
-exact event content — neither catches a reorder). Then `mergeTableBattles` trusts
+exact event content - neither catches a reorder). Then `mergeTableBattles` trusts
 **incoming's** defense state by attack key (`:374`), so a stale snapshot where
 `7♦` is still uncovered **overwrites** a covered `{7♦ → 8♦}` battle: the covering
 card visibly disappears (un-cover **80/80**), and the table is left permanently
@@ -83,12 +83,12 @@ and is also version-blind, so reordering amplifies rather than absorbs the glitc
 - **Spurious revert → flicker.** A stale snapshot that predates the server's
   acceptance of the user's card doesn't contain it, so `resolveOptimisticConflicts`
   (`AnimationContext.tsx:285-336`, `:570-730`) treats it as rejected and queues a
-  `revert` animation flying the card table→hand — then the newer snapshot re-adds
+  `revert` animation flying the card table→hand - then the newer snapshot re-adds
   it hand→table. The just-played card bounces back and forth.
 - **Re-animating a confirmed card.** Once a card's optimistic entry is cleared on
   confirmation (`:787-795`), a later-arriving stale sequence still containing that
   card no longer matches as optimistic (`:777-799`), so it's re-queued as a fresh
-  animation — the card animates into place a second time.
+  animation - the card animates into place a second time.
 - **Optimistic pass position re-applied.** A stale `message.game` whose
   `defender`/`first_attacker` don't match the optimistic pass state gets
   **overwritten** with the optimistic values (`:841-858`), so the defender
@@ -103,7 +103,7 @@ merge and the optimistic reconciliation.
 
 - The Q1/Q2 table numbers are **empirical** (real merge over real snapshots);
   the three optimistic sub-points are **code analysis** with exact line cites, not
-  separately simulated — modelling the full `resolveOptimisticConflicts` state
+  separately simulated - modelling the full `resolveOptimisticConflicts` state
   machine faithfully was out of scope, and the empirical "un-cover 80/80" already
   exercises the same stale-merge path the optimistic layer sits on.
 - Early metric drafts over-counted (same card legitimately re-attacked in a later

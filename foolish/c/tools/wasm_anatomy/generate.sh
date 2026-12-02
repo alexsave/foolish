@@ -3,7 +3,7 @@
 #
 # Pipeline:
 #   1. build the shipped module (web.wasm) with the real
-#      Makefile flags  (-Oz, --strip-all) — these are byte-identical to what
+#      Makefile flags  (-Oz, --strip-all) - these are byte-identical to what
 #      ships in sdk/ts/wasm/
 #   2. build name-preserving companions (same flags minus --strip-all) so the
 #      disassembler can recover function names over the identical code bytes
@@ -39,12 +39,12 @@ echo "[2/5] building name-preserving companions"
 mkdir -p "$NAMED"
 # The module builds from separate OBJECTS, so the companion is produced by
 # the Makefile from the IDENTICAL objects + link + wasm-opt as the shipped module
-# — the only difference is no -Wl,--strip-all and wasm-opt --debuginfo to keep the
+# - the only difference is no -Wl,--strip-all and wasm-opt --debuginfo to keep the
 # function name section. (A hand-rolled relink would skip the wasm-opt pass and
 # its inlining/DCE would shift every name off the optimized bytes.)
 make build/named/web.named.wasm >/dev/null
 # Guard: for EACH module, every function body must be byte-identical to the
-# shipped module's function at the same index — that per-function identity is what
+# shipped module's function at the same index - that per-function identity is what
 # lets the name section map 1:1 onto the shipped bytes. (wasm-opt --debuginfo
 # leaves harmless framing differences in the CODE section as a whole, so compare
 # bodies by index, not the raw section.) Fail loudly on any drift.
@@ -70,7 +70,7 @@ done >> "$WORK/symfile.tsv"
 sort -u "$WORK/symfile.tsv" -o "$WORK/symfile.tsv"
 
 echo "[4/5] write config + parse + disassemble"
-# The config is what makes analyze/build_html generic — cnitro just fills in the
+# The config is what makes analyze/build_html generic - cnitro just fills in the
 # rich fields (named companions, symfile, per-module blurbs).
 WORK="$WORK" BUILD="$BUILD" node - > "$WORK/config.json" <<'NODE'
 const W = process.env.WORK, B = process.env.BUILD;

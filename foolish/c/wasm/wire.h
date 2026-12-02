@@ -21,7 +21,7 @@ static inline unsigned char wire_from_card(Card c) {
 }
 
 // State/move/action cards are always real cards; hostile ids clamp into the
-// representable space (the job clamp_card did on the old 2-byte wire — the
+// representable space (the job clamp_card did on the old 2-byte wire - the
 // bot bitboards do `1ull << card_id`, undefined for out-of-range ids).
 static inline Card card_from_wire_state(unsigned char b) {
     if (b > 51) b = 51;

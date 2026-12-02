@@ -12,8 +12,8 @@
 // The surface plan (fio_msg_surface_plan, which needs an envelope as well) is
 // in ios_api_msg.c; the client's board slot is in ios_api_view.c.
 //
-// WHY ANY OF IT IS IN C (§4.4 / A3). The animation plan — which card flies
-// where, in what order — is derived by the kernel and always has been: the
+// WHY ANY OF IT IS IN C (§4.4 / A3). The animation plan - which card flies
+// where, in what order - is derived by the kernel and always has been: the
 // website decodes the evwire stream and plays it, never deriving anything.
 // Offline there is no server to send that stream, and the iOS design's answer
 // used to be a Swift diff engine (`BoardDiff.swift`, "given (old GameView, new

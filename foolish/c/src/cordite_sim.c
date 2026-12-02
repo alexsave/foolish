@@ -1,4 +1,4 @@
-// Compact bitboard rollout engine — see cordite_sim.h.
+// Compact bitboard rollout engine - see cordite_sim.h.
 //
 // Why only the handwritten policy is reimplemented:
 //   bot_rollout_for(g, 0) returns espresso ONLY when the deck is dead AND in_count
@@ -26,10 +26,10 @@ static inline int id_value(int id) { return id % 13 + 1; }
 static inline int card_id(Card c)  { return c.suit * 13 + (c.value - 1); }
 
 // Precomputed masks (id space 0..51). Lazily built once by ensure_masks()
-// below via an unlocked check-then-set on g_masks_ready — fine for a single
+// below via an unlocked check-then-set on g_masks_ready - fine for a single
 // caller, but cd_sim_from_game (the entry every cordite/octogen decision goes
 // through, per bot_roster's dispatch) calls ensure_masks() on EVERY decision,
-// so two games' threads racing here (found in this file's own Stage 5 audit —
+// so two games' threads racing here (found in this file's own Stage 5 audit -
 // not on the seed list in SERVER_SCALING.md) would data-race both the ready
 // flag and the mask contents themselves. _Thread_local: each thread fills its
 // own copy once and reuses it, matching every other MC-solver scratch in this
@@ -137,7 +137,7 @@ static inline int sim_next_player(const SimState *s, int cur) {
     // rotation collapsed the caller's seat is returned unchanged.
     if (__builtin_popcount(s->in_mask) <= 1) return cur;
     // First non-OUT seat cyclically after cur (the byte loop skipped only
-    // OUT statuses, so non-IN-non-OUT seats are eligible stops — preserved).
+    // OUT statuses, so non-IN-non-OUT seats are eligible stops - preserved).
     uint32_t notout = ~s->out_mask & ((1u << s->num_players) - 1u);
     uint32_t hi = notout & ~((2u << cur) - 1u);
     return __builtin_ctz(hi ? hi : notout);
@@ -163,7 +163,7 @@ static inline int sim_all_covered(const SimState *s) {
 }
 
 // table values bitmask: which values (by VALUE_MASK) are present on the table.
-// Cached in the state (see cordite_sim.h) — this was the hottest loop in the
+// Cached in the state (see cordite_sim.h) - this was the hottest loop in the
 // wasm profile when rebuilt per query.
 static inline uint64_t sim_table_value_mask(const SimState *s) {
     return s->table_vmask;
@@ -448,7 +448,7 @@ static double sim_trump_attack_prob(const SimState *s) {
 // to the non-trump filter) for the max-cards move.
 //
 // IMPORTANT subtlety for regular attacks: the enumerated max-cards move is the
-// full candidate set, but only same... no — calc_regular_attack_moves emits
+// full candidate set, but only same... no - calc_regular_attack_moves emits
 // arbitrary k-subsets of all table-valued cards (mixed values allowed). The
 // maximum-cards move is the full set. handwritten picks it. So the regular
 // attack reduces to "play every table-valued (non-trump if any non-trump
@@ -494,7 +494,7 @@ static int sim_first_attack_group(const SimState *s, int p, int power,
 
 // Regular (non-first) attack: play all table-valued cards (non-trump if any),
 // capped by defender capacity (defender_cards >= uncovered + k). The core
-// takes the candidate mask and capacity precomputed — the policy evaluates a
+// takes the candidate mask and capacity precomputed - the policy evaluates a
 // non-trump and an all-cards variant of the SAME inputs, and computing them
 // once per ply was measurably cheaper in the wasm profile.
 static int sim_attack_group_core(uint64_t h, int defcap, int power, uint8_t *out) {
@@ -592,7 +592,7 @@ static int sim_pass_move(const SimState *s, int p, int power, SimMove *out) {
     // (positive scores). So k=1, lowest-score matching card. All matching
     // cards share one value, so score only splits trump vs non-trump; the
     // old first-strict-min scan kept the lowest non-trump id when one
-    // exists, else the (single) trump — exactly ctz on those masks.
+    // exists, else the (single) trump - exactly ctz on those masks.
     uint64_t nt = matching & ~SUIT_MASK[power];
     int best = ctz64(nt ? nt : matching);
     out->type = MV_PASS;
@@ -805,7 +805,7 @@ int cd_sim_apply_root_move(SimState *s, int p_idx, const LegalMove *m) {
 // node clones with a memcpy and moves are enumerated with bit ops. A
 // transposition table memoizes resolved subtrees (endgames transpose
 // heavily). The value, when fully resolved, is identical to the struct
-// solver's — validated by tests/solver_difftest.c. Only used when the
+// solver's - validated by tests/solver_difftest.c. Only used when the
 // deck is empty and 2 players are IN (no draws/refills can add cards).
 // ===================================================================
 
@@ -820,14 +820,14 @@ typedef struct {
 // ---- transposition table -------------------------------------------
 // Keyed on the salient state (both hands, table, roles). Stores the exact
 // resolved value (only EXACT entries; alpha-beta bound entries are not
-// stored — the endgames are tiny so exact memoization is the win and it
+// stored - the endgames are tiny so exact memoization is the win and it
 // keeps the value provably correct regardless of the window it was found
 // under). Cleared per top-level solve call.
 
 // Build parameter. 16 = 65,536 entries x 16 B = 1 MiB (the historical value).
 // The table is a memoization cache of EXACT endgame values, but the solver is
 // node-budget-limited (SimSolver.budget), so a smaller table can cause more
-// recomputation, exhaust the budget sooner, and change which move is chosen —
+// recomputation, exhaust the budget sooner, and change which move is chosen -
 // it is a bot-strength knob, validated by comparing cnitro_eval win-rate /
 // mean-finish / histogram across sizes (see docs/WASM_L1_BUDGET.md).
 #ifndef CD_TT_BITS
@@ -837,7 +837,7 @@ typedef struct {
 #define CD_TT_MASK  (CD_TT_SIZE - 1u)
 
 #ifdef CD_TT_PACK8
-// C6 (docs/SOLVER_TT_WORKING_SET_PLAN.md): 8-byte entries — half the bytes, so the
+// C6 (docs/SOLVER_TT_WORKING_SET_PLAN.md): 8-byte entries - half the bytes, so the
 // same budget holds 2x the slots (+1 effective bit; TT13 bytes hold TT14 slots).
 // The full 64-bit key is replaced by a 40-bit TAG; the slot index (CD_TT_BITS bits)
 // supplies the rest, for a 40+CD_TT_BITS-bit effective key. Cost: two distinct
@@ -872,7 +872,7 @@ static _Thread_local CdTTEntry *cd_tt = NULL;
 
 // ---- LEAFBOOK (docs/L1_SPEND_PLAN.md §4) -------------------------------
 // Runtime gate: 0 = book off; a bot sets it on for the span of its decision
-// (octogen does — see octogen_strategy.c). Compiled out entirely unless
+// (octogen does - see octogen_strategy.c). Compiled out entirely unless
 // -DCD_LEAFBOOK, so builds without the flag carry no book.
 static _Thread_local int  cd_leafbook_on = 0;
 static _Thread_local long cd_leafbook_hit = 0;
@@ -881,7 +881,7 @@ static _Thread_local long cd_leafbook_hit = 0;
 #include "leafbook_data.h"
 // CHD minimal-perfect-hash lookup: bucket -> displacement -> slot -> value.
 // Every probed <=K round-boundary form is present (V-book absent=0), so there
-// is no absent case to reject — the lookup always returns that key's value.
+// is no absent case to reject - the lookup always returns that key's value.
 static inline uint8_t cd_leafbook_value(uint64_t key) {
     uint32_t b = lb_bucket(key, LEAFBOOK_M, LEAFBOOK_SEED);
     uint32_t s = lb_slot(key, leafbook_disp[b], LEAFBOOK_R, LEAFBOOK_SEED);
@@ -1096,12 +1096,12 @@ static void sim_apply_sol(SimState *s, int p, const SolMove *m) {
 #define CD_SIM_SOLVE_MAX_DEPTH 48    // match the struct solver (CD_SOLVE_MAX_DEPTH)
 #define CD_SOLVE_MOVES_CAP     96    // struct's CD_SOLVE_MAX_MOVES: abort when a
                                      // node has > this many legal moves, so the
-                                     // resolved/aborted position SET — hence
-                                     // play — is identical to the struct solver
+                                     // resolved/aborted position SET - hence
+                                     // play - is identical to the struct solver
 #define CD_SIM_SOLVE_MAX_MOVES 160   // generation buffer (slack above the cap)
 
 // M7a (docs/BOTS_WASM_MEMORY_PLAN.md): hoist sim_solve_rec's per-frame fat
-// locals — the move buffer + child SimState — into depth-indexed _Thread_local
+// locals - the move buffer + child SimState - into depth-indexed _Thread_local
 // BSS so the 48-frame recursion stops carrying ~3.2 KiB/frame on the shadow
 // stack (that recursion is the stack high-water once the M2-stream heuristic
 // frames are gone). Indexing is safe: depth is bounded < CD_SIM_SOLVE_MAX_DEPTH
@@ -1109,7 +1109,7 @@ static void sim_apply_sol(SimState *s, int p, const SolMove *m) {
 // the recursion never re-enters a fresh solve tree (only sim_apply_sol + itself),
 // so no two live frames alias a slot. 100 slots not 160: generation saturates at
 // the buffer and any node with > CD_SOLVE_MOVES_CAP (96) moves aborts identically
-// (100 > 96), so the resolved/aborted node SET — hence play — is unchanged.
+// (100 > 96), so the resolved/aborted node SET - hence play - is unchanged.
 // _Thread_local keeps native OMP race-free (same pattern as solve_ws); wasm
 // strips it. 48×100×18 + 48×328 = 102,144 B BSS.
 #define CD_SIM_SOLVE_REC_SLOTS 100
@@ -1171,7 +1171,7 @@ static int sim_solve_rec(SimSolver *S, SimState *s, int alpha, int beta, int dep
 #ifdef CD_LEAFBOOK
     // LEAFBOOK probe (before the TT): at a round boundary (empty table, nobody
     // said good) with a deck-empty 2-player <=K-card position, a book hit
-    // terminates the whole subtree with a proven value — no search, no TT
+    // terminates the whole subtree with a proven value - no search, no TT
     // traffic, no budget. The book value is the attacker-to-move's result; flip
     // to S->me's perspective. Value-safe by the offline V-book gate (100.000%
     // over 1e6 samples). Round-boundary => actor == first_attacker (attacker).
@@ -1206,7 +1206,7 @@ static int sim_solve_rec(SimSolver *S, SimState *s, int alpha, int beta, int dep
         // 2-way set associativity: each aligned slot pair is one bucket (both
         // entries share a 64-byte cache line at 16 B/entry). Probe both halves;
         // hit on either key. On a miss `e` is left pointing at the bucket's low
-        // slot so the store path still fires — the real victim is re-chosen from
+        // slot so the store path still fires - the real victim is re-chosen from
         // live bucket contents at the store site below.
         {
             CdTTEntry *bkt = &S->tt[key & CD_TT_MASK & ~1ull];
@@ -1245,7 +1245,7 @@ static int sim_solve_rec(SimSolver *S, SimState *s, int alpha, int beta, int dep
         // Copy everything EXCEPT the deck[] tail: the solver only ever runs on
         // deck-empty endgames (entered at deck_n==0 && !has_flipped) and nothing
         // under it draws (sim_apply_sol never refills), so deck[] is dead here.
-        // Skipping the 64B tail shaves ~20% off this per-node clone — the single
+        // Skipping the 64B tail shaves ~20% off this per-node clone - the single
         // hottest memmove in the octogen/cordite MC profile. deck_n (=0)
         // sits before deck[] and is still copied, so movegen sees a valid count.
         memcpy(child, s, offsetof(SimState, deck));
@@ -1267,7 +1267,7 @@ static int sim_solve_rec(SimSolver *S, SimState *s, int alpha, int beta, int dep
     // Memoize EXACT values only. A fail-soft alpha-beta result `best` is the
     // true game value only when it lands strictly INSIDE the original window
     // (alpha0 < best < beta0). On a fail-low (best <= alpha0) it is only an
-    // upper bound; on a fail-high (best >= beta0) only a lower bound — storing
+    // upper bound; on a fail-high (best >= beta0) only a lower bound - storing
     // either as exact would corrupt a later lookup under a wider window. So we
     // store solely the exact case; bound nodes are simply not memoized.
     if (e && key && best > alpha0 && best < beta0) {
@@ -1799,7 +1799,7 @@ static int sim_loose_move(SimState *s, int p, SimMove *out) {
                 return 1;
             }
         }
-        // Random cover per battle (not cheapest — wasteful trumping included).
+        // Random cover per battle (not cheapest - wasteful trumping included).
         uint64_t avail = s->hand[p];
         int n = 0;
         for (int i = 0; i < s->num_battles; i++) {
@@ -1852,10 +1852,10 @@ static int sim_loose_move(SimState *s, int p, SimMove *out) {
 }
 
 // MC-defender model (CD_POL_MCDEF): handwritten EXCEPT the defender's
-// cover decision — when the greedy full cover would spend a trump while the
+// cover decision - when the greedy full cover would spend a trump while the
 // deck is still alive, the seat picks up instead half the time. Handwritten
 // NEVER picks up while holding a full cover, but MC bots (cordite/octogen)
-// and thinking humans do it constantly to protect trumps — the same
+// and thinking humans do it constantly to protect trumps - the same
 // behavior the mc_tell belief evidence detects. Rolling proven-strategic
 // seats out with this model instead of pure handwritten removes that bias
 // from every value estimate at zero extra playout cost.
@@ -1960,14 +1960,14 @@ int cd_sim_playout_pol(SimState *s, int my_idx, int max_turns, int early_exit,
 // and let the opponent take the reply with the best outcome FOR THEM (their
 // own finish position; ties -> the cheapest-ranked reply, matching the
 // cheap-first convention). Returns MY finish under that reply. This models
-// "the opponent punishes this move" one ply deep — the classic determinized-
+// "the opponent punishes this move" one ply deep - the classic determinized-
 // MC blind spot where a fixed rollout policy never plays the refutation.
 // Cost: up to reply_cap full playouts instead of one, so callers use it only
 // on late-stage (few-candidate) worlds.
 
 // Rank key for pruning oversized reply sets: same family ordering cordite's
 // candidate picker uses (attacks max-cards-cheapest, covers cheapest,
-// passes cheapest, then good/pickup — which are always kept).
+// passes cheapest, then good/pickup - which are always kept).
 static double sol_rank_key(const SolMove *m, int power) {
     switch (m->type) {
         case MV_ATTACK: {
@@ -2011,7 +2011,7 @@ int cd_sim_playout_reply(SimState *s, int my_idx, int max_turns,
     // (their own hand + the visible attack), so the in-world best reply is a
     // realistic model of their actual play. Searching OTHER reply types
     // (e.g. an opponent's next attack) uses the sampled hidden cards the
-    // real opponent cannot see — paranoid distortion, measured harmful.
+    // real opponent cannot see - paranoid distortion, measured harmful.
     for (int guard = 0; guard < 8; guard++) {
         if (sim_done(s) >= 0)
             return cd_sim_playout_pol(s, my_idx, max_turns, 1,
@@ -2043,7 +2043,7 @@ int cd_sim_playout_reply(SimState *s, int my_idx, int max_turns,
                 order[j+1] = oi;
             }
             // Keep the top reply_cap cheap-first replies, but PICKUP and
-            // GOOD (which rank last) are always searched — "just take the
+            // GOOD (which rank last) are always searched - "just take the
             // cards" is the defender's most realistic fallback and must not
             // be pruned by a large cover-combination set.
             int kept_idx[CD_SIM_SOLVE_MAX_MOVES];
@@ -2201,9 +2201,9 @@ static _Thread_local unsigned char solve_child_scratch[SOLVE_SCRATCH_DEPTH * SOL
 // Solver move slots and the struct-rollout move list share one allocation:
 // they are never live at the same time (a leaf solve runs at the TOP of a
 // rollout ply, before that ply's enumeration; the rollout list is consumed
-// before the next ply — see cd_simulate/og_simulate; root solves
+// before the next ply - see cd_simulate/og_simulate; root solves
 // run before any rollout starts). The union costs
-// max(48 x SolveMoves, LegalMoves) instead of both — the rollout list alone
+// max(48 x SolveMoves, LegalMoves) instead of both - the rollout list alone
 // is sizeof(LegalMoves) (~332KB at the bots build's MAX_LEGAL_MOVES=4096).
 static _Thread_local union {
     SolveMoves mv[SOLVE_SCRATCH_DEPTH];
@@ -2212,7 +2212,7 @@ static _Thread_local union {
 
 #ifdef CD_WASM_OVERLAY
 // M8 (docs/BOTS_WASM_MEMORY_PLAN.md, wasm_overlay.h): the replay-call scratch
-// (g_rec/g_bn/g_replay_io, 90.5 KiB) is aliased into this arena — the two
+// (g_rec/g_bn/g_replay_io, 90.5 KiB) is aliased into this arena - the two
 // families are never live at once (choose vs replay are non-nesting exports).
 // wasm-only: solve_ws is _Thread_local, so &solve_ws is a compile-time-constant
 // address only because wasm strips _Thread_local; natively the alias would race.
@@ -2222,7 +2222,7 @@ _Static_assert(CD_OVL_GIO_END <= sizeof(solve_ws), "M9 g_io overlay does not fit
 #endif
 
 // Solver root slot: prefix-sized like the child slots (roots never take
-// appends — only children are applied to), but with num_logs pinned at 0,
+// appends - only children are applied to), but with num_logs pinned at 0,
 // not MAX_LOGS: lite clones READ `src->num_logs` log entries, and 0 keeps
 // any such read inside the prefix.
 static _Thread_local unsigned char solve_root_scratch[SOLVE_CHILD_STRIDE]
@@ -2237,7 +2237,7 @@ Game *solve_scratch_child(int depth) {
 // multi-player endgames). Carved from the solver child arena, which is IDLE
 // whenever a rollout policy runs: an exact solve always completes and RETURNS
 // before the move it feeds is played out (the same non-overlap the solve_ws
-// union relies on), and firecracker has no solver at all — so the child slots
+// union relies on), and firecracker has no solver at all - so the child slots
 // are free. A dedicated 32 KiB static would instead push bots.wasm's declared
 // initial memory from 13 into a 14th page (asserted by e2e/mem/wasm_memory).
 // `which` in {0,1}; the two slices never alias (espresso holds at most
@@ -2268,7 +2268,7 @@ void solve_clone_root(Game *dst, const Game *src) {
 }
 
 // Sampled-world scratch (see cordite_sim.h). Was one world/trial pair PER
-// family — 3 identical pairs of write-only-between-decisions state. The
+// family - 3 identical pairs of write-only-between-decisions state. The
 // difftest slow-rollout game is world-shaped too (a rollout clone of the
 // trial): all three become short-log slots under WORLD_LOG_CAP.
 #if WORLD_LOG_CAP > 0

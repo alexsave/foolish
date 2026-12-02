@@ -1,7 +1,7 @@
 import type { TableView, ViewCard } from './view';
 
 /**
- * The animation feed: a tiny pub/sub carrying "animation sequence" messages —
+ * The animation feed: a tiny pub/sub carrying "animation sequence" messages -
  * the unit of game-state change the UI animates through. AnimationProvider
  * (AnimationContext.tsx) is the single consumer; producers are:
  *

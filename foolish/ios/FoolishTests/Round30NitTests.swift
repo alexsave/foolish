@@ -1,4 +1,4 @@
-// ROUND 30 — the two fine-tuning nits from 1.0(30), both about a value that is
+// ROUND 30 - the two fine-tuning nits from 1.0(30), both about a value that is
 // read off the board a beat too late.
 //
 //  1. "when the cards fly out of the hand to cover some cards on the table, the
@@ -17,7 +17,7 @@ import XCTest
 @MainActor
 final class Round30NitTests: XCTestCase {
 
-    // MARK: 1 — which direction a count moves on, and when
+    // MARK: 1 - which direction a count moves on, and when
 
     /// The rule as a table, so "leaving drops early, arriving ticks late" is
     /// asserted rather than inferred from where a line sits in a loop.
@@ -36,7 +36,7 @@ final class Round30NitTests: XCTestCase {
         }
     }
 
-    // MARK: 2 — the coin is edge-on before the face changes
+    // MARK: 2 - the coin is edge-on before the face changes
 
     func testTheCollapseFinishesBeforeTheSwap() {
         XCTAssertLessThan(roleFlipCollapse, roleFlipHalf,

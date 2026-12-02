@@ -11,7 +11,7 @@ import { stream } from '../common/backend';
  * animationFeed, where AnimationProvider consumes it.
  *
  * This is the channel-subscription half of what used to live inside
- * AnimationProvider — extracted so the provider itself is transport-agnostic
+ * AnimationProvider - extracted so the provider itself is transport-agnostic
  * and the replay screen can feed it synthesized sequences instead. Mounted in
  * ProtectedRoute (needs auth + a live game id); renders nothing.
  */

@@ -1,4 +1,4 @@
-// MessageSummary — the WORDS on a game bubble. Two of them, and they answer
+// MessageSummary - the WORDS on a game bubble. Two of them, and they answer
 // two different questions:
 //
 //   * `line` / `forStagedBubble` -> MSMessage.summaryText, added in 1.0(4).
@@ -24,7 +24,7 @@ import Foundation
 
 public enum MessageSummary {
 
-    /// THE CAPTION ROW — `MSMessageTemplateLayout.caption`, the line Messages
+    /// THE CAPTION ROW - `MSMessageTemplateLayout.caption`, the line Messages
     /// draws under the bubble picture.
     ///
     /// It used to be the literal string "Foolish", on every bubble of every
@@ -179,7 +179,7 @@ public enum MessageSummary {
                     actor: env?.lastActorSeat ?? -1,
                     addedNothing: env?.addedNothing ?? false)
     }
-    // EVW_MSG_* (c/src/evwire.h) — the kernel's per-event message tag.
+    // EVW_MSG_* (c/src/evwire.h) - the kernel's per-event message tag.
     private enum Msg {
         static let attacked = 1, passed = 2, out = 3, covered = 4
         static let pickup = 8, goodTransition = 9
@@ -187,7 +187,7 @@ public enum MessageSummary {
 
     /// A flat card: "K of ♠" (rank + localized "of" + a monochrome suit glyph).
     /// Mirrors the web's cardDisplay, with the suit as a flat glyph rather than a
-    /// word — the "flat suit emoji" the summary uses.
+    /// word - the "flat suit emoji" the summary uses.
     public static func card(_ c: Card) -> String {
         guard !c.isHidden, let s = c.suit else { return "🂠" }
         return FStrings.t("ios.msg.cardfmt", ["rank": CardRank.label(c.v), "suit": s.glyph])

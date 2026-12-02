@@ -1,10 +1,10 @@
-// TutorialView.swift — §6 screen 6 / §16.B6. The tutorial ported as an offline
+// TutorialView.swift - §6 screen 6 / §16.B6. The tutorial ported as an offline
 // scripted game against the engine: a real 2-player LocalGame vs a gentle bot,
 // fronted by a coach that teaches by doing. The lesson CONTENT is what's ported
 // from the web tutorial (attack → defend → take/done → win), not the exact web
 // deal (§16.B6 allows a fresh seed when the deal can't be reproduced).
 //
-// The board and rules are the real thing (same TableView / kernel) — the coach
+// The board and rules are the real thing (same TableView / kernel) - the coach
 // is a passive overlay, so the player learns the actual interaction.
 
 import SwiftUI
@@ -18,7 +18,7 @@ struct TutorialView: View {
     @Environment(\.dismiss) private var dismiss
 
     // Fixed seed so the tutorial deal is stable. Opponent = handwritten (roster
-    // id 2) — a calm, predictable teacher. Human is seat 0.
+    // id 2) - a calm, predictable teacher. Human is seat 0.
     @StateObject private var game = LocalGame(
         seed: Data((0..<32).map { UInt8(($0 * 29 + 11) & 0xFF) }),
         players: 2, humanSeat: 0, strategies: [1: 2]
@@ -32,7 +32,7 @@ struct TutorialView: View {
         ZStack {
             TableView(game: game, onLeave: { dismiss() })
 
-            // Coach overlay — advances on tap; the last tip starts free play.
+            // Coach overlay - advances on tap; the last tip starts free play.
             if !coachDismissed {
                 coach
             }

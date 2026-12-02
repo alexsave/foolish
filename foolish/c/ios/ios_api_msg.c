@@ -28,12 +28,12 @@
 // The phone's door onto the SAME envelope the web reads. Nothing here decides
 // anything: decode/seal/Rule P/rebase are all msg_wire.c, and this file only
 // marshals. That is what makes a phone and a browser agree on a payload by
-// construction rather than by two implementations staying in step —
+// construction rather than by two implementations staying in step -
 // e2e/msg_wire.test.ts pins the wasm side against fixtures the NATIVE kernel
 // sealed, and ios_api_smoke drives these against the same bytes.
 
 static int g_last_msg_error = 0;
-static int g_msg_round = -1;      // the adopted chain's round — Rule R's guard input
+static int g_msg_round = -1;      // the adopted chain's round - Rule R's guard input
 
 int fio_last_msg_error(void) { return g_last_msg_error; }
 
@@ -149,7 +149,7 @@ int fio_msg_decode(const uint8_t *payload, int len) {
     int rc = msg_decode(payload, len, &e);
     if (rc != MSG_EOK) { g_last_msg_error = rc; return FIO_EMSG; }
 
-    // Digest BEFORE anything reuses the bytes — it is the child's parent8 and
+    // Digest BEFORE anything reuses the bytes - it is the child's parent8 and
     // Rule P's tiebreak.
     uint8_t digest[SHA256_DIGEST_LEN];
     msg_digest(payload, len, digest);
@@ -284,7 +284,7 @@ int fio_msg_chain_is_ahead(int a_phase, int a_round, int a_turn,
     return msg_chain_is_ahead(a_phase, a_round, a_turn, b_phase, b_round, b_turn);
 }
 
-// ROUND 16 — the pickup hold, on the resident game. Pure relay: the rule is
+// ROUND 16 - the pickup hold, on the resident game. Pure relay: the rule is
 // msg_pickup_hold_remaining (msg_wire.c) and this only supplies the game.
 int fio_msg_pickup_hold(int seat, int sent_at, int now) {
     Game *g = fio_resident_game();

@@ -1,4 +1,4 @@
-// Octogen — semtex + stage-3 opponent reply tournament.
+// Octogen - semtex + stage-3 opponent reply tournament.
 #ifndef CNITRO_OCTOGEN_STRATEGY_H
 #define CNITRO_OCTOGEN_STRATEGY_H
 

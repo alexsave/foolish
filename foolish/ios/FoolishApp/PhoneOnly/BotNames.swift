@@ -48,7 +48,7 @@ public enum BotNames {
     /// picker flavor line; strictly monotonic so it doubles as the strength order.
     private static let km = Dictionary(uniqueKeysWithValues: rungs.map { ($0.key, $0.km) })
 
-    /// Localized picker caption — "1,420 km from Moscow", or "The Kremlin
+    /// Localized picker caption - "1,420 km from Moscow", or "The Kremlin
     /// itself" for Moscow. `nil` for keys with no rung (humans, unknowns).
     public static func flavorLine(strategy key: String) -> String? {
         guard let d = km[key] else { return nil }

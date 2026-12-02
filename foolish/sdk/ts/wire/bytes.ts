@@ -3,7 +3,7 @@
 
 export function bytesToBase64(bytes: Uint8Array): string {
     // btoa exists in Deno edge, browsers and Node >= 16. Chunk the
-    // fromCharCode spread — a whole event buffer in one call can blow the
+    // fromCharCode spread - a whole event buffer in one call can blow the
     // argument-count limit.
     let bin = '';
     const CHUNK = 0x2000;

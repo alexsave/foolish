@@ -1,4 +1,4 @@
-// anim_plan ("animation core") — the platform-independent half of the animation
+// anim_plan ("animation core") - the platform-independent half of the animation
 // pipeline, moved OUT of TypeScript (src/contexts/AnimationContext.tsx, the pure
 // modules under src/state/) and Swift (ios/FoolishKit/Boards/MessageTableView's
 // runEventStream/veil/count-freeze) into the one place both already agree they
@@ -49,7 +49,7 @@
 //
 // STYLE (msg_wire.h / evwire.h): fixed-size structs, NO allocation, every input
 // range-checked, errors as negative defines. The decoded-event inputs BORROW
-// their card storage from the caller (like EvwEvent) — no copy. The plan output
+// their card storage from the caller (like EvwEvent) - no copy. The plan output
 // is a fixed struct the caller owns.
 //
 // WHAT DID NOT MOVE, and why. evwire DECODING (packed bytes -> events + per-step
@@ -57,7 +57,7 @@
 // sdk/swift/EvWire.swift) that the replay-parity tests pin; this layer consumes
 // their OUTPUT (AnimPlanEvent, each step's own board included). The React
 // queue's setState/timeout machinery and the SwiftUI matchedGeometry flights
-// stay per-platform — they are the rendering the boundary leaves behind. See
+// stay per-platform - they are the rendering the boundary leaves behind. See
 // docs/ANIMATION_CORE_C.md.
 #ifndef CNITRO_ANIM_PLAN_H
 #define CNITRO_ANIM_PLAN_H
@@ -66,7 +66,7 @@
 #include "game.h"   // MAX_PLAYERS, MAX_HAND_SIZE, MAX_BATTLES
 
 // ---------- timing policy -------------------------------------------------
-// ANIMATION_TIME (src/common/constants.ts) — every event animates for this
+// ANIMATION_TIME (src/common/constants.ts) - every event animates for this
 // long. The web's processAnimationQueue then waits ANIM_GAP_MS before creating
 // the next event's cards; the two are a matched pair (see the comment there:
 // the gap is coupled to the overlay's clear timeout, "don't lower one without
@@ -375,7 +375,7 @@ int anim_set_transport(int transport);
 // animation bug, and reading the mode back is the cheap way to tell them apart.
 int anim_transport(void);
 
-// One decoded animation event as this layer sees it — the output of the
+// One decoded animation event as this layer sees it - the output of the
 // platform evwire decoder, one step of a viewer's sequence. `cards` BORROWS the
 // caller's storage (valid for the call only), exactly like EvwEvent: the plan
 // reads card identities for the veil and never copies them.
@@ -532,7 +532,7 @@ typedef struct {
     AnimCounts   pre;        // the count-freeze (pre-sequence display values)
     int          total_ms;   // wall time of the whole sequence
     // The veil: real card identities the sequence brings into being that are
-    // "not there yet" until their step lands (a card in transit — dealt/refilled
+    // "not there yet" until their step lands (a card in transit - dealt/refilled
     // into a hand, or an attack/cover placed on the table). Packed as dense ids
     // (card_to_id, 0..51). A platform hides these until the revealing step.
     int          n_veil;
@@ -1089,7 +1089,7 @@ int anim_pre_stream_table(const AnimPreEvent *events, int n_events,
 
 // ---- optimistic policy ----------------------------------------------------
 
-// Canonical dedup key — the C twin of createCardEventString
+// Canonical dedup key - the C twin of createCardEventString
 // (src/utils/animationUtils.ts). Two events collide iff they name the same
 // (type, card, from, to, seat). The web keys on a string that includes the
 // player_id; a plan is per-viewer, so the only actor whose optimistic key can
@@ -1097,7 +1097,7 @@ int anim_pre_stream_table(const AnimPreEvent *events, int n_events,
 // in place of the uuid. Packs into a u64 so a set of keys needs no allocation.
 uint64_t anim_event_key(int type, Card card, int from, int to, int seat);
 
-// The card-identity key getCardKey uses (`${suit}-${value}`), as a small int —
+// The card-identity key getCardKey uses (`${suit}-${value}`), as a small int -
 // suit*16 + value. Compares two cards for "same card on the table" without the
 // event fields. (Distinct from anim_event_key: getCardKey ignores type/from/to.)
 // A multiply, not a shift: CARD_NONE's suit is -1, and a left shift of a
@@ -1107,7 +1107,7 @@ static inline int anim_card_key(Card c) { return ((int)c.suit * 32) | ((int)c.va
 
 // Live broadcast ordering gate, and the feed's one dedup rule. A
 // broadcast carries the committed games.version; drop any at or below the newest
-// already applied (strictly superseded — each sequence carries the full state).
+// already applied (strictly superseded - each sequence carries the full state).
 // `has_last`/`has_incoming` model TS null: a replay sequence has no version
 // (has_incoming == 0) and is never dropped. Returns 1 (drop) or 0 (apply).
 int anim_should_drop_stale(int has_last, int last_version,
@@ -1117,7 +1117,7 @@ int anim_should_drop_stale(int has_last, int last_version,
 // When an authoritative broadcast lands, release the local player's optimistic
 // entries for any of its cards the server's table now shows BUT whose own
 // confirming event this broadcast does NOT name (their broadcast was dropped by
-// the gate). Cards this broadcast DOES name are left for the per-event dedup —
+// the gate). Cards this broadcast DOES name are left for the per-event dedup -
 // releasing them here first makes their own confirming event look un-optimistic
 // and animate a SECOND time (the double-play bug).
 //
@@ -1163,12 +1163,12 @@ int anim_stale_optimistic_ask(const AnimStaleAsk *q, AnimStaleRelease *out);
 // A pending optimistic attack/cover, for the revert decision below.
 typedef struct {
     Card card;
-    int  is_cover;   // 1 if a COVER (the defender's own play — excluded from the
+    int  is_cover;   // 1 if a COVER (the defender's own play - excluded from the
                      //   attack-capacity rule)
 } AnimPending;
 
 // The final personalized state fields the capacity rule reads (a whole game is
-// not needed — only these scalars).
+// not needed - only these scalars).
 typedef struct {
     int defender;                 // seat, or ANIM_SEAT_NONE if undefined
     int n_players;

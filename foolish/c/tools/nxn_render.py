@@ -55,7 +55,7 @@ def print_grid():
                 if a != b:
                     tot += v; n += 1; done += 1
         avg = tot / n if n else 0.0
-        # trailing "| avg NN.N (k)" — k = opponents measured so far, live signal
+        # trailing "| avg NN.N (k)" - k = opponents measured so far, live signal
         tail = f"   | avg {avg:5.1f}" + (f" ({done})" if LIVE else "")
         print(f"{a:<18}{CODE[a]:>2}" + "".join(cells) + tail)
         rows.append((a, avg))

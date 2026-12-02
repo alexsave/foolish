@@ -1,5 +1,5 @@
 /* =============================================================================
- * Infinite Oracle — main-thread controller (§8.7)
+ * Infinite Oracle - main-thread controller (§8.7)
  * Lazily fetches oracle.wasm.gz, spawns the worker fleet, merges their batch
  * streams into running per-candidate estimates, drives convergence, and
  * publishes throttled snapshots to the overlay. Owns lifecycle: a new job

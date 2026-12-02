@@ -1,15 +1,15 @@
-// ios_goldens.c — emits ios/Fixtures/goldens.json (§16.A3), a test fixture the
+// ios_goldens.c - emits ios/Fixtures/goldens.json (§16.A3), a test fixture the
 // Swift suite reads. Drives ~20 seeded
 // games PURELY through the Swift-facing bridge (fio_*), with a fully
 // deterministic "lowest eligible seat plays its first legal move" policy, and
 // records the exact bridge output. The Swift EngineGoldenTests (§16.A6) replay
-// the same seeds through libfoolish.a and assert byte-equality — the keystone
+// the same seeds through libfoolish.a and assert byte-equality - the keystone
 // that proves the native build is the same engine the goldens came from.
 //
 // The bridge compiles the SAME game.c/legal.c/view.c as the production wasm
 // kernel, so native == wasm by construction (the existing difftests police the
 // bitboard/replay mirrors); these goldens pin the bridge's PACKED wire surface
-// (state_put + the packed legal move wire) — the bytes the app actually ships.
+// (state_put + the packed legal move wire) - the bytes the app actually ships.
 //
 // Build/run via `make ios-goldens` (writes the file) or run directly to stdout.
 
@@ -72,7 +72,7 @@ int main(void) {
         if (fio_new_game(seed, 32, N_PLAYERS) != FIO_EOK) { fprintf(stderr, "new_game failed\n"); return 1; }
 
         // Deal fingerprint: the initial masked PACKED state for viewer 0
-        // (view.c state_put — the wire the app ships).
+        // (view.c state_put - the wire the app ships).
         int dealLen = fio_state_packed(0, buf, sizeof(buf));
         uint64_t dealHash = fnv1a(FNV64_OFFSET, buf, dealLen);
 
@@ -86,10 +86,10 @@ int main(void) {
         uint64_t playHash = FNV64_OFFSET;
         int steps = 0;
         // A mid-game menu is combinatorial (every legal cover assignment), so it
-        // runs to a few hundred KB — the packed legal wire needs room. This is a
+        // runs to a few hundred KB - the packed legal wire needs room. This is a
         // 1 MB buffer: FIO_ECAP here means the loop breaks and the golden records
         // a TRUNCATED game, which the Swift walk (growing buffer) would then
-        // disagree with — so we bail loudly (below) instead. Static: too big for
+        // disagree with - so we bail loudly (below) instead. Static: too big for
         // the stack.
         static char legal[1 << 20];
         unsigned char awire[64];

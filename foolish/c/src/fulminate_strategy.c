@@ -1,4 +1,4 @@
-// Fulminate — cordite + in-game opponent modeling. Port of
+// Fulminate - cordite + in-game opponent modeling. Port of
 // server/api/common/strategies/fulminate_strategy.ts and the
 // fulminate-only profiling half of cordite_core.ts (profileSeats 1667-1897,
 // seatWeightsFromProfiles 1983-2057) back into the C engine the TS was itself
@@ -15,7 +15,7 @@
 // cordite until evidence accumulates.
 //
 // Legitimacy contract (same as cordite/blackpowder): reads ONLY public
-// information — the move log (opponent draws are masked {-1,-1}), hand
+// information - the move log (opponent draws are masked {-1,-1}), hand
 // counts, table, statuses, deck count, flipped card. Opponents' actual hand
 // contents are never read; the "known-held" negative inference below tracks
 // only cards a seat PUBLICLY took from the table and hasn't publicly played
@@ -24,7 +24,7 @@
 // Implementation: a thin wrapper around cordite_strategy_choose. The ONLY
 // engine change is the optional per-seat rollout-policy override
 // (cordite_set_seat_weights in cordite_strategy.c) that is cleared for plain
-// cordite — when cleared the engine is bit-for-bit identical to cordite.
+// cordite - when cleared the engine is bit-for-bit identical to cordite.
 
 #include "strategy.h"
 #include "cordite_strategy.h"
@@ -120,7 +120,7 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
     bool deck_alive_now = (g->deck_count > 0 || g->has_flipped);
 
     // NEGATIVE INFERENCE (TS 1701-1711): cards each seat is KNOWN to still
-    // hold — taken via pickup, minus any it later played. Certain knowledge
+    // hold - taken via pickup, minus any it later played. Certain knowledge
     // from public events only, never the hidden hand.
     static _Thread_local Card kh[MAX_PLAYERS][FM_MAX_KNOWN];
     static _Thread_local int  khn[MAX_PLAYERS];
@@ -148,7 +148,7 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
                 if (p >= 0) fm_known_remove(kh[p], &khn[p], cards, cn);
                 if (prof) {
                     prof->decisions++;
-                    // (a) Trump LEAD (first attack) while the deck is alive —
+                    // (a) Trump LEAD (first attack) while the deck is alive -
                     // strong bots essentially never do this (TS 1731-1742).
                     // Kept to the FIRST attack only: cordite's MC does add
                     // trumps to an existing round deliberately, so additional-
@@ -185,7 +185,7 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
                     b_def[bn].suit = -1; b_def[bn].value = -1;
                     bn++;
                 }
-                // NB: the TS pass case does NOT reset firstAttack — kept
+                // NB: the TS pass case does NOT reset firstAttack - kept
                 // verbatim (the flag only matters for the first-lead signal).
                 break;
             }
@@ -240,7 +240,7 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
                     prof->decisions++;
                     prof->pickups++;
                     // Negative inference (TS 1802-1821): took while KNOWN-
-                    // holding a CHEAP legal cover (low non-trump only —
+                    // holding a CHEAP legal cover (low non-trump only -
                     // declining a trump/high cover is strategic, not weak).
                     if (khn[p] > 0) {
                         for (int q = 0; q < bn; q++) {
@@ -257,7 +257,7 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
                         }
                     }
                 }
-                // The taker gains all table cards into hand — now known-held.
+                // The taker gains all table cards into hand - now known-held.
                 if (p >= 0) {
                     for (int q = 0; q < bn && khn[p] < FM_MAX_KNOWN; q++) {
                         if (!fm_none(b_atk[q])) kh[p][khn[p]++] = b_atk[q];
@@ -319,18 +319,18 @@ static void fm_profile_seats(const Game *g, int bot_idx, FmSeatProfile *profiles
 }
 
 // seatWeightsFromProfiles (cordite_core.ts 1983-2057): per-seat POSTERIOR
-// over the policy basis — softmax(logPrior + evidence-scaled signed votes).
+// over the policy basis - softmax(logPrior + evidence-scaled signed votes).
 // The prior is heavy on the strong policies, so with little evidence a seat
 // stays ~all-strong; only a MAJORITY-weak posterior (the pc-scaled commit
 // threshold) lets a seat deviate, and then it keeps its full blend. Returns
 // 1 and fills w when at least one seat deviates; returns 0 (leave the
-// override off — cordite's exact fast path) otherwise.
+// override off - cordite's exact fast path) otherwise.
 static int fm_seat_weights_from_profiles(const Game *g, int bot_idx,
         const FmSeatProfile *profiles,
         double w[MAX_PLAYERS][CORDITE_NUM_POLICIES]) {
     int n = g->num_players;
     // Offline control knob (TS FUL_OFF via globalThis): force NO deviation so
-    // fulminate runs cordite's exact path. Read per decision — one getenv per
+    // fulminate runs cordite's exact path. Read per decision - one getenv per
     // choose call is noise next to the MC loop.
     const char *off = getenv("FUL_OFF");
     if (off && off[0] && off[0] != '0') return 0;
@@ -394,7 +394,7 @@ static int fm_seat_weights_from_profiles(const Game *g, int bot_idx,
             L[CORDITE_POL_HANDWRITTEN] -= 1 * pdev;
         }
         // (4) negative inference: declined a known-held cheap cover
-        // (TS 2034-2038) — certain evidence, weighted per instance, capped.
+        // (TS 2034-2038) - certain evidence, weighted per instance, capped.
         if (prof->declined_cover > 0) {
             int dcc = prof->declined_cover < 3 ? prof->declined_cover : 3;
             double dc = ev * (double)dcc;

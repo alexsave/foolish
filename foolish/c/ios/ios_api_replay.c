@@ -103,7 +103,7 @@ int fio_replay_share_link(const char *moves,
 }
 
 
-// The animations of the chain's LAST TURN, as packed evwire frames — the "what
+// The animations of the chain's LAST TURN, as packed evwire frames - the "what
 // just happened" an iMessage receiver sees on opening a bubble. Same packed
 // evwire the website renders and live play broadcasts; Swift reads it with
 // EvWire.decodeFrames.
@@ -126,13 +126,13 @@ int fio_replay_share_link(const char *moves,
 // A turn is not an action. This used to hand back the final step alone, on the
 // reasoning that a v6 replay is the deal (step 0) then exactly one step per
 // action, and that each step already bundles an action with ALL its
-// kernel-internal consequences — a `pickup` step carries the PICKUP, every
+// kernel-internal consequences - a `pickup` step carries the PICKUP, every
 // seat's refill draws, and the defender change, from the one handle_pickup
 // call. All true, and still one action short of what a BUBBLE carries: a
 // player stages as many actions as they like before sending, so a defender who
 // covers two attacks sends one bubble holding two cover steps. Replaying only
 // the last of them showed the first cover already sitting on the table, landed
-// and rotated, while the second flew in — "if it's a double cover, the first
+// and rotated, while the second flew in - "if it's a double cover, the first
 // cover will just already be there, and only the second one will play."
 //
 // So the group is a SUFFIX of the step stream, and `atoms_before` says where it
@@ -162,7 +162,7 @@ int fio_replay_share_link(const char *moves,
 // drawn/picked-up cards carry real identities (fixing "my own refill never
 // animated on reopen"), everyone else's are hidden backs.
 //
-// Frames come back in the shape replay_steps_frames_v6 writes them — each
+// Frames come back in the shape replay_steps_frames_v6 writes them - each
 // preceded by a u16 LE length, in play order. v6 only. Returns bytes written
 // (0 if the turn produced nothing to animate), or a negative error.
 int fio_replay_last_events_packed(const char *code, int viewer, int atoms_before,
@@ -176,8 +176,8 @@ int fio_replay_last_events_packed(const char *code, int viewer, int atoms_before
 
     // What each step IS (kind + acting seat), so the run can be found without
     // decoding a single frame first. The ceiling is the same one `intbuf`
-    // already implies — a chain that decodes to more actions than this could
-    // not have fit in the 16KB buffer above in the first place — and
+    // already implies - a chain that decodes to more actions than this could
+    // not have fit in the 16KB buffer above in the first place - and
     // replay_steps_index_v6 returns -REPLAY_ECAP rather than truncating.
     #define FIO_MAX_REPLAY_STEPS 2048
     static unsigned char idx[RS_INDEX_STRIDE * FIO_MAX_REPLAY_STEPS];
@@ -220,7 +220,7 @@ int fio_replay_last_events_packed(const char *code, int viewer, int atoms_before
                                    out, cap, &n_frames, &next_step);
     if (r < 0) { g_last_replay_error = -r; return FIO_EREPLAY; }
     if (n_frames <= 0) return 0;                   // nothing to animate
-    // A short buffer must not silently drop the END of the turn — the newest
+    // A short buffer must not silently drop the END of the turn - the newest
     // action is the one the viewer most needs to see. FIO_ECAP, not
     // FIO_EREPLAY: a turn of several frames (each carrying a masked board) can
     // outgrow the caller's first guess, and ECAP is the code that makes the

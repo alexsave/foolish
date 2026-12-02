@@ -1,5 +1,5 @@
-// QRCode.swift — render a replay share URL to a QR image (§16.C2). CoreImage
-// CIQRCodeGenerator, error-correction level L (smallest QR — the base32 code is
+// QRCode.swift - render a replay share URL to a QR image (§16.C2). CoreImage
+// CIQRCodeGenerator, error-correction level L (smallest QR - the base32 code is
 // all QR-alphanumeric so it stays compact), rendered crisp at the requested
 // size on the bone card color. The web does this with qrcode.react; this is the
 // native equivalent.

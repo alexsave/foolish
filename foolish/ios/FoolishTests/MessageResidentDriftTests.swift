@@ -1,4 +1,4 @@
-// MessageResidentDriftTests — the board on screen must describe THIS board's
+// MessageResidentDriftTests - the board on screen must describe THIS board's
 // chain, not whatever game the kernel happens to be holding.
 //
 // THE REPORT (1.0(21), owner): "she attacked 6 of hearts, I covered 8 of hearts.

@@ -1,4 +1,4 @@
-// MessageTableView — the INTERACTIVE expanded bubble (design §10). Same tap
+// MessageTableView - the INTERACTIVE expanded bubble (design §10). Same tap
 // grammar as the app's TableView (tap a card to attack, select-then-tap-a-battle
 // to cover, the wooden bar for pass/pickup/done) but driven by a
 // MessageTurnController: a turn here STAGES a chain rather than committing to a
@@ -6,7 +6,7 @@
 //
 // Every enable state is the kernel's legal menu (`controller.legal`), never a
 // hand-rolled "is it my turn" (§17.16). When my seat has no legal move I am a
-// spectator on someone else's staged bubble — read-only, with a hint who is up.
+// spectator on someone else's staged bubble - read-only, with a hint who is up.
 //
 // WHAT IS LEFT IN THIS FILE, AND WHERE THE REST WENT.
 //
@@ -45,7 +45,7 @@ public struct MessageTableView: View {
     /// so collapsing the screen out from under them is wrong.
     let onSend: (Data, _ fromUndo: Bool) async -> Void
     /// Start a fresh game in this thread. Offered on the board only once the game
-    /// is over (the fool is decided) — any player, out or not, can deal the next
+    /// is over (the fool is decided) - any player, out or not, can deal the next
     /// one. Routes through the host's New game (§5.2), same as the chrome button.
     let onNewGame: () -> Void
     /// Retract a bubble already staged with the host (§10 undo). Undo alone can't
@@ -339,16 +339,16 @@ public struct MessageTableView: View {
     /// teardown.
     @State var roleFlightToken = 0
     /// note 39: the board keeps its stage until whatever's animating (a
-    /// bout-end sequence, or an open-delta replay) visibly finishes — the
+    /// bout-end sequence, or an open-delta replay) visibly finishes - the
     /// end screen only swaps in once this flips. Starts false; `.task` resets
     /// it defensively in case this view ever survives a controller swap
-    /// (structurally it doesn't today — GameSurface always nils `controller`
-    /// before assigning a new one — but nothing here should rely on that).
+    /// (structurally it doesn't today - GameSurface always nils `controller`
+    /// before assigning a new one - but nothing here should rely on that).
     @State var showResults = false
     /// note 17: a cover that's about to empty the defender's hand ends the
     /// bout in the SAME kernel apply as the cover itself, so
     /// `flyBoutEndToDiscard` never sees an intermediate "covered" table to
-    /// animate from — the card would just vanish straight to the discard
+    /// animate from - the card would just vanish straight to the discard
     /// pile. Stashed by `playAt` right before `controller.apply`, consumed
     /// (and always cleared) by the very next `flyBoutEndToDiscard` call.
     struct PendingCover {
@@ -391,7 +391,7 @@ public struct MessageTableView: View {
     /// game as it was BEFORE that animation, not after.
     ///
     /// Why this exists at all: `.onChange(of: controller.view)` is where the
-    /// board pre-hides what is about to fly and freezes the counts — and
+    /// board pre-hides what is about to fly and freezes the counts - and
     /// onChange runs AFTER body, i.e. one paint too late. So the board painted
     /// once at the post-move state and only then jumped back to the pre-move
     /// one to animate forward again. Every symptom of that is the same bug:
@@ -414,8 +414,8 @@ public struct MessageTableView: View {
     /// Published controller state is up before the first paint of the new chain
     /// as well, and costs no teardown; see `MessageTurnController.replayPending`.
     /// While it is false the board derives the veil PURELY from the controller
-    /// (`veiledCardIds`, `veiledCounts`) — no mutation, so it is legal to do in
-    /// `body` — and once `flyBoutEndToDiscard` has pre-hidden and frozen for
+    /// (`veiledCardIds`, `veiledCounts`) - no mutation, so it is legal to do in
+    /// `body` - and once `flyBoutEndToDiscard` has pre-hidden and frozen for
     /// real, this flips and `animator.hidden` + the count overrides take over
     /// unchanged. The handoff is invisible because both sides name the same cards.
     var settled: Bool { !controller.replayPending }
@@ -425,7 +425,7 @@ public struct MessageTableView: View {
     /// `flyBoutEndToDiscard`).
     @State var seenArrivalTick = 0
     /// My hand as it was the instant I played a move, captured SYNCHRONOUSLY in
-    /// `play` — before `controller.apply`, so before the view can publish. Any
+    /// `play` - before `controller.apply`, so before the view can publish. Any
     /// card in my hand that is not in here is one this move just gave me
     /// (a pickup's table cards, a bout-end refill), and it stays veiled until
     /// the animator hides it for its flight. nil when no move of mine is
@@ -434,7 +434,7 @@ public struct MessageTableView: View {
     /// Round-6 bug 9 ("STILL seeing double animation for pickup"). Two animated
     /// sequences CAN overlap: an open-delta replay runs for as long as the move
     /// it replays takes, and nothing stops the human tapping Take (or Good) part
-    /// way through it — that starts a live bout-end sequence on top of the replay
+    /// way through it - that starts a live bout-end sequence on top of the replay
     /// still in flight. Traced (ANIMLOG): `stream#2 begin ... depth=1` while
     /// `stream#1 end` only lands LATER, in the middle of stream #2.
     ///
@@ -442,7 +442,7 @@ public struct MessageTableView: View {
     /// the veil and the counts back (`animator.clearPreHidden()` + clearing every
     /// count override). Run inside a newer sequence, that REVEALS the cards the
     /// newer one has pre-hidden but not yet flown: they pop into the fan, and the
-    /// newer sequence then hides them again and flies them in — the picked-up
+    /// newer sequence then hides them again and flies them in - the picked-up
     /// card animating into the hand twice. Intermittent, because it only bites
     /// when the older sequence happens to end inside the newer one's window.
     ///
@@ -669,7 +669,7 @@ public struct MessageTableView: View {
                 } else {
                     // The card-motion spring is scoped to the LIVE board only (note
                     // 18/40): it used to sit on this whole VStack, so the swap TO
-                    // this branch's FGameOverList animated implicitly too — the
+                    // this branch's FGameOverList animated implicitly too - the
                     // WoodFill plank grew in under the spring, reading as the
                     // background "zooming" (worse with more rows; invisible in 2p,
                     // hence note 40). Attaching it here instead of on the root means
@@ -687,7 +687,7 @@ public struct MessageTableView: View {
                         // ours. The host resizes the hosting controller's view
                         // over the transition, and the board is simply laid out
                         // afresh at each intermediate size. It belongs to
-                        // whoever owns the drawer — see ExtensionStage.
+                        // whoever owns the drawer - see ExtensionStage.
                 }
             } else {
                 ProgressView()
@@ -968,14 +968,14 @@ public struct MessageTableView: View {
             // extension's memory is tight), balanced by .onDisappear below.
             CuePlayer.shared.attach()
             if let v = controller.view { CuePlayer.shared.want(v, mySeat: controller.mySeat) }
-            // note 39: defensive reset — see `showResults`'s doc.
+            // note 39: defensive reset - see `showResults`'s doc.
             showResults = false
             if !controller.ready { await controller.begin() }
             // Backstop for the veil: a controller that was ALREADY ready when
             // this board mounted publishes no view change, so the onChange that
             // normally lifts the veil never fires and the board would sit at
             // its pre-move state forever. Only safe when there is nothing to
-            // replay — when there is, that onChange is the very thing driving
+            // replay - when there is, that onChange is the very thing driving
             // it, and lifting the veil here would be the flash we are avoiding.
             if controller.openReplayEvents.isEmpty { controller.consumeReplayPending() }
             // Genesis where I can't act (I dealt but I'm not the first attacker):
@@ -1051,7 +1051,7 @@ public struct MessageTableView: View {
             // The width FHandFan itself actually lays out in: this reader's
             // width minus `hand(_:)`'s own `.padding(.horizontal, FSpace.s)`.
             let handWidth = max(0, geo.size.width - FSpace.s * 2)
-            // Bug 10: the cards the fan actually LAYS OUT right now — the whole
+            // Bug 10: the cards the fan actually LAYS OUT right now - the whole
             // hand minus any deal still deferring its slot (see
             // `handSlotDeferred`). Room is reserved off THIS, so an incoming
             // card's width is not reserved until its own flight opens the slot.
@@ -1137,7 +1137,7 @@ public struct MessageTableView: View {
             // views on a layer of its own that carries its share of the motion
             // at the composite rate, beside the hosting layer's.
             ZStack {
-                // Battles — dead centre of the board (web: absolute, both axes).
+                // Battles - dead centre of the board (web: absolute, both axes).
                 //
                 // Round-11, filmed on an iPhone SE: in that 262pt drawer the
                 // played card overlaps the chrome, because a board centred in
@@ -1163,7 +1163,7 @@ public struct MessageTableView: View {
                     .collapseMarkLift()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                // Opponent ring — each seat placed by trig on a 35% ellipse. The
+                // Opponent ring - each seat placed by trig on a 35% ellipse. The
                 // local player is visual-index 0 (bottom edge) and is drawn as the
                 // hand, so it is skipped here.
                 ForEach(view.players.filter { $0.seat != controller.mySeat }) { p in
@@ -1189,7 +1189,7 @@ public struct MessageTableView: View {
                         .position(ringPoint(seat: p.seat, n: view.players.count, in: geo.size))
                 }
 
-                // Deck top-left, discard top-right — pinned to the corners and OUT
+                // Deck top-left, discard top-right - pinned to the corners and OUT
                 // of the centred flow, so they never push the ring or battles.
                 // Both halves of the stock come off the SAME three sources in
                 // the same order (`shownDeckCount` / `shownTrumpSlot`); the
@@ -1204,7 +1204,7 @@ public struct MessageTableView: View {
                     // small symmetric inset (note 14), so no per-call-site
                     // compensation offset is needed here anymore.
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                // Note 10: the discard pile shares the draw deck's y-baseline —
+                // Note 10: the discard pile shares the draw deck's y-baseline -
                 // the centre of the deck's BOTTOM card (FDeckWell's fixed
                 // anchor, see its type doc) must land on the centre of the
                 // discard's own rotated cards. FDeckWell is pinned top-leading
@@ -1212,12 +1212,12 @@ public struct MessageTableView: View {
                 // footprint is 46pt tall, so that centre sits at 8 + 46/2 = 31pt
                 // from the board's top edge. FDiscardPile is an (unrotated) 78×68
                 // box pinned top-TRAILING with no inset of its own, so its own
-                // centre — where its rotated cards actually converge — sits at
+                // centre - where its rotated cards actually converge - sits at
                 // 68/2 = 34pt by default; -3 closes that gap. (This is UNRELATED
                 // to `TableView.swift`'s own "+16" on FDeckWell's `.position()`:
                 // that one compensates for centring FDeckWell's whole 92×108
                 // frame in the OFFLINE app board, a different layout mechanism
-                // than the corner-pinned `.frame(alignment:)` used here — neither
+                // than the corner-pinned `.frame(alignment:)` used here - neither
                 // touches the other.)
                 FDiscardPile(count: shownDiscardCount(view))
                     .collapseLayer(fraction: 0, relaying: [DiscardFrameKey.self])
@@ -1289,7 +1289,7 @@ public struct MessageTableView: View {
                 // selection, and the pill floated a card-height away from
                 // everything it was describing. So BOTH axes now come off the
                 // dragged card's own live centre and the pill rides a fixed
-                // lift above it — see `dragHintPosition`, which is where the
+                // lift above it - see `dragHintPosition`, which is where the
                 // fallbacks and the top-edge clamp live.
                 //
                 // `dragPoint`/`dragCardCenter` are in `boardSpace` (FHandFan

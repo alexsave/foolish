@@ -1,4 +1,4 @@
-// Handwritten PRODUCTION strategy — exact port of HandwrittenBotStrategy in
+// Handwritten PRODUCTION strategy - exact port of HandwrittenBotStrategy in
 // server/api/common/strategies/handwritten_strategy.ts
 // (STRAT_HANDWRITTEN_PROD). Verified move-for-move against the TS original
 // on identical positions with a pinned RNG stream.
@@ -6,18 +6,18 @@
 // NOT the same as handwritten_strategy.c: that file is the arena/rollout
 // variant (cordite's Monte-Carlo rollout policy and its cordite_sim.c
 // bitboard mirror are tuned and frozen against it) and drifted from the TS
-// production bot — see strategy.h. This file mirrors the TS only.
+// production bot - see strategy.h. This file mirrors the TS only.
 //
 // Behavioral notes (this must match the TS move-for-move):
 // - Math.random() maps to random_strategy_random(). Three call sites, in
 //   control-flow order, at most one draw each per decision:
-//   (1) shouldAttackWithTrump — consumed only when attack moves exist, none
+//   (1) shouldAttackWithTrump - consumed only when attack moves exist, none
 //       is all-non-trump, and at least one contains a trump. The probability
 //       is computed before the draw and uses no RNG itself; the decline
 //       branch's `.toFixed(2)` recomputation is RNG-free presentation and is
 //       dropped.
 //   (2) the random index into the "other non-attack" (in practice: good)
-//       moves — consumed even when only one such move exists;
+//       moves - consumed even when only one such move exists;
 //   (3) the final random fallback. A single decision can consume (1) then
 //       (2), or (1) then (3), exactly like the TS control flow.
 // - getTrumpAttackProbability's early exit read `game.deck_length`, a
@@ -26,7 +26,7 @@
 //   retired parity harness pinned it at 0 for the whole game. The
 //   disjunction `deck_length > 0 || flipped !== null` therefore reduced to
 //   the flipped test, mirrored as g->has_flipped
-//   alone — deliberately NOT g->deck_count, which would diverge whenever the
+//   alone - deliberately NOT g->deck_count, which would diverge whenever the
 //   stale TS field (0) and the live deck disagree. (In every reachable
 //   kernel state deck_count > 0 implies has_flipped anyway: the flipped
 //   trump is drawn last.)
@@ -34,7 +34,7 @@
 //   as g->deck_count.
 // - Every TS .sort(cmp) here is stable and only sorted[0] is read:
 //   sort-desc-by-count + [0] = first move (enumeration order) with the max
-//   card count — note the early-deck nonTrumpFallback applies NO score
+//   card count - note the early-deck nonTrumpFallback applies NO score
 //   tie-break; sort by (count desc, score asc) + [0] = first strict-min
 //   summed score among the max-count moves. Mirrored as first-match scans;
 //   no sort is materialized.
@@ -78,7 +78,7 @@ static int sum_card_score(const LegalMove *m, int power) {
 // getTrumpAttackProbability. Uses no RNG.
 static double trump_attack_probability(const Game *g) {
     // TS: `if (game.deck_length > 0 || game.flipped !== null) return 0.02;`
-    // — deck_length is the stale projection field (see header), so this is
+    // - deck_length is the stale projection field (see header), so this is
     // the flipped test alone.
     if (g->has_flipped) return 0.02;
 
@@ -140,7 +140,7 @@ static int pick_attack(const Game *g, const LegalMoves *moves,
 }
 
 // "Other" moves for the random-pick branch: everything that is not attack /
-// cover / pass / pickup / wait — in practice only MOVE_GOOD, but the
+// cover / pass / pickup / wait - in practice only MOVE_GOOD, but the
 // predicate is kept literal.
 static bool is_other_move(const LegalMove *m) {
     return m->type != MOVE_ATTACK && m->type != MOVE_COVER
@@ -272,7 +272,7 @@ int handwritten_prod_strategy_choose(const Game *g, int bot_idx,
                 }
             }
             if (any_non_trump) {
-                // Sorted by count desc only — NO score tie-break: the first
+                // Sorted by count desc only - NO score tie-break: the first
                 // (enumeration order) max-count non-trump attack.
                 return pick_attack(g, moves, ATK_NON_TRUMP, false);
             }

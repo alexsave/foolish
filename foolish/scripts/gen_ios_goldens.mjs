@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// gen_ios_goldens.mjs — regenerates ios/Fixtures/goldens.json (§16.A3).
+// gen_ios_goldens.mjs - regenerates ios/Fixtures/goldens.json (§16.A3).
 //
 // The golden vectors are produced by the C bridge itself (c/ios/
 // ios_goldens.c), which links the SAME game.c/legal.c/view.c as the production
-// wasm kernel — so native == wasm by construction, and these fixtures pin the
+// wasm kernel - so native == wasm by construction, and these fixtures pin the
 // bridge's JSON surface. The Swift EngineGoldenTests replay the same seeds
 // through libfoolish.a and assert byte-equality (the keystone check).
 //

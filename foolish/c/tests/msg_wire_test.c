@@ -1,14 +1,14 @@
-// FMSG envelope test — the native proof of the iMessage payload
+// FMSG envelope test - the native proof of the iMessage payload
 // (docs/IMESSAGE_GAME_DESIGN.md §4/§7, docs/IMESSAGE_BODY_CODEC.md, msg_wire.h).
 //
 // What it asserts, in the order the risks matter:
 //
-//   1. SHA-256 KATs — parent8 and Rule P's tiebreak are only "deterministic
+//   1. SHA-256 KATs - parent8 and Rule P's tiebreak are only "deterministic
 //      across devices" if this is the real FIPS 180-4 function.
 //   2. Round-trip: seal -> encode -> decode -> re-encode is BYTE-IDENTICAL, at
 //      2/3/4/8 players, in WAITING/LIVE/FINISHED, over real played games.
 //   3. Replay fidelity: a decoded envelope reconstructs the SAME game its body
-//      was sealed from — same hands, same table, same deck. This is the whole
+//      was sealed from - same hands, same table, same deck. This is the whole
 //      protocol: two devices must land on identical state or the game forks.
 //   4. Tamper matrix: every single-bit flip is refused or CANONICAL, and never
 //      crashes. The payload arrives from a URL, so this is the hostile surface.
@@ -19,7 +19,7 @@
 //      at both the struct-level API and the hostile wire.
 //
 // Reported, not asserted: the size distribution per player count and driver, and
-// `v6mid` — the mid-game-cut oracle that caught the codec's missing `good` atom
+// `v6mid` - the mid-game-cut oracle that caught the codec's missing `good` atom
 // (docs/IMESSAGE_BODY_CODEC.md §3). It must keep reading `good_mask lost 0`.
 //
 // Usage: msg_wire_test [games_per_pc] [seed0]   (defaults 20, 20260716)
@@ -203,7 +203,7 @@ static void move_to_awire(const LegalMove *m, AwireAction *a) {
 // replay should derive; fills `end` with the final game.
 //
 // Random play is the right driver for the CODEC tests (it reaches shapes a good
-// bot never would), but the wrong one for the size budget — see test_size_budget.
+// bot never would), but the wrong one for the size budget - see test_size_budget.
 static int play_game_rules(const uint8_t *seed, int n_players, int max_actions,
                            Chain *ch, Game *end, int bot, int8_t rules);
 
@@ -403,12 +403,12 @@ static void test_waiting_phase(void) {
 // ---------- 7. name length boundary (round-5 B1: 12 -> 64 bytes) ----------
 //
 // The App Store review's B1 (docs/APP_REVIEW_NOTES.md): a name over 12 UTF-8
-// bytes failed to seal, silently, and the client blamed the link — an 8-letter
+// bytes failed to seal, silently, and the client blamed the link - an 8-letter
 // Cyrillic name like "Владимир" is 16 bytes and never fit. Owner's round-5
 // call: raise MSG_MAX_NAME to 64 (the Swift UI separately caps at 16
 // characters; not this layer's job). This pins the NEW boundary the same way
 // test_tamper pins the header fields: AT the cap must round-trip byte-for-byte,
-// and one byte OVER must be refused as MSG_ENAME — never truncated, never
+// and one byte OVER must be refused as MSG_ENAME - never truncated, never
 // silently widened past it.
 static void test_name_length_boundary(void) {
     uint8_t seed[MSG_SEED_LEN];
@@ -455,7 +455,7 @@ static void test_name_length_boundary(void) {
     }
 
     // MSG_MAX_NAME + 1 (65): one past the NEW cap. Refused at the struct-level
-    // API (encode) — content is irrelevant, the length check fires first, so
+    // API (encode) - content is irrelevant, the length check fires first, so
     // leaving the rest of the fixed-size name[] array unwritten is safe.
     {
         MsgEnvelope e;
@@ -469,7 +469,7 @@ static void test_name_length_boundary(void) {
 
     // Same boundary at the actual hostile surface: a wire whose join name_len
     // byte was tampered past the cap (the payload arrives from a URL, never a
-    // trusted struct — §7.1). Build a valid at-cap envelope, then flip the one
+    // trusted struct - §7.1). Build a valid at-cap envelope, then flip the one
     // byte that claims the name's length.
     {
         MsgEnvelope e;
@@ -497,7 +497,7 @@ static void test_name_length_boundary(void) {
 //
 // The regression this pins is a fork, not a cosmetic preference. A WAITING
 // lobby and the LIVE handoff that starts it both sit at round 0 / turn 0, so
-// before rule 0 existed the comparison fell through to the digest tiebreak —
+// before rule 0 existed the comparison fell through to the digest tiebreak -
 // a coin flip. Roughly half of all games therefore had every device that had
 // cached the lobby REJECT the started game and keep the invite, which the
 // client then renders as a board dealt at the lobby's CAPACITY (8) instead of
@@ -526,7 +526,7 @@ static void test_rule_p_started_beats_lobby(void) {
         CHECK(nl > 0, "lobby encode failed: %d", nl);
 
         // The handoff Start seals from the SAME locked seed: same game, real
-        // player count, no action applied yet — round 0 / turn 0, like the lobby.
+        // player count, no action applied yet - round 0 / turn 0, like the lobby.
         MsgEnvelope live;
         env_init(&live, seed, 5);
         live.phase = MSG_PHASE_LIVE;
@@ -693,7 +693,7 @@ static void test_surface_delta(void) {
 // Rule P, rule 3: at an equal (round, turn), the fuller roster wins.
 //
 // The fork this pins is lobby v3's double Start: any joined player may Start,
-// and Start deals at the tapped bubble's join count — so one player starting
+// and Start deals at the tapped bubble's join count - so one player starting
 // off the full 4-join lobby and another off a stale 3-join view seal TWO LIVE
 // handoffs, both round 0 / turn 0, from the same locked seed at DIFFERENT
 // player counts. Different deals: different trump, different first attacker.
@@ -748,7 +748,7 @@ static void test_rule_p_fuller_start_wins(void) {
     // The ordering around rule 3, pinned on synthetic keys: turn STILL
     // dominates joins (a chain someone played on is never clobbered by a stale
     // wider Start), and joins order WAITING chains too (a 3-join lobby beats
-    // the 2-join lobby it grew from — that is what lets an open lobby screen
+    // the 2-join lobby it grew from - that is what lets an open lobby screen
     // adopt an incoming join instead of coin-flipping against its own invite).
     {
         MsgChainKey played = {0}, wide = {0};
@@ -768,11 +768,11 @@ static void test_rule_p_fuller_start_wins(void) {
 // Rule P, rule 4: a chain's own CHILD outranks it at an equal (round, turn).
 //
 // The tie is manufactured exactly the way live play manufactures it: an
-// attacker says GOOD while the bout cannot close yet (a pending good — one
+// attacker says GOOD while the bout cannot close yet (a pending good - one
 // more atom on the chain), and the next player acts on top of it. The atom
 // stream is re-derived on every seal and a pending good stops being an atom
 // the moment anything follows it, so the child seals back to its parent's own
-// turn — and before rule 4 the comparison fell through to the digest coin
+// turn - and before rule 4 the comparison fell through to the digest coin
 // flip. Half of those flips kept the PARENT: a live drawer silently refusing
 // the very move that had just been played on it (the 1.0(17) "board is a bit
 // behind until I close and re-tap the bubble" report, reproduced end-to-end by
@@ -780,7 +780,7 @@ static void test_rule_p_fuller_start_wins(void) {
 //
 // Like the other two rule-P regression tests, this one counts the fixtures the
 // OLD rule got wrong (parent digest sorting first) and fails if the sweep
-// produced none — a run without them would pass against the broken rule too.
+// produced none - a run without them would pass against the broken rule too.
 static void test_rule_p_child_beats_parent(void) {
     int cases = 0, parent_digest_first = 0, posed_ties = 0;
     static Game gm, parent_g, scratch;
@@ -1053,7 +1053,7 @@ static void test_tamper(void) {
     // (a) Every truncation must fail cleanly, never read past the buffer.
     //
     // The verdict is decode+replay, not decode alone. Cutting into the BODY
-    // leaves a structurally perfect envelope — the body is the rest of the
+    // leaves a structurally perfect envelope - the body is the rest of the
     // buffer, and an entropy-coded integer has no framing for msg_decode to find
     // a hole in. A short code is simply a different (shorter) code. What catches
     // it is the header it no longer matches: `turn` and `round` are the chain's
@@ -1072,12 +1072,12 @@ static void test_tamper(void) {
     //     survives decode must re-encode to exactly the bytes it came from.
     //
     //     That is the property worth pinning here. A surviving flip is not a
-    //     break — flipping e.g. last_actor_seat or parent8 yields a valid, and
+    //     break - flipping e.g. last_actor_seat or parent8 yields a valid, and
     //     merely different, envelope; game integrity is protected by the digest
     //     the receiver checks against parent8, not by decode refusing to read.
     //     What WOULD be a break is a byte the decoder silently ignores or
     //     normalizes, because then two distinct payloads share one digest and
-    //     `parent8` stops identifying a unique parent — Rule P's tiebreak and
+    //     `parent8` stops identifying a unique parent - Rule P's tiebreak and
     //     the whole chain link rest on that. Re-encode is how a dropped field
     //     shows itself: the encoder would put the ORIGINAL byte back.
     int accepted = 0;
@@ -2263,7 +2263,7 @@ static void test_clock_wire(void) {
 // v6 body codes each action as an index into the legal-move MENU, so a move the
 // rules forbid has no index and no encoding. Illegality is unrepresentable
 // rather than merely rejected. What remains reachable is a body that is not a
-// code for THIS game — garbage, a truncation, or another game's code — and each
+// code for THIS game - garbage, a truncation, or another game's code - and each
 // must be refused without a crash.
 static void test_hostile_body(void) {
     uint8_t seed[MSG_SEED_LEN];
@@ -2296,13 +2296,13 @@ static void test_hostile_body(void) {
         Game g;
         if (msg_replay(&d, &g) == MSG_EOK) accepted++;
     }
-    // A random body CAN happen to be a shorter legal game — the code space is
+    // A random body CAN happen to be a shorter legal game - the code space is
     // dense. It can never be one whose atom count matches this header's `turn`,
     // which is what makes the header the anchor.
     CHECK(accepted == 0, "%d/2000 random bodies replayed as this envelope's chain", accepted);
 
     // (b) Another game's code under this game's seed: the actions do not fit the
-    //     deal, so the menus reject them (REPLAY_ENOTINMENU) — the codec IS the
+    //     deal, so the menus reject them (REPLAY_ENOTINMENU) - the codec IS the
     //     rules check.
     uint8_t other[MSG_SEED_LEN];
     seed_fill(other, 4242);
@@ -2470,7 +2470,7 @@ static void test_size_budget(int games, uint32_t seed0) {
         const int p95 = measure(games, seed0, 4, robusta, "robusta");
         // §4.4's guardrail, live. It passes with ~4x margin on the v6 body
         // (measured P95 ~240 chars of the 1,000). It did NOT pass on the raw
-        // body it replaced — 1,328 chars, over by 1.33x and unfixable, which is
+        // body it replaced - 1,328 chars, over by 1.33x and unfixable, which is
         // what chose the codec (docs/IMESSAGE_BODY_CODEC.md).
         //
         // If this ever trips, the payload grew ~4x: suspect the body, not the
@@ -2664,7 +2664,7 @@ static void print_started(int np) {
 // These are the cross-engine goldens (design §8.2): the wasm kernel and, later,
 // libfoolish.a on a phone must decode them to the same game, or an iMessage
 // game forks between a browser and a device. e2e/msg_wire.test.ts pins them.
-// Does this state POSE the canonical race — can the defender pick up while some
+// Does this state POSE the canonical race - can the defender pick up while some
 // attacker can still throw in (§7.5)? A fixture cut anywhere else cannot express
 // the case the concurrency suite exists to test.
 static int poses_the_race(const Game *g) {

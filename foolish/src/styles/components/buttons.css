@@ -199,7 +199,7 @@
   position: relative;
 }
 
-/* ===== Lobby bot picker — cycle arrows flanking "Add {name}" ===== */
+/* ===== Lobby bot picker - cycle arrows flanking "Add {name}" ===== */
 .lobby__add-bot-row {
   display: flex;
   flex-direction: row;

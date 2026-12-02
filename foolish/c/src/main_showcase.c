@@ -1,5 +1,5 @@
 // Showcase generator. Plays all-cordite games (big brain vs big brain),
-// SCORES each one for drama as it plays (free — hand sizes, lead changes and
+// SCORES each one for drama as it plays (free - hand sizes, lead changes and
 // the fool are all known without any codec), and dumps only the top-K most
 // dramatic games as JSON lines (one per line, highest score first) - a
 // research tool's output format, never a wire. A TS translator

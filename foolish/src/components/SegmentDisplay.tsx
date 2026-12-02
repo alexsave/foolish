@@ -1,5 +1,5 @@
 /* =============================================================================
- * SegmentText — a small "15-segment" alphanumeric LED-display glyph renderer
+ * SegmentText - a small "15-segment" alphanumeric LED-display glyph renderer
  * (14 line segments + a dedicated decimal-point dot = 15), styled after the
  * amber digital readouts on vintage car-stereo faceplates. Digits, A-Z and a
  * few symbols render as lit/unlit segment glyphs; anything else (lowercase,
@@ -24,7 +24,7 @@ const LINES: Record<Seg, [string, string]> = {
     BL: ['ML', 'BL'], BR: ['MR', 'BR'], ML: ['ML', 'C'], MR: ['C', 'MR'],
     DTL: ['TL', 'C'], DTR: ['TR', 'C'], DBL: ['C', 'BL'], DBR: ['C', 'BR'],
     VT: ['TC', 'C'], VB: ['C', 'BC'],
-    // right half of the bottom edge (BC-to-BR) — only the "→" arrowhead uses
+    // right half of the bottom edge (BC-to-BR) - only the "→" arrowhead uses
     // this 15th segment; every other glyph just shows it dim, same as any
     // other segment it doesn't light.
     BRH: ['BC', 'BR'],
@@ -32,11 +32,11 @@ const LINES: Record<Seg, [string, string]> = {
 const ALL_SEGS = Object.keys(LINES) as Seg[];
 
 // Straight-line approximations of each glyph. A handful of letters
-// deliberately reuse a digit's shape (B~8, D/O~0, S~5) — real segment
+// deliberately reuse a digit's shape (B~8, D/O~0, S~5) - real segment
 // alphanumerics do the same; context (surrounded by letters or digits,
 // never both) disambiguates. V is drawn as an asymmetric checkmark
 // (straight left edge + one diagonal) rather than mirrored diagonals,
-// so it stays structurally distinct from Y's fork at small sizes —
+// so it stays structurally distinct from Y's fork at small sizes -
 // a shared-shape-minus-one-segment V/Y pair reads identically once
 // dim ghost segments are in the mix.
 const FONT: Record<string, Seg[]> = {
@@ -147,7 +147,7 @@ function segsOf(x: number, keyPrefix: string, onSegs: Set<Seg> | null, color: st
 /** The suit's own art (♠♥♣♦), drawn over its cell's ghost segments. */
 function suitArt(suit: number, color: string): React.ReactNode {
     const stroke = { stroke: color, strokeWidth: 1.3, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
-    if (suit === 0) { // spade — triangle + stem
+    if (suit === 0) { // spade - triangle + stem
         return (
             <>
                 <path d="M6 1 L11 9.5 L1 9.5 Z" {...stroke} />
@@ -155,7 +155,7 @@ function suitArt(suit: number, color: string): React.ReactNode {
             </>
         );
     }
-    if (suit === 1) { // heart — two dots + converging V
+    if (suit === 1) { // heart - two dots + converging V
         return (
             <>
                 <circle cx={3.4} cy={3.6} r={1.6} fill={color} />
@@ -164,7 +164,7 @@ function suitArt(suit: number, color: string): React.ReactNode {
             </>
         );
     }
-    if (suit === 2) { // club — trefoil dots + stem
+    if (suit === 2) { // club - trefoil dots + stem
         return (
             <>
                 <circle cx={6} cy={3.2} r={1.9} fill={color} />
@@ -174,7 +174,7 @@ function suitArt(suit: number, color: string): React.ReactNode {
             </>
         );
     }
-    return <path d="M6 1 L11 6 L6 11 L1 6 Z" {...stroke} />; // diamond — rotated square
+    return <path d="M6 1 L11 6 L6 11 L1 6 Z" {...stroke} />; // diamond - rotated square
 }
 
 /** A contiguous stretch of readout cells as ONE <svg>: the ghost segments in a
@@ -227,8 +227,8 @@ function CellRun({ cells, height, dim, gap }: { cells: Cell[]; height: number; d
 }
 
 // Suit icons (♠♥♣♦, index-matched to "SHCD") for the move-title strip.
-// Not straight-segment glyphs — hearts and spades read as blobs when forced
-// onto 14 straight lines — but drawn on the *same* dim ghost-segment
+// Not straight-segment glyphs - hearts and spades read as blobs when forced
+// onto 14 straight lines - but drawn on the *same* dim ghost-segment
 // background as every other cell, at the same cell size and glow, so a
 // suit still reads as one more position on the LED array, not a pasted-in
 // icon that breaks the strip.
@@ -243,16 +243,16 @@ interface SegmentTextProps {
     style?: React.CSSProperties;
     /** Pad the display out to this many character cells with blank (fully
      * unlit) glyphs, like an unused position on a fixed-width LED readout,
-     * so the whole run — not just the text — occupies a constant footprint. */
+     * so the whole run - not just the text - occupies a constant footprint. */
     length?: number;
-    /** Per-character color override (index into `text`, pre-uppercasing) —
+    /** Per-character color override (index into `text`, pre-uppercasing) -
      * e.g. tinting just the suit letters in a card readout red. Falls back
      * to `color` wherever it returns undefined. */
     colorAt?: (index: number) => string | undefined;
 }
 
 /** Renders `text` as 15-segment LED glyphs where the font has a mapping,
- * falling back to plain glowing text (space-separated runs) otherwise —
+ * falling back to plain glowing text (space-separated runs) otherwise -
  * so lowercase, punctuation and non-Latin scripts stay legible. */
 export function SegmentText({
     text, color, height = 12, gap = 2, dim = 'rgba(255,255,255,0.09)', style, length, colorAt,
@@ -294,7 +294,7 @@ export function SegmentText({
         plainBuf += ch;
     });
     flushPlain('pEnd');
-    // Pad by total character count, not just glyph cells — text with spaces
+    // Pad by total character count, not just glyph cells - text with spaces
     // or decimal points (e.g. "EF 5.60 ±0.08") renders those as their own
     // (narrower) nodes above, so they still count toward the fixed length.
     for (let i = chars.length; length != null && i < length; i += 1) {

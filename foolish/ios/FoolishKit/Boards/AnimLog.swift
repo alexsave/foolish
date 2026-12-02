@@ -1,9 +1,9 @@
-// AnimLog — a switchable trace of what the board actually animates.
+// AnimLog - a switchable trace of what the board actually animates.
 //
 // Animation bugs on this board are all "how many times did that run, and with
 // what". Reading the code cannot answer that: the triggers are SwiftUI
 // lifecycle events (`onChange`, `.task`, a view rebuilt by an `.id` change),
-// and which of them fired — and how often — is exactly what is in dispute. So
+// and which of them fired - and how often - is exactly what is in dispute. So
 // the board says so out loud, and the answer is read off a real run.
 //
 // DEBUG ONLY. A Debug build (the device install the owner judges from, the

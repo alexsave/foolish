@@ -1,4 +1,4 @@
-// Strategy interface and registration. Mirrors BotStrategy.chooseMove —
+// Strategy interface and registration. Mirrors BotStrategy.chooseMove -
 // given a game and the precomputed legal moves, pick one. Index returned.
 #ifndef CNITRO_STRATEGY_H
 #define CNITRO_STRATEGY_H

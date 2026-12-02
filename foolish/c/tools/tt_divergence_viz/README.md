@@ -7,7 +7,7 @@ log-scale toggle.
 
 ## Bring it up locally
 
-Just open the file — it is one HTML file with its data inline:
+Just open the file - it is one HTML file with its data inline:
 
 ```
 open docs/tt-divergence.html            # macOS
@@ -31,7 +31,7 @@ A game is a deterministic function of `(bot, opponent, player-count, seed)`. Eac
 cell file `data/W/<bot>_pc<pc>.gw` fixes bot + player-count, so records are keyed
 by **seed** and deduped on it:
 
-- Re-measuring a seed collapses to one record — overlap can't inflate the sample
+- Re-measuring a seed collapses to one record - overlap can't inflate the sample
   or falsely narrow the confidence interval.
 - A seed's 5-player game and its 7-player game are different games in different
   files, never pooled.
@@ -41,7 +41,7 @@ by **seed** and deduped on it:
 `W` per game is the largest key-set that had to coexist in the direct-mapped
 table during that game (0 if the game never reached the endgame solver). The
 divergence predictor is the survival function `P(W > 2^bits)`, an upper bound on
-the per-game move-divergence rate — see the page's write-up.
+the per-game move-divergence rate - see the page's write-up.
 
 ## Files
 

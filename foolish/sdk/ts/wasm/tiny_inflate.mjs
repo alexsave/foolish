@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Vendored from tiny-inflate@1.0.3 (MIT, Devon Govett) — a ~375-line DEFLATE
+// Vendored from tiny-inflate@1.0.3 (MIT, Devon Govett) - a ~375-line DEFLATE
 // decoder. Vendored (not an npm dep) so it's a RELATIVE import that resolves in
 // Node and the browser with no npm plumbing. Used by gunzip.ts to inflate the
 // kernel module's .gz synchronously.

@@ -1,4 +1,4 @@
-// SummarySweepTests.swift — round 16: "sometimes in the iMessage chat you just
+// SummarySweepTests.swift - round 16: "sometimes in the iMessage chat you just
 // have 'X sent Foolish message' and that's it. I have seen this for 'good' moves
 // and for 'attack' moves."
 //

@@ -1,4 +1,4 @@
-// Distill — shared per-move feature extractor for the cordite imitation
+// Distill - shared per-move feature extractor for the cordite imitation
 // experiment. ONE extractor used by both the training dumper
 // (main_distill.c) and the inference strategy (distilled_strategy.c) so the
 // vectors the linear policy scores at play time are bit-identical to the
@@ -21,7 +21,7 @@
 // decision.
 void distill_decision_reset(void);
 
-// Write the feature vector for candidate `m` (a pointer INTO all->moves —
+// Write the feature vector for candidate `m` (a pointer INTO all->moves -
 // the meta-features compare its index against the oracle picks) into
 // out[0..DISTILL_NUM_FEATURES-1]. Returns DISTILL_NUM_FEATURES.
 int distill_features(const Game *g, int bot_idx, const LegalMove *m,

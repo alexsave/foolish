@@ -1,4 +1,4 @@
-// ios_bots_api.h — the Swift-visible bot half of the bridge.
+// ios_bots_api.h - the Swift-visible bot half of the bridge.
 //
 // A SEPARATE header, module and library from ios_api.h on purpose. The iMessage
 // extension plays people, never bots, and it links only the core

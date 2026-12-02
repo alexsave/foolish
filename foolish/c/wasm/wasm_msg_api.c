@@ -129,12 +129,12 @@ int wasm_replay_link(int moves_len, int style) {
 //
 // The one-gesture cover affordance, decided in the kernel beside legal.c so the
 // web drag, phone tap-commit, watch chooser and iMessage share one resolver
-// (docs/C_CORE_CONSOLIDATION.md F9). Self-contained — reads neither the resident
+// (docs/C_CORE_CONSOLIDATION.md F9). Self-contained - reads neither the resident
 // game nor any marshal, only the handful of cards the caller passes, so it is
 // cheap enough to call on a hover:
 //   cards_a  = the selected cover cards (n_cover wire bytes)
 //   cards_b  = the table battles, 2 wire bytes each (attack, then defense or
-//              WIRE_CARD_NONE) — the resolver picks out the uncovered ones
+//              WIRE_CARD_NONE) - the resolver picks out the uncovered ones
 //   power_suit is the argument
 // On an unambiguous cover, io_ptr receives n_cover attack wire bytes aligned to
 // the cover cards and the return is n_cover; otherwise 0 (caller places manually).

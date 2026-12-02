@@ -1,4 +1,4 @@
-// Game engine — direct port of the TypeScript server's common_utils and
+// Game engine - direct port of the TypeScript server's common_utils and
 // actions/* (deleted since). We keep the same semantics around defender rotation, draw
 // order, elimination order, good_players reset, etc.
 //
@@ -41,14 +41,14 @@ static _Thread_local DealRng g_deal_rng;
 //
 // NOTE for future optimizers: yes, we materialize the full shuffle up front and
 // persist the deck in the state blob, rather than storing just the seed + a draw
-// index and re-deriving cards on demand. That is deliberate and measured — do
+// index and re-deriving cards on demand. That is deliberate and measured - do
 // not "optimize" it away:
 //   - Space: the deck is smaller than the seed. A 2p deck is 36 cards → ~23
 //     bytes after the deal, shrinking to 0; the seed+index alt is a flat 34 B.
 //     Measured over a full game the deck averaged 9.5 B and never exceeded the
 //     alt's 34 B (docs/GAME_DETERMINISM_FIX.md).
 //   - Latency: draws become an O(1) pop. Seed-on-demand would re-run this
-//     shuffle (~522 ns) on every drawing move — 20-40× per game — for that
+//     shuffle (~522 ns) on every drawing move - 20-40× per game - for that
 //     negative space "saving".
 //   - Size: ChaCha (deal_rng, ~1.4 KB) is in the binary either way; the alt
 //     only ADDS code (seed-in-blob + re-derive on load).
@@ -90,7 +90,7 @@ static int deal_index(int n) {
 
 // Observation hook + rejection reason (see game.h). Both are no-cost when
 // unused: the hook is NULL by default and the reason is a plain store. Both
-// are _Thread_local (Stage 5, SERVER_SCALING.md — see the extern declarations
+// are _Thread_local (Stage 5, SERVER_SCALING.md - see the extern declarations
 // in game.h for why): definition and declaration must agree on thread storage
 // duration, so both sides carry the qualifier.
 _Thread_local void (*engine_snap_hook)(const Game *g, int tag, int aux) = 0;
@@ -118,7 +118,7 @@ int game_deal_seed_active(void) { return g_deal_wide; }
 
 // Deal-RNG save/restore (see game.h). Layout is private to this file: byte 0 is
 // the wide flag, the rest is the ChaCha state. Nothing persists or ships it, so
-// it needs no wire discipline — only enough room, which the assert pins.
+// it needs no wire discipline - only enough room, which the assert pins.
 // The array declarators match game.h's: a pointer parameter against an array
 // declaration is -Warray-parameter, and the declaration is the one that says
 // how much room the caller owes.
@@ -186,7 +186,7 @@ bool can_cover(Card attack, Card defense, int power_suit) {
 int get_next_player_index(const Game *g, int current) {
     int n = g->num_players;
     // TS guard: with one (or zero) players still IN the rotation is
-    // meaningless — return the caller's seat unchanged. This only fires in
+    // meaningless - return the caller's seat unchanged. This only fires in
     // the endgame (game_done is imminent) but it decides the final stored
     // first_attacker/defender, so it must match.
     int in_count = 0;
@@ -230,7 +230,7 @@ bool game_drawn(const Game *g) {
 }
 
 // The kernel records its own end. handle_* leave the loser on player statuses
-// (game_done reads it), but never touched g->status — so "is it over" was a fact
+// (game_done reads it), but never touched g->status - so "is it over" was a fact
 // every host recomputed and cached in a status of its own. Now the apply paths
 // call this after a move, and g->status carries the answer for everyone.
 void game_settle_status(Game *g) {
@@ -463,7 +463,7 @@ int game_lobby_can_deal(const Game *g) {
 void game_seat_and_deal(Game *g, const int8_t *strategy_keys, int n) {
     if (!g || n < 2 || n > MAX_PLAYERS) return;
     g->num_players = (int8_t)n;
-    // NULL keeps whatever kind the seats already hold — the incremental-lobby
+    // NULL keeps whatever kind the seats already hold - the incremental-lobby
     // case, where a host wired strategy_key as each player joined.
     if (strategy_keys)
         for (int i = 0; i < n; i++) g->players[i].strategy_key = strategy_keys[i];
@@ -479,7 +479,7 @@ static GameLog *log_alloc(Game *g, int log_type, int player_idx) {
         // Short-log instance (sampled-world slot, see game.h): keep only
         // LOG_DISCARD entries, and only while a full-size instance would
         // still have kept the append (log_virt mirrors what num_logs would
-        // be if every append had landed) — so espresso's discard memory
+        // be if every append had landed) - so espresso's discard memory
         // sees the exact same discard set as before.
         int virt = g->log_virt;
         if (virt < MAX_LOGS) g->log_virt = (int16_t)(virt + 1);
@@ -666,8 +666,8 @@ static void deal_initial(Game *g) {
 
 // When nobody was dealt a trump there is nothing to derive the first attacker
 // FROM, and the engine rolls for it (deal_index). That roll is unreproducible
-// from a replay code — the code records the deal, not the RNG state it was
-// rolled against — so a replay of such a game would rebuild the right hands and
+// from a replay code - the code records the deal, not the RNG state it was
+// rolled against - so a replay of such a game would rebuild the right hands and
 // then pick a different opening seat, at random, on every run.
 //
 // A replay sets this to the seat its header recorded, which is what that game
@@ -677,7 +677,7 @@ static void deal_initial(Game *g) {
 //
 // Rare but real: ~1.4% of 2-player deals (12 cards from 36, 9 of them trumps)
 // have no trump at all. Those replays used to fail with "trump not in alphabet"
-// — REPLAY_EHEADER's message, which is about a different fault entirely.
+// - REPLAY_EHEADER's message, which is about a different fault entirely.
 //
 // Thread-local, like the two overrides below it. It is set and cleared around
 // one deal (replay_steps.c's replay_deal_start), and a deal on another thread in
@@ -778,7 +778,7 @@ static bool stock_holds_a_non_ace(const Game *g) {
 
 // Everything downstream of "the deck is sitting there in pop order": the deal,
 // the flip, the opening seats. Split out of start_game so a rebuilt deck runs
-// the identical path (start_game_with_deck) — the alternative was a second
+// the identical path (start_game_with_deck) - the alternative was a second
 // deal in replay_steps.c, which is the duplication this consolidation exists
 // to delete.
 static void start_game_dealt(Game *g) {
@@ -835,7 +835,7 @@ void start_game(Game *g) {
     // deck. Legacy deals leave it false and draw at random, exactly as before.
     g->deterministic_deck = g_deal_wide ? true : false;
     // Seed-dealt game: shuffle the whole deck once from the ChaCha stream, then
-    // every draw below (and every mid-game refill) pops the top — the full deal
+    // every draw below (and every mid-game refill) pops the top - the full deal
     // and game are reproducible from the seed.
     if (g_deal_wide) deal_shuffle(g);
     start_game_dealt(g);
@@ -865,7 +865,7 @@ void game_reset_to_lobby(Game *g, unsigned int bot_mask) {
     g->num_eliminated = 0;
     // The server's handleContinue left these two set and leaned on the next
     // start_game to clear them; the web client's mirror cleared them here. The
-    // client was right — between the reset and the deal the lobby is on screen,
+    // client was right - between the reset and the deal the lobby is on screen,
     // and stale good state is visible in it. One definition, so the divergence
     // is settled rather than mirrored.
     g->good_players_mask = 0;
@@ -1118,8 +1118,8 @@ static bool table_has_value(const Game *g, int v) {
 
 // Shared move-validation predicates. Pure (no state mutation, no reject
 // side-effect): each handler keeps its own REJECT at its own call site, so
-// the per-handler reject-code ORDER — a tested parity contract vs the old TS
-// validators — is untouched. Factored out so attack/cover/pass don't each
+// the per-handler reject-code ORDER - a tested parity contract vs the old TS
+// validators - is untouched. Factored out so attack/cover/pass don't each
 // inline their own copy of these sweeps (-Oz keeps them as one shared func).
 static bool all_in_hand(const Player *p, const Card *c, int n) {
     for (int i = 0; i < n; i++) if (!hand_contains(p, c[i])) return false;
@@ -1187,7 +1187,7 @@ bool handle_attack(Game *g, int player_idx, const Card *cards, int n_cards) {
     g->has_good_timestamp = false;
     SNAP(g, ENGINE_HOOK_ATTACK, player_idx);
 
-    // Attackers only LEAVE the game when the stock is exhausted too — with
+    // Attackers only LEAVE the game when the stock is exhausted too - with
     // cards still in the deck they sit out the bout and refill at round end
     // (mirrors the TS no_cards_left guard; without it, dumping a whole hand
     // as throw-ins "won" instantly with 20+ cards still in the stock).
@@ -1227,7 +1227,7 @@ bool handle_cover(Game *g, int player_idx,
     if (!all_in_hand(def, cover_cards, n)) REJECT(ENGINE_REJECT_NOT_IN_HAND);
     if (has_dup(cover_cards, n)) REJECT(ENGINE_REJECT_DUPLICATES);
 
-    // Each attack card must be on the table & uncovered — matched by EXACT
+    // Each attack card must be on the table & uncovered - matched by EXACT
     // card (suit+value), not just value. The value-only lookup let a request
     // naming an already-covered card slip past validation when another
     // same-rank attack was still uncovered (the defender double-tap bug the
@@ -1300,7 +1300,7 @@ bool handle_cover(Game *g, int player_idx,
         g->has_good_timestamp = false;
 
         if (def->hand_count == 0) {
-            // Defender still empty after refill — they win.
+            // Defender still empty after refill - they win.
             bool was_in = (g->players[g->first_attacker].status == PLAYER_STATUS_IN);
             g->players[g->first_attacker].status = PLAYER_STATUS_OUT;
             g->players[g->first_attacker].awaiting_attack = false;
@@ -1398,7 +1398,7 @@ bool handle_pass(Game *g, int player_idx, const Card *cards, int n_cards) {
     int defender_cards = g->players[g->defender].hand_count;
     if (uncovered > defender_cards) {
         // TS throws here (post-mutation, so the move never commits). We
-        // treat as fatal — abort the game — and report the reason.
+        // treat as fatal - abort the game - and report the reason.
         g->status = GAME_STATUS_GAME_OVER;
         REJECT(ENGINE_REJECT_PASS_OVERFLOW);
     }
@@ -1422,13 +1422,13 @@ bool handle_pickup(Game *g, int player_idx) {
     g->has_good_timestamp = false;
 
     // TS pickup logs table cards attack-major (all attacks' cards in battle
-    // order, defense right after its attack) — same interleaving here.
+    // order, defense right after its attack) - same interleaving here.
     //
     // The hand append is BOUNDED, like log_add_card beside it. A legal bout can
     // never fill a 64-card hand (a defender may face at most hand_count attacks,
     // so pickup at worst doubles a hand that was already under the cap), but
-    // this is the engine, and a caller that hands it a wide table — a corrupt
-    // row, a hostile marshal, a bot's sampled world — used to walk straight off
+    // this is the engine, and a caller that hands it a wide table - a corrupt
+    // row, a hostile marshal, a bot's sampled world - used to walk straight off
     // the end of `hand`: 2 cards per battle, no check. It cost real time to find
     // (the door fuzz, then e2e/wasm_kernel_fuzz and now tests.c
     // test_doors_survive_hostile_bytes; 40 battles: 3 + 2*40 = 83 into hand[64], a wasm trap
@@ -1547,7 +1547,7 @@ bool handle_good(Game *g, int player_idx) {
     return true;
 }
 
-// One decoded action applied — the kind->handler dispatch every host used to
+// One decoded action applied - the kind->handler dispatch every host used to
 // copy (iOS fio_apply_awire, the native server's apply_move_json, bot_drive's
 // own apply_move). The switch is a kernel fact, so it lives here beside the
 // handlers, and callers route through it instead of re-enumerating move types.

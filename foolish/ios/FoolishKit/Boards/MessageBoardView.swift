@@ -1,7 +1,7 @@
-// MessageBoardView — a READ-ONLY render of a decoded GameView, for the iMessage
+// MessageBoardView - a READ-ONLY render of a decoded GameView, for the iMessage
 // extension's expanded bubble (and, later, the 300×195 snapshot). It draws only
-// what a GameView carries — every seat is a card back with its count, and a
-// spectator view carries no hand at all — so it is PUBLIC-safe by construction
+// what a GameView carries - every seat is a card back with its count, and a
+// spectator view carries no hand at all - so it is PUBLIC-safe by construction
 // (the snapshot appears on lock screens). It reuses the app's board grammar
 // (FSeatTag is FSeatBadge seen from further away / FBattleGrid / FDeckWell) so
 // a message looks like the game, not a second UI.
@@ -38,13 +38,13 @@ public struct MessageBoardView: View {
     private func name(_ seat: Int) -> String { names[seat] ?? "Seat \(seat + 1)" }
 
     /// Round-5 owner note: "attackers shouldn't have swords except for first
-    /// attacker when there are no cards on table" — this bubble view used to
+    /// attacker when there are no cards on table" - this bubble view used to
     /// give EVERY non-defender a sword, which is only right once the bout is
     /// open. On an EMPTY table only the seat that may actually open it (the
     /// first attacker) can act at all, so only THAT seat gets the sword; once
     /// the table has a battle, throw-ins make every other non-defender who
     /// hasn't said good a real attacker too. Inlined rather than imported
-    /// because `MessageBoardView` can't reach across files for it — this is
+    /// because `MessageBoardView` can't reach across files for it - this is
     /// the exact twin of `MessageTableView.showsSword` (`MessageTableView.
     /// swift:393`), the live board's version of the same rule; keep both in
     /// sync if the rule ever changes again.
@@ -146,7 +146,7 @@ public struct MessageBoardView: View {
             // Note 10 (same fix as MessageTableView, this being the same
             // FDeckWell/FDiscardPile pair, just this view's public/spectator
             // rendering of it): -3 puts the discard's own centre on the
-            // draw deck's bottom-card centre — see MessageTableView's
+            // draw deck's bottom-card centre - see MessageTableView's
             // discard placement for the full derivation.
             FDiscardPile(count: view.discardCount, scale: corner, countSize: FSeatTag.countSize)
                 .offset(y: PublicBoardLayout.discardLift)
@@ -220,7 +220,7 @@ public struct MessageBoardView: View {
     }
 
     /// Round-5 M10 sweep: this was full-opacity bone text with NO shadow at
-    /// all, sitting straight on the wool — the finding's "no fixed-opacity
+    /// all, sitting straight on the wool - the finding's "no fixed-opacity
     /// foreground can survive it" applies even without a reduced-opacity
     /// color; the missing half of the known fix (real shadow) was missing here
     /// too. Round-6 #17: this is plain text on the wool weave (no wood behind

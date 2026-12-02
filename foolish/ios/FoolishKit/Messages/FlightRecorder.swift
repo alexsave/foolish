@@ -1,4 +1,4 @@
-// FlightRecorder — what the extension was doing when it stopped.
+// FlightRecorder - what the extension was doing when it stopped.
 //
 // The owner, round 16: "sometimes it just hangs. Even on newer devices. Can't
 // tell why. Maybe you could check memory and figure it out. And more

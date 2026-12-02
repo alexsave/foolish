@@ -1,8 +1,8 @@
-// EngineC.swift — the ONLY Swift file that touches the C API (CFoolish /
+// EngineC.swift - the ONLY Swift file that touches the C API (CFoolish /
 // ios_api.h). Everything else in the app goes through this. Modeled as an
 // `actor` so access to the kernel's single static Game is serialized without a
 // manual queue, and heavy bot deliberation (cordite/octogen) runs off the main
-// thread by construction. No Durak rule lives here — this is pure marshaling
+// thread by construction. No Durak rule lives here - this is pure marshaling
 // (§3, §7.1).
 
 import Foundation
@@ -69,14 +69,14 @@ public actor EngineC {
 
     // MARK: observation
 
-    /// Raw PACKED masked-state bytes for `viewer` (view.c state_put) — the wire
+    /// Raw PACKED masked-state bytes for `viewer` (view.c state_put) - the wire
     /// itself, undecoded. Used where the exact bytes matter (golden hashing),
     /// so nothing rides the JSON surface (§16.0 packed-wire rule).
     public func statePackedData(viewer: Int) throws -> Data {
         try json { fio_state_packed(Int32(viewer), $0, $1) }
     }
     /// Raw PACKED legal-move wire for `seat` (u32 count, then per move
-    /// type/n/cards/attacks). Undecoded — for golden hashing.
+    /// type/n/cards/attacks). Undecoded - for golden hashing.
     public func legalPackedData(seat: Int) throws -> Data {
         try json { fio_legal_packed(Int32(seat), $0, $1) }
     }
@@ -106,7 +106,7 @@ public actor EngineC {
     }
 
     /// The animation events of the LAST apply / bot drive. Not carried on the packed
-    /// wire yet — the app doesn't consume them until the B4 animation lands, at
+    /// wire yet - the app doesn't consume them until the B4 animation lands, at
     /// which point they return as packed evwire. Empty for now (owner: wipe JSON).
     public func lastEvents(viewer: Int) throws -> [GameEvent] {
         []
@@ -143,7 +143,7 @@ public actor EngineC {
                                version: t.version, legalPacked: menu)
     }
 
-    /// Legal moves for `seat` computed from a server packed masked-view blob —
+    /// Legal moves for `seat` computed from a server packed masked-view blob -
     /// online enable-states, kernel-computed (§3). The PACKED form is what the
     /// board actually passes on (the play rules take the menu as bytes, see
     /// PlayWire), so the decode is the caller's second step, not this one's.
@@ -164,7 +164,7 @@ public actor EngineC {
     /// The kernel picks the format: v6 (carrying every hidden card, so a viewer
     /// sees the real hands instead of a retrodiction) when the game's deal can
     /// be re-derived from its seed, else v5. That choice is deliberately not
-    /// made here — the server makes the same one, and app code that duplicated
+    /// made here - the server makes the same one, and app code that duplicated
     /// it would be one more thing the watch and iMessage extension had to
     /// reimplement (docs/C_CORE_CONSOLIDATION.md F5/A4).
     public func replayEncodeCode() throws -> String {
@@ -176,7 +176,7 @@ public actor EngineC {
     /// current game). Byte-parity with the server (shared replay.c).
     /// Decode a shareable code to the step list, through the PACKED wire: the
     /// kernel hands back the raw replay DECODE binary and Swift parses it
-    /// (DecodedReplay.decode) — no JSON crosses the boundary. Does not touch the
+    /// (DecodedReplay.decode) - no JSON crosses the boundary. Does not touch the
     /// current game. Byte-parity with the server (shared replay.c).
     public func replayDecode(code: String) throws -> DecodedReplay {
         let data = try code.withCString { cstr -> Data in

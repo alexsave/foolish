@@ -1,6 +1,6 @@
 # Foolish for iOS
 
-Native SwiftUI port of foolish.cards — see [`docs/IOS_APP_DESIGN.md`](../docs/IOS_APP_DESIGN.md)
+Native SwiftUI port of foolish.cards - see [`docs/IOS_APP_DESIGN.md`](../docs/IOS_APP_DESIGN.md)
 for the full design and build plan. This directory is the Xcode project; the
 game engine lives in [`../c`](../c) (C, shared with the web/wasm build) and is
 linked as a static `xcframework`. (`../cnitro` is a husk left behind by the

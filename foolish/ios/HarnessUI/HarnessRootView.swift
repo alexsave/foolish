@@ -1,16 +1,16 @@
-// HarnessRootView — the FoolishHarness chrome around the real MessagesRootView.
+// HarnessRootView - the FoolishHarness chrome around the real MessagesRootView.
 // NOT SHIPPING CODE (see FoolishHarnessApp.swift).
 //
 // This is a from-scratch reskin (the previous attempt on this branch stalled
-// mid-way and was deliberately NOT resumed from its stash — starting clean
+// mid-way and was deliberately NOT resumed from its stash - starting clean
 // from the committed files instead) to make the harness look and BEHAVE like
 // the real Messages app hosting an iMessage extension, per the owner's
 // reference screenshot. Four explicit requirements drove the shape:
 //
 //   1. Only the transcript scrolls. Real Messages has a fixed top nav bar, a
 //      scrolling message list, and a fixed bottom area (compose bar + the
-//      extension drawer). The old harness put EVERYTHING — dev controls,
-//      transcript pills, the board — inside one `.safeAreaInset`-wrapped
+//      extension drawer). The old harness put EVERYTHING - dev controls,
+//      transcript pills, the board - inside one `.safeAreaInset`-wrapped
 //      column, which read as "scroll everything" (the owner's own complaint).
 //      Now the chat screen is a strict VStack: fixed top, `ScrollView`
 //      middle, fixed bottom. Nothing in the fixed sections scrolls.
@@ -18,25 +18,25 @@
 //      simulated conversation is now via the nav bar's back chevron -> a chat
 //      LIST screen (ChatListView.swift), exactly like real Messages routes
 //      "back" from an open thread to the conversation list.
-//   3. The participant ("who am I") swap — real Messages has no equivalent of
-//      this at all — stays pinned in the TOP BAR, visually distinct (orange
+//   3. The participant ("who am I") swap - real Messages has no equivalent of
+//      this at all - stays pinned in the TOP BAR, visually distinct (orange
 //      dev chrome) from the simulated phone below it.
-//   4. EVERYTHING that reads as "the simulated Messages app" — the contact nav
-//      bar, the chevron, the transcript, the compose bar, AND the extension —
+//   4. EVERYTHING that reads as "the simulated Messages app" - the contact nav
+//      bar, the chevron, the transcript, the compose bar, AND the extension -
 //      lives inside ONE fixed iPhone-SE-sized frame (`SEScreen`, 375x667pt).
 //      An earlier pass on this redesign only constrained the extension to SE
 //      size while the Messages chrome around it freely filled the host
-//      simulator's own (larger) screen — the owner caught that split and
+//      simulator's own (larger) screen - the owner caught that split and
 //      asked for the whole simulated phone, not just the board, to be one
 //      consistently-sized unit. Only `DevBar` (harness-only chrome with no
 //      real-phone equivalent at all) stays outside that frame.
 //
 // The extension itself (MessagesRootView, hosted via its own
-// UIHostingController — see `HostedStage`'s doc for why that indirection
+// UIHostingController - see `HostedStage`'s doc for why that indirection
 // exists) is untouched: same interface, same compact/expanded transition,
-// same wool board. What's new is host-driven drag gestures on the grabber —
+// same wool board. What's new is host-driven drag gestures on the grabber -
 // swipe up to expand, swipe down to collapse, swipe down again to dismiss
-// entirely — mirroring real Messages, where that gesture belongs to the
+// entirely - mirroring real Messages, where that gesture belongs to the
 // SYSTEM chrome around the extension, not the extension's own view
 // (confirmed: FoolishKit threads `requestExpand` through but never calls it
 // anywhere itself).
@@ -45,7 +45,7 @@ import SwiftUI
 import UIKit
 import FoolishKit
 
-/// The one fixed size everything "inside the phone" is built to — iPhone SE
+/// The one fixed size everything "inside the phone" is built to - iPhone SE
 /// (3rd gen)'s logical screen, 375x667pt. Requirement 4: this now bounds the
 /// WHOLE simulated Messages app (nav bar through extension), not just the
 /// extension's own viewport.
@@ -88,17 +88,17 @@ private enum SEScreen {
 }
 
 /// Named, EXPLICIT heights for the two fixed chrome rows that sandwich the
-/// scrolling transcript — `ContactNavBar` and `ComposeBar` are each given
+/// scrolling transcript - `ContactNavBar` and `ComposeBar` are each given
 /// `.frame(height:)` pinned to these constants (not left to intrinsic
 /// font/padding sizing), specifically so `StageHeight.expanded` below can be
 /// a real subtraction from `SEScreen.height` instead of another guessed
-/// constant. Web research (2026-07-22 session — developer.apple.com/forums/
+/// constant. Web research (2026-07-22 session - developer.apple.com/forums/
 /// thread/52049: "the size of the space between the header and the bottom
 /// bar" is `view.bounds` after `topLayoutGuide`/`bottomLayoutGuide` are
 /// applied; ustwo's iMessage design writeup: expanded is "almost a full
 /// screen viewport, except header and footer chrome persist") confirms the
 /// real MSMessagesAppViewController is handed EXACTLY the leftover space
-/// between Messages' nav bar and its compose bar, i.e. a SUBTRACTIVE model —
+/// between Messages' nav bar and its compose bar, i.e. a SUBTRACTIVE model -
 /// not the "whole screen, chrome overlaid via insets" reading an earlier pass
 /// took from one bare `view.bounds.height` forum data point (that number was
 /// almost certainly read before layout settled; a sibling thread on the same
@@ -112,7 +112,7 @@ private enum ChatChrome {
 
 struct HarnessRootView: View {
     @StateObject private var model = HarnessModel()
-    /// The harness's whole "navigation stack" — one level deep, because that's
+    /// The harness's whole "navigation stack" - one level deep, because that's
     /// all real Messages' thread <-> conversation-list toggle is. Nothing but
     /// the back chevron (`ContactNavBar`) and a chat-list row (`ChatListScreen`)
     /// ever changes this.
@@ -125,7 +125,7 @@ struct HarnessRootView: View {
     var body: some View {
         VStack(spacing: 0) {
             if !SEScreen.fullBleed {
-                DevBar(model: model, showAnimLog: $showAnimLog)   // harness-only chrome — the ONE thing outside the SE frame
+                DevBar(model: model, showAnimLog: $showAnimLog)   // harness-only chrome - the ONE thing outside the SE frame
                 Divider().overlay(Color.orange.opacity(0.3))
             }
             ZStack {
@@ -158,7 +158,7 @@ struct HarnessRootView: View {
     }
 
     /// The whole simulated Messages app, clipped to one SE-sized, rounded,
-    /// bordered "device" — requirement 4. `screen` picks which Messages
+    /// bordered "device" - requirement 4. `screen` picks which Messages
     /// SCREEN is showing inside that fixed frame; the frame itself never
     /// changes size when it does (a real phone's screen doesn't resize when
     /// you navigate).
@@ -169,7 +169,7 @@ struct HarnessRootView: View {
                 ChatScreen(model: model, onBack: { screen = .chatList })
             case .chatList:
                 // Selecting a row switches the simulated conversation (still
-                // `HarnessModel.switchChat`, unchanged — see its doc for why it
+                // `HarnessModel.switchChat`, unchanged - see its doc for why it
                 // deliberately does NOT rebind the store) and returns to it,
                 // exactly like tapping a row in the real Messages list.
                 ChatListScreen(model: model, onSelect: { idx in
@@ -190,17 +190,17 @@ struct HarnessRootView: View {
 /// The open-conversation screen, sized to exactly fill `SEScreen`.
 ///
 /// The extension drawer is NOT a boxed-in VStack row that just resizes under
-/// a fixed nav bar — the owner caught that mismatch against the real app:
+/// a fixed nav bar - the owner caught that mismatch against the real app:
 /// "when I expand it in a real iMessage app, it expands OVER the rest of the
 /// iMessage stuff. It doesn't remain boxed in under the chat textarea...
 /// position should be like absolute". So the nav bar + transcript are the
 /// BASE layer of a `ZStack`, and the extension is a bottom-anchored sibling
-/// that overlays them — growing tall enough while expanded to cover both
+/// that overlays them - growing tall enough while expanded to cover both
 /// entirely (see `StageHeight`'s doc), animating smoothly between that and a
 /// small bottom strip while compact (the "graceful transition" ask).
 ///
 /// The compose bar is not part of that overlay, and it does not sit UNDER the
-/// drawer either — the owner's correction, twice: "the compose bar, with the +
+/// drawer either - the owner's correction, twice: "the compose bar, with the +
 /// and the send and the text area, should be ON TOP, above, lower y value
 /// whatever you want to call it, over the compressed view. NOT overlapping it
 /// with a higher z index. And when we're in expanded view, it shouldn't be
@@ -211,7 +211,7 @@ struct HarnessRootView: View {
 /// The compose bar's bottom edge then lands on the drawer's top edge: adjacent,
 /// never overlapping, and its Y is genuinely smaller rather than merely being
 /// drawn later. Expanded reserves nothing and drops the compose bar entirely,
-/// so the drawer covers the whole screen — which is what the real app does.
+/// so the drawer covers the whole screen - which is what the real app does.
 /// A dismissed drawer reserves nothing but KEEPS the compose bar, since its "+"
 /// is the only way back in.
 private struct ChatScreen: View {
@@ -253,7 +253,7 @@ private struct ChatScreen: View {
 
 /// Dev-only chrome, always visible, always orange-tinted so it never reads as
 /// part of the simulated Messages UI beneath it. Houses the player-count
-/// picker, the New-game reset, and — per requirement 3 — the "who am I" swap.
+/// picker, the New-game reset, and - per requirement 3 - the "who am I" swap.
 /// That swap is genuinely not something a real phone can do (a device IS a
 /// participant); keeping it here, separate from the chat list, is what makes
 /// it read as harness tooling rather than a feature of the fake Messages host.
@@ -263,7 +263,7 @@ private struct DevBar: View {
 
     var body: some View {
         // Lives OUTSIDE the simulated SE screen (see HarnessRootView's
-        // `simulatedPhone`, requirement 4), so — unlike everything below —
+        // `simulatedPhone`, requirement 4), so - unlike everything below -
         // this bar's own height doesn't compete with the phone frame's fixed
         // 667pt budget. Kept reasonably tight anyway just so it doesn't dwarf
         // the actual phone simulation underneath it.
@@ -292,7 +292,7 @@ private struct DevBar: View {
             }
 
             // Requirement 3: the participant swap lives in the top bar, styled
-            // as obviously-dev chrome (orange label), NOT on the chat list —
+            // as obviously-dev chrome (orange label), NOT on the chat list -
             // "who am I" and "which conversation am I in" are different axes
             // (see HarnessModel's type doc), and only the latter moved to the
             // chevron/list flow.
@@ -315,7 +315,7 @@ private struct DevBar: View {
                 }
             }
             // model.debugInfo (seat/turn/legal-moves after a HARNESS_SEED)
-            // deliberately isn't rendered here anymore — the owner asked for
+            // deliberately isn't rendered here anymore - the owner asked for
             // the room back now that the whole simulated phone has to fit a
             // fixed 375x667 SE frame (requirement 4); still readable via the
             // debugger/model if actually needed.
@@ -328,7 +328,7 @@ private struct DevBar: View {
 /// The Messages-style nav bar: back chevron (-> the chat list, requirement 2),
 /// contact avatar, and contact name. This is the piece that makes the harness
 /// actually resemble the reference screenshot instead of a bare control strip
-/// — and the chevron is the ONE control that replaces the old Chat A/B buttons.
+/// - and the chevron is the ONE control that replaces the old Chat A/B buttons.
 private struct ContactNavBar: View {
     @ObservedObject var model: HarnessModel
     let onBack: () -> Void
@@ -358,16 +358,16 @@ private struct ContactNavBar: View {
             }
             .padding(.leading, 4)
         }
-        .frame(height: ChatChrome.navBarHeight)   // named, not intrinsic — see ChatChrome's doc
+        .frame(height: ChatChrome.navBarHeight)   // named, not intrinsic - see ChatChrome's doc
         .background(Color(white: 0.05))
     }
 }
 
-/// The transcript — the ONLY scrolling region on the chat screen (requirement
+/// The transcript - the ONLY scrolling region on the chat screen (requirement
 /// 1). Each delivered bubble reads like a real Messages bubble (blue/right if
 /// whichever participant is currently "you" sent it); the currently
 /// staged-but-undelivered bubble, if any, renders as the LAST item and scrolls
-/// WITH the transcript — exactly like a real Messages draft does, it is not
+/// WITH the transcript - exactly like a real Messages draft does, it is not
 /// part of the fixed bottom area (only the compose bar and the extension
 /// drawer itself are fixed).
 private struct TranscriptScroll: View {
@@ -376,7 +376,7 @@ private struct TranscriptScroll: View {
     var body: some View {
         // A plain ScrollView top-aligns sparse content, so with only 1-2
         // bubbles they'd float under the nav bar with a dead gap above the
-        // compose bar — the opposite of real Messages, where a short
+        // compose bar - the opposite of real Messages, where a short
         // transcript still hugs the bottom. The GeometryReader measures the
         // scroll viewport so the inner VStack can be given `minHeight:` equal
         // to it with `alignment: .bottom`: once content is shorter than the
@@ -418,7 +418,7 @@ private struct TranscriptScroll: View {
 
 /// A GENUINE (not placeholder) preview of a Foolish game bubble: the IMAGE and
 /// the CAPTION the extension snapshotted when the move was staged
-/// (`HarnessModel.Msg`), which is literally what a real MSMessage carries —
+/// (`HarnessModel.Msg`), which is literally what a real MSMessage carries -
 /// Messages renders the extension once at insert time and that bubble never
 /// changes afterwards. The owner rejected a fake gradient here ("it should show
 /// the actual game preview as in the real chat app"); this is the actual one,
@@ -440,7 +440,7 @@ private struct GamePreviewCard: View {
     let caption: String
 
     /// The bubble picture's OWN aspect (BubbleSnapshot.size, 300x195), just
-    /// scaled to bubble width — not a crop. The card is what Messages shows:
+    /// scaled to bubble width - not a crop. The card is what Messages shows:
     /// the whole snapshot, top to bottom.
     private static let thumbWidth: CGFloat = 190
     private static let thumbHeight: CGFloat = thumbWidth * BubbleSnapshot.size.height / BubbleSnapshot.size.width
@@ -473,7 +473,7 @@ private struct GamePreviewCard: View {
     }
 }
 
-/// One delivered transcript entry, styled like a real Messages bubble —
+/// One delivered transcript entry, styled like a real Messages bubble -
 /// its own `GamePreviewCard` points at `msg.url`, that PARTICULAR bubble's
 /// own payload (not necessarily the live/current one), matching how a real
 /// past message's preview never changes after the fact.
@@ -501,7 +501,7 @@ private struct MessageBubble: View {
     }
 }
 
-/// The staged-but-undelivered bubble — a stand-in for the real extension's
+/// The staged-but-undelivered bubble - a stand-in for the real extension's
 /// `insert`, previewing `model.stagedURL` (the draft that hasn't been sent
 /// yet). The X mirrors the real extension's unstage/undo (§10, batch-1 note
 /// 32).
@@ -527,12 +527,12 @@ private struct StagedPreviewBubble: View {
 }
 
 /// The fixed "Add comment or Send" row. In real Messages the compose field
-/// lives exactly here — above the extension drawer, never inside the
+/// lives exactly here - above the extension drawer, never inside the
 /// scrolling transcript. The blue arrow is the harness's existing
 /// `model.deliver()` control, just re-homed from the old bottom-of-controls
 /// row into the spot it actually occupies on a real phone. The "+" button is
 /// real Messages' own app-drawer icon: this is the ONLY way back into a
-/// dismissed extension (see ExtensionStage's doc) — there is no separate
+/// dismissed extension (see ExtensionStage's doc) - there is no separate
 /// "reopen" affordance taking up its own row, exactly like the real app.
 private struct ComposeBar: View {
     @ObservedObject var model: HarnessModel
@@ -558,48 +558,48 @@ private struct ComposeBar: View {
             .disabled(model.staged == nil)
         }
         .padding(.horizontal, 10)
-        .frame(height: ChatChrome.composeBarHeight)   // named, not intrinsic — see ChatChrome's doc
+        .frame(height: ChatChrome.composeBarHeight)   // named, not intrinsic - see ChatChrome's doc
         .background(Color(white: 0.07))
     }
 }
 
 /// The real extension's drawer, filling the bottom of the shared `SEScreen`
-/// frame (requirement 4 — this no longer owns its own width or centering;
+/// frame (requirement 4 - this no longer owns its own width or centering;
 /// `HarnessRootView.simulatedPhone` fixes the WHOLE simulated app to
 /// 375x667pt and this just fills whatever width/height that leaves it).
 ///
 /// Heights, researched (2026-07-22 session) rather than re-guessed: an old
 /// Apple Developer Forums thread (developer.apple.com/forums/thread/50497)
 /// measured a live MSMessagesAppViewController's own `view.bounds.height` at
-/// 568pt expanded / 253pt compact on an iPhone SE — i.e. EXPANDED IS ~THE
+/// 568pt expanded / 253pt compact on an iPhone SE - i.e. EXPANDED IS ~THE
 /// WHOLE SCREEN (568pt was that SE's entire logical height at the time), not
 /// "screen minus all the chrome"; the nav bar/compose bar apparently overlay
 /// via safe-area insets rather than shrinking the extension's own frame.
 /// `compactHeight` (261) is close to that same ratio and the owner confirmed
 /// it reads right by eye, so it's kept. `expandedHeight` (550) is nearly all
 /// of what's left of the fixed 667pt `SEScreen` budget once `ContactNavBar` +
-/// both dividers + `ComposeBar` (~103pt total) are subtracted — the owner
+/// both dividers + `ComposeBar` (~103pt total) are subtracted - the owner
 /// found an earlier, more conservative value (520) left the drawer's top
 /// edge visibly too low; 550 leaves only a sliver (~14pt) of transcript above
 /// the compose bar, matching the reference screenshot's own proportions (it
 /// shows a staged bubble barely peeking through, not a fat gap).
 ///
-/// Real Messages lets you DRAG the drawer — swipe up from compact to expand,
+/// Real Messages lets you DRAG the drawer - swipe up from compact to expand,
 /// swipe down from expanded to collapse, swipe down again from an already-
 /// compact drawer to dismiss it entirely. Dismissing takes the drawer's
-/// space away completely (no leftover row) — the ONLY way back in is the
+/// space away completely (no leftover row) - the ONLY way back in is the
 /// compose bar's "+" button, exactly like real Messages' app-drawer icon;
 /// see `ComposeBar`. `requestExpand` is threaded into MessagesRootView but is
-/// never actually CALLED anywhere in FoolishKit today (confirmed by grep) —
+/// never actually CALLED anywhere in FoolishKit today (confirmed by grep) -
 /// production expand/collapse is entirely host-driven, which is exactly what
 /// the drag gesture below reproduces; nothing in FoolishKit needed to change.
 private struct ExtensionStage: View {
     @ObservedObject var model: HarnessModel
-    /// Live drag offset — a bit of rubber-band feedback while dragging so the
+    /// Live drag offset - a bit of rubber-band feedback while dragging so the
     /// grabber doesn't feel dead before the threshold triggers a transition.
     @State private var dragOffset: CGFloat = 0
 
-    /// The compact drawer's height, read by `ChatScreen` too — it reserves
+    /// The compact drawer's height, read by `ChatScreen` too - it reserves
     /// exactly this much room under the compose bar so the two are adjacent
     /// rather than overlapping (see that type's doc).
     static let compactHeight: CGFloat = StageHeight.compact
@@ -609,8 +609,8 @@ private struct ExtensionStage: View {
     static let topCornerRadius: CGFloat = 14
 
     private enum StageHeight {
-        /// The entire SE screen. Expanded covers literally everything — nav
-        /// bar and transcript included — matching the owner's real-device
+        /// The entire SE screen. Expanded covers literally everything - nav
+        /// bar and transcript included - matching the owner's real-device
         /// observation ("it expands OVER the rest of the iMessage stuff").
         /// The compose bar is not covered but REMOVED while expanded (see
         /// `ChatScreen`), so there is nothing left to subtract here.
@@ -623,7 +623,7 @@ private struct ExtensionStage: View {
     }
 
     var body: some View {
-        // Dismissed = gone, no leftover row (the owner's explicit ask — the
+        // Dismissed = gone, no leftover row (the owner's explicit ask - the
         // compose bar's "+" is the only way back in, not a second control
         // taking up its own space). EmptyView contributes zero layout size.
         if model.drawerDismissed { EmptyView() } else { dockedStage }
@@ -662,18 +662,18 @@ private struct ExtensionStage: View {
             )
             .id(model.viewKey)   // reset @State when player/chat/transcript/intent changes
         }
-        // No rounding/centering of its own anymore (requirement 4) — the
+        // No rounding/centering of its own anymore (requirement 4) - the
         // outer SEScreen frame (HarnessRootView.simulatedPhone) is what's
         // rounded/bordered/clipped now, the same "device silhouette" this
         // used to draw itself. `.clipped()` is NOT optional, though: the
-        // outer frame's clipShape only clips at the SE box's own OUTER edge —
+        // outer frame's clipShape only clips at the SE box's own OUTER edge -
         // it does nothing to stop one VStack row from painting over its
         // siblings INSIDE that box. And TableBackground's `.ignoresSafeArea()`
         // (deep inside MessagesRootView, several SwiftUI layers below
         // HostedStage's UIHostingController) does exactly that if left
         // unclipped: it ignores the height this view was actually given and
         // paints over the ENTIRE remaining box, burying the nav bar/
-        // transcript/compose bar rows above it — found empirically
+        // transcript/compose bar rows above it - found empirically
         // (screenshotted, the grabber landed mid-board instead of at its
         // top edge). The clip forces the rendered content back to this view's
         // own 375 x `height` rect regardless of what's happening inside the
@@ -681,8 +681,8 @@ private struct ExtensionStage: View {
         //
         // That clip is a TOP-ROUNDED rect, not a plain `.clipped()`: real
         // Messages rounds the app drawer's top corners in BOTH styles (the
-        // owner's ask), and doing it here — rather than with a decorative
-        // overlay — means the wool is genuinely absent from the corners
+        // owner's ask), and doing it here - rather than with a decorative
+        // overlay - means the wool is genuinely absent from the corners
         // instead of covered up.
         .frame(width: SEScreen.width, height: height)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: Self.topCornerRadius,
@@ -712,7 +712,7 @@ private struct ExtensionStage: View {
 
     /// The visible grabber capsule PLUS a generously oversized invisible hit
     /// target around it (real Messages lets you grab anywhere near the handle,
-    /// not just its exact 5pt-tall pixels) — this is the one draggable region;
+    /// not just its exact 5pt-tall pixels) - this is the one draggable region;
     /// the rest of the stage is left alone so in-game taps still reach the
     /// board underneath.
     private var grabber: some View {
@@ -732,7 +732,7 @@ private struct ExtensionStage: View {
                 let dy = value.translation.height
                 dragOffset = 0
                 // Written as a switch (not `==`) so it doesn't depend on
-                // `MsgPresentation` (FoolishKit) being Equatable — same reason
+                // `MsgPresentation` (FoolishKit) being Equatable - same reason
                 // as `height` below.
                 switch model.presentation {
                 case .expanded:
@@ -758,18 +758,18 @@ private struct ExtensionStage: View {
 /// extension is hosted: `MSMessagesAppViewController` is a genuinely separate
 /// view controller with no ambient safe area to bleed in from a host app's
 /// chrome. The harness used to embed `MessagesRootView` as a plain SwiftUI
-/// child of `HarnessRootView`'s own hierarchy — a `.frame(width:height:)`-boxed
+/// child of `HarnessRootView`'s own hierarchy - a `.frame(width:height:)`-boxed
 /// ZStack child, nowhere near a physical screen edge. That still worked for
 /// everything EXCEPT `TableBackground`'s `.ignoresSafeArea()` (needed so the
 /// wool bleeds edge-to-edge in the real, edge-to-edge extension): nested that
 /// many SwiftUI layers deep, `.ignoresSafeArea()` expanded the wool's internal
 /// aspect-fill proposal against the HARNESS APP's own ambient safe area, not
-/// against the fixed stage box the tester actually sees — so the wool image
+/// against the fixed stage box the tester actually sees - so the wool image
 /// fell short of the stage's own edge, a gap the fixed-size clip then exposed
 /// as bare black. A real `UIHostingController`, added as a proper child
 /// controller, computes its OWN `safeAreaInsets` from its OWN view's position,
 /// so `.ignoresSafeArea()` inside it has nothing left over to reach for and
-/// just fills the box it was actually given — verified empirically
+/// just fills the box it was actually given - verified empirically
 /// (screenshotted before/after; this was the fix that closed the gap).
 private struct HostedStage<Content: View>: UIViewControllerRepresentable {
     @ViewBuilder let content: () -> Content
@@ -778,17 +778,17 @@ private struct HostedStage<Content: View>: UIViewControllerRepresentable {
         let vc = UIHostingController(rootView: content())
         vc.view.backgroundColor = .clear
         // 2026-07-22 session: nesting the stage inside the new SE-frame
-        // container (requirement 4 — the WHOLE simulated Messages app, not
+        // container (requirement 4 - the WHOLE simulated Messages app, not
         // just the extension, now lives inside one fixed 375x667 box)
         // reintroduced a variant of the exact bug this type's doc already
         // describes once: TableBackground's `.ignoresSafeArea()`, several
         // SwiftUI layers below this hosting controller, was aspect-filling
         // against the wrong (much larger) ambient safe area instead of this
-        // controller's own small given frame — not a black gap this time,
+        // controller's own small given frame - not a black gap this time,
         // but the opposite: the wool image scaled to fill some huge implied
         // canvas, so the small box we actually see is just one over-zoomed,
         // nearly-solid-colored corner of it (screenshotted, compared against
-        // a real device — confirmed NOT an iPhone SE quirk, a genuine host
+        // a real device - confirmed NOT an iPhone SE quirk, a genuine host
         // bug). `safeAreaRegions = []` (iOS 16.4+) tells the hosting
         // controller to stop propagating ANY ambient safe area into its
         // SwiftUI content at all, so `.ignoresSafeArea()` inside has nothing
@@ -806,7 +806,7 @@ private struct HostedStage<Content: View>: UIViewControllerRepresentable {
 
 /// The AnimLog trace, on screen. The board's animation triggers are SwiftUI
 /// lifecycle events, so "did that run twice, and why" is only answerable from a
-/// real run — and on a phone there is no console to read it in. Tap a move, then
+/// real run - and on a phone there is no console to read it in. Tap a move, then
 /// read (or screenshot) this. Dev-only; see AnimLog.
 private struct AnimLogPanel: View {
     @ObservedObject private var store = AnimLogStore.shared

@@ -1,4 +1,4 @@
-// Per-viewer masked state serialization — the "you only see your own hand"
+// Per-viewer masked state serialization - the "you only see your own hand"
 // rule, computed in the kernel instead of the TS layer (see
 // docs/PACKED_WIRE_CUTOVER.md). Also single-sources the plain put_state /
 // get_state byte layout that wasm_api.c and wasm_guards_api.c used to
@@ -10,10 +10,10 @@
 #include "game.h"
 
 // `viewer` argument for state_put:
-//   VIEW_UNMASKED  — trusted serialization, every card real (the layout the
+//   VIEW_UNMASKED - trusted serialization, every card real (the layout the
 //                    state codec / transient IO marshal always used)
-//   VIEW_SPECTATOR — mask every hand and the deck
-//   0..7           — mask everything except this seat's hand
+//   VIEW_SPECTATOR - mask every hand and the deck
+//   0..7 - mask everything except this seat's hand
 #define VIEW_UNMASKED  (-2)
 #define VIEW_SPECTATOR (-1)
 
@@ -24,7 +24,7 @@
 // Serialize g into the put_state layout (see wasm_api.c for the field-by-
 // field doc). Masked entries (deck cards, non-viewer hands) are emitted as
 // WIRE_CARD_HIDDEN with counts preserved; non-viewer awaiting_attack is
-// forced to 0 (private turn state — PublicPlayer never carried it).
+// forced to 0 (private turn state - PublicPlayer never carried it).
 // Returns bytes written.
 int state_put(const Game *g, int viewer, unsigned char *out);
 

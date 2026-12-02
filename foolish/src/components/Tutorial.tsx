@@ -40,7 +40,7 @@ const LEARNER_KINDS: number[] = [
  * transition belongs to every attacker who had not yet spoken. So when the
  * learner's own good is the one that closes a bout, the step arrives seat-less
  * and the tutorial has to recognise it from the board instead: seat 0 was in,
- * was not defending, and had not said good — so the good the round is waiting on
+ * was not defending, and had not said good - so the good the round is waiting on
  * is theirs to give. */
 const learnerOwesGood = (prev: ReplayFrame | undefined): boolean => {
     if (!prev) return false;
@@ -414,7 +414,7 @@ export const buildTutorialData = async () => {
     const withSelf = mkWithSelf(summary.powerSuit);
 
     // Built for SEAT 0: the learner is a player, not a spectator, so the kernel
-    // masks their boards exactly as it would in a real game — they see their own
+    // masks their boards exactly as it would in a real game - they see their own
     // hand and nobody else's. All withSelf adds is the display sort.
     const frames = buildReplayFrames(code, GAME_ID, names, {
         viewer: LEARNER_SEAT, fool: summary.fool,

@@ -13,10 +13,10 @@ import Foundation
 extension MessageTableView {
 
     /// The Settings + Help squares, mirroring `actionBar` on the LEFT (1.0(4)).
-    /// Now the shared `SettingsHelpSquares` pair — the New-game setup and the
+    /// Now the shared `SettingsHelpSquares` pair - the New-game setup and the
     /// lobby float the same component at the same corner (durak-rules-redesign),
     /// so the three screens cannot drift apart. Persistent (unlike the move
-    /// buttons) — Settings and Help are always available while playing.
+    /// buttons) - Settings and Help are always available while playing.
     var settingsHelpBar: some View {
         SettingsHelpSquares(onSettings: { showSettings = true },
                             onHelp: { showRules = true })

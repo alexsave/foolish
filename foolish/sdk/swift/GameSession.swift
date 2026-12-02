@@ -1,7 +1,7 @@
-// GameSession.swift — the shared surface the board renders against (§16.D5).
+// GameSession.swift - the shared surface the board renders against (§16.D5).
 // LocalGame (offline) and OnlineGame (online) both conform, so ONE TableView
 // drives both. Everything the board reads is here; every state answer still
-// comes from the kernel (§3) — the conformers differ only in WHERE the state
+// comes from the kernel (§3) - the conformers differ only in WHERE the state
 // comes from (a local kernel instance vs the server's masked-view feed).
 
 import Foundation
@@ -17,7 +17,7 @@ public protocol GameSession: ObservableObject {
     /// an input (PlayWire / fio_play_probe), so what the board passes on has to
     /// be the wire rather than a re-encoding of the decode above.
     var humanLegalPacked: Data { get }
-    /// Seats with a pending action (bitmask) — per-seat "thinking" marks.
+    /// Seats with a pending action (bitmask) - per-seat "thinking" marks.
     var actorMask: Int { get }
     /// True while an opponent is deliberating / the server hasn't confirmed.
     var thinking: Bool { get }
@@ -28,7 +28,7 @@ public protocol GameSession: ObservableObject {
     /// The seat the local player controls.
     var humanSeat: Int { get }
     /// Cards the local player has played but the source of truth hasn't confirmed
-    /// yet — the board dims + locks them (the Stage C1 in-flight affordance, §8.2).
+    /// yet - the board dims + locks them (the Stage C1 in-flight affordance, §8.2).
     var inFlight: Set<String> { get }
 
     /// Seat → display name, for seats whose masked view carries none. Offline

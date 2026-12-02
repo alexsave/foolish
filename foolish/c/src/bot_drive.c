@@ -22,7 +22,7 @@ int bot_pacing_ms(int pacing_class, int humans_present) {
         // Nothing became visible, so there is nothing to give the eye time to
         // follow. NOTE this is deliberately stricter than the server's current
         // rule, which skips the wait only in bots-only games and otherwise
-        // pauses 3000ms even for a cycle that changed nothing on screen — i.e.
+        // pauses 3000ms even for a cycle that changed nothing on screen - i.e.
         // it pads a game with silent passives. Bundling exists precisely so
         // those coalesce and cost nothing.
         case BOT_PACE_BUNDLED_PASSIVE:
@@ -80,7 +80,7 @@ int bot_clock_foreign(int64_t shown_ms, int64_t settles_ms, int64_t now_ms) {
 // static is safe within a thread: bot_drive is never re-entered, and the MC
 // bots it invokes keep their own scratch. _Thread_local (Stage 5,
 // SERVER_SCALING.md) makes "one shared static" true PER THREAD instead of
-// process-wide — the native server drives concurrent games' bot_drive calls
+// process-wide - the native server drives concurrent games' bot_drive calls
 // on different threads (each already serialized against itself by its own
 // per-game lock), and a single process-wide g_scratch would let two games'
 // eligibility scans tear each other's move list. wasm stays a plain global
@@ -114,7 +114,7 @@ uint32_t bot_drive_eligible_mask(const Game *g, uint32_t human_mask) {
 
 // A shuffle seed derived from PUBLIC game state only. Deterministic (so a
 // replay or a test reproduces the same bot order), varies every action (so no
-// seat holds a systematic tempo advantage), and consumes no RNG — drawing from
+// seat holds a systematic tempo advantage), and consumes no RNG - drawing from
 // the game stream here would shift every subsequent refill and break the
 // "reproducible from the deal seed" property.
 static uint32_t drive_seed(const Game *g) {
@@ -210,7 +210,7 @@ uint32_t bot_drive_seed_base(const uint8_t *seed, int len) {
 //
 // A strategy's deliberation is not the board. The Monte-Carlo bots search by
 // running real handle_* calls over scratch games (world/trial), and
-// engine_snap_hook is global — so a cycle that left it installed across the
+// engine_snap_hook is global - so a cycle that left it installed across the
 // choose would hand the host an animation plan built from a rollout's imaginary
 // cards, and fill MAX_SNAPS with them before the real move even landed.
 //
@@ -229,7 +229,7 @@ static int choose_move(BotDriveChoose choose, const Game *g, int seat, const Leg
 
 int bot_drive_roster_choose(const Game *g, int seat, const LegalMoves *moves) {
     // Seats carry a STRAT_* id by kernel-wide convention (the kernel itself
-    // reads it — espresso_prod checks strategy_key == STRAT_RANDOM), so the
+    // reads it - espresso_prod checks strategy_key == STRAT_RANDOM), so the
     // roster entry is resolved back from the brain. That mapping is 1:1 and the
     // roster tests pin it that way.
     return bot_roster_choose(bot_roster_find_by_strat(g->players[seat].strategy_key), g, seat, moves);
@@ -248,7 +248,7 @@ static int same_move(const LegalMove *a, const LegalMove *b) {
     return 1;
 }
 
-// The seat's preferred move, but only if the CURRENT menu still contains it —
+// The seat's preferred move, but only if the CURRENT menu still contains it -
 // legality is never taken on the host's word. Returns its index in `moves`, or
 // -1 to mean "search normally".
 static int pref_index(const BotDrivePref *pref, int n_pref, int seat,
@@ -258,7 +258,7 @@ static int pref_index(const BotDrivePref *pref, int n_pref, int seat,
         if (pref[p].seat != seat) continue;
         for (int i = 0; i < moves->n; i++)
             if (same_move(&moves->moves[i], &pref[p].move)) return i;
-        return -1;   // stale: the reloaded state took it away — re-choose
+        return -1;   // stale: the reloaded state took it away - re-choose
     }
     return -1;
 }
@@ -281,7 +281,7 @@ int bot_drive_with(Game *g, uint32_t human_mask, int max_actions,
     out->ended = game_done(g);
     if (out->ended >= 0) { game_settle_status(g); out->stop = BOT_STOP_ENDED; return 0; }
 
-    // Collect the eligible bot seats, then shuffle ONCE and walk that order —
+    // Collect the eligible bot seats, then shuffle ONCE and walk that order -
     // exactly the server's cycle. Re-collecting after each bundled passive
     // would be equivalent (a silent `good` only ever clears the ACTOR's own bit
     // in good_players_mask; anything that changes another seat's eligibility is
@@ -308,7 +308,7 @@ int bot_drive_with(Game *g, uint32_t human_mask, int max_actions,
         if (!seat_can_act(g, seat, human_mask, &g_scratch)) continue;
 
         // A move this seat already chose in a failed CAS attempt, if the
-        // reloaded state still allows it — reusing it skips the search, which
+        // reloaded state still allows it - reusing it skips the search, which
         // is the entire point (see BotDrivePref). No CHOOSE phase then: there
         // is no search to seed, exactly as on the host's own replay path.
         int idx = pref_index(pref, n_pref, seat, &g_scratch);

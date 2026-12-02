@@ -148,7 +148,7 @@ function analyze(key, strippedPath, namedPath){
     idxName=parseNameSection(stripped, meta);
   }
 
-  // memory regions from pointer-export constants — resolved after we know exports+consts
+  // memory regions from pointer-export constants - resolved after we know exports+consts
   const ptrConsts={};
 
   const funcNameOf=(i)=> idxName[i] || `func[${i}]`;

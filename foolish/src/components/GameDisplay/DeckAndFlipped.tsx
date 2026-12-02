@@ -31,7 +31,7 @@ export const DeckAndFlipped = () => {
     const showFlippedSlot = rules.showFlippedSlot;
     const showSuitIcon = rules.showTrumpIcon;
 
-    // paddingTop = (height - CardBack height) / 2 = (240 - 70) / 2 — pins the
+    // paddingTop = (height - CardBack height) / 2 = (240 - 70) / 2 - pins the
     // deck pile to the spot it would occupy when centered alone, so the deck
     // doesn't shift when the flipped card lands or when the slot is reserved.
     return <div style={{ display: 'flex', position: 'absolute', top: '0px', left: '0px', flexDirection: 'column', alignItems: 'center', height: '240px', width: '100px', paddingTop: '85px' }}>

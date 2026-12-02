@@ -122,7 +122,7 @@ anything.
 
 This is the merged record of two independent adversarial passes over the same
 build. Pass 1 swept the main flows and the submission metadata; pass 2 went to
-the edges — a buried defender, an exhausted talon, a twenty-card hand, one
+the edges - a buried defender, an exhausted talon, a twenty-card hand, one
 hostile join name at a time. They agree on more than they disagree, and where
 they disagree it is recorded in [Where the two passes
 disagreed](#where-the-two-passes-disagreed) rather than quietly averaged.
@@ -140,8 +140,8 @@ host cannot be handed 3-8 fake participants in a simulator. Both passes drove
 `FoolishHarness`, which mounts the **same** `MessagesRootView` the extension
 mounts and feeds it a fake transcript, via
 `SIMCTL_CHILD_HARNESS_SCENARIO=<name>` (`ios/HarnessUI/HarnessScenario.swift`).
-Each scenario calls the same model entry points the real chrome's buttons call —
-no synthetic taps — and then stops, so the screenshot is of a settled state that
+Each scenario calls the same model entry points the real chrome's buttons call -
+no synthetic taps - and then stops, so the screenshot is of a settled state that
 the app can genuinely be in.
 
 Device: iPhone 16 (iOS 26.3) unless a shot is prefixed `r_se_` (iPhone SE, 4.7").
@@ -167,7 +167,7 @@ Screenshots: `docs/review-shots/` (pass 1, `s_*`) and `docs/review-shots-2/`
 |---|---|---|
 | **B1** | BLOCKER | A name over 12 **bytes** fails to seal and lands the user on "this game link is damaged" |
 | **B2** | BLOCKER | The Game-over leaderboard walks off the screen as players are added |
-| **B3** | BLOCKER | At accessibility text sizes the card faces lose their ranks — the game becomes unplayable |
+| **B3** | BLOCKER | At accessibility text sizes the card faces lose their ranks - the game becomes unplayable |
 | **B4** | BLOCKER | `UIRequiredDeviceCapabilities = armv7` will fail App Store Connect validation |
 | **M1** | MAJOR | "This game link is damaged" is a dead end with no action on it |
 | **M2** | MAJOR | Leaving the name blank makes your name the word "You" |
@@ -176,7 +176,7 @@ Screenshots: `docs/review-shots/` (pass 1, `s_*`) and `docs/review-shots-2/`
 | **M5** | MAJOR | At 6-8 players the table is drawn through the seat names and badges |
 | **M6** | MAJOR | A big hand compresses to slivers below the 44pt touch minimum |
 | **M7** | MAJOR | Nothing on the board says it is your turn or what you may do |
-| **M8** | MAJOR | The message bubble — the whole notification surface — carries no text |
+| **M8** | MAJOR | The message bubble - the whole notification surface - carries no text |
 | **M9** | MAJOR | Any lobby member can start the game on everyone else, with no confirmation |
 | **M10** | MAJOR | Text contrast on the wool fails across every screen |
 | **m1** | MINOR | Trump is communicated by a sliver of a card, and by nothing at all once the talon empties |
@@ -202,7 +202,7 @@ Screenshots: `docs/review-shots/` (pass 1, `s_*`) and `docs/review-shots-2/`
 This one stops the submission on its own.
 
 The setup screen takes a free-form name with **no length cap, no counter and no
-inline validation** — `NewGameSetup`
+inline validation** - `NewGameSetup`
 (`ios/FoolishKit/Messages/MessagesRootView.swift:606-639`) is a bare `TextField`.
 A 60-character name is accepted and "Create game" lights up
 (`r_setup_longname.png`, `s_longname.png`; the field just ellipsises, so the UI
@@ -228,13 +228,13 @@ The cap is `MSG_MAX_NAME 12` (`c/src/msg_wire.h:111`), rejected as `MSG_ENAME`
 (`:138`, enforced at `c/src/msg_wire.c:93`). Twelve **bytes**, not characters.
 So:
 
-- **Владимир — eight letters — does not fit.** Nor Екатерина, Александр,
+- **Владимир - eight letters - does not fit.** Nor Екатерина, Александр,
   Константин. This app ships a Russian localization for a Russian card game and
   cannot accept a majority of common Russian given names. Korean is three bytes
   per syllable, so a four-syllable Korean name breaks too.
 - The failure is silent at the seal layer. `r_longnames.png` /
   `s_lobbylong` show a lobby seeded with four hostile names simply **not
-  appearing** — the app fell through to the New game screen with no message.
+  appearing** - the app fell through to the New game screen with no message.
 
 Fixing this needs all three parts, and the third is the one that turns a
 blocker into a papercut:
@@ -265,8 +265,8 @@ with player count. Between them the two passes covered every supported count:
 
 ![8-player game over](review-shots/s_end8.png)
 
-The eight-player game — the headline feature, the reason the seat-ring and
-badge-collision work exists — ends by showing everyone an empty orange board.
+The eight-player game - the headline feature, the reason the seat-ring and
+badge-collision work exists - ends by showing everyone an empty orange board.
 
 Not device-specific: the same failure on iPhone SE (`r_se_end5.png`), where the
 "New game" button is additionally clipped by the bottom edge.
@@ -287,7 +287,7 @@ constant.
 ### B3. At accessibility text sizes the cards lose their ranks
 
 At Accessibility XXXL (`r_a11y_take.png`) every playing card loses its rank
-entirely and the suit pip scales **past the card's own bounds** — detached
+entirely and the suit pip scales **past the card's own bounds** - detached
 hearts, spades and diamonds float over the tabletop above and below each card.
 There is no way to tell a 7 from a King, in hand or on the table. The "Pickup"
 button label is clipped to "ickup" with a stray club pip sitting on it.
@@ -308,11 +308,11 @@ geometry-relative type, and the pip needs clipping to the card.
 ```
 
 `armv7` is the 32-bit capability; the app is arm64-only. App Store Connect
-rejects this combination at upload — it reads as "requires a device this binary
+rejects this combination at upload - it reads as "requires a device this binary
 cannot run on". Not a judgement call and not something a UI pass can catch: it
 is a metadata contradiction the validator sees before a human does.
 
-It survived precisely because it is harmless at runtime — that container is
+It survived precisely because it is harmless at runtime - that container is
 `LSApplicationLaunchProhibited`, a codeless shell that never launches, so the
 wrong capability never bites until upload.
 
@@ -327,7 +327,7 @@ Fix: `arm64`, or delete the key (it buys nothing here).
 `s_damaged.png` (garbage payload), `r_damaged_trunc.png` (truncated link),
 `r_foreign.png` (a `foolish.cards` URL that is not a game). All three land on a
 title, one line of body copy at 55% black over a busy pink weave, and **nothing
-else** — no "Start a new game", no retry, no dismiss. The only exit is closing
+else** - no "Start a new game", no retry, no dismiss. The only exit is closing
 the extension, which nothing on screen suggests.
 
 ![damaged link](review-shots/s_damaged.png)
@@ -339,7 +339,7 @@ action straight into this one.
 
 `FStrings.t("ios.you")` is the placeholder **and** the empty-field fallback
 (`MessagesRootView.swift:633-635`, `:367-368`). The join button therefore renders
-literally **"Join as You"** (`s_lobbyrecv.png`, `r_spectator.png`) — the
+literally **"Join as You"** (`s_lobbyrecv.png`, `r_spectator.png`) - the
 placeholder promoted into the call to action. The roster then shows a player
 called "You" one line above another player marked "(You)": two meanings, one
 word, same screen. The first harness run of pass 1 produced a lobby reading
@@ -347,7 +347,7 @@ word, same screen. The first harness run of pass 1 produced a lobby reading
 
 ![lobby join](review-shots/s_lobbyrecv.png)
 
-Fix: reject blank, or fall back to the Messages participant name — something
+Fix: reject blank, or fall back to the Messages participant name - something
 that reads as a default rather than as an unfilled form field.
 
 ### M3. The Game-over list also collapses at large text
@@ -363,7 +363,7 @@ dots (`•••`).
 `rowH: CGFloat = 34` (`MessageTableView.swift:1188`) and `.frame(width: 56)`
 (`:1223`) are hardcoded points with no `@ScaledMetric`.
 
-### M4. Dynamic Type has no policy — and fails in both directions
+### M4. Dynamic Type has no policy - and fails in both directions
 
 The two halves of this look like opposite bugs and are the same absence.
 
@@ -375,8 +375,8 @@ public static func title(_ size: CGFloat = 22) -> Font { .system(size: size, ...
 ```
 
 `.system(size:)` is frozen at whatever was typed. So at AX-XXXL, "New game",
-"Your name" and the text field all scale correctly — they use
-`.headline`/`.footnote` — while **"Create game" does not** (`s_a11y_setup.png`).
+"Your name" and the text field all scale correctly - they use
+`.headline`/`.footnote` - while **"Create game" does not** (`s_a11y_setup.png`).
 Same in the lobby: everything grows, **"Join as You" stays small**
 (`s_a11y_lobby.png`). The one control the user must hit is the one that never
 scales.
@@ -386,7 +386,7 @@ scales.
 **Unbounded where it should clamp.** The card faces (B3) scale their pips right
 out of the card.
 
-One policy decision — which surfaces scale, which clamp, and to what — fixes
+One policy decision - which surfaces scale, which clamp, and to what - fixes
 B3, M3 and M4 together. Doing it screen by screen will not.
 
 ### M5. At 6-8 players the table is drawn through the seat names and badges
@@ -400,7 +400,7 @@ B3, M3 and M4 together. Doing it screen by screen will not.
 - The rightmost battle overlaps "Mila" and her badge.
 - The grey shield marker sits half under the battle row.
 - The uncovered attacks on the second row are centred on a different axis from
-  the covered pairs above them, so there is no reading order — you cannot tell
+  the covered pairs above them, so there is no reading order - you cannot tell
   at a glance which attacks still need covering, which is the *only* question a
   defender has.
 
@@ -412,7 +412,7 @@ card-vs-badge, which is the collision that hides information. The layout has no
 reserved gutters; it stacks and hopes.
 
 The same pile-up is baked into the **compact drawer** (`s_compact.png`,
-`r_compact.png`), which is where the user spends most of their time — the
+`r_compact.png`), which is where the user spends most of their time - the
 extension collapses there after every staged move. In one 261pt strip the deck
 badge sits on the trump card *and* on a seat badge *and* on a name; battle cards
 are drawn over "Boris" and "Mila"; "Vera" is drawn on top of a battle card; the
@@ -421,25 +421,25 @@ player's own hand buries the second battle row.
 ![compact drawer, 8 players](review-shots/s_compact.png)
 
 The drawer is rendering the full expanded layout squeezed into a third of the
-height, with the bottom cropped off — two of four seats and every action control
+height, with the bottom cropped off - two of four seats and every action control
 are simply outside the crop. Overlap is the guaranteed outcome, not a tuning
 miss. Compact needs its own layout answering "whose turn, how many cards, what's
 on the table", not a scale model of the ring.
 
 ### M6. A big hand compresses instead of fanning
 
-`r_bighand.png` — 11 cards. Each is squeezed to a ~44pt sliver with a distorted
+`r_bighand.png` - 11 cards. Each is squeezed to a ~44pt sliver with a distorted
 aspect ratio; the mirrored bottom-right index is gone and one pip survives.
 Durak routinely leaves a defender holding 15-20 cards after two pickups, which
-puts card width **below Apple's 44pt minimum hit target** — and these are drag
+puts card width **below Apple's 44pt minimum hit target** - and these are drag
 sources, not taps. Fan or overlap them.
 
 ### M7. Nothing on the board says it is your turn or what you may do
 
 `r_endgame.png`: it is my move, the table is empty, and the screen offers no
-button, no prompt, no highlight — just my hand and a lot of tabletop. The only
+button, no prompt, no highlight - just my hand and a lot of tabletop. The only
 way to attack is to drag a card, which is stated nowhere. `r_take.png` offers a
-single "Pickup" button while covering — the other legal option — remains a
+single "Pickup" button while covering - the other legal option - remains a
 hidden drag gesture.
 
 ### M8. The message bubble does not say what happened
@@ -447,16 +447,16 @@ hidden drag gesture.
 `r_compact.png`, top half: what lands in the thread is an unlabeled pink
 rectangle captioned "Foolish", inside which the trump card is drawn on top of a
 seat's count badge. In a group thread this bubble is the **entire notification
-surface** for a turn-based game and it carries no text — not whose turn it is,
+surface** for a turn-based game and it carries no text - not whose turn it is,
 not what the last player did. For any turn-based iMessage game the bubble is the
 product.
 
 ### M9. Any lobby member can start the game on everyone else
 
-`r_lobby_partial.png` — 3 of 8 joined, and "Start game" is offered to Boris, who
+`r_lobby_partial.png` - 3 of 8 joined, and "Start game" is offered to Boris, who
 joined last. One tap and the other five people in the chat are locked out, with
 no warning and no confirmation. The screen never states capacity ("3 of 8") and
-offers no invite affordance in this state — which, per
+offers no invite affordance in this state - which, per
 `LobbyControls.offered`, is the state a group game sits in most of the time.
 
 ### M10. Text contrast on the wool fails, everywhere
@@ -470,11 +470,11 @@ in our own screenshots:
 - "Your name", 55% black (`s_setup8.png`, `r_chatswitch.png`)
 - seat names "Boris" / "Mila", white 11pt (`s_board8.png`)
 - `#1` pale gold and `Fool` dark red on orange wood (`s_end4.png`, `r_end3.png`)
-  — the two rows a player cares about are the two least legible on the screen
+  - the two rows a player cares about are the two least legible on the screen
 
 The background is a procedural texture with a hot-pink thread mixed in
 (`WoolTexture.swift:139-155`), so its luminance changes every few pixels. **No
-fixed-opacity foreground can survive it** — this needs a plate or a scrim, not a
+fixed-opacity foreground can survive it** - this needs a plate or a scrim, not a
 darker grey.
 
 The fix already exists in the codebase and is applied to exactly one string:
@@ -490,7 +490,7 @@ There is also no handling of Increase Contrast or Reduce Transparency anywhere
 ## Minor
 
 - **m1. Trump is a sliver of a card.** On every board the trump peeks out from
-  *under* the deck stack, roughly a third of a hand card and half occluded — at
+  *under* the deck stack, roughly a third of a hand card and half occluded - at
   8 players the deck badge sits directly on it (`s_board2.png`,
   `r_board8_busy.png`). When the talon empties it becomes a bare unlabeled ♠
   glyph in the top-left corner (`r_endgame.png`). Trump suit is the single most
@@ -499,27 +499,27 @@ There is also no handling of Increase Contrast or Reduce Transparency anywhere
   `FSeatBadge`, `FCard` and `MessageTableView` pass English literals to
   `.accessibilityLabel` ("You attack first", "N cards discarded") while all 116
   visible strings go through the localization table. A Russian or Korean
-  VoiceOver user gets an English board. The labels are otherwise well chosen —
+  VoiceOver user gets an English board. The labels are otherwise well chosen -
   this is a wiring problem, not a missing feature.
 - **m3. No onboarding, no rules, no help.** Tapping "Create game" with no idea
   what Foolish is gets you a board that teaches none of the rules. Durak is not
   common knowledge outside a handful of countries.
 - **m4. Unexplained iconography.** Crossed-sword glyphs next to every seat and a
   grey shield next to one, with no legend and, at the size they are drawn on
-  this background, no legibility. (They *do* carry `accessibilityLabel`s —
-  `MessageTableView.swift:1145`, `:1167` — so VoiceOver users are better served
+  this background, no legibility. (They *do* carry `accessibilityLabel`s -
+  `MessageTableView.swift:1145`, `:1167` - so VoiceOver users are better served
   here than sighted ones.)
 - **m5. Most of the table is dead space** while the populated parts collide
   (`s_board2.png`, `r_endgame.png`, `r_bighand.png`). The lobby is ~70% bare
   weave at one player, and within its content "Lobby" is centred, "1. Alex
   (You)" is left-aligned at x≈100, and "Waiting for the others" is centred
-  again — three anchors in three consecutive lines (`s_lobbymine.png`). It
+  again - three anchors in three consecutive lines (`s_lobbymine.png`). It
   reads as tuned at capacity and never checked at one.
 - **m6. Dark mode is ignored.** `r_dark_take.png` is pixel-identical to the
   light shot. A full-bleed hot-pink panel inside a dark Messages thread at night
   is jarring. (Pass 1 initially read this as a defensible choice for a game
   table; see the disagreements section.)
-- **m7. Secondary buttons are effectively invisible** — white text on a clear
+- **m7. Secondary buttons are effectively invisible** - white text on a clear
   fill over the weave (`s_seatpick.png`, `r_seatpick8.png`). That screen is
   `#if DEBUG`-gated and Release correctly shows a spectator board instead, but
   the button style is shared with shipping surfaces.
@@ -527,7 +527,7 @@ There is also no handling of Increase Contrast or Reduce Transparency anywhere
   game" / "Your name" / **"Create game"**. Lobby: no label / **"Join as You"**.
   Name gate: "What should we call you?" / **"Continue"** (`s_namegate.png`).
   Same widget, same placeholder, three titles, three button conventions.
-- **m9. Deck and hand counts read as error badges** — saturated red rounded
+- **m9. Deck and hand counts read as error badges** - saturated red rounded
   rects with white numerals, visually identical to an iOS unread badge, for
   neutral information (`s_board2.png`, `s_board8.png`).
 - **m10. No way to choose the game size.** Capacity is implicit (2 in a DM, 8 in
@@ -538,7 +538,7 @@ There is also no handling of Increase Contrast or Reduce Transparency anywhere
   `(309→255, 108, 133)` = `#FF6C85`, fluorescent pink. It is not a red that
   drifted, it is a beige with a magenta delta bolted on and clamped. *Scale:*
   `WoolBackground.screenFitScale` (`Materials.swift:29-33`) covers a 1920×1080
-  landscape texture onto a portrait screen — `max(393/1920, 852/1080)` = 0.79 —
+  landscape texture onto a portrait screen - `max(393/1920, 852/1080)` = 0.79 -
   so the surface shows about a quarter of the texture's width and an 80px weave
   block lands at ~63pt. It reads as a picnic blanket photographed from four
   inches away. This now matches the web generator exactly, which is a good
@@ -553,18 +553,18 @@ There is also no handling of Increase Contrast or Reduce Transparency anywhere
 **Q1. Russian and Korean ship, but no localization is declared.** `FStrings`
 carries a full en/ru/ko table (`FStrings.swift:48+`, all 33 iMessage keys present
 in each) and switches on `Locale.preferredLanguages`. But there is no `.lproj`,
-no String Catalog, and no `CFBundleLocalizations` in either Info.plist — so the
+no String Catalog, and no `CFBundleLocalizations` in either Info.plist - so the
 store listing advertises English only while the app silently presents Russian.
 Separately, `FStrings.override` is stored in `UserDefaults.standard`
 (`FStrings.swift:26-27`), which inside an app extension is the **extension's own**
-container, not the App Group — a language chosen in the host app never reaches
+container, not the App Group - a language chosen in the host app never reaches
 the iMessage extension. (The game cache correctly uses the App Group suite,
 `MessageGameStore.swift:105`, so this looks like an oversight.) Is ru/ko intended
 to ship in 1.0? If yes, both need fixing; if no, it should not be reachable.
 
 **Q2. `ITSAppUsesNonExemptEncryption = false` with SHA-256 on the payload path.**
 The chain uses SHA-256 for the parent digest (`c/src/sha256.c`; swift-crypto is
-linked). Hashing is not encryption and `false` is very probably correct — but it
+linked). Hashing is not encryption and `false` is very probably correct - but it
 should be a deliberate answer rather than an inherited template value, because
 it changes if anything on the FMSG path ever starts encrypting rather than
 digesting.
@@ -576,13 +576,13 @@ digesting.
 **Opening an older lobby bubble showed a stale roster and offered a seat already
 held.** `r_oldbubble.png`: a thread with two lobby bubbles (Alex+Vera, then
 Alex+Vera+Boris+Dima). Tapping the *older* one as Alex showed the 2-person roster
-and a lit "Join as Alex" — a join that would seat a second Alex.
+and a lit "Join as Alex" - a join that would seat a second Alex.
 
 Flagged as unconfirmed on purpose. The rig produced two lobby chains carrying the
 same game id and identical parent hashes, which gives the chain ranking nothing
 to order them by, and the receiving "device" had an empty seat cache where a real
 creator's device would have one. Either could be the whole explanation. Worth a
-two-device check because the failure mode — duplicate seat, stale roster — is
+two-device check because the failure mode - duplicate seat, stale roster - is
 expensive if real.
 
 ---
@@ -591,10 +591,10 @@ expensive if real.
 
 Recorded rather than averaged, because the disagreements are informative.
 
-**1. Whitespace-only names — pass 2's table row is wrong.** Pass 2 listed
+**1. Whitespace-only names - pass 2's table row is wrong.** Pass 2 listed
 `····` (four spaces, 4 bytes) as *failing to seal*. Re-run under pass 1's rig,
 **it seals fine**: `v_ws` renders a lobby whose second row is `2.` followed by a
-blank name and `(You)`. The wire agrees — `name_is_clean`
+blank name and `(You)`. The wire agrees - `name_is_clean`
 (`c/src/msg_wire.c:52-60`) rejects only control bytes (`< 0x20`, `0x7f`), and
 space is `0x20`. The likely explanation is the shell dropping a quoted
 all-spaces `HARNESS_NAME`. Every other row of that table reproduced exactly,
@@ -607,7 +607,7 @@ substitute "You"), but the wire accepts it, so a modified client can seat an
 invisible player. Low severity; worth a byte-level check alongside B1's cap.
 
 **2. Dark mode.** Pass 1 recorded light-vs-dark being pixel-identical
-(`s_light_setup.png` vs `s_setup8.png`) as *defensible* — a game table is a
+(`s_light_setup.png` vs `s_setup8.png`) as *defensible* - a game table is a
 physical surface and need not invert. Pass 2 called it a defect (m6). Both are
 right about different things: not inverting is fine, but a full-bleed
 fluorescent-pink panel at night is not, and that is m11's problem wearing m6's
@@ -616,12 +616,12 @@ clothes. Fixing the colour largely dissolves this one.
 **3. The Game-over threshold.** Pass 1 tested even counts (2/4/6/8), pass 2 odd
 (3/5/7), and each described the failure at the counts it saw. Neither was wrong;
 the merged table in B2 shows the actual gradient, and pass 2's root cause
-(aspect-fill width tracking height) is the correct and more specific one — pass
+(aspect-fill width tracking height) is the correct and more specific one - pass
 1 had only got as far as "greedy `WoodFill` in a `ZStack`".
 
 **4. Localization.** Pass 2 filed "visible strings are fully localized" under
 *what worked*; pass 1 filed "no localization declared to the store" as a
-question. Both hold — they are different layers, and Q1 now says so.
+question. Both hold - they are different layers, and Q1 now says so.
 
 ---
 
@@ -642,28 +642,28 @@ the same weight as the list above: do not "fix" anything in it.
   a public spectator board instead, so a receiver cannot claim someone else's
   hand and read it. Correct security posture, and deliberate in the code.
 - **Dismissing the drawer leaves a normal, usable chat** with the compose bar
-  and "+" intact (`s_dismissed.png`, `r_dismissed.png`) — no trapped state. An
+  and "+" intact (`s_dismissed.png`, `r_dismissed.png`) - no trapped state. An
   earlier build apparently stranded the user with neither.
 - **Privacy manifests are right.** `FoolishKit/PrivacyInfo.xcprivacy` declares
   `NSPrivacyAccessedAPICategoryUserDefaults` with both `CA92.1` (standard
-  defaults, language override) and `1C8F.1` (App Group suite, game cache) —
+  defaults, language override) and `1C8F.1` (App Group suite, game cache) -
   exactly the pair the code uses. No tracking, no collected data types. This is
   the most common cause of an automated rejection today and it is handled.
-- **The iMessage icon set is complete** — 12 declared images in
+- **The iMessage icon set is complete** - 12 declared images in
   `iMessage App Icon.stickersiconset`, all present. A missing one is an upload
   failure.
 - **`LSApplicationLaunchProhibited = true`** on the container is correct for a
   codeless iMessage app.
-- **Reduce Motion is honoured** — `@Environment(\.accessibilityReduceMotion)` in
+- **Reduce Motion is honoured** - `@Environment(\.accessibilityReduceMotion)` in
   `MessageTableView`, `TableView`, `FSeatBadge`.
 - **The board carries VoiceOver labels** on cards, battles, badges, deck and
   discard. Not complete, but far from the zero a hand-drawn board suggests.
   (Their language is m2.)
 - **Visible strings are fully localized** across en/ru/ko, all 33 iMessage keys
-  present in each — which is exactly why B1 and m2 stand out.
+  present in each - which is exactly why B1 and m2 stand out.
 - **The lobby scales with Dynamic Type** (`r_a11y_lobby.png`). It is the one
   screen that does.
-- **Long names do not break the setup layout** — the field ellipsises cleanly
+- **Long names do not break the setup layout** - the field ellipsises cleanly
   (`s_longname.png`, `r_setup_longname.png`). The damage is downstream, at the
   wire.
 - **2-, 3- and 4-player Game over are correct and readable**, which is what makes
@@ -673,7 +673,7 @@ the same weight as the list above: do not "fix" anything in it.
 
 ## Closing read
 
-The game logic held up under everything both passes threw at it — malformed
+The game logic held up under everything both passes threw at it - malformed
 links, stale bubbles, cross-thread switching, 8-way tables, an exhausted talon,
 a 20-card hand. Nothing crashed and nothing produced a wrong board.
 
@@ -713,7 +713,7 @@ xcrun simctl ui <SIM> content_size accessibility-extra-extra-extra-large
 xcrun simctl ui <SIM> appearance light
 ```
 
-Both shot directories are downscaled to a 900px long edge (24MB and 13MB) —
+Both shot directories are downscaled to a 900px long edge (24MB and 13MB) -
 enough to read every finding, including the card-rank loss in B3. The
 full-resolution originals are in this branch's history if a detail is ever
 disputed.

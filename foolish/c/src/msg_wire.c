@@ -1,4 +1,4 @@
-// FMSG envelope codec — see msg_wire.h for the layout, the two-layer
+// FMSG envelope codec - see msg_wire.h for the layout, the two-layer
 // (structure vs semantics) split, and why the body is a v6 replay code.
 #include "msg_wire.h"
 #include "../../../shared/c/le_bytes.h"
@@ -14,7 +14,7 @@
 // Overlap-safe copy. In-place encode (out aliasing the body) is a documented
 // caller pattern, and the wasm build is freestanding: its string.h shim offers
 // only memcpy/memset (shared/c/wasm/include/string.h), so memmove is not available to
-// reach for. Copying downward is sufficient here — the body always moves toward
+// reach for. Copying downward is sufficient here - the body always moves toward
 // a LOWER address (the header it follows is fixed at 59 + joins bytes, which is
 // never longer than the envelope it came from).
 static void move_down(unsigned char *dst, const unsigned char *src, int n) {
@@ -24,7 +24,7 @@ static void move_down(unsigned char *dst, const unsigned char *src, int n) {
 
 // ---------- shared validation -------------------------------------------
 // Encode and decode run the SAME checks, so this host can never emit a payload
-// it would itself reject — the property that keeps a chain replayable after any
+// it would itself reject - the property that keeps a chain replayable after any
 // number of hops through any number of devices.
 
 static int seed_is_zero(const uint8_t *seed) {
@@ -252,7 +252,7 @@ int msg_decode(const unsigned char *in, int in_len, MsgEnvelope *out) {
 
     out->n_actions   = n_actions;
     out->actions_len = actions_len;
-    out->actions     = in + off;   // borrowed — see msg_wire.h
+    out->actions     = in + off;   // borrowed - see msg_wire.h
 
     return validate_fields(out);
 }
@@ -322,7 +322,7 @@ int msg_encode(const MsgEnvelope *e, unsigned char *out, int out_cap) {
 
 // ---------- replay (validation) ------------------------------------------
 
-// Deals the game the envelope's seed describes. Public kernel calls only — the
+// Deals the game the envelope's seed describes. Public kernel calls only - the
 // same sequence fio_new_game uses, never a memcpy into a Game (§7.3).
 static void deal_from_envelope(const MsgEnvelope *e, Game *g) {
     game_set_deal_seed_bytes(e->seed, MSG_SEED_LEN);
@@ -375,7 +375,7 @@ static int apply_one(Game *g, int seat, const AwireAction *a, int *rounds) {
 
 // Applying the body's atoms onto the seeded deal.
 //
-// The atoms come from replay_decode_atoms_v6 — the codec's own level, not the
+// The atoms come from replay_decode_atoms_v6 - the codec's own level, not the
 // log stream, so this costs no log buffer and reads the same GOOD/ROUND_END
 // atoms replay_steps.c does. A sink cannot fail, so the first error is latched
 // and the remaining atoms are ignored.
@@ -383,8 +383,8 @@ static int apply_one(Game *g, int seat, const AwireAction *a, int *rounds) {
 // DEAL and DRAW atoms are DELIBERATELY SKIPPED. This is the whole difference
 // between an FMSG continuation and a replay, and it is the reason FMSG carries a
 // seed at all. replay_steps.c rebuilds a deck from those atoms and fills the
-// never-drawn tail in canonical order — correct for rendering a finished game
-// ("its identities do not [matter] — nothing reveals them", rs_build_deck), but
+// never-drawn tail in canonical order - correct for rendering a finished game
+// ("its identities do not [matter] - nothing reveals them", rs_build_deck), but
 // WRONG to play on from: a continuation draws from that tail, and canonical
 // order is not the shuffled stock the deal produced. So a continuation must deal
 // the TRUE deck from the seed (deal_from_envelope) and let the atoms supply only
@@ -409,7 +409,7 @@ static void msg_atom(void *ctx, const ReplayAtom *a) {
         // Mirrors replay_steps.c's rs_apply: the bout closed because every IN
         // attacker said good, and the last one triggered the transition. A round
         // whose attackers are ALL out says nothing and would hang, so the
-        // transition is run directly — that branch is exactly why the codec
+        // transition is run directly - that branch is exactly why the codec
         // reports ROUND_END as an atom instead of leaving it to be inferred.
         for (int s = 0; s < g->num_players; s++) {
             if (s == g->defender) continue;
@@ -461,7 +461,7 @@ int msg_replay(const MsgEnvelope *e, Game *g) {
     m.g = g; m.n_players = e->n_players;
     m.rounds = 0; m.applied = 0; m.err = MSG_EOK;
 
-    // A 0-action bubble carries no v6 body — the deal alone IS the state. Two
+    // A 0-action bubble carries no v6 body - the deal alone IS the state. Two
     // phases produce one: a WAITING lobby (§5.2, seats still filling) and the
     // last-joiner LIVE handoff that "applies nothing" to start the game. The atom
     // decoder needs a header these bodies don't have, so skip it; applied/rounds
@@ -595,7 +595,7 @@ int msg_seal(MsgEnvelope *e, const Game *g, int base_logs,
     e->actions     = body;
     e->actions_len = n;
 
-    // Read our own body back for the counts it — and only it — knows.
+    // Read our own body back for the counts it - and only it - knows.
     deal_from_envelope(e, scratch);
     MsgApply m;
     m.g = scratch; m.n_players = e->n_players;
@@ -739,7 +739,7 @@ int msg_rule_p(const MsgChainKey *a, const MsgChainKey *b) {
     const int b_is_child = names_parent(b->parent8, a->digest);
     if (a_is_child != b_is_child) return a_is_child ? -1 : 1;
     // A dealt game outranks the invite it grew out of, whatever the digests say
-    // — see the header's rule 0 for the fork this closes. Only the boundary is
+    // - see the header's rule 0 for the fork this closes. Only the boundary is
     // compared (started vs not), never FINISHED > LIVE: round/turn already order
     // those correctly, and a finished chain always has more of both.
     const int sa = a->phase >= MSG_PHASE_LIVE, sb = b->phase >= MSG_PHASE_LIVE;
@@ -757,12 +757,12 @@ int msg_rule_p(const MsgChainKey *a, const MsgChainKey *b) {
     if (a->turn  != b->turn)  return a->turn  > b->turn  ? -1 : 1;
     // The fuller roster wins the turn-0 tie (header rule 3): two Starts sealed
     // from different lobby states are DIFFERENT deals of the same seed, and the
-    // digest was a coin flip between them — see the header for the deadlock
+    // digest was a coin flip between them - see the header for the deadlock
     // that produced. Below turn on purpose: a played-on chain is never clobbered
     // by a stale wider Start.
     if (a->n_joins != b->n_joins) return a->n_joins > b->n_joins ? -1 : 1;
     // Lexicographic over the full digest. Arbitrary, total, and identical on
-    // every device — which is all a tiebreak has to be.
+    // every device - which is all a tiebreak has to be.
     for (int i = 0; i < SHA256_DIGEST_LEN; i++) {
         if (a->digest[i] != b->digest[i]) return a->digest[i] < b->digest[i] ? -1 : 1;
     }
@@ -1040,7 +1040,7 @@ int msg_rebase_one(Game *adopted, int adopted_round, int pending_round,
 
     // Ask by doing, on a clone: the handler's verdict IS legality, and a clone
     // means a refusal cannot leave the adopted game half-mutated (some handlers
-    // reject after touching state — handle_pass's overflow branch aborts the
+    // reject after touching state - handle_pass's overflow branch aborts the
     // game, see game.c).
     static Game probe;
     game_clone(&probe, adopted);

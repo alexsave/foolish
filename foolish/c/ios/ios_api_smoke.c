@@ -1,4 +1,4 @@
-// ios_api_smoke.c — a host-side smoke test for the iOS bridge. NOT part of the
+// ios_api_smoke.c - a host-side smoke test for the iOS bridge. NOT part of the
 // xcframework; compiled natively (clang) to prove new->legal->apply->state
 // round-trips and that a full bot-vs-bot game runs to a fool through the same
 // entry points Swift uses. Build/run:
@@ -52,8 +52,8 @@ static int pack_joins(unsigned char *out, int cap, const SmokeJoin *js, int n) {
 
 // From the PACKED legal wire (fio_legal_packed: u32 count, then per move
 // {type,n,cards[n],attacks[n]}), build the awire frame for the first pickup(3)/
-// good(4) move if present — a real player ends the round rather than piling
-// optional attacks — else the first legal move. Returns awire length, or 0.
+// good(4) move if present - a real player ends the round rather than piling
+// optional attacks - else the first legal move. Returns awire length, or 0.
 // Mirrors the frame first_move_awire builds in ios_goldens.c.
 static int pick_move_awire(const unsigned char *packed, int len, unsigned char *out) {
     if (len < 4) return 0;
@@ -295,7 +295,7 @@ static int replay_sweep(void) {
                 return 1;
             }
             // A5: the same code plays back as the board's own animation events
-            // — the kernel rebuilds the game and replays it (replay_steps.c),
+            // - the kernel rebuilds the game and replays it (replay_steps.c),
             // so this is the live stream, not a replay-shaped imitation. Every
             // event carries its step's board (the A3 amendment): without it a
             // replay could only be drawn at its final state. Spectating, so no
@@ -412,7 +412,7 @@ static int fmsg_check(void) {
         if (mn == 0) { printf("FAIL fmsg legal: eligible seat with no concrete move\n"); return 1; }
 
         // Rule R on the adopted chain: the same move, composed against THIS
-        // round, must RE-APPLY — nothing has moved on under it.
+        // round, must RE-APPLY - nothing has moved on under it.
         const int v = fio_msg_rebase_awire(adopted_round, seat, move, mn);
         if (v != FIO_REBASE_REAPPLY && v != FIO_REBASE_DISCARD_ILLEGAL) {
             printf("FAIL fmsg rebase verdict %d\n", v); return 1;
@@ -428,7 +428,7 @@ static int fmsg_check(void) {
     }
 
     // THE guard (§7.4): a move composed against a round the chain has since
-    // closed is DISCARDED — never silently re-applied as an opening attack of
+    // closed is DISCARDED - never silently re-applied as an opening attack of
     // the next round, which is legal per the kernel and not what the player
     // chose. Only reachable once a round HAS closed under us.
     if (adopted_round > 0) {
@@ -1002,7 +1002,7 @@ static int chained_cover_check(void) {
 // wire's max) so seats stay free; "Start" re-derives the SAME locked seed at
 // the ACTUAL joined count via fio_reseat_game, and the resulting LIVE
 // envelope's n_players (3) legitimately differs from its WAITING parent's (8)
-// — nothing in msg_wire.c cross-checks a child's n_players against a parent
+// - nothing in msg_wire.c cross-checks a child's n_players against a parent
 // (parentage is only the 8-byte digest tag, msg_wire.h's parent8), so this is
 // a property of the wire, not a hole: each envelope is independently sealed
 // and independently replayed from its OWN header.
@@ -1010,8 +1010,8 @@ static int lobby_v2_reseat_check(void) {
     unsigned char seed[32];
     for (int i = 0; i < 32; i++) seed[i] = (unsigned char)(i * 13 + 5);
 
-    // Create: lock the seed in at the wire's max capacity (8) — the "open
-    // lobby" convention — and seal WAITING with just the creator's join.
+    // Create: lock the seed in at the wire's max capacity (8) - the "open
+    // lobby" convention - and seal WAITING with just the creator's join.
     if (fio_new_game(seed, 32, 8) != FIO_EOK) { printf("FAIL lobby new_game(8)\n"); return 1; }
     const uint8_t zero8[8] = {0};
     const SmokeJoin jspec1[1] = { {0,"Alex"} };
@@ -1021,7 +1021,7 @@ static int lobby_v2_reseat_check(void) {
     const int wn = fio_msg_encode(0 /* WAITING */, 0, 0xF001ULL, zero8, joins1, joins1_n, 0 /* no send clock in this smoke */, waiting, sizeof(waiting));
     if (wn <= 0) { printf("FAIL lobby waiting encode: %d (msg_err=%d)\n", wn, fio_last_msg_error()); return 1; }
 
-    // Two joins land (seats 1, 2) — mechanically identical to today's join
+    // Two joins land (seats 1, 2) - mechanically identical to today's join
     // flow, just never auto-starting: still WAITING, still n_players=8.
     const MsgHeader *hdr = (const MsgHeader *)fio_msg_header_ptr();
     if (fio_msg_decode(waiting, wn) != FIO_EOK) {
@@ -1050,7 +1050,7 @@ static int lobby_v2_reseat_check(void) {
     if (ln <= 0) { printf("FAIL lobby live encode: %d (msg_err=%d)\n", ln, fio_last_msg_error()); return 1; }
 
     // THE claim: the wire accepts a LIVE child whose n_players (3) differs
-    // from its WAITING parent's (8) — decode+replay (validation IS replay)
+    // from its WAITING parent's (8) - decode+replay (validation IS replay)
     // succeeds standalone, exactly as any other envelope would.
     if (fio_msg_decode(live, ln) != FIO_EOK) {
         printf("FAIL lobby live decode: msg_err=%d\n", fio_last_msg_error()); return 1;
@@ -2371,10 +2371,10 @@ static int plan_wire_check(void) {
 // ---------- The 8-seat cap against a 9th player -----------------------------
 //
 // A 9+-person group chat racing into an open lobby: the 9th join must be
-// impossible at every layer the bridge owns. (The DECODE side — a forged
-// n_joins=9 header — is the tamper matrix's job, msg_wire_test.c.) The Swift
-// halves — the full lobby offering only "lobby full", and a raced-out
-// claimant's disowned cache reading as spectator — are pinned in
+// impossible at every layer the bridge owns. (The DECODE side - a forged
+// n_joins=9 header - is the tamper matrix's job, msg_wire_test.c.) The Swift
+// halves - the full lobby offering only "lobby full", and a raced-out
+// claimant's disowned cache reading as spectator - are pinned in
 // Round5LobbyTests.testNinthPlayerAgainstAFullLobbyIsRejectedNotSeated.
 static int nine_player_cap_check(void) {
     unsigned char seed[32];
@@ -2665,7 +2665,7 @@ int main(void) {
         if (mask & 1) {
             // human seat 0 is eligible: pick its move from the PACKED legal wire
             // (preferring an ending move) and apply it through the awire path the
-            // app ships — the same fio_apply_awire a real move POSTs.
+            // app ships - the same fio_apply_awire a real move POSTs.
             int lrc = fio_legal_packed(0, buf, sizeof(buf));
             if (lrc < 0) break;
             unsigned char aw[64];

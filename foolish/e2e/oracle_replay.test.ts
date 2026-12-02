@@ -1,5 +1,5 @@
 /* =============================================================================
- * Infinite Oracle — headless suite (docs/INFINITE_ORACLE_DESIGN.md §12.2)
+ * Infinite Oracle - headless suite (docs/INFINITE_ORACLE_DESIGN.md §12.2)
  * Loads the committed public/oracle.wasm.gz and drives the REAL src/oracle
  * modules (replayOracleInput, accumulator) + the OracleInstance
  * bridge against three replays. No Postgres, no browser. Validates the hardest

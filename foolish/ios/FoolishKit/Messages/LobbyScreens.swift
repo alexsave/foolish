@@ -9,29 +9,29 @@
 
 import SwiftUI
 
-/// New game setup (§5.2, rewritten for lobby v3 — notes 2/19/25). The creator
-/// names themselves (B3 — the one place a nickname is entered; compact is the
+/// New game setup (§5.2, rewritten for lobby v3 - notes 2/19/25). The creator
+/// names themselves (B3 - the one place a nickname is entered; compact is the
 /// keyboard area and cannot host a field, §3.5). There is no player-count
 /// picker any more: it was off-theme (a segmented `Picker` reads as glass, not
-/// wood/wool) AND wrong, per the owner's own framing — "New game should just
+/// wood/wool) AND wrong, per the owner's own framing - "New game should just
 /// stage the new game, lobby style, with unspecified player count until
 /// someone hits start".
 ///
 /// Lobby v3 (note 2) unified DM and group behind ONE path: "Create game"
-/// always opens a lobby (LobbyView), never a straight-to-board deal — a DM
+/// always opens a lobby (LobbyView), never a straight-to-board deal - a DM
 /// used to deal LIVE immediately here, which let the creator reroll a bad
 /// hand by tapping New game until the deck favored them, since nothing
 /// committed the seed until they'd already seen it. A DM's lobby capacity is
 /// just 2 (`GameSurface.createWaiting`), so "Players: 2" is still shown as a
-/// fact, not a picker — nobody has joined yet, and nobody needs to pick a
+/// fact, not a picker - nobody has joined yet, and nobody needs to pick a
 /// count: whoever has joined when someone taps Start (or Join and start) IS
 /// the player count (§5.2/lobby v3).
 struct NewGameSetup: View {
     @State private var nickname: String
     let isDM: Bool
     /// No longer displayed (the picker it used to size is gone). Kept only so
-    /// this struct's callers — this file's own call site, the harness, and
-    /// MessagesViewController, all of which compute a real participant count —
+    /// this struct's callers - this file's own call site, the harness, and
+    /// MessagesViewController, all of which compute a real participant count -
     /// keep compiling unchanged (source compatibility, no Swift compiler here
     /// to re-check call sites across targets).
     let chatPlayers: Int
@@ -46,7 +46,7 @@ struct NewGameSetup: View {
     }
 
     /// Round-5 B1: the three-state verdict on the CURRENT field text, driving
-    /// both the Create-game button's label/enabled state and — via `.ok` —
+    /// both the Create-game button's label/enabled state and - via `.ok` -
     /// the exact trimmed name `onStart` is called with. A name that fails
     /// either of NicknameGate's caps is REJECTED here, in the UI, rather than
     /// lighting the button up and failing downstream at the seal layer as
@@ -126,17 +126,17 @@ struct NewGameSetup: View {
 
 /// The WAITING lobby, rewritten for lobby v3 (§5.2/§5.3, docs/IMESSAGE_LOBBY_V3.md,
 /// notes 2/14/15/16): an OPEN lobby, not a fixed seat count. `env.nPlayers` is
-/// the lobby's CAPACITY — 8 for a group (the wire's max) or 2 for a DM (see
-/// `GameSurface.createWaiting`) — display convention only, never rendered as N
+/// the lobby's CAPACITY - 8 for a group (the wire's max) or 2 for a DM (see
+/// `GameSurface.createWaiting`) - display convention only, never rendered as N
 /// literal seats: the joined list IS the player count so far, and the game's
 /// real size is decided at Start, not now.
 ///
 /// What a viewer can do: Join (name + button, if I have not claimed a seat and
-/// the lobby has room), or Start (once I'm already joined and 2+ have —
+/// the lobby has room), or Start (once I'm already joined and 2+ have -
 /// round-5 M9 narrows "any joined player may" to "any joined player except
-/// whoever sent the newest bubble, unless the lobby is full" — see
+/// whoever sent the newest bubble, unless the lobby is full" - see
 /// `LobbyControls.offered`). Owner decision (this pass): there is NO combined
-/// "Join and start" button — a joiner either Joins (which stages the WAITING
+/// "Join and start" button - a joiner either Joins (which stages the WAITING
 /// lobby for the human to send) or, being already joined, taps Start (which
 /// stages the LIVE game). Two distinct texts, never one fused action. There is
 /// likewise no "Send invite" button (notes 14/16): creating and joining both
@@ -153,7 +153,7 @@ struct LobbyView: View {
     /// Leave the lobby: reseal it without me and stage that. Round 16.
     let onExit: () -> Void
     /// Re-stage this same WAITING chain so the human can send the invite again
-    /// — the recovery path for a lobby whose auto-staged bubble is gone (see
+    /// - the recovery path for a lobby whose auto-staged bubble is gone (see
     /// the `mySeat != nil, joins < 2` branch in `body`).
     let onInvite: () -> Void
     /// Change the table's rules: reseal this lobby with the passing checkbox
@@ -166,12 +166,12 @@ struct LobbyView: View {
     /// yet" - see `LobbyControls.rulesChanged`.
     let passingBaseline: Bool?
     /// Testing-only (MessageDebugFlags.soloSeats): seat a puppet player from
-    /// this device. nil in every shipping build — see `soloControls`.
+    /// this device. nil in every shipping build - see `soloControls`.
     var onAddSoloSeat: (() -> Void)?
     /// A BEAT'S STILL (1.1(56)): this lobby is not the live one, it is one beat
     /// of an arriving stream held on screen while the human reads it, so it
     /// shows the rule THAT BEAT carries rather than the chain's. Everything else
-    /// is drawn exactly as the live lobby draws it — a beat is a picture of a
+    /// is drawn exactly as the live lobby draws it - a beat is a picture of a
     /// state the game really was in, and half a lobby is not. What keeps it from
     /// being acted on is `allowsHitTesting(false)` on the overlay, one layer up.
     /// nil is the ordinary lobby.
@@ -295,7 +295,7 @@ struct LobbyView: View {
         VStack(spacing: 12) {
             // Round-6 #17: `onTableText` (Tokens.swift).
             Text(FStrings.t("ios.lobby")).font(.headline).onTableText()
-            // Joined players only — never env.nPlayers rows: an open lobby has
+            // Joined players only - never env.nPlayers rows: an open lobby has
             // no "open seat" placeholders, because there is no fixed seat count
             // to fill (note 19/25's whole point, unchanged by v3).
             VStack(spacing: 6) {
@@ -405,7 +405,7 @@ struct LobbyView: View {
 
     /// Testing-only (SOLO_TESTING / DEBUG): "Add player" until the lobby has
     /// enough seats, then Start. Deliberately bypasses `LobbyControls.offered`
-    /// — specifically its round-5 M9 authorship gate, which withholds Start
+    /// - specifically its round-5 M9 authorship gate, which withholds Start
     /// from whoever sent the newest bubble so one human cannot lock the others
     /// out of a lobby that still has room. Seating a puppet from this device
     /// makes me the newest sender every time, so that gate would make solo play
@@ -480,7 +480,7 @@ struct LobbyView: View {
 
     @ViewBuilder
     private var standardControls: some View {
-            // note 16: no "Waiting for players — N joined" line here any more —
+            // note 16: no "Waiting for players - N joined" line here any more -
             // the joined list above already says exactly that, and the owner's
             // read was "the lobby is too tight" for a second line saying the
             // same thing.
@@ -497,9 +497,9 @@ struct LobbyView: View {
                 startExitRow(canExit: canExit)
             case .waiting:
                 // Round-4 note 1 / round-5 M9: the newest thing on this chain
-                // is mine — either my own invite (nobody else has joined yet)
+                // is mine - either my own invite (nobody else has joined yet)
                 // or my own join/re-staged invite in a lobby that still has
-                // room (M9) — so there is nothing to send, and no Start,
+                // room (M9) - so there is nothing to send, and no Start,
                 // that isn't already mine to wait out. Round-5 M10:
                 // full-opacity ink + a light shadow, not 55% black. Round-6
                 // #17: `onTableText` (Tokens.swift).
@@ -525,12 +525,12 @@ struct LobbyView: View {
                 }
             case .invite:
                     // I'm in, nobody else is yet. This branch used to render
-                    // NOTHING — no Start (needs 2), no Join (I'm joined), no
+                    // NOTHING - no Start (needs 2), no Join (I'm joined), no
                     // invite (notes 14/16 dropped that button as redundant with
                     // the auto-stage). Which is a dead end the moment the
                     // auto-staged invite is gone: sent already, or deleted from
                     // the input field, or the extension reopened later. The
-                    // owner hit exactly that — a lobby listing one player and
+                    // owner hit exactly that - a lobby listing one player and
                     // not a single control on it.
                     //
                     // The invite button is only redundant while the auto-staged
@@ -539,10 +539,10 @@ struct LobbyView: View {
                     // so there is always a way to ask someone to join.
                     FButton(FStrings.t("ios.msg.invite"), kind: .wood, action: onInvite)
             case .join:
-                // Same width as the buttons below (note 29) — both rely on the
+                // Same width as the buttons below (note 29) - both rely on the
                 // outer .padding() alone, no extra inset on the field. Round-5
                 // B1: same three-state nickname gate as NewGameSetup (see
-                // `nameVerdict`) — "Join as {name}" only appears once the
+                // `nameVerdict`) - "Join as {name}" only appears once the
                 // field holds a valid, trimmed name.
                 TextField(FStrings.t("ios.msg.nickname_ph"), text: $nickname)
                     .textFieldStyle(.roundedBorder).focused($nameFocused)
@@ -553,7 +553,7 @@ struct LobbyView: View {
                 switch nameVerdict {
                 case .ok(let name):
                     // Names are the only identity the payload carries (§6), so
-                    // each chain's names must stay distinct — the ghost-seat
+                    // each chain's names must stay distinct - the ghost-seat
                     // guard, the §6.3 picker and the "(you)" tag all key on
                     // them (NicknameGate.isTaken's doc has the full story).
                     if NicknameGate.isTaken(name, in: env.joins) {
@@ -577,7 +577,7 @@ struct LobbyView: View {
     }
 
     /// Is solo seating compiled in AND switched on? False in every shipping
-    /// build — the flag type itself does not exist there, so this is the one
+    /// build - the flag type itself does not exist there, so this is the one
     /// place the condition is spelled and the call site stays readable.
     ///
     /// `lobby.soloseats=0` in `dev.flags` turns it off on a debug build, so the
@@ -594,7 +594,7 @@ struct LobbyView: View {
 
     /// Round-5 B1: the three-state verdict on the CURRENT field text (see
     /// NicknameGate). Replaces the old `displayName`, which only ever
-    /// substituted the "You" placeholder for a blank field — there is no
+    /// substituted the "You" placeholder for a blank field - there is no
     /// substitute name any more, a name that fails either cap is rejected
     /// outright, not replaced.
     private var nameVerdict: NicknameGate.Verdict { NicknameGate.check(nickname) }
@@ -603,15 +603,15 @@ struct LobbyView: View {
 /// §B3 one-time name entry for a player being seated without a stored name.
 /// Since lobby v3 every player names themselves on the way in (setup or the
 /// lobby's Join field), so the one REACHABLE road here is §6.2 cache-loss
-/// recovery — a reinstall or second device resolves the seat from an exact
-/// signal while the stored nickname is gone with the cache — at any player
+/// recovery - a reinstall or second device resolves the seat from an exact
+/// signal while the stored nickname is gone with the cache - at any player
 /// count (m8's "not redundant with the other two name screens" survives as
 /// exactly this: recovery has no setup or Join field to pass through). Shown
 /// once (until a name is stored), prefilled with the current nickname if it
 /// is not the neutral default.
 ///
 /// Round-5 B1: Continue is no longer always enabled. It gates on the SAME
-/// NicknameGate verdict as NewGameSetup and LobbyView's join — blank or
+/// NicknameGate verdict as NewGameSetup and LobbyView's join - blank or
 /// over-cap dims the button and swaps its label for the reason. There is no
 /// "call me the default" fallback any more: a name is REQUIRED, never
 /// substituted, and `.onSubmit` (the keyboard's own Return key) respects the
@@ -649,7 +649,7 @@ struct NameGateView: View {
             // Round-6 #17: `onTableText` (Tokens.swift).
             Text(FStrings.t("ios.msg.nameprompt")).font(.headline)
                 .onTableText().multilineTextAlignment(.center)
-            // No extra .padding(.horizontal) here — the field and the button below
+            // No extra .padding(.horizontal) here - the field and the button below
             // both rely solely on the VStack's outer .padding() so they render the
             // same width (note 29; the field used to be inset twice, making it
             // visibly narrower than the full-width Continue button).

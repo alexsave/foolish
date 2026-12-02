@@ -1,4 +1,4 @@
-# make/unmake in the endgame solver — a measured null
+# make/unmake in the endgame solver - a measured null
 
 > **Dated null result, 2026-09-05.**
 > The timings were taken on one box against `cordite_sim.c` as it stood that day.
@@ -29,12 +29,12 @@ the native server was retired 2026-10-17; the last tree is in git at 56ad0609). 
 prototype replaced copy-make with classic **make/unmake** behind a
 default-OFF flag: mutate the one caller-provided `SimState` in place
 (`sim_make_sol`), recurse on it, then reverse exactly the fields the move
-touched (`sim_unmake_sol`) before the next sibling — value-identical by
+touched (`sim_unmake_sol`) before the next sibling - value-identical by
 construction (same nodes, same order, same values; only state management
 differs). A field-level `SolUndo` captured the touched set: `hand[actor]`,
 `good_mask`, `table_vmask`, `covered_mask`, `num_battles`,
 `discard_pile_length`, `first_attacker`, `defender`, the elimination fields
-(`status_p[]`/`in_mask`/`out_mask`/`elim_order[]`/`num_eliminated` — any
+(`status_p[]`/`in_mask`/`out_mask`/`elim_order[]`/`num_eliminated` - any
 hand-empty player can be eliminated in `sim_refill`), and the specific
 `atk[]`/`def[]` slots each move writes (a whole-array snapshot is
 unnecessary; pickup / round-resolution only zero `num_battles`, they never
@@ -43,15 +43,15 @@ overwrite the table bytes below it).
 ## Correctness (the gate it DID pass)
 
 - `solver_difftest` built with `-DCD_MAKE_UNMAKE`: **mismatches=0** at pc2/3/4
-  (`./solver_difftest {2,3,4} 60 "" 300000`) — the make/unmake solver matches
+  (`./solver_difftest {2,3,4} 60 "" 300000`) - the make/unmake solver matches
   the struct reference exactly, including pickups, round transitions, and
   eliminations.
 - A/B `cnitro_eval`, flag OFF vs ON, **byte-identical** results (mean_finish /
   win_rate / histogram) for every solver-using bot: octogen pc2/3/4, cordite
   pc2/4/6, semtex pc2/4.
 - (During development, `solver_difftest` also caught a real bug before it could
-  ship — stale `atk[]` bytes surviving a round transition being read again by
-  an ancestor frame — which is exactly why the touched table slots are
+  ship - stale `atk[]` bytes surviving a round transition being read again by
+  an ancestor frame - which is exactly why the touched table slots are
   restored explicitly rather than assumed dead once `num_battles` is
   restored.)
 
@@ -84,7 +84,7 @@ correctness-critical solver code path.
 A different regime could change the calculus: a solver-only microbenchmark
 (where the solver is ~100% of the time, not a fraction), or the oracle's
 big-TT build (`docs/INFINITE_ORACLE_DESIGN.md`, TT20) where the per-node copy
-also churns an 8 MiB table's cache — there the win could be larger. A leaner
+also churns an 8 MiB table's cache - there the win could be larger. A leaner
 undo (skip the elimination-field save on non-resolving moves) or a
 pure-inverse unmake (no save at all) might help, at the cost of more
 branching / far more fragile round-transition reversal. Reproduce the gate

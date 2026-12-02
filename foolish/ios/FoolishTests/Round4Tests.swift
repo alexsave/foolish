@@ -1,4 +1,4 @@
-// Round4Tests — the round-4 board/lobby notes that reduce to a pure decision,
+// Round4Tests - the round-4 board/lobby notes that reduce to a pure decision,
 // pinned so they cannot quietly come back.
 //
 // Notes 3 (the replayed turn) and 5 (the double pickup / count twitch) are
@@ -12,11 +12,11 @@ import XCTest
 
 final class Round4Tests: XCTestCase {
 
-    // MARK: note 1 — "if you were the last one to send an invite, shouldn't
+    // MARK: note 1 - "if you were the last one to send an invite, shouldn't
     // have the Send invite pop up."
 
     /// The reported state: I created the lobby, so the newest bubble on this
-    /// chain is my own invite — already sent, or sitting auto-staged in the
+    /// chain is my own invite - already sent, or sitting auto-staged in the
     /// compose field. Offering "Send invite" there asks for a second copy of
     /// it, which is what the creator hit every single time.
     func testMyOwnInviteIsNotOfferedBackToMe() {
@@ -34,12 +34,12 @@ final class Round4Tests: XCTestCase {
                        .invite)
     }
 
-    /// Authorship must not reach the UNSEATED branches — a full lobby is still
+    /// Authorship must not reach the UNSEATED branches - a full lobby is still
     /// full and a joinable one still joinable no matter who sent the newest
     /// bubble. This test used to also pin "two players still means Start" for
     /// BOTH authorship values; round-5 M9 deliberately broke that half (the
     /// newest bubble's sender is withheld from Start while the lobby has
-    /// room), so the seated case now asserts the M9 split instead —
+    /// room), so the seated case now asserts the M9 split instead -
     /// Round5LobbyTests owns the full enumeration of that gate.
     func testAuthorshipOnlyAffectsTheSeatedBranches() {
         XCTAssertEqual(LobbyControls.offered(mySeat: 0, joined: 2, capacity: 8,
@@ -56,7 +56,7 @@ final class Round4Tests: XCTestCase {
     }
 
     /// Every (mySeat, joined, capacity, authorship) has exactly one answer and
-    /// none of them is "nothing at all" — the enum exists precisely because the
+    /// none of them is "nothing at all" - the enum exists precisely because the
     /// old if/else chain had an invisible state with no control in it.
     func testEveryLobbyShapeResolvesToSomething() {
         for capacity in [2, 8] {
@@ -71,7 +71,7 @@ final class Round4Tests: XCTestCase {
         }
     }
 
-    // MARK: note 6 — "position of flipped card should be constant relative to
+    // MARK: note 6 - "position of flipped card should be constant relative to
     // the top left corner throughout the game. Same with the bottom card."
 
     /// Both anchors are constants, not functions of the count. Written as a
@@ -85,7 +85,7 @@ final class Round4Tests: XCTestCase {
         XCTAssertEqual(FDeckWell.bottomCardOrigin.y, FSpace.s, accuracy: 0.001)
     }
 
-    /// The flipped card sits centred under the stock's LANDSCAPE footprint —
+    /// The flipped card sits centred under the stock's LANDSCAPE footprint -
     /// which is what makes the constant honest rather than arbitrary: it is the
     /// position the card already had while the stock was there, kept after it
     /// empties instead of dropping back to the bare inset.
@@ -97,7 +97,7 @@ final class Round4Tests: XCTestCase {
     }
 
     // MARK: "attackers shouldn't even have the option to say good until all
-    // cards are covered" — as a SET, for the callers that ask "can this seat
+    // cards are covered" - as a SET, for the callers that ask "can this seat
     // do anything at all" rather than "is this one button live".
 
     private func battle(_ attack: Card, _ defense: Card?) -> BattleView {
@@ -112,7 +112,7 @@ final class Round4Tests: XCTestCase {
 
     /// The kernel always offers GOOD; the board must not, while anything on
     /// the table is still uncovered. An attacker with nothing to throw in is
-    /// then left with NO move — which is correct, and is the state that froze
+    /// then left with NO move - which is correct, and is the state that froze
     /// an 8-player auto-run whose turn handoff was reading the raw menu.
     func testGoodIsWithheldUntilTheTableIsFullyCovered() {
         let uncovered = [battle(Card(s: 0, v: 10), nil)]
@@ -124,14 +124,14 @@ final class Round4Tests: XCTestCase {
                        "…and can once every attack is covered")
     }
 
-    /// `wait` is never a move, and an empty table is not "fully covered" — a
+    /// `wait` is never a move, and an empty table is not "fully covered" - a
     /// bout nobody has opened has nothing to say good about.
     func testWaitIsNeverOfferedAndAnEmptyTableIsNotCovered() {
         XCTAssertTrue(humanMoves([], [Move(type: .wait, cards: [])]).isEmpty)
         XCTAssertTrue(humanMoves([], [Move(type: .good, cards: [])]).isEmpty)
     }
 
-    /// Every other move passes through untouched — the gate is about `good`
+    /// Every other move passes through untouched - the gate is about `good`
     /// alone and must not quietly filter a cover or a pickup.
     func testEveryOtherMoveSurvivesTheGate() {
         let uncovered = [battle(Card(s: 0, v: 10), nil)]

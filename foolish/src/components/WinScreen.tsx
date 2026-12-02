@@ -60,7 +60,7 @@ export const WinScreen: React.FC<WinScreenProps> = ({ title, actions }) => {
         loadGame(gameId).catch(() => { /* the screen then shows the game unrated */ }).finally(() => setAnsweredFor(gameId));
     }, [gameId, wantsEnvelope, askedFor, loadGame]);
 
-    // Render nothing while the game state settles / its envelope loads — the
+    // Render nothing while the game state settles / its envelope loads - the
     // app-wide background shows through, so the game→rankings handoff is seamless.
     if (!game || !over) {
         return null;

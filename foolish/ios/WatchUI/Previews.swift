@@ -1,7 +1,7 @@
-// Previews.swift — the layout, in Xcode, on static data.
+// Previews.swift - the layout, in Xcode, on static data.
 //
 // This is the tuning loop: open this file (or HTuning.swift) in Xcode, edit a number, and
-// the canvas redraws. Nothing here runs the C kernel, deals a game, or drives a bot — every
+// the canvas redraws. Nothing here runs the C kernel, deals a game, or drives a bot - every
 // screen below is a fixed `GameView` plus a fixed legal menu, so a preview is instant,
 // deterministic, and shows the exact state you asked for instead of whatever a random deal
 // happened to produce.
@@ -9,7 +9,7 @@
 // It only supplies DATA. The layout is untouched: these previews render the same
 // TableScreen / RosterScreen / ChooserOverlay the app ships.
 //
-// Editing the board:  `Deal` below is a small builder — change a hand, a battle, a count,
+// Editing the board:  `Deal` below is a small builder - change a hand, a battle, a count,
 // the trump, who defends, who's escaped, and re-run. The hand string is "6h Ac 10s"; suits
 // are s/h/c/d and ranks 2…10, J, Q, K, A.
 
@@ -17,7 +17,7 @@ import SwiftUI
 
 // MARK: - Fixture builder
 
-/// A static table. Everything the screens read comes from here, spelled out — no kernel.
+/// A static table. Everything the screens read comes from here, spelled out - no kernel.
 enum Deal {
 
     /// "Qs" → ♠Q. Suits: s h c d (matching the engine's 0…3). Ranks: 2…10 J Q K A (A = 13).
@@ -62,7 +62,7 @@ enum Deal {
     // MARK: The 8-player table
 
     /// Eight seats: you (seat 0, 6 cards), six bots, one escaped. Trump ♥, the flip still
-    /// under the deck. Tweak freely — this is the board every preview below starts from.
+    /// under the deck. Tweak freely - this is the board every preview below starts from.
     static func eight(viewerHand: String = "6h Ah Kh 6s 10c Jd",
                       defender: Int = 3,
                       firstAttacker: Int = 2,
@@ -86,7 +86,7 @@ enum Deal {
 
     // MARK: Legal menus (what the caption reads is driven by these, as in play)
 
-    /// Every hand card is attackable — the opener's menu.
+    /// Every hand card is attackable - the opener's menu.
     static func attackAll(_ h: [Card]) -> [Move] {
         h.map { Move(type: .attack, cards: [$0]) } + [Move(type: .good)]
     }
@@ -168,9 +168,9 @@ enum Deal {
 }
 
 #Preview("8p · every seat colour") {
-    // One of each: red opener (seat 2 — red only shows while the table is EMPTY, i.e. the
+    // One of each: red opener (seat 2 - red only shows while the table is EMPTY, i.e. the
     // bout is waiting on them), orange defender (3), green voted (4, 6), dark gray escaped
-    // (7), white the rest — and YOU solid (seat 0, white).
+    // (7), white the rest - and YOU solid (seat 0, white).
     TableScreen(game: WatchGame(preview: Deal.eight(
         defender: 3, firstAttacker: 2,
         good: [4, 6]),

@@ -1,17 +1,17 @@
-// MessageTurnController — the LOCAL half of an iMessage turn (design §5.1, §10).
+// MessageTurnController - the LOCAL half of an iMessage turn (design §5.1, §10).
 //
 // A turn in this game is not "make a move and it's the other player's turn":
 // several seats can be legal at once (§5.1), so the model is *stage a chain*.
 // This controller establishes a base game, lets my seat apply one or more legal
 // actions locally, and seals the result into a payload the extension inserts as
-// the next bubble — which the human, never the code, actually sends (§11.4).
+// the next bubble - which the human, never the code, actually sends (§11.4).
 //
 // Two ways to start:
-//   • continuation — I opened a bubble; adopt its chain and reply (the common case).
-//   • genesis — I tapped New game; deal a fresh game where I am seat 0 (§5.2).
+//   • continuation - I opened a bubble; adopt its chain and reply (the common case).
+//   • genesis - I tapped New game; deal a fresh game where I am seat 0 (§5.2).
 // Either way the base is re-establishable from bytes I hold (the parent payload,
 // or the deal seed), which is what makes undo free: rebuild the base and replay
-// the pending actions minus the undone one (§10) — there is no second copy of
+// the pending actions minus the undone one (§10) - there is no second copy of
 // state to unwind.
 //
 // It decides NOTHING about rules: every legal-move set and every apply is the
@@ -57,17 +57,17 @@ public final class MessageTurnController: ObservableObject {
     /// move. Assigned by `legalPacked` above, off the same bytes, so the two can
     /// never describe different menus.
     @Published public private(set) var humanLegal: [Move] = []
-    /// ROUND 16 — seconds this seat must still wait before it may pick up; 0
+    /// ROUND 16 - seconds this seat must still wait before it may pick up; 0
     /// means now. The board hides Take while it is non-zero and `apply` refuses
     /// a pickup, so the owner's "guarded by the kernel, as well as by the UI"
     /// is one number read in two places. Counted down by `holdTicker`, which
-    /// exists so the button can APPEAR on its own — a defender who is waiting is
+    /// exists so the button can APPEAR on its own - a defender who is waiting is
     /// looking straight at it, and a UI that only updated on the next kernel
     /// call would leave them looking at nothing.
     @Published public private(set) var pickupHold: Int = 0
     @Published public private(set) var pending: [Move] = []
     @Published public private(set) var rejectTick = 0
-    /// The reason the LAST move was rejected — an ENGINE_REJECT_* code
+    /// The reason the LAST move was rejected - an ENGINE_REJECT_* code
     /// (fio_last_reject), mapped to a human line by FStrings.rejectReason. Paired
     /// with `rejectTick`: the tick fires the toast, this says what it reads. 0
     /// (generic) for a non-kernel reject (e.g. a drop that hit no legal target).
@@ -75,7 +75,7 @@ public final class MessageTurnController: ObservableObject {
     /// False until `begin()` has established the base game once.
     @Published public private(set) var ready = false
     /// True immediately after `undo()` rebuilds the base minus the last
-    /// pending action — set BEFORE `refresh()` so a `view` change caused by
+    /// pending action - set BEFORE `refresh()` so a `view` change caused by
     /// undo is distinguishable from a real bout end (note 10) the instant it
     /// happens. Reset at the start of every OTHER state-changing entry point
     /// (`begin`, `apply`), so it only ever describes the MOST RECENT change.
@@ -228,7 +228,7 @@ public final class MessageTurnController: ObservableObject {
     public private(set) static weak var debugLatest: MessageTurnController?
     #endif
 
-    /// The re-establishable base — the bytes the whole game derives from.
+    /// The re-establishable base - the bytes the whole game derives from.
     private enum Base {
         case continuation(payload: Data)          // re-adopt this chain
         case genesis(seed: Data, players: Int)    // re-deal this game
@@ -276,12 +276,12 @@ public final class MessageTurnController: ObservableObject {
     }
 
     /// Start a brand-new game as seat 0. TEST/HARNESS ONLY since lobby v3:
-    /// `startGenesis` — the v2 DM path that dealt a board straight from New
-    /// game — is deleted (it let the creator reroll a bad hand), and EVERY
+    /// `startGenesis` - the v2 DM path that dealt a board straight from New
+    /// game - is deleted (it let the creator reroll a bad hand), and EVERY
     /// shipping game now begins as a WAITING lobby, DM included, so no
     /// production code constructs a genesis controller any more. Kept because
     /// the turn-mechanics suites drive a controller without a lobby through
-    /// it. `players` is any 2-8 — nothing about a genesis is 2-player-shaped;
+    /// it. `players` is any 2-8 - nothing about a genesis is 2-player-shaped;
     /// the suites just happen to use 2. `seed` MUST be 32 bytes (the wide
     /// ChaCha deal); `gameId` is this game's random identity; `myNickname`
     /// seats me in the joins list.
@@ -487,7 +487,7 @@ public final class MessageTurnController: ObservableObject {
 
     public var canSend: Bool { TurnWire.canSend(chainState) }
     /// Is there a sendable bubble right now? Either I've staged a move
-    /// (`canSend`), OR it's a fresh genesis where I have no legal move — i.e. I
+    /// (`canSend`), OR it's a fresh genesis where I have no legal move - i.e. I
     /// dealt the game but I'm not the first attacker, so the ONLY way the game
     /// progresses is to send the deal to whoever IS the first attacker. Without
     /// this, a creator who doesn't hold the lowest trump is stuck on a board with
@@ -563,7 +563,7 @@ public final class MessageTurnController: ObservableObject {
     /// a valid FMSG body, MSG_EBODY); continuations always are.
     public var isGenesis: Bool { if case .genesis = base { return true }; return false }
     /// A continuation (I opened someone's bubble) is ALWAYS sealable, even with
-    /// zero staged moves — re-sealing the adopted chain is valid FMSG. This is
+    /// zero staged moves - re-sealing the adopted chain is valid FMSG. This is
     /// what lets an undo-to-empty REPLACE its stale staged bubble with the base
     /// state (§10 / 1.0(4)): Apple gives no API to remove an inserted bubble, so
     /// the closest to "cancel the staged move" is to overwrite it with a bubble
@@ -603,11 +603,11 @@ public final class MessageTurnController: ObservableObject {
         //
         // Note this does NOT depend on who sealed the chain. An earlier pass
         // suppressed the replay when `lastActorSeat == mySeat`, to kill a
-        // double animation after sending — wrong cure: opening a chain always
+        // double animation after sending - wrong cure: opening a chain always
         // shows its last move, mine included ("the replay works fine for the
         // OTHER player when they load the picked-up text, but for the self it
         // doesn't play at all"). The double was the HOST rebuilding this whole
-        // surface when I sent — fixed where it happens (HarnessModel.boardEpoch;
+        // surface when I sent - fixed where it happens (HarnessModel.boardEpoch;
         // StagedBubbleRouting in the extension), so there is no second load to
         // replay from in the first place.
         // Round 21: the stream AND the board it starts from, in one actor call
@@ -1751,7 +1751,7 @@ public final class MessageTurnController: ObservableObject {
         // did (cover, cover-that-swept, undo the throw-in that followed): what
         // survives the undo is held on exactly the same terms.
         if !keep.isEmpty { await captureSettlement() }
-        // note 10: set BEFORE refresh() — the state may legally go
+        // note 10: set BEFORE refresh() - the state may legally go
         // battles→empty here (undoing the move that opened a bout), and
         // flyBoutEndToDiscard must not mistake that for a real bout end and
         // replay the PREVIOUS bout's draws.
@@ -1795,7 +1795,7 @@ public final class MessageTurnController: ObservableObject {
         }
     }
 
-    /// The joins to seal: the parent's, plus MY seat if it wasn't named yet — a
+    /// The joins to seal: the parent's, plus MY seat if it wasn't named yet - a
     /// joiner appends their own nickname the first time they act (§5.2), so a 2p
     /// opponent stops showing as "Seat 2" once they reply. Seat order preserved.
     var sealJoins: [MessageJoin] {

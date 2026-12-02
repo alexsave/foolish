@@ -1,13 +1,13 @@
-/* The tutorial's scripted game — a third "game-state source" alongside the
+/* The tutorial's scripted game - a third "game-state source" alongside the
  * live server and shared replay URLs. It is a real, complete 3-player game
  * produced by the actual engine (e2e/gen_tutorial_game.ts) and frozen here as
  * a replay moves code. The tutorial replays it client-side exactly like the
  * replay screen, then narrates it and highlights the learner's moves.
  *
  * Seat 0 is the learner ("You"). The game is selected to contain every gameplay
- * element — lead attack, cover, trump cover, throw-in, perevod/pass, pickup,
+ * element - lead attack, cover, trump cover, throw-in, perevod/pass, pickup,
  * round-end discard, refills, the deck running out, a player going out, and the
- * fool — with seat 0 performing as many of them as possible. */
+ * fool - with seat 0 performing as many of them as possible. */
 
 // base32 moves code (no extras section). Produced by e2e/gen_tutorial_game.ts,
 // which searches seeds for a game that teaches everything: this is seed 211 of

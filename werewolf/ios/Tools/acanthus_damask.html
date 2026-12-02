@@ -231,7 +231,7 @@ function buildBlade(len, width, curl, opt){
     const bell = Math.pow(Math.sin(Math.PI*Math.pow(t,0.72)),0.85);
     let hw = width*bell*(1-0.12*t);
     // acanthus teeth: asymmetric fingers that grow toward the tip then notch
-    // sharply back — the sawtooth points tip-ward, deep notches between lobes.
+    // sharply back - the sawtooth points tip-ward, deep notches between lobes.
     const phase = t*nSerr;
     const f = phase-Math.floor(phase);
     const tooth = Math.pow(f,0.62);                      // 0 -> 1, snaps to 0 (fingertip)

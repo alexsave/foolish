@@ -123,7 +123,7 @@ int main(int argc,char**argv){
                     if(nwin==1 && nloss==(nn-1) && ndraw==0 && nunk==0){
                         hits++;
                         // non-obvious check: pure-MC octogen (no root solver,
-                        // no exact-leaf rollouts) — does it pick a LOSS?
+                        // no exact-leaf rollouts) - does it pick a LOSS?
                         setenv("OG_NO_SOLVE","1",1); setenv("OG_BBLEAF","0",1); og_reload_flags();
                         int mc_idx=octogen_strategy_choose(&g,pi,mv,NULL);
                         unsetenv("OG_NO_SOLVE"); unsetenv("OG_BBLEAF"); og_reload_flags();

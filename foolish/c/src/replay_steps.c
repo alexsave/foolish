@@ -97,12 +97,12 @@ static void rs_walk(const Game *g, int viewer, EvwSink sink, void *ctx) {
 // cards that never came out.
 //
 // The tail matters even though it is never drawn: deck_count is on screen. Its
-// identities do not — nothing reveals them, by construction — but its SIZE is
+// identities do not - nothing reveals them, by construction - but its SIZE is
 // the difference between a truthful deck and a wrong one.
 //
 // The trump is skipped when copying draws: the engine holds the flip outside
 // the deck (has_flipped) and hands it over when the stock runs dry, so the
-// decoder's last DRAW — the flipped_held branch — is already accounted for.
+// decoder's last DRAW - the flipped_held branch - is already accounted for.
 // Copying it too would deal the trump twice.
 static int rs_build_deck(const RsCollect *c, int n, int trump_id, Card *deck) {
     const int min_v = min_value_for(n);
@@ -153,7 +153,7 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
             handle_pickup(g, a->seat);
             break;
         case REPLAY_ATOM_GOOD:
-            // A good the bout survived — the codec only emits one when another
+            // A good the bout survived - the codec only emits one when another
             // attacker has yet to declare, so this never reaches the transition
             // below. Seats already good here are the ROUND_END loop's problem.
             handle_good(g, a->seat);
@@ -162,7 +162,7 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
             // The live path: every IN attacker says good, and the last one to
             // do it triggers the transition (handle_good). A round whose
             // attackers are ALL out says nothing and would hang here, so the
-            // transition is run directly — the same branch apply_round_end has
+            // transition is run directly - the same branch apply_round_end has
             // for it, and the reason the decoder reports ROUND_END as an atom
             // instead of leaving it to be inferred from a GOOD that never came.
             for (int s = 0; s < g->num_players; s++) {
@@ -177,7 +177,7 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
     }
 }
 
-// The game the last successful replay_steps_v6 rebuilt — the state a code
+// The game the last successful replay_steps_v6 rebuilt - the state a code
 // decodes TO. A mid-game code's continuation (an iMessage turn) plays on from
 // exactly this, so it outlives the call rather than being scratch.
 static Game g_rs_game;
@@ -195,7 +195,7 @@ typedef struct { EvwSink sink; void *ctx; } RsWalkCtx;
 // What a playback does at each step (the deal, then one per action). The two
 // consumers differ ONLY here: the phone walks the events to its own sink, the
 // web serializes the same events into the packed frame it already renders.
-// Neither re-derives anything — both are evwire_walk, once, from real hooks.
+// Neither re-derives anything - both are evwire_walk, once, from real hooks.
 typedef void (*RsStepFn)(const Game *g, int viewer, void *u);
 
 static void rs_step_walk(const Game *g, int viewer, void *u) {
@@ -327,7 +327,7 @@ int replay_steps_v6(const unsigned char *code, int code_len, int viewer,
 // a replay hands it the same thing. It cannot be ONE frame for the whole game:
 // evwire_serialize backpatches n_events as a u8, so 255 events is the ceiling
 // and a 4p game clears that easily. One frame per action is also what live play
-// produces, which is the point — same bytes, same decoder, same renderer.
+// produces, which is the point - same bytes, same decoder, same renderer.
 //
 // Chunked because the frames of a whole game (each carrying a masked board
 // snapshot) outgrow any single wasm IO buffer: the caller asks for actions
@@ -359,7 +359,7 @@ static void rs_step_frame(const Game *g, int viewer, void *u) {
     int wrote = evwire_serialize(refs, g_rs_n, g->logs, g->num_logs, g,
                                  viewer, -1, 0, f->out + f->len + 2,
                                  f->cap - f->len - 2);
-    if (wrote < 0) return;                // would not fit — leave `next` here
+    if (wrote < 0) return;                // would not fit - leave `next` here
     if (wrote > 0xFFFF) { f->err = REPLAY_ECAP; return; }
     f->out[f->len]     = (unsigned char)(wrote & 0xFF);
     f->out[f->len + 1] = (unsigned char)((wrote >> 8) & 0xFF);
@@ -388,7 +388,7 @@ int replay_steps_frames_v6(const unsigned char *code, int code_len, int viewer,
 }
 
 /* ------------------------------- step index ------------------------------- */
-// One record per step saying what it is — see replay_steps.h for the layout and
+// One record per step saying what it is - see replay_steps.h for the layout and
 // for why the web cannot honestly derive this from the frames themselves.
 
 typedef struct {

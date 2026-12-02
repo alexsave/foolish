@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# felt_variations.sh — DEV ONLY. Bake the candidate baizes from
+# felt_variations.sh - DEV ONLY. Bake the candidate baizes from
 # ios/Tools/FeltVariations.swift, using the REAL FeltTexture generator.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

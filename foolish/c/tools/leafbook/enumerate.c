@@ -1,6 +1,6 @@
 // LEAFBOOK feasibility gate (docs/L1_SPEND_PLAN.md §4, step 1).
 //
-// Counts the DISTINCT canonical round-boundary ≤K-card 2-player endgame forms —
+// Counts the DISTINCT canonical round-boundary ≤K-card 2-player endgame forms -
 // the number of book entries a LEAFBOOK of reach K would need. Enumerates every
 // placement of ≤K cards on the 4-suit × K-rank grid (suit 3 = trump) with each
 // card owned by attacker or defender, canonicalizes via src/leafbook.h, and

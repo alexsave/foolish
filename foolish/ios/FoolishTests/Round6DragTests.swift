@@ -1,4 +1,4 @@
-// Round6DragTests — the two round-6 drag findings, pinned as the pure functions
+// Round6DragTests - the two round-6 drag findings, pinned as the pure functions
 // the board actually calls (same approach as CoverTiltTests/Round5BoardTests: no
 // simulator, no snapshot, just the arithmetic that decides what you see).
 //
@@ -16,7 +16,7 @@ import XCTest
 
 final class Round6DragTests: XCTestCase {
 
-    // MARK: bug 5 — the verb hint rides the CARD, on both axes
+    // MARK: bug 5 - the verb hint rides the CARD, on both axes
 
     /// The bug itself: a finger 30pt below the card's centre (you grabbed the
     /// card near its top edge) used to drag the pill down with it. The pill must
@@ -48,7 +48,7 @@ final class Round6DragTests: XCTestCase {
 
     /// The first frame of a drag: FHandFan has reported a drag point but not yet
     /// a card centre. The card has not moved at all in that frame, so its resting
-    /// slot IS the card — the pill must not jump from the finger to the card a
+    /// slot IS the card - the pill must not jump from the finger to the card a
     /// frame later.
     func testTheRestingSlotStandsInBeforeTheFirstReportedCentre() {
         let resting = CGPoint(x: 60, y: 620)
@@ -105,12 +105,12 @@ final class Round6DragTests: XCTestCase {
         XCTAssertEqual(at.y, 500 - origin.y - MessageTableView.dragHintLift, accuracy: 0.001)
     }
 
-    // MARK: bug 13 — a played card leaves from where the finger let go
+    // MARK: bug 13 - a played card leaves from where the finger let go
 
     private func card(_ s: Int, _ v: Int) -> Card { Card(s: s, v: v) }
 
     /// The bug: the dragged card's flight used to start at its hand slot. It must
-    /// start centred on the release point instead — and the flight layer
+    /// start centred on the release point instead - and the flight layer
     /// positions by the rect's CENTRE, so that is what this pins.
     func testTheDraggedCardLeavesFromTheReleasePoint() throws {
         let c = card(0, 10)

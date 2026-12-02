@@ -1,4 +1,4 @@
-// MoveWire.swift — decode the kernel's packed legal-move wire into [Move], in
+// MoveWire.swift - decode the kernel's packed legal-move wire into [Move], in
 // Swift, no JSON. The twin of the web's residentLegalMoves reader (engine.ts).
 //
 // Layout (c/wasm/wasm_api.c wasm_export_moves, also fio_legal_packed):

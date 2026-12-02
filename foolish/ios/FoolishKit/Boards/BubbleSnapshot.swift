@@ -1,9 +1,9 @@
-// BubbleSnapshot — the 300×195pt image on the message bubble (design §10, §11.3).
+// BubbleSnapshot - the 300×195pt image on the message bubble (design §10, §11.3).
 //
 // This picture rides in the MSMessage and shows on lock screens and in
 // notifications, so it MUST be the PUBLIC table: both hands as backs, no face-up
-// card belonging to any seat. That safety is structural — it renders
-// `MessageBoardView` from the spectator view (viewer -1), which carries no hand —
+// card belonging to any seat. That safety is structural - it renders
+// `MessageBoardView` from the spectator view (viewer -1), which carries no hand -
 // not a promise this code has to keep by hand.
 
 import SwiftUI
@@ -29,7 +29,7 @@ public enum BubbleSnapshot {
     /// two literally the same pixels at the same size; there is no second scale
     /// left to disagree with.
     ///
-    /// A ZStack LAYER with an explicit frame, not a `.background` — a
+    /// A ZStack LAYER with an explicit frame, not a `.background` - a
     /// background renders unreliably inside ImageRenderer. Nothing here is
     /// async either: `FTextures.wool` is a loaded image, so it is available on
     /// the synchronous pass ImageRenderer makes (the old procedural path had to
@@ -38,7 +38,7 @@ public enum BubbleSnapshot {
     /// The frame is what SIZES the weave now (round 16: TableWeave fills its
     /// container and clips itself). The balloon is far smaller than the bake in
     /// both axes, so the magnification it draws at is still exactly
-    /// `pointsPerTexel` — the cover floor never engages here, and these are
+    /// `pointsPerTexel` - the cover floor never engages here, and these are
     /// still literally the board's pixels.
     private static var wool: some View {
         TableWeave()
@@ -65,7 +65,7 @@ public enum BubbleSnapshot {
         // text treatments through the environment, so the whole image agrees.
         .environment(\.colorScheme, scheme)
         // Round-5 M4's clamp: ImageRenderer walks whatever accessibility text
-        // size the HOST app is currently at, not a neutral default — an
+        // size the HOST app is currently at, not a neutral default - an
         // AX-XXXL host would blow the board's card faces out of the 300×195
         // balloon the same way B3 blows them out of the live board. The bubble
         // is a fixed-size snapshot, so it must never inherit that setting.
@@ -76,11 +76,11 @@ public enum BubbleSnapshot {
         return renderer.uiImage
     }
 
-    /// Render a WAITING lobby's bubble image (§5.2) — the joined players, NOT a
+    /// Render a WAITING lobby's bubble image (§5.2) - the joined players, NOT a
     /// dealt board. A lobby seal leaves a fully-dealt game resident (the kernel
     /// deals every hand at `newGame`, before anyone has picked a count), so
     /// feeding that resident view to `render(publicView:)` drew a full table of
-    /// cards onto a bubble that is only an invite — the extension showed the
+    /// cards onto a bubble that is only an invite - the extension showed the
     /// lobby while its own staged preview showed a played game. This draws what
     /// the human is actually looking at: the lobby roster, on the same wool.
     @MainActor
@@ -103,10 +103,10 @@ public enum BubbleSnapshot {
                     }
                 }
                 // Round-5 M10: was `.black.opacity(0.55)` directly on the
-                // weave — the finding's own example of the fix that already
+                // weave - the finding's own example of the fix that already
                 // exists elsewhere ("Game over" at full-opacity + a real
                 // shadow) not yet applied here. Full-opacity FColor.ink (dark
-                // text) takes a LIGHT shadow, not a dark one — a dark shadow
+                // text) takes a LIGHT shadow, not a dark one - a dark shadow
                 // under dark text on a light-ish weave adds nothing. Round-6
                 // #17 added the weight `onTableText` now carries.
                 // A rematch is the same table playing again, full: there is
@@ -129,7 +129,7 @@ public enum BubbleSnapshot {
         }
         .frame(width: size.width, height: size.height)
         .environment(\.colorScheme, scheme)   // follows the sender's scheme (round-7 #3)
-        // Round-5 M4's clamp — see the twin comment in `render(publicView:)`
+        // Round-5 M4's clamp - see the twin comment in `render(publicView:)`
         // above; the lobby roster names must not blow out of the balloon
         // either.
         .dynamicTypeSize(.large)
@@ -142,7 +142,7 @@ public enum BubbleSnapshot {
     /// THE bubble image for a sealed chain, picking lobby-vs-board itself: a
     /// WAITING envelope previews as its roster, anything else as the public
     /// table. Callers (the extension's `stage`, the harness's transcript) get
-    /// the same picture for the same bytes — which is the point of having one
+    /// the same picture for the same bytes - which is the point of having one
     /// entry: a preview that disagrees with what the extension shows is the
     /// round-3 "the bubble previews a dealt board but the extension shows the
     /// lobby" report, and two call sites branching on `phase` separately is how

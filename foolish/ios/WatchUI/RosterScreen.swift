@@ -1,7 +1,7 @@
-// RosterScreen.swift — the roster page (docs/WATCHOS_SPEC.md §3). The player list +
+// RosterScreen.swift - the roster page (docs/WATCHOS_SPEC.md §3). The player list +
 // game state: one row per seat (name · count · shield if defending), you in gold; a
 // footer with deck/discard/flip and who's out. Under Option H this is a page PUSHED by
-// tapping the table's seat strip — the system back chevron returns (§4.6).
+// tapping the table's seat strip - the system back chevron returns (§4.6).
 
 import SwiftUI
 
@@ -19,7 +19,7 @@ struct RosterScreen: View {
 
             Spacer(minLength: 4)
 
-            // No "out: …" line — an eliminated player is SHOWN by their row going dark
+            // No "out: …" line - an eliminated player is SHOWN by their row going dark
             // gray (owner review), not announced in a footer.
             Text(flipLine).font(WFont.label(11)).foregroundStyle(WColor.dim)
                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -29,7 +29,7 @@ struct RosterScreen: View {
         .background(WColor.bg)
     }
 
-    /// Escaped players read as dark gray — no strikethrough, no label, no footer entry.
+    /// Escaped players read as dark gray - no strikethrough, no label, no footer entry.
     /// They keep their place at the bottom of the list and simply recede.
     private func row(_ r: RosterRow) -> some View {
         HStack(spacing: 5) {
@@ -50,7 +50,7 @@ struct RosterScreen: View {
     }
 
     /// Same colour language as the strip (§4.6.1): out ▸ defender ▸ good ▸ opening ▸ plain.
-    /// You are bold, not gold — colour is reserved for state.
+    /// You are bold, not gold - colour is reserved for state.
     private func color(_ r: RosterRow) -> Color {
         if r.isOut { return WColor.out }
         if r.isDefender { return WColor.defender }

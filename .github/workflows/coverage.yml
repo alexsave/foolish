@@ -2,7 +2,7 @@ name: coverage
 
 # Code-quality gate: fails the build if test coverage of the game's core logic
 # regresses below a floor. Three scopes, each measured against the committed
-# test suites — deliberately EXCLUDING the bot-AI strategies (research code) and
+# test suites - deliberately EXCLUDING the bot-AI strategies (research code) and
 # the React UI components (no DOM test harness), so the gate tracks the logic
 # that must stay correct: the C rules engine and the client move rules. The
 # server orchestration is C now (c_base) and is tested there; its TypeScript
@@ -111,7 +111,7 @@ jobs:
           # 24, not 20: e2e/wasm_asset_doors spawns a real ESM child with
           # --experimental-strip-types (Node 22+), and Node 20's older ESM loader
           # hooks don't resolve tsx's dynamic-import() @sdk/@api aliases (they work
-          # on 24 — verified locally). Both are test-runtime limits, not code bugs.
+          # on 24 - verified locally). Both are test-runtime limits, not code bugs.
           node-version: 24
           # `cache: npm` caches ~/.npm, the download cache, keyed on
           # package-lock.json. It changes nothing about what `npm install`
@@ -125,7 +125,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      # coverage:e2e runs the full e2e suite EXCEPT lobby_add_bot.test.ts — a
+      # coverage:e2e runs the full e2e suite EXCEPT lobby_add_bot.test.ts - a
       # jsdom React-render test with act()/microtask-flush timing that is flaky
       # headless in CI. It only exercises the un-gated Lobby.tsx (the gate scopes
       # is the client move rules), so excluding it

@@ -1,15 +1,15 @@
-// RulesView.swift — the scrollable "How to play" page, opened from the Settings/
+// RulesView.swift - the scrollable "How to play" page, opened from the Settings/
 // Help squares on the board, the New-game setup and the lobby. Rewritten to the
 // owner's own rules text (durak-rules-redesign): eleven sections in playing
-// order — goal, setup, start, attacking, defending, covering, throwing in,
-// picking up, round end, passing, game end — each with the worked examples the
+// order - goal, setup, start, attacking, defending, covering, throwing in,
+// picking up, round end, passing, game end - each with the worked examples the
 // owner spelled out. Every illustration REUSES the real board furniture (FCard,
 // FSword/FShield, FSeatBadge's mini hand, the wood Pickup pill), so the cards a
 // player learns from are the cards they play with (never a second, drifting
 // card art).
 //
 // Text is localized (ios.rules.*). The examples are static illustrations, not a
-// live game — FCard renders them straight, no kernel involved. Hearts are the
+// live game - FCard renders them straight, no kernel involved. Hearts are the
 // power suit in every example on this page; the setup section's caption says so
 // once, and everything below relies on it.
 
@@ -67,7 +67,7 @@ struct RulesView: View {
 
     /// Kernel values by face label (CardRank.label's inverse), so the example
     /// cards below read like cards ("9 of clubs") and not like off-by-one rank
-    /// indices — value 5 is a SIX (Models.swift's own warning).
+    /// indices - value 5 is a SIX (Models.swift's own warning).
     private static func c(_ rank: String, _ suit: Suit) -> Card {
         let v: Int
         switch rank {
@@ -165,7 +165,7 @@ struct RulesView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Game setup: the draw pile with the flipped power card tucked under it —
+    /// Game setup: the draw pile with the flipped power card tucked under it -
     /// FDeckWell's own stock+flip geometry (46×66 cards, the flip peeking out
     /// below the landscape stack), minus its live frame publishing.
     private var setupSection: some View {
@@ -208,7 +208,7 @@ struct RulesView: View {
         }
     }
 
-    /// Covering: the four battles the owner asked for — higher same suit, power
+    /// Covering: the four battles the owner asked for - higher same suit, power
     /// over a higher value, a too-low power on a power attack, and the classic
     /// higher-but-wrong-suit mistake.
     private var coverSection: some View {
@@ -334,7 +334,7 @@ struct RulesView: View {
     /// draws a covered battle (owner, durak-rules-redesign follow-up: the rules
     /// page used to keep the attack upright under a 6°-offset cover, while the
     /// real board tilts BOTH cards, in opposite directions): both pivot about
-    /// their bottom-centre, the attack -coverAngle and the cover +coverAngle —
+    /// their bottom-centre, the attack -coverAngle and the cover +coverAngle -
     /// FBattleGrid's own constant, so the page can never disagree with the
     /// board it teaches. The slot keeps FBattleGrid's headroom proportions
     /// (card 50×70 in 62×84 → +12/+14 here) and its bottom alignment, so an
@@ -373,8 +373,8 @@ struct RulesView: View {
         }
     }
 
-    /// One 2-player table scene: verdict, the table's battles, your hand, and —
-    /// when a hand size matters (throw-in capacity, pass capacity) — the other
+    /// One 2-player table scene: verdict, the table's battles, your hand, and -
+    /// when a hand size matters (throw-in capacity, pass capacity) - the other
     /// player's unseen hand as the board's own mini fan + count (FSeatBadge).
     private func tableExample(ok: Bool, battles: [(Card, Card?)], hand: [Card],
                               badgeKey: String? = nil, badgeCount: Int = 0,
@@ -404,7 +404,7 @@ struct RulesView: View {
     }
 }
 
-/// The "not allowed" mark for the rules examples — a hand-built red cross on the
+/// The "not allowed" mark for the rules examples - a hand-built red cross on the
 /// same 24×24 grid and stroke style as FCheck, so the two verdicts read as one
 /// family (and for FCheck's own reason: SF Symbols are unreliable under
 /// ImageRenderer snapshots, so board glyphs are hand-built throughout).

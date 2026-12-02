@@ -1,4 +1,4 @@
-// FDeckWell.swift — the stock, matching the web's DeckAndFlipped
+// FDeckWell.swift - the stock, matching the web's DeckAndFlipped
 // (src/components/GameDisplay/DeckAndFlipped.tsx): a leaning stack of landscape
 // card backs with the remaining count centred ON the pile, and the flipped
 // trump hanging below it (upright, tucked under the stack). When the stock and
@@ -151,7 +151,7 @@ public struct FDeckWell: View {
     /// (the old centred layout's `offset(y: 34)`, now relative to the shared
     /// top-leading anchor instead of the container's centre). Tuned so roughly a
     /// third of the flipped card's own height (66pt) tucks UNDER the stock's
-    /// bottom card rather than just touching it edge-to-edge — the stock's
+    /// bottom card rather than just touching it edge-to-edge - the stock's
     /// rotated bottom card reaches down to `inset + cardW` (owner review,
     /// batch 11/note 1): overlap = (inset + cardW) - (inset + peek) =
     /// cardW - peek, so peek=20 hides cardW-20=26pt (~39%) of the flipped card.
@@ -171,17 +171,17 @@ public struct FDeckWell: View {
     /// reads as `cardH`×`cardW` landscape on screen. `.rotationEffect` pivots on
     /// the view's own centre WITHOUT changing its reported (pre-rotation) layout
     /// size, so lining up the ROTATED visual edge with a target point needs the
-    /// pre-rotation offset nudged by half the width/height that rotation swaps —
+    /// pre-rotation offset nudged by half the width/height that rotation swaps -
     /// this is that nudge, shared by every rotated-card calculation below (the
     /// stack's own bottom-card anchor, and note 1's flipped-card centring under
     /// it, both reduce to the same `(cardH - cardW) / 2`).
     private var rotationNudge: CGFloat { (cardH - cardW) / 2 }
-    /// The landscape stock's visual width once rotated — what note 1 centres the
+    /// The landscape stock's visual width once rotated - what note 1 centres the
     /// flipped card under.
     private var stackVisualWidth: CGFloat { cardH }
 
     // The two anchors round-4 note 6 pins down, as STATICS so a test can assert
-    // they are constants and not functions of `deckCount` — the whole content of
+    // they are constants and not functions of `deckCount` - the whole content of
     // "position should be constant relative to the top left corner throughout
     // the game" is that neither of these may ever take the count as an input.
     // (Both are in FDeckWell's own top-leading space, i.e. relative to the same
@@ -293,11 +293,11 @@ public struct FDeckWell: View {
             let _ = trace()
             #endif
             // The flipped trump: tucked under the stack (peeking out below) when
-            // the stock is still there, or — once the stock is drawn out — the
+            // the stock is still there, or - once the stock is drawn out - the
             // sole piece of content, flush at the same inset as everything else.
             //
             // Note 1: the flipped card sits CENTRED under the stock's landscape
-            // footprint, the way the remaining-count badge is centred ON it —
+            // footprint, the way the remaining-count badge is centred ON it -
             // not flush-left against the shared inset like the trump glyph.
             //
             // Round 4 note 6: that position is now UNCONDITIONAL. It used to
@@ -339,9 +339,9 @@ public struct FDeckWell: View {
                 // never draw underneath a trump that is still crossing the
                 // board. See the type doc on `flipped`.
                 //
-                // Stock and flip both gone — the bare suit glyph is now the
+                // Stock and flip both gone - the bare suit glyph is now the
                 // ONLY trump indicator left on the board (round-5 m1: "bare
-                // glyph can be bigger" — at the old 44pt it was the sliver-of-
+                // glyph can be bigger" - at the old 44pt it was the sliver-of-
                 // a-card problem all over again, just unlabeled). 44 → 60,
                 // still well inside the 92×108 well at the same shared inset,
                 // plus a dark shadow so a light suit colour still holds on
@@ -382,7 +382,7 @@ public struct FDeckWell: View {
                             value: Self.trumpSlot(inWell: frame, scale: scale))
         })
         .accessibilityElement(children: .ignore)
-        // Round-5 m2: was a hard-coded English sentence — every visible string
+        // Round-5 m2: was a hard-coded English sentence - every visible string
         // in the app goes through FStrings, this label didn't.
         .accessibilityLabel(FStrings.t("ios.a11y.deck", ["n": "\(deckCount)"]) +
             (trumpSuit != nil ? ", " + FStrings.t("ios.a11y.trump", ["suit": FStrings.spokenSuit(trumpSuit!)]) : ""))
@@ -391,14 +391,14 @@ public struct FDeckWell: View {
     /// The leaning stock: cards fan up-and-left from a FIXED bottom card (i=0,
     /// unshifted), not centred in a box sized for the tallest fan. Notes 1/10/14
     /// (and the live clarification that prompted this rewrite): the anchor
-    /// point that must sit flush at the shared (inset, inset) — same as every
-    /// other FDeckWell state — is the BOTTOM card's own rotated top-left corner,
+    /// point that must sit flush at the shared (inset, inset) - same as every
+    /// other FDeckWell state - is the BOTTOM card's own rotated top-left corner,
     /// not some union-of-all-layers bounding box. A single-card stock (deckCount
     /// == 1) is the clearest test of that: it should read exactly like the
     /// flipped-only or trump-glyph-only states, flush at the inset, with equal
-    /// top and left margins — the old box-centred layout instead put it ~6pt
+    /// top and left margins - the old box-centred layout instead put it ~6pt
     /// right and ~7pt down of that shared anchor. Cards above the bottom one
-    /// are free to fan up and left past the nominal frame edge (by design — see
+    /// are free to fan up and left past the nominal frame edge (by design - see
     /// the per-layer `-i`/`-i*2` stagger below); they were never meant to nestle
     /// neatly inside a box, only to lean off the one fixed card underneath them.
     private var deckStack: some View {
@@ -414,9 +414,9 @@ public struct FDeckWell: View {
                     .offset(x: inset + rotationNudge - CGFloat(i) * Self.leanX * scale,
                             y: inset - rotationNudge - CGFloat(i) * Self.leanY * scale)
             }
-            // Badge: centred over the BOTTOM card's own rotated footprint — a
+            // Badge: centred over the BOTTOM card's own rotated footprint - a
             // `stackVisualWidth`×`cardW` (66×46) box flush at the same
-            // (inset, inset) anchor the bottom card itself is flush at — riding
+            // (inset, inset) anchor the bottom card itself is flush at - riding
             // up with `-stackLayers` as more cards stack on top of it. Wrapping
             // in a same-sized box and letting ITS default `.center` alignment
             // place the digits avoids having to know the rendered text size up
@@ -424,7 +424,7 @@ public struct FDeckWell: View {
             // box is just re-sized and re-anchored to the real bottom card
             // instead of the old artificial 78×60 union box).
             // Round-5 m9: this numeral used to float bare on the stock's own
-            // red card backs — a white digit on saturated red reads as an iOS
+            // red card backs - a white digit on saturated red reads as an iOS
             // unread badge for what is neutral count info. `FCountChip` backs
             // it with a near-black fill + the card backs' subdued edge red.
             // The count's size is the caller's when it has one (the public

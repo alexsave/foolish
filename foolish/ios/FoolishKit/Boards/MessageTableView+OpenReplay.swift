@@ -200,7 +200,7 @@ extension MessageTableView {
             // better"): each trashed card flies from its OWN real on-table rect
             // (`lastBattleCardFrames`, published per card by FBattleGrid), so the
             // overlay ghost appears exactly where the card was and slides to the
-            // pile as one clean motion — no collapsing into a bunched stack at the
+            // pile as one clean motion - no collapsing into a bunched stack at the
             // table centre first (the "identical cards appear very close together"
             // the owner saw). The two fallbacks only fire when a card never
             // rendered on the table (a cover that ended the bout in the same apply,
@@ -293,7 +293,7 @@ extension MessageTableView {
     }
 
     /// On opening a delivered bubble, replay everything that happened since I
-    /// last looked (notes 4/9/38), as ORDERED sequential animator steps — one
+    /// last looked (notes 4/9/38), as ORDERED sequential animator steps - one
     /// per log entry, using the same `playStep`/`animator.play` machinery the
     /// interactive bout-end sequence uses (so HARNESS_AUTOGAME's
     /// `BoardAnimator.isSequencing` wait still covers it).

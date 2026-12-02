@@ -1,11 +1,11 @@
-// FMSG v1 ("msg wire") — the iMessage envelope. THE serverless game payload:
+// FMSG v1 ("msg wire") - the iMessage envelope. THE serverless game payload:
 // an MSMessage URL carries one of these, and it holds the ENTIRE game as
 // (32-byte deal seed, ordered action chain). Every device reconstructs the game
 // by re-dealing from the seed and replaying the chain through the kernel, so
-// there is no server and no authority — only bytes that either replay or don't.
+// there is no server and no authority - only bytes that either replay or don't.
 // Spec: docs/IMESSAGE_GAME_DESIGN.md §4/§7, corrected by
 // docs/IMESSAGE_IMPLEMENTATION_HANDOFF.md §3.1 (32-byte seed) and by
-// docs/IMESSAGE_BODY_CODEC.md (the body is a v6 code, not raw frames — §3.2's
+// docs/IMESSAGE_BODY_CODEC.md (the body is a v6 code, not raw frames - §3.2's
 // raw chain was measured and cut). In C, like every other rule in this tree: the
 // same bytes must mean the same game on the phone (libfoolish.a) and on the web
 // (rules.wasm), and one implementation is the only way to guarantee that.
@@ -40,7 +40,7 @@
 //   58   1     n_joins    (61 on format 3, 68 on format 4)
 //   59   var   joins      n_joins x { u8 seat, u8 name_len<=64, name utf8 }
 //   var  2     n_actions  u16, the action count the body must yield
-//   var  var   body       the v6 replay code — see THE BODY
+//   var  var   body       the v6 replay code - see THE BODY
 //
 // THE BODY is a v6-family replay code (replay.h) - the codec that already
 // ships. "v6" here is the DECODER FAMILY, not the version byte the producer
@@ -50,7 +50,7 @@
 // whole line. What this file counts - atoms - is the same in any of them. It
 // entropy-codes each action as an index into that state's legal-move menu, so an
 // action costs ~1-2 bits instead of the ~34 a raw frame spends. Measured over
-// 240 full games per size: 34 B at 2p, 45 B at 4p, 68 B at 8p — 8x to 18x
+// 240 full games per size: 34 B at 2p, 45 B at 4p, 68 B at 8p - 8x to 18x
 // smaller than a raw chain, putting a 4-player envelope at ~208 base32 chars
 // against §4.4's 1,000-char budget. A raw body was tried and cut; see
 // docs/IMESSAGE_BODY_CODEC.md for the measurements that killed it.
@@ -60,7 +60,7 @@
 // seed: alone, it reveals the cards dealt so far but nothing about the undealt
 // stock, so two devices cannot draw identically from it. But this envelope's
 // header carries the seed. **Seed (the future) + v6 code (the past)** is exactly
-// the pair serverless play needs, and it is what §16's "FMSG v2" asked for —
+// the pair serverless play needs, and it is what §16's "FMSG v2" asked for -
 // already built, already proven, already version-dispatched. v6's mid-game cut
 // (an explicit atom count) is what lets it encode a TURN and not just a finished
 // game, and v6 codes a pending `good` for the same reason (a mid-round good is
@@ -69,25 +69,25 @@
 //
 // The seed is why a continuation is not a replay. replay_steps.c rebuilds a
 // Game from a code's DEAL/DRAW atoms and fills the never-drawn tail in canonical
-// order — right for rendering a finished game, wrong to play on from, because a
+// order - right for rendering a finished game, wrong to play on from, because a
 // continuation draws from that tail and canonical order is not the shuffled
 // stock. So msg_replay deals the TRUE deck from the seed and takes only the
 // ACTIONS from the code.
 //
 // TWO LAYERS, deliberately separate:
 //
-//   msg_decode  — STRUCTURE only. Parses and bounds-checks the bytes. Builds no
+//   msg_decode - STRUCTURE only. Parses and bounds-checks the bytes. Builds no
 //                 Game and answers no rules question. Hostile input is expected
 //                 here (the payload arrives from a URL), so every field is
 //                 range-checked and every length is proven against the buffer.
-//                 The body is opaque to this layer (an entropy-coded integer —
+//                 The body is opaque to this layer (an entropy-coded integer -
 //                 only the codec can say whether it is well-formed), so it is
 //                 checked at replay instead. Nothing trusts it in the meantime.
-//   msg_replay  — SEMANTICS. Re-deals from the seed and applies each action
+//   msg_replay - SEMANTICS. Re-deals from the seed and applies each action
 //                 through the PUBLIC kernel handlers, exactly as the shim does.
 //                 A corrupt or hand-edited chain fails here, loudly, because an
 //                 illegal action simply won't apply. There is no partial
-//                 recovery and no memcpy into a Game — validation IS replay
+//                 recovery and no memcpy into a Game - validation IS replay
 //                 (§7.3).
 //
 // The split is what keeps the hostile-bytes surface small and auditable: decode
@@ -95,11 +95,11 @@
 //
 // ZERO-COPY ACTIONS. MsgEnvelope BORROWS the action bytes from the caller's
 // buffer instead of decoding them into an array. A decoded AwireAction is ~120
-// bytes, so a 512-action chain would be ~60KB — and rules.wasm's linear memory
+// bytes, so a 512-action chain would be ~60KB - and rules.wasm's linear memory
 // is PINNED at 3 pages (c/Makefile: --initial-memory == --max-memory), so
 // that array would refuse to link. Frames are self-delimiting (awire_frame_len),
 // so walking them on demand costs nothing and stores nothing. Consequence, and
-// the one rule for callers: `actions` points INTO the decoded buffer — it must
+// the one rule for callers: `actions` points INTO the decoded buffer - it must
 // outlive the envelope, and an in-place encode must not overwrite the buffer it
 // is still reading (msg_encode_into documents the one safe ordering).
 #ifndef CNITRO_MSG_WIRE_H
@@ -123,7 +123,7 @@
 //
 // THE CLOCK. Round 16:
 // the defender may not pick up within MSG_PICKUP_HOLD_S seconds of an attack,
-// so that the attackers get a fair chance to throw more in — and answering
+// so that the attackers get a fair chance to throw more in - and answering
 // "how long ago was this attack sent" needs a time this wire never carried.
 //
 // Nothing on the platform could answer it instead. MSMessage's whole public
@@ -137,7 +137,7 @@
 // appended field lands inside the v6 code and corrupts it), and the header has
 // no hole (`variant` is one byte and must be 0). The cost is exact and was
 // accepted by the owner: a build that only knows format 2 rejects a format-3
-// bubble outright (MSG_EFORMAT). The other direction is preserved on purpose —
+// bubble outright (MSG_EFORMAT). The other direction is preserved on purpose -
 // this build reads format 2 fine, as a chain with no clock, which by
 // `msg_pickup_hold_remaining`'s contract means no hold at all.
 //
@@ -306,7 +306,7 @@
 // 1.0(3) still decodes and re-encodes to itself; no new meaning is attached.
 
 // Was 12: the App Store review's B1 (docs/APP_REVIEW_NOTES.md) found that cap
-// too tight for a byte-counted UTF-8 name — "Владимир" (8 letters, 16 bytes)
+// too tight for a byte-counted UTF-8 name - "Владимир" (8 letters, 16 bytes)
 // silently failed to seal. Owner's round-5 call: allow up to 64 bytes.
 #define MSG_MAX_NAME     64
 // …and the DISPLAY cap that rides beside it: a name can clear 64 bytes and
@@ -315,7 +315,7 @@
 // two are asked together (msg_nickname_verdict), so they are named together.
 #define MSG_MAX_NAME_CHARS 16
 #define MSG_MAX_JOINS    MAX_PLAYERS
-#define MSG_SEED_LEN     FOOLISH_SEED_LEN   // 32 — the ChaCha key width
+#define MSG_SEED_LEN     FOOLISH_SEED_LEN   // 32 - the ChaCha key width
 #define MSG_PARENT_LEN   8
 #define MSG_HEADER_LEN   59                 // format 2: through n_joins
 // Format 3 puts its two clock bytes at 58 and its delta byte at 60, AFTER the
@@ -417,14 +417,14 @@ typedef struct {
     uint8_t  seed[MSG_SEED_LEN];
 
     // Unix seconds MOD 65536, as the sending device's clock read them when it
-    // sealed this envelope. 0 means NO CLOCK — a format-2 chain, or a host that
-    // did not stamp one — and every rule that reads it treats 0 as "no hold".
+    // sealed this envelope. 0 means NO CLOCK - a format-2 chain, or a host that
+    // did not stamp one - and every rule that reads it treats 0 as "no hold".
     // (A real stamp lands on 0 one second in every 65,536; the cost of that
     // collision is one skipped 15-second hold, which is why 0 is allowed to be
     // the sentinel.)
     //
     // TWO BYTES, and the wrap is deliberate. Nothing ever needs the absolute
-    // time — only `now - sent_at` against 15 — and unsigned modular subtraction
+    // time - only `now - sent_at` against 15 - and unsigned modular subtraction
     // gets that right across a rollover with no special case. What the wrap
     // costs is DISTINGUISHABILITY: a chain sent 3 seconds ago and one sent
     // 18h12m+3s ago produce the same delta, so roughly one stale open in 4,400
@@ -467,7 +467,7 @@ typedef struct {
     int      n_joins;
     MsgJoin  joins[MSG_MAX_JOINS];
 
-    // The body, borrowed and NOT owned — see the zero-copy note above.
+    // The body, borrowed and NOT owned - see the zero-copy note above.
     // `n_actions` is the action count the body must yield; for format 2 that is
     // a claim only the codec can settle, so msg_replay checks it.
     int                  n_actions;
@@ -530,16 +530,16 @@ int msg_pass_allowed(const MsgEnvelope *e);
 //   - `turn` counts ATOMS, and atoms are not moves. The codec folds a bout's
 //     closing goods into ONE round_end atom, so a chain of 8 kernel actions can
 //     be 5 atoms. Only the codec knows the number, and Rule P orders chains on
-//     it — a producer that guessed would order the whole protocol wrong.
+//     it - a producer that guessed would order the whole protocol wrong.
 //   - a header that disagrees with its body is exactly what msg_replay rejects
 //     (MSG_ETURN / MSG_EROUND). Deriving the header FROM the body means a host
 //     cannot emit a payload it would itself refuse.
 //
-// `scratch` is a caller-owned Game (a Game is ~33KB — far too big for a wasm
+// `scratch` is a caller-owned Game (a Game is ~33KB - far too big for a wasm
 // stack, and this file must not own static state that rules.wasm's pinned memory
 // would have to hold).
 //
-// MSG_EBODY means the v6 producer refused — it rejects a game whose log buffer
+// MSG_EBODY means the v6 producer refused - it rejects a game whose log buffer
 // overflowed (num_logs >= MAX_LOGS), which was measured on ~10% of full 8-player
 // games and never at 2-4p. See docs/IMESSAGE_BODY_CODEC.md §4.
 int msg_seal(MsgEnvelope *e, const Game *g, int base_logs,
@@ -584,14 +584,14 @@ int msg_encode(const MsgEnvelope *e, unsigned char *out, int out_cap);
 
 // Replay `e`'s chain into `g` through the public kernel handlers: re-deal from
 // the seed, then apply each seat-prefixed action in order. Returns MSG_EOK, or
-// MSG_ECHAIN on the first action the kernel rejects (`g` is then garbage — an
+// MSG_ECHAIN on the first action the kernel rejects (`g` is then garbage - an
 // envelope is all-or-nothing). Also cross-checks the header's `round` against
 // the round closures the replay actually produced (MSG_EROUND) and FINISHED
 // against game_done (MSG_EPHASE): a header that lies about the chain it carries
 // is a tampered header, and Rule P reads those two fields BEFORE anyone replays.
 //
 // NOTE this touches the process-wide deal RNG (game_set_deal_seed_bytes), like
-// every other seeded deal in this tree — see game.h's deal-RNG save/restore note
+// every other seeded deal in this tree - see game.h's deal-RNG save/restore note
 // if you need to replay inside another game's lifetime.
 //
 // Costs no scratch and no log buffer: the body is read at the codec's own atom
@@ -606,17 +606,17 @@ int msg_replay(const MsgEnvelope *e, Game *g);
 //      WAITING/ACCEPT, always
 //  0F. a deal in PLAY beats a FINISHED deal of the same game - rule 0's other
 //      boundary, for a rematch (see below)
-//   1. higher round wins        — a closed bout is settled history
-//   2. else higher turn wins    — more accepted actions
-//   3. else more JOINS wins     — the fuller roster is strictly later history
-//   4. else smaller SHA-256     — arbitrary, but identical everywhere
+//   1. higher round wins - a closed bout is settled history
+//   2. else higher turn wins - more accepted actions
+//   3. else more JOINS wins - the fuller roster is strictly later history
+//   4. else smaller SHA-256 - arbitrary, but identical everywhere
 //
 // Rule 0 is not cosmetic, and it is not subsumed by round/turn: a WAITING lobby
 // and the LIVE handoff that starts it BOTH sit at round 0 / turn 0 (the handoff
-// applies no action — see msg_seal's 0-action path), so without it the two tie
+// applies no action - see msg_seal's 0-action path), so without it the two tie
 // all the way down to the digest and the winner is a COIN FLIP. Devices that
 // cached the lobby then kept it, and `adopt` rendered that phase-0 payload as a
-// board — which is dealt at the lobby's CAPACITY (8 for a group), with joins
+// board - which is dealt at the lobby's CAPACITY (8 for a group), with joins
 // only for whoever had joined. That is the "some players see a 5-player game,
 // others see an 8-player one with seats named 'Seat N'" fork, and because those
 // two deals have different first attackers, the game deadlocks. A started chain
@@ -624,7 +624,7 @@ int msg_replay(const MsgEnvelope *e, Game *g);
 //
 // Rule 3 closes the SAME class of fork one layer up, between two STARTED
 // chains. Lobby v3 lets ANY joined player tap Start, and Start deals at the
-// tapped bubble's join count — so two players starting near-simultaneously
+// tapped bubble's join count - so two players starting near-simultaneously
 // (or one starting off a stale bubble that predates the last join) seal TWO
 // LIVE handoffs, both at round 0 / turn 0, dealt from the same locked seed at
 // DIFFERENT player counts. Those are different games: different trump,
@@ -632,7 +632,7 @@ int msg_replay(const MsgEnvelope *e, Game *g);
 // the real 4-player game half the time (measured 1008/2000 seeds), the two
 // forks disagreed on the first attacker in 2/3 of deals, and when the full
 // game's first attacker was the player stuck on the small fork's board, the
-// whole table deadlocked — everyone waiting on a player whose own screen says
+// whole table deadlocked - everyone waiting on a player whose own screen says
 // someone else must open. Joins-count ordering makes every such fork resolve
 // to the fullest roster, on every device, deterministically. It also orders
 // WAITING chains among themselves (a 3-join lobby beats the 2-join lobby it
@@ -685,7 +685,7 @@ int msg_replay(const MsgEnvelope *e, Game *g);
 //
 // Delivery order is never an input. Two devices can transiently disagree about
 // which message is "newest", so the rule needs no clocks and no ordering
-// guarantee from Messages — that is the whole point.
+// guarantee from Messages - that is the whole point.
 //
 // In C, not in each client: this decides which game every player sees, so a
 // phone and a browser disagreeing here forks the game. There is nothing to port.
@@ -700,7 +700,7 @@ typedef struct {
     uint8_t  digest[SHA256_DIGEST_LEN];
 } MsgChainKey;
 
-// Rule P's inputs, read off an envelope's bytes. Structure only — no replay, no
+// Rule P's inputs, read off an envelope's bytes. Structure only - no replay, no
 // Game: comparing is cheap and happens before a device decides what to adopt.
 // Returns MSG_EOK, or a negative MSG_E* if the bytes are not an envelope.
 int msg_chain_key(const unsigned char *envelope, int len, MsgChainKey *out);
@@ -990,7 +990,7 @@ int msg_staged_fate(const unsigned char *staged, int staged_len,
 // Decide ONE pending action, in order, against the adopted chain.
 //
 //   adopted        the game the adopted chain replayed to. On REAPPLY it is
-//                  MUTATED — that is the rebase; on either DISCARD it is
+//                  MUTATED - that is the rebase; on either DISCARD it is
 //                  untouched, so a caller can keep folding the rest in.
 //   adopted_round  the adopted chain's completed-bout count.
 //   pending_round  the round the action was composed against.
@@ -998,10 +998,10 @@ int msg_staged_fate(const unsigned char *staged, int staged_len,
 // THE ROUND-BOUNDARY GUARD IS THE POINT. Without it a rebased action can be
 // legal but mean something else: a throw-in composed against round 5's table,
 // after the defender's pickup closed round 5, re-validates as an OPENING ATTACK
-// of round 6 — legal per the kernel, and not what the player chose. Within a
+// of round 6 - legal per the kernel, and not what the player chose. Within a
 // round, kernel legality is the only arbiter; across one, nothing survives.
 //
-// Legality is asked the only honest way — by applying it to a clone and letting
+// Legality is asked the only honest way - by applying it to a clone and letting
 // the handler answer. No TS or Swift ever gets to have an opinion about whether
 // a move is legal (§17.16: a hand-rolled "is it my turn" is a bug by policy).
 int msg_rebase_one(Game *adopted, int adopted_round, int pending_round,
@@ -1032,7 +1032,7 @@ void msg_digest(const unsigned char *envelope, int len, uint8_t out[SHA256_DIGES
 //     to measure and nothing is held (this is the whole of backward
 //     compatibility: an old bubble simply never holds).
 //   - `seat` is the defender. Nobody else can pick up.
-//   - the last thing in the log is an ATTACK or a PASS — the two actions that
+//   - the last thing in the log is an ATTACK or a PASS - the two actions that
 //     leave a defender facing a fresh uncovered card. After a cover or a good,
 //     the defender is not sitting in front of anything new, and a hold would
 //     just be a delay. (A pass counts because the seat it lands on is in
@@ -1048,7 +1048,7 @@ void msg_digest(const unsigned char *envelope, int len, uint8_t out[SHA256_DIGES
 // The wait itself is `MSG_PICKUP_HOLD_S - (uint16_t)(now - sent_at)`, computed
 // in unsigned 16-bit so a clock rollover cancels on both sides. A stamp that
 // reads as being in the FUTURE (a sender whose clock runs fast) wraps to a large
-// delta and so releases the hold rather than maxing it — the safe direction, and
+// delta and so releases the hold rather than maxing it - the safe direction, and
 // the only one that cannot wedge a defender behind a stranger's bad clock.
 int msg_pickup_hold_remaining(const Game *g, int seat, uint16_t sent_at, uint16_t now);
 

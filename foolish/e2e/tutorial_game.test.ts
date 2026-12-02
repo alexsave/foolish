@@ -2,14 +2,14 @@
  * The tutorial's frozen game still teaches the game (A5)
  * =============================================================================
  * The tutorial is a real game frozen as a replay code, and a replay code is only
- * readable by the kernel that cut it — the arithmetic coder's probability model
+ * readable by the kernel that cut it - the arithmetic coder's probability model
  * IS the legal-move menu, so a menu change renumbers every choice and orphans
  * the constant. That has happened twice in this repo, and the Oracle's fixture
  * sat dead for who knows how long. So the constant is checked here, on every
  * run, against the kernel that ships.
  *
  * Beyond "it decodes": the tutorial WAITS for the learner at their own steps. A
- * game that does not contain the moves it asks for does not fail — it hangs on a
+ * game that does not contain the moves it asks for does not fail - it hangs on a
  * board that never advances, in front of a beginner. So this walks the whole
  * thing the way the component does and insists it reaches the end.
  *
@@ -54,7 +54,7 @@ if (!process.env.E2E_VERBOSE) {
 
 const LEARNER = 0;
 
-// Mirrors Tutorial.tsx's learnerOwesGood — a good that CLOSES a bout is not
+// Mirrors Tutorial.tsx's learnerOwesGood - a good that CLOSES a bout is not
 // attributed to anyone (v6 records the round ending, not who ended it), so the
 // learner's own closing good arrives as a seat-less ROUND_END.
 const learnerOwesGood = (prev: ReplayFrame | undefined): boolean => {
@@ -141,8 +141,8 @@ test('the tutorial teaches every element it narrates', async () => {
         f.cards[0]?.suit === ps && f.target && f.target.suit !== ps);
     assert.ok(trumpCovered, 'the learner covers a plain card with a trump');
 
-    // The learner says good. It never appears as a GOOD step — every good that
-    // closes a bout becomes a seat-less ROUND_END — which is exactly why the
+    // The learner says good. It never appears as a GOOD step - every good that
+    // closes a bout becomes a seat-less ROUND_END - which is exactly why the
     // tutorial reads it off the board instead. If this assertion ever needed
     // GOOD steps, the learnerOwesGood path would be dead code.
     assert.equal(learner(REPLAY_ATOM_GOOD).length, 0,
@@ -163,7 +163,7 @@ test('walking the tutorial the way a learner does reaches the end', async () => 
     const { frames } = await load();
     // The component auto-advances every step except the learner's own, where it
     // waits for the right button. Drive exactly that: if a learner step is ever
-    // one the tutorial cannot prompt for, this stalls — which is what a beginner
+    // one the tutorial cannot prompt for, this stalls - which is what a beginner
     // would experience as a dead board.
     let i = 0;
     let prompts = 0;

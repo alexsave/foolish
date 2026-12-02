@@ -1,4 +1,4 @@
-// AppCoordinator.swift — top-level navigation + the active offline game. Keeps
+// AppCoordinator.swift - top-level navigation + the active offline game. Keeps
 // SwiftUI navigation simple: a screen enum plus the live LocalGame. Online play
 // (M-D) will add its session here alongside `offlineGame`.
 

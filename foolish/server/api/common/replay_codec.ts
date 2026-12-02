@@ -1,5 +1,5 @@
 /* =============================================================================
- * foolish.cards — game replay codec kernel (rules-independent)
+ * foolish.cards - game replay codec kernel (rules-independent)
  * =============================================================================
  * Encodes an ENTIRE Durak game as one big integer -> bytes -> base32/base64 ->
  * a short string / URL you can put in a QR code. The same deterministic engine
@@ -85,7 +85,7 @@ export function bytesToBigint(b: Uint8Array): bigint {
  *         specific saved game by id.
  * New:    WWW.FOOLISH.CARDS/<base32>  -> the path IS the entire game; no DB.
  *
- * Length-based dispatch works but is fragile (see files/TODO.md decision 1 —
+ * Length-based dispatch works but is fragile (see files/TODO.md decision 1 -
  * consider a /r/ namespace before replay URLs are shared publicly).
  * -------------------------------------------------------------------------- */
 

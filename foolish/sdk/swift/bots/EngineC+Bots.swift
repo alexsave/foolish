@@ -30,7 +30,7 @@ extension EngineC {
     /// Run one bot cycle (docs/C_CORE_CONSOLIDATION.md F2/F3): the kernel picks
     /// fairly among simultaneously-eligible bots, applies 0..n actions, bundles
     /// the silent ones, and hands back how long to wait. `humanSeats` are the
-    /// seats the kernel must not drive — note that a human being able to act is
+    /// seats the kernel must not drive - note that a human being able to act is
     /// NOT a stop condition, so bots throw in while the player deliberates,
     /// exactly as they do online.
     public func botDrive(humanSeats: [Int]) throws -> BotDrive {
@@ -49,7 +49,7 @@ extension EngineC {
     public func strategyCount() -> Int { Int(fio_strategy_count()) }
 
     /// The offline bot roster (id + name). The strategy table is static C data
-    /// with no game state, so this is safe to read synchronously off the actor —
+    /// with no game state, so this is safe to read synchronously off the actor -
     /// the Home/bot-picker needs it before any game exists (§6, §7.2).
     public nonisolated static func roster() -> [(id: Int, name: String)] {
         var out: [(id: Int, name: String)] = []

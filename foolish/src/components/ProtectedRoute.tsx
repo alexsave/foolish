@@ -25,7 +25,7 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
         }
     }, [loading, user_id, setRedirectAfterLogin, router]);
 
-    // While auth is resolving or redirecting, render nothing — the app-wide
+    // While auth is resolving or redirecting, render nothing - the app-wide
     // background (see Providers) shows through instead of a blank screen.
     if (loading) {
         return null;

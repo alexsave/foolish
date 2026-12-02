@@ -1,4 +1,4 @@
-// MessageEventsTests — the kernel is the single source of animation truth on
+// MessageEventsTests - the kernel is the single source of animation truth on
 // iMessage too (docs/C_CORE_CONSOLIDATION.md A5/F4). An iMessage client holds
 // only the encoded chain (no server emitted events at move time), so it asks the
 // kernel for "the animations of the last move" via MessageKernel.lastMoveEvents
@@ -64,10 +64,10 @@ final class MessageEventsTests: XCTestCase {
     }
 
     /// Round-3 "double animations": a move animated when you played it, and
-    /// again a moment later. The replay itself was never the problem — opening a
+    /// again a moment later. The replay itself was never the problem - opening a
     /// chain shows its last move, whoever made it, and the owner confirmed that
     /// is what they want ("the replay works fine for the OTHER player... for the
-    /// self, it doesn't play at all now" — after an earlier pass suppressed it).
+    /// self, it doesn't play at all now" - after an earlier pass suppressed it).
     /// The double was the HOST reloading the whole surface from the bubble you
     /// had just sent; that is fixed in the hosts (HarnessModel.boardEpoch,
     /// StagedBubbleRouting.lastSentPayload), not here.
@@ -144,7 +144,7 @@ final class MessageEventsTests: XCTestCase {
     /// there, landed and rotated. Both must be in the stream.
     func testAStagedDoubleCoverReplaysBothCovers() async throws {
         // Find a 2p deal where the attacker can open with two throw-ins the
-        // defender can beat — i.e. a real double cover exists to stage.
+        // defender can beat - i.e. a real double cover exists to stage.
         for salt in UInt8(1)...UInt8(80) {
             let k = MessageKernel.shared
             try await k.newGame(seed: freshSeed(salt), players: 2)
@@ -370,7 +370,7 @@ final class MessageEventsTests: XCTestCase {
         XCTFail("no 2p deal in 120 tries produced a clean covered defence to discard")
     }
 
-    // MARK: round-8 #2 — the "says good" bubble captions
+    // MARK: round-8 #2 - the "says good" bubble captions
 
     private let names = [0: "Alex", 1: "Vera", 2: "Boris"]
 

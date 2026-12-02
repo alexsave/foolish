@@ -1,10 +1,10 @@
-// The lobby (design §5.2, rewritten for lobby v2 — docs/IMESSAGE_LOBBY_V3.md,
-// notes 19/20/25), end to end through the kernel — the send path a creator and
+// The lobby (design §5.2, rewritten for lobby v2 - docs/IMESSAGE_LOBBY_V3.md,
+// notes 19/20/25), end to end through the kernel - the send path a creator and
 // each joiner take, with no Messages harness. Proves that a phase-0 bubble
 // seals and decodes (seed + joins, zero actions), that a joiner appends the
 // lowest free seat and the lobby NEVER auto-starts (no matter how many have
-// joined, or that the wire's 8-seat cap is reached), and that Start — a
-// separate, explicit action any joined player may take once 2+ have joined —
+// joined, or that the wire's 8-seat cap is reached), and that Start - a
+// separate, explicit action any joined player may take once 2+ have joined -
 // re-derives the LOCKED seed at the real player count and seals a LIVE game
 // the first attacker can then play. If this holds, the lobby is a UI over
 // primitives that already agree with the C and wasm suites.
@@ -19,8 +19,8 @@ final class MessageLobbyTests: XCTestCase {
     }
 
     /// A creator locks the seed in and opens an OPEN lobby: the kernel is dealt
-    /// at the wire's MAX capacity (8) — not a chosen count, because lobby v2
-    /// asks for none up front — and the sealed bubble is WAITING, carrying only
+    /// at the wire's MAX capacity (8) - not a chosen count, because lobby v2
+    /// asks for none up front - and the sealed bubble is WAITING, carrying only
     /// the creator's own join. n_players==8 here is the open-lobby convention
     /// (see docs/IMESSAGE_LOBBY_V3.md), never a real 8-player game.
     func testCreatorSealsAnOpenWaitingBubble() async throws {
@@ -40,7 +40,7 @@ final class MessageLobbyTests: XCTestCase {
     }
 
     /// A joiner adopts the WAITING bubble, claims the lowest free seat, and
-    /// reseals WAITING — the joins list grows, nothing else does. Unchanged
+    /// reseals WAITING - the joins list grows, nothing else does. Unchanged
     /// mechanics from the old N>=3 lobby.
     func testJoinerAppendsLowestFreeSeatAndStaysWaiting() async throws {
         let k = MessageKernel.shared
@@ -68,7 +68,7 @@ final class MessageLobbyTests: XCTestCase {
 
     /// The old lobby auto-started the moment joins filled n_players. Lobby v2
     /// removes that entirely (notes 19/20/25: "unspecified player count until
-    /// someone hits start") — joining NEVER flips the phase, no matter how many
+    /// someone hits start") - joining NEVER flips the phase, no matter how many
     /// have joined, including reaching the wire's 8-seat cap.
     func testJoiningNeverAutoStartsEvenAtCapacity() async throws {
         let k = MessageKernel.shared
@@ -86,7 +86,7 @@ final class MessageLobbyTests: XCTestCase {
                                               joins: joins)
         }
 
-        // All 8 seats claimed — the cap is reached, and the lobby is STILL
+        // All 8 seats claimed - the cap is reached, and the lobby is STILL
         // WAITING: filling every seat is no longer special.
         let full = try await MessageEnvelope.decode(payload: payload, viewer: -1)
         XCTAssertEqual(full.phase, 0, "reaching the 8-seat cap does not start the game")
@@ -95,7 +95,7 @@ final class MessageLobbyTests: XCTestCase {
 
     /// Start (lobby v2's new, explicit action): any joined player, once 2+ have
     /// joined, re-derives the game from the seed LOCKED at create at the ACTUAL
-    /// joined count — here 3, though the lobby's own capacity was 8 — and seals
+    /// joined count - here 3, though the lobby's own capacity was 8 - and seals
     /// a LIVE game the first attacker can play. Proves the reseat mechanism
     /// (MessageKernel.reseatResidentGame) end to end.
     func testStartRedealsAtTheActualJoinCountAndSealsLive() async throws {
@@ -106,7 +106,7 @@ final class MessageLobbyTests: XCTestCase {
         var payload = try await k.seal(phase: 0, lastActorSeat: 0, gameId: gid,
                                               parent8: Data(repeating: 0, count: 8), joins: joins)
 
-        // Two more join (seats 1, 2) — still WAITING/8 throughout (see the test
+        // Two more join (seats 1, 2) - still WAITING/8 throughout (see the test
         // above), so only the THIRD join's payload is threaded into Start below.
         for (seat, name) in [(1, "Sveta"), (2, "Boris")] {
             let env = try await MessageEnvelope.decode(payload: payload, viewer: -1)
@@ -120,7 +120,7 @@ final class MessageLobbyTests: XCTestCase {
         XCTAssertEqual(lobbyEnv.phase, 0, "3 joined, still an open lobby — nobody hit Start yet")
         XCTAssertEqual(lobbyEnv.joins.count, 3)
 
-        // Start, as seat 1 (Sveta) — ANY joined player, not just the creator or
+        // Start, as seat 1 (Sveta) - ANY joined player, not just the creator or
         // the last joiner: re-adopt the lobby, reseat at joins.count (3), seal LIVE.
         _ = try await k.decode(payload: payload, viewer: -1)
         try await k.reseatResidentGame(players: lobbyEnv.joins.count)
@@ -157,8 +157,8 @@ final class MessageLobbyTests: XCTestCase {
 
     // MARK: - note 2: "join then start" and "join and start" are the same deal
 
-    /// The two lobby-v3 Start routes — an already-joined player tapping Start
-    /// after a plain Join, vs a fresh joiner tapping "Join and start" — must
+    /// The two lobby-v3 Start routes - an already-joined player tapping Start
+    /// after a plain Join, vs a fresh joiner tapping "Join and start" - must
     /// deal the IDENTICAL game: same seed, same final player count, so the
     /// hand is fixed the instant the creator sends the first chat and cannot
     /// be rerolled by which route got taken. Both call the same
@@ -168,7 +168,7 @@ final class MessageLobbyTests: XCTestCase {
         let k = MessageKernel.shared
         let seed = freshSeed(33)
 
-        // The creator's WAITING lobby, seat 0 only — shared starting point for
+        // The creator's WAITING lobby, seat 0 only - shared starting point for
         // both routes below (mirrors GameSurface.createWaiting for a DM: cap 2).
         try await k.newGame(seed: seed, players: 2)
         let created = try await k.seal(phase: 0, lastActorSeat: 0, gameId: 904,
@@ -176,7 +176,7 @@ final class MessageLobbyTests: XCTestCase {
                                              joins: [MessageJoin(seat: 0, name: "Alex")])
         let createdEnv = try await MessageEnvelope.decode(payload: created, viewer: -1)
 
-        // Route 1: "join then start" — Sveta joins (reseals WAITING, mirrors
+        // Route 1: "join then start" - Sveta joins (reseals WAITING, mirrors
         // joinLobby), THEN a separate Start reseats+seals LIVE (mirrors
         // startGame), reading joins off the ALREADY-RESEALED WAITING chain.
         let joins2 = [MessageJoin(seat: 0, name: "Alex"), MessageJoin(seat: 1, name: "Sveta")]
@@ -188,9 +188,9 @@ final class MessageLobbyTests: XCTestCase {
             lobbyPayload: waiting2, gameId: 904, actingSeat: 0,
             parent8: MessageTurnController.firstEight(hex: waiting2Env.digest), joins: waiting2Env.joins)
 
-        // Route 2: "join and start" — Sveta reseats+seals LIVE directly off the
+        // Route 2: "join and start" - Sveta reseats+seals LIVE directly off the
         // ORIGINAL 1-join lobby chain, with a `joins` list she assembled
-        // locally (mirrors joinAndStart) — her own join never exists as its
+        // locally (mirrors joinAndStart) - her own join never exists as its
         // own sealed WAITING bubble.
         let route2Live = try await k.startFromLobby(
             lobbyPayload: created, gameId: 904, actingSeat: 1,
@@ -202,7 +202,7 @@ final class MessageLobbyTests: XCTestCase {
         XCTAssertEqual(env1.nPlayers, 2); XCTAssertEqual(env2.nPlayers, 2)
 
         // The actual proof: the SAME cards land in each seat's hand under both
-        // routes — re-decode each chain per seat and compare.
+        // routes - re-decode each chain per seat and compare.
         _ = try await k.decode(payload: route1Live, viewer: 0)
         let route1Seat0 = (await k.residentView(viewer: 0))?.me?.hand?.map(\.identity).sorted()
         _ = try await k.decode(payload: route1Live, viewer: 1)
@@ -227,7 +227,7 @@ final class MessageLobbyTests: XCTestCase {
     /// the same already-resident seed, so deleting the `decode(payload:
     /// lobbyPayload:)` line leaves it passing (verified by mutation). That is a
     /// test green against a broken artifact. The real hazard the re-adopt
-    /// guards is a DIFFERENT game being resident at Start — the extension is a
+    /// guards is a DIFFERENT game being resident at Start - the extension is a
     /// single kernel that every chat, lobby and board decodes through, so by
     /// the time a human taps Start the resident game routinely belongs to
     /// something else entirely (§7.3: decoding adopts). Without the re-adopt
@@ -254,7 +254,7 @@ final class MessageLobbyTests: XCTestCase {
         let controlSeat0 = (await k.residentView(viewer: 0))?.me?.hand?.map(\.identity).sorted()
         XCTAssertNotNil(controlSeat0)
 
-        // A wholly unrelated game becomes resident — a different seed AND a
+        // A wholly unrelated game becomes resident - a different seed AND a
         // different seat count, so a Start that reseats whatever is resident
         // instead of re-adopting the lobby cannot coincidentally agree.
         try await k.newGame(seed: freshSeed(77), players: 5)
@@ -273,13 +273,13 @@ final class MessageLobbyTests: XCTestCase {
 
     /// The owner hit a lobby listing one player with not a single control on
     /// it: joined (so no Join), fewer than two players (so no Start), and the
-    /// invite button had been removed as redundant with the auto-stage — which
+    /// invite button had been removed as redundant with the auto-stage - which
     /// it is only while that staged bubble is still in the compose field. Once
     /// it is sent or deleted, that screen is a dead end.
     ///
     /// This enumerates every (mySeat, joined, capacity) a lobby can be in and
     /// asserts each maps to an action. It is a total function now, so "no
-    /// control" is not expressible — the point of pulling the branch out of the
+    /// control" is not expressible - the point of pulling the branch out of the
     /// view. The specific regression is the joined-alone case.
     ///
     /// Round-5 M9 added a 4th parameter, `iSentTheInvite`, that further narrows
@@ -287,7 +287,7 @@ final class MessageLobbyTests: XCTestCase {
     /// bubble's sender AND still short of a full lobby (see
     /// `LobbyControls.offered`'s doc). Every call below omits it, so it
     /// defaults to `false` and every `.start` assertion here is completely
-    /// untouched by that change — this file stays about the pre-M9 shape of
+    /// untouched by that change - this file stays about the pre-M9 shape of
     /// the gate. `Round5LobbyTests.swift` is where the `iSentTheInvite: true`
     /// side of the gate (and the full-lobby exemption) is pinned.
     func testEveryLobbyStateOffersAnAction() {
@@ -320,18 +320,18 @@ final class MessageLobbyTests: XCTestCase {
     /// produced: my own cached lobby reseal vs the LIVE game someone started
     /// from it. `MessageSurfaceRouter` compares these two and opens the winner,
     /// so if the lobby wins here the extension shows a lobby while the thread is
-    /// mid-game — "there is a game currently in play, with the current player in
+    /// mid-game - "there is a game currently in play, with the current player in
     /// it, yet the extension is stuck on the lobby".
     ///
     /// The C test (msg_wire_test) pins the RULE. This pins that the app's linked
-    /// kernel carries it — not the same thing, and exactly how this bug survived
+    /// kernel carries it - not the same thing, and exactly how this bug survived
     /// a "fix": FoolishKit links a PREBUILT vendor/Foolish.xcframework, so a C
     /// change reaches the app only after `make ios-lib`. An earlier single-pair
     /// version of this test passed against the stale library on a digest
     /// coin-flip.
     ///
     /// So it runs many pairs and REQUIRES that some have the lobby's digest
-    /// sorting first — the ones the tiebreak alone would get wrong. Same guard
+    /// sorting first - the ones the tiebreak alone would get wrong. Same guard
     /// as the C test, for the same reason.
     func testAStartedGameBeatsMyOwnCachedLobbyThroughTheKernelBinding() async throws {
         let k = MessageKernel.shared
@@ -372,19 +372,19 @@ final class MessageLobbyTests: XCTestCase {
     // MARK: - Rule P rule 3: the double-Start fork (the 4-player incident)
 
     /// Any joined player may Start, and Start deals at the tapped bubble's join
-    /// count — so two players starting near-simultaneously (or one starting off
+    /// count - so two players starting near-simultaneously (or one starting off
     /// a stale bubble that predates the last join) seal TWO LIVE handoffs, both
     /// round 0 / turn 0, dealt from the SAME locked seed at DIFFERENT player
     /// counts. Those are different games: different trump, different first
     /// attacker. Under the digest tiebreak the smaller fork won half the time;
     /// when the full game's first attacker was the player stranded on the small
     /// fork's board, every screen in the chat waited on a player whose own
-    /// screen said someone else must open — the shipped 4-player deadlock.
+    /// screen said someone else must open - the shipped 4-player deadlock.
     ///
     /// Kernel rule 3 (msg_wire.h): at an equal (round, turn), the fuller roster
     /// wins, before the digest. This seed (salt 1) is chosen so the fixture
     /// genuinely poses the old bug: its two forks disagree about the first
-    /// attacker AND the 3-player fork's digest sorts first — against a pre-rule-3
+    /// attacker AND the 3-player fork's digest sorts first - against a pre-rule-3
     /// kernel both `preferred` assertions below fail.
     func testFullerStartBeatsAStaleSmallerStart() async throws {
         let k = MessageKernel.shared

@@ -1,4 +1,4 @@
-// WatchFoolishApp.swift — @main. New-game list ▸ GameRoot in ONE NavigationStack, so
+// WatchFoolishApp.swift - @main. New-game list ▸ GameRoot in ONE NavigationStack, so
 // the pushed game screen gets the SYSTEM back chevron inline with the clock (top-left,
 // never overridden, §1). Every game is a REAL offline game driven by FoolishKit's
 // LocalGame over the C kernel; the kernel is a single global, so exactly one is live.
@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// The one drill-down past the root list: the live game (Table, with the Roster one page
-/// to its right — docs/WATCHOS_LAYOUT.md §4.6.1).
+/// to its right - docs/WATCHOS_LAYOUT.md §4.6.1).
 enum Route: Hashable { case game }
 
 /// Owns the live game + nav path so a New-game tap can set the game BEFORE the push.
@@ -43,7 +43,7 @@ struct WatchFoolishApp: App {
                     }
                 }
             }
-            .tint(WColor.plain)              // system back chevron — neutral; colour means state
+            .tint(WColor.plain)              // system back chevron - neutral; colour means state
             .preferredColorScheme(.dark)
             .onAppear(perform: applyLaunchScreen)
         }

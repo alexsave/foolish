@@ -1,14 +1,14 @@
-// OnlineGame.swift — the online game session (§8, §16.D5). Conforms to the same
+// OnlineGame.swift - the online game session (§8, §16.D5). Conforms to the same
 // GameSession the board renders against, so ONE TableView drives online and
 // offline. Authoritative masked state arrives as the player's views on the push
 // stream (Stream), read by the kernel (EngineC.adoptEnvelope). A move is the
 // kernel's action wire, posted through the kernel's client (NetClient). Stage
-// C1: no optimistic mutation — the played cards go in-flight (dim + lock) and
+// C1: no optimistic mutation - the played cards go in-flight (dim + lock) and
 // the authoritative view that follows supersedes them; a reject clears them
 // with a rigid haptic + toast (§8.2).
 //
 // The local seat and game id are read from the decoded envelope (the web does
-// the same) — no seat/id is threaded through the UI.
+// the same) - no seat/id is threaded through the UI.
 
 import Foundation
 import Combine   // ObservableObject / @Published
@@ -58,7 +58,7 @@ public final class OnlineGame: ObservableObject, GameSession {
     private func ingest(_ envelope: Data) {
         Task {
             guard let decoded = await engine.adoptEnvelope(envelope) else { return }
-            // The user's feed carries every game they're in — apply only ours.
+            // The user's feed carries every game they're in - apply only ours.
             guard decoded.gameId == gameId else { return }
             apply(decoded)
             if !spectator {
@@ -77,7 +77,7 @@ public final class OnlineGame: ObservableObject, GameSession {
         view = decoded.view
         seat = decoded.seat
         intentVersion = UInt32(max(0, decoded.version))
-        // The fool is the kernel's call (game_done, emitted as gameOver) — no
+        // The fool is the kernel's call (game_done, emitted as gameOver) - no
         // rule derivation in Swift (§3).
         foolSeat = decoded.view.gameOver >= 0 ? decoded.view.gameOver : nil
         actorMask = Self.actorMask(from: decoded.view)
@@ -85,7 +85,7 @@ public final class OnlineGame: ObservableObject, GameSession {
         thinking = !spectator && !decoded.view.isOver && (actorMask & (1 << max(seat, 0))) == 0
     }
 
-    /// Display hint only — enable-states come from `humanLegal` (kernel-computed).
+    /// Display hint only - enable-states come from `humanLegal` (kernel-computed).
     private static func actorMask(from v: GameView) -> Int {
         var mask = 0
         if v.battles.contains(where: { $0.defense == nil }) { mask |= (1 << v.defender) }
@@ -125,7 +125,7 @@ public final class OnlineGame: ObservableObject, GameSession {
 
     // MARK: - Lobby actions (§16.D5)
 
-    /// The game is in its lobby (pre-deal) — the LobbyView renders here.
+    /// The game is in its lobby (pre-deal) - the LobbyView renders here.
     public var isWaiting: Bool { view?.gameStatus == .waiting }
     /// This user occupies a seat (vs. spectating / not yet joined).
     public var isSeated: Bool { !spectator && view?.me != nil }

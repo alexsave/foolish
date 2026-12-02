@@ -401,7 +401,7 @@
 
 /* Dynamic viewport height where supported: in-browser Safari/Chrome shrink
    the viewport behind their collapsing toolbars, and 100vh is the EXPANDED
-   size — the bottom of the board (self hand, replay controls) ends up under
+   size - the bottom of the board (self hand, replay controls) ends up under
    the toolbar. dvh tracks the visible viewport. PWA standalone is unaffected
    (dvh == vh there). */
 @supports (height: 100dvh) {
@@ -596,7 +596,7 @@
 
 /* ===== Win Screen ===== */
 /* Mirrors the lobby game-name title (.lobby__name-input): same 2rem bold, but
-   compact — no oversized emoji, minimal vertical footprint. */
+   compact - no oversized emoji, minimal vertical footprint. */
 .win-screen__title {
   color: var(--color-text-primary);
   font-size: 2rem;
@@ -653,7 +653,7 @@
   border-bottom: none;
 }
 
-/* The player's own row is already marked by its green name + (you) label —
+/* The player's own row is already marked by its green name + (you) label -
    no border needed on the single plank. */
 
 .result-card__rank {

@@ -163,12 +163,12 @@ extension MessageTableView {
                 Color.clear
             }
         }
-        // The verb hint is NOT attached here any more — round-4 note 4 moved it
+        // The verb hint is NOT attached here any more - round-4 note 4 moved it
         // to follow the fingertip; see the `dragPoint` branch in boardContent.
         .frame(maxWidth: .infinity)   // boardContent's call site adds maxHeight
     }
 
-    /// Battles to highlight — what the in-flight drag (or the current selection)
+    /// Battles to highlight - what the in-flight drag (or the current selection)
     /// could cover.
     private func highlightBattles(_ view: GameView) -> Set<Int> {
         let cards = dragCard.map { playCards(for: $0, view) } ?? selectedCards(view)
@@ -249,7 +249,7 @@ extension MessageTableView {
     }
 
     /// note 4: an approximate source rect for a pickup/discard flight replayed
-    /// on open — the pre-bout table itself is never rendered (the game is
+    /// on open - the pre-bout table itself is never rendered (the game is
     /// already past it by the time we open), so there is no real per-battle
     /// rect to fly from. Prefers the last REAL battle rects seen this session
     /// (rare on a fresh open); otherwise a small rect at the board's visual

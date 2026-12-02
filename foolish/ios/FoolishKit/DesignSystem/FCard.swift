@@ -1,5 +1,5 @@
-// FCard.swift — a single card, matching the WEB client's CardFace
-// (src/components/GameDisplay/CardFace.tsx): a stylized minimalist card — a white
+// FCard.swift - a single card, matching the WEB client's CardFace
+// (src/components/GameDisplay/CardFace.tsx): a stylized minimalist card - a white
 // rectangle with a 2px black border, two corner indices (rank over suit) and one
 // large centre suit glyph in Georgia serif. Red suits are red, black suits black.
 // Selection recolors the border RED and does not lift or scale (web parity). The
@@ -10,14 +10,14 @@
 // DARK MODE inverts the face and nothing else (round-7, the owner's brief:
 // "make cards black with red suit and value for hearts and diamonds, white
 // otherwise. White outline"). Geometry, type, sizes, the thin-card fallback and
-// the selection behaviour are all scheme-independent — only three colours move,
+// the selection behaviour are all scheme-independent - only three colours move,
 // and they move as a PAIR of ramps in `Ink` below so a dark card cannot end up
 // with, say, a light-mode border.
 
 import SwiftUI
 
 public struct FCard: View {
-    /// Read once, at the top of the card, and threaded into `ink` — the face,
+    /// Read once, at the top of the card, and threaded into `ink` - the face,
     /// the glyphs and the border must agree, and three separate environment
     /// reads is three chances for them not to.
     @Environment(\.colorScheme) private var scheme
@@ -188,7 +188,7 @@ public struct FCard: View {
             .overlay(border)
     }
 
-    // Big centre suit glyph — 32/50 of the width (web parity).
+    // Big centre suit glyph - 32/50 of the width (web parity).
     //
     // `.fixedSize()`, for the same reason `corner` has one, and it is not
     // cosmetic. A Text lays itself out against the size it is PROPOSED; without
@@ -215,7 +215,7 @@ public struct FCard: View {
 
     // Corner index: rank (20/50 w) over suit (14/50 w), Georgia bold (web parity).
     // Leading-aligned so the suit's left edge tracks the rank's left edge instead
-    // of centring under it — a wide rank ("10") no longer shifts the suit glyph
+    // of centring under it - a wide rank ("10") no longer shifts the suit glyph
     // sideways (standard card-index behavior). The bottom-right corner mirrors
     // correctly since it rotates this whole VStack 180°.
     private func corner(_ card: Card, suit: Suit, color: Color) -> some View {
@@ -274,11 +274,11 @@ public struct FCard: View {
                           lineWidth: selected ? selWidth : restWidth)
     }
 
-    // MARK: back — the baked fern on black, framed by the SAME edge the face
+    // MARK: back - the baked fern on black, framed by the SAME edge the face
     // uses (`ink.border`).
     //
-    // `fileprivate` (not `private`) so `FCountChip` below — a different type in
-    // this same file — can match these exactly rather than guessing a second
+    // `fileprivate` (not `private`) so `FCountChip` below - a different type in
+    // this same file - can match these exactly rather than guessing a second
     // pair of hex values that could drift from the real card back.
     fileprivate static let backFill = Color(hex: 0x8B0000)     // dark red
     fileprivate static let backEdge = Color(hex: 0xDC2626)     // lighter red
@@ -313,14 +313,14 @@ public struct FCard: View {
     }
 }
 
-/// THE deck/hand/discard count numeral — one style, three call sites
+/// THE deck/hand/discard count numeral - one style, three call sites
 /// (`FDeckWell`, `FSeatBadge`, `FDiscardPile`), so a count can never look like
 /// two different things on one board.
 ///
 /// Round-5 m9 first asked for a dark plate behind the digit ("give them black
 /// backgrounds like the cards in hand") because a bare white numeral on the
 /// saturated red backs read like an iOS unread badge. Rendered on device the
-/// plate was worse than the problem — the owner's call on seeing it: "drop the
+/// plate was worse than the problem - the owner's call on seeing it: "drop the
 /// black background for the card counts, it doesn't look good at all." So the
 /// numeral is bare again, and the badge-y read is answered by WEIGHT and a
 /// hard shadow instead of a plate: heavy white digits carry on the card backs

@@ -1,11 +1,11 @@
-// LocalGameFlowTests.swift — §16.B/§12: verify a full OFFLINE game plays end to
+// LocalGameFlowTests.swift - §16.B/§12: verify a full OFFLINE game plays end to
 // end and reaches the win/lose screen. LocalGame is a thin @MainActor wrapper
 // over the kernel; its bot loop only adds cosmetic pacing (BotDrive.delayMs) on
-// top of these exact calls — newGame, setSeatStrategy, botDrive, legalMoves,
+// top of these exact calls - newGame, setSeatStrategy, botDrive, legalMoves,
 // apply, gameOver. So we drive that same kernel path in a tight loop (no sleeps)
 // and assert the three things #12 asks for: the board is interactive (the human
 // plays), legal-move gating is the kernel's (every move we play was on the
-// kernel's own menu — §3), and the game reaches a decided end (the fool the
+// kernel's own menu - §3), and the game reaches a decided end (the fool the
 // WinView reveals is a real seat and matches the human's own view).
 //
 // The playthrough policy mirrors LocalGame: botDrive advances every non-human
@@ -17,7 +17,7 @@ import FoolishBots
 final class LocalGameFlowTests: XCTestCase {
 
     /// A real opponent from the roster (not `random`), so the bot actually plays
-    /// Durak — preferring the names LocalGame's callers use, any non-random id
+    /// Durak - preferring the names LocalGame's callers use, any non-random id
     /// otherwise.
     private func opponentStrategyId(preferring names: [String]) -> Int {
         let roster = EngineC.roster()
@@ -45,7 +45,7 @@ final class LocalGameFlowTests: XCTestCase {
             let menu = try await engine.legalMoves(seat: humanSeat)
             let playable = menu.filter { $0.type != .wait }
             if playable.isEmpty {
-                // Neither side advanced and it isn't the human's turn — the only
+                // Neither side advanced and it isn't the human's turn - the only
                 // non-terminal stop. Break rather than spin forever.
                 if drive.actions.isEmpty { break }
                 steps += 1
@@ -69,7 +69,7 @@ final class LocalGameFlowTests: XCTestCase {
     }
 
     /// A complete offline game reaches a decided end with kernel-gated human moves
-    /// — the exact precondition RootView needs to route Table → WinView.
+    /// - the exact precondition RootView needs to route Table → WinView.
     func testOfflineGameVsBotReachesADecidedEnd() async throws {
         let botId = opponentStrategyId(preferring: ["robusta", "cordite", "handwritten"])
         var seed = [UInt8](repeating: 0, count: 32)

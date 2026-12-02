@@ -1,4 +1,4 @@
-// L1-budget measurement harness — plays thousands of real engine games and
+// L1-budget measurement harness - plays thousands of real engine games and
 // reports the OBSERVED maxima that size every static buffer in the wasm
 // modules (docs/WASM_L1_BUDGET.md):
 //
@@ -14,7 +14,7 @@
 // Build with the WASM cap set (MAX_LOG_PAIRS=64 MAX_BATTLES=64) and headroom
 // caps (MAX_LOGS=2048 MAX_LEGAL_MOVES=16384) so the observations are TRUE
 // maxima, not clamps. Random strategy is the degenerate-game generator;
-// handwritten is the realistic one — both run, per player count 2..8.
+// handwritten is the realistic one - both run, per player count 2..8.
 //
 // Usage: l1_measure [games_per_config] [seed0]   (defaults 500, 1337)
 

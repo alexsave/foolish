@@ -1,7 +1,7 @@
-// Models.swift — Codable Swift mirrors of the JSON the C bridge emits
+// Models.swift - Codable Swift mirrors of the JSON the C bridge emits
 // (c/ios/ios_api.c). These are the ONLY representation of game state in
 // the app; there is no second, Swift-computed copy of the rules (§3). Field
-// names match the bridge's JSON exactly — change one, change the other.
+// names match the bridge's JSON exactly - change one, change the other.
 //
 // Card uses the compact {s,v} shape from the design doc (§16.A2). The web's
 // PersonalGame wire (suit/value, string statuses) is decoded separately in
@@ -35,7 +35,7 @@ public enum Suit: Int, CaseIterable, Sendable {
     case spades = 0, hearts = 1, clubs = 2, diamonds = 3
 
     public var isRed: Bool { self == .hearts || self == .diamonds }
-    /// Card-face glyph. Kept here (presentation of a suit) — not a game rule.
+    /// Card-face glyph. Kept here (presentation of a suit) - not a game rule.
     public var glyph: String {
         switch self {
         case .spades: return "♠"
@@ -48,7 +48,7 @@ public enum Suit: Int, CaseIterable, Sendable {
 
 public enum CardRank {
     /// Face-value label for a card. The kernel `value` is a rank INDEX, not the
-    /// face number: value 1='2' … 9='10', 10='J', 11='Q', 12='K', 13='A' — the
+    /// face number: value 1='2' … 9='10', 10='J', 11='Q', 12='K', 13='A' - the
     /// web's labels too (c/cardtext/card_text.h CARD_RANK_LABEL). The
     /// 36-card deck (min_value_for 2p = 5) therefore runs value 5..13 = 6..A, so a
     /// value 5 is a SIX, not a five (that off-by-mapping was the "5♦" bug).
@@ -83,7 +83,7 @@ public struct BattleView: Codable, Equatable, Sendable {
     public let defense: Card?    // nil when the attack is still uncovered
 
     // A synthesized memberwise init is internal, so FoolishApp (a separate
-    // module) could not build one — which is why GalleryView's previews did not
+    // module) could not build one - which is why GalleryView's previews did not
     // compile. Decoding a kernel view never needs this; previews do.
     public init(attack: Card, defense: Card?) {
         self.attack = attack
@@ -184,7 +184,7 @@ public enum MoveType: String, Codable, Sendable {
     case attack, cover, pass, pickup, good, wait, unknown
 }
 
-/// One move — a legal-move menu entry, an intent to apply, or (with `seat`) the
+/// One move - a legal-move menu entry, an intent to apply, or (with `seat`) the
 /// move a bot just made (fio_bot_drive result).
 // A move crosses to the kernel as an AWIRE frame (sdk/swift/MoveWire.swift,
 // c/src/awire.c) and never as JSON. Codable is gone with jsonString(), which
@@ -194,7 +194,7 @@ public struct Move: Equatable, Sendable {
     public let cards: [Card]
     /// Cover only: the attack cards being covered, positionally paired with `cards`.
     public let attackCards: [Card]?
-    /// Present only on bot-step results — the seat that acted.
+    /// Present only on bot-step results - the seat that acted.
     public let seat: Int?
 
     public init(type: MoveType, cards: [Card] = [], attackCards: [Card]? = nil, seat: Int? = nil) {
@@ -209,14 +209,14 @@ public struct Move: Equatable, Sendable {
 
 }
 
-/// What a move is worth pausing for — the kernel's classification
+/// What a move is worth pausing for - the kernel's classification
 /// (BOT_PACE_* in c/src/bot_drive.h). The app never turns these into
 /// milliseconds itself: `BotDrive.delayMs` already carries the kernel's answer.
 public enum PacingClass: Int, Codable, Sendable {
     case none = 0
-    /// A silent action folded into this cycle — nothing to watch, no delay.
+    /// A silent action folded into this cycle - nothing to watch, no delay.
     case bundledPassive = 1
-    /// A visible move — cards changed hands.
+    /// A visible move - cards changed hands.
     case move = 2
     /// The bout resolved (discard / pickup / new defender).
     case roundTransition = 3
@@ -224,7 +224,7 @@ public enum PacingClass: Int, Codable, Sendable {
 
 /// Why the kernel's bot cycle stopped (BOT_STOP_* in bot_drive.h).
 public enum BotStop: Int, Codable, Sendable {
-    /// No bot can act — a human's move is owed.
+    /// No bot can act - a human's move is owed.
     case noEligible = 0
     case ended = 1
     /// Something visible landed; render it, wait `delayMs`, then drive again.
@@ -274,12 +274,12 @@ public enum EventType: Int, Codable, Sendable {
     case cardsToTrash = 10
 }
 
-/// One animation event — the kernel's answer to "which card flies where".
+/// One animation event - the kernel's answer to "which card flies where".
 ///
 /// This is the SAME stream the website plays (it decodes evwire and renders it;
 /// it has never derived animations either). The board consumes these with
 /// `matchedGeometryEffect`; it must never diff two `GameView`s to work out what
-/// moved. `BoardDiff.swift` is cancelled for exactly this reason —
+/// moved. `BoardDiff.swift` is cancelled for exactly this reason -
 /// docs/C_CORE_CONSOLIDATION.md F4, docs/IOS_APP_DESIGN.md §16.B4.
 public struct GameEvent: Codable, Equatable, Sendable {
     /// Raw code; use `kind`.
@@ -291,14 +291,14 @@ public struct GameEvent: Codable, Equatable, Sendable {
     /// Raw codes; use `fromLoc` / `toLoc`.
     public let from: Int
     public let to: Int
-    /// `nil` entries are cards the kernel redacted — dealt/drawn into a hand
+    /// `nil` entries are cards the kernel redacted - dealt/drawn into a hand
     /// that is not the viewer's. Render a card back; the identity never arrived.
     public let cards: [Card?]
     /// Cover only: the attack card being covered.
     public let target: Card?
     /// Cover only: which battle.
     public let battle: Int?
-    /// The board AS OF this step, already masked for this viewer — commit it
+    /// The board AS OF this step, already masked for this viewer - commit it
     /// when this event's animation lands, exactly as the website commits the
     /// same per-event snapshot off the wire. It is what makes a multi-action
     /// cycle playable step by step instead of only at its final state, and why
@@ -320,17 +320,17 @@ public struct GameEvent: Codable, Equatable, Sendable {
 ///
 /// The cycle applies 0..n actions and stops on the same conditions as the
 /// website's loop; silent actions bundle rather than costing a delay each.
-/// Everything here is the kernel's answer — the app decides only how to wait
+/// Everything here is the kernel's answer - the app decides only how to wait
 /// and how to draw (docs/C_CORE_CONSOLIDATION.md §5).
 public struct BotDrive: Codable, Sendable {
     public let actions: [BotAction]
-    /// The cycle's animation plan, from the kernel — play these, don't diff.
+    /// The cycle's animation plan, from the kernel - play these, don't diff.
     public let events: [GameEvent]
     /// Raw stop reason; use `stop`.
     public let stopRaw: Int
     /// Loser seat once the game is over, else -1.
     public let ended: Int
-    /// How long to wait before driving again — from the ONE pacing table.
+    /// How long to wait before driving again - from the ONE pacing table.
     public let delayMs: Int
 
     public var stop: BotStop { BotStop(rawValue: stopRaw) ?? .noEligible }

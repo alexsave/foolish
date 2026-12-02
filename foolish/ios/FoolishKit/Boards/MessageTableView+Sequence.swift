@@ -170,13 +170,13 @@ extension MessageTableView {
         closingBeatOwner = mySeq
         // Round-7 (invisible-deal fix): every hand-card slot this sequence OPENS
         // for an incoming deal/refill/pickup (openSlots, below). clearPreHidden()
-        // on teardown CANNOT rescue these — openSlots pulled them back OUT of
-        // preHidden so their slot would lay out — so a step whose flight never
+        // on teardown CANNOT rescue these - openSlots pulled them back OUT of
+        // preHidden so their slot would lay out - so a step whose flight never
         // got built (a landing frame that never published, a poll that timed
         // out, a supersede) leaves its card stuck in `hidden`: laid out, opacity
         // 0, its slot reserved but nothing ever drawn in it. That is precisely
         // the "no animation for our deal, then the cards move over and we have
-        // invisible cards in our hand" report — the deal opened the fan but its
+        // invisible cards in our hand" report - the deal opened the fan but its
         // flight never landed and nothing took the veil back down. Tracked here
         // and force-revealed in the teardown so an open can NEVER end with a
         // card invisible, whatever went wrong mid-flight (`flyPlacement` already
@@ -247,12 +247,12 @@ extension MessageTableView {
                 AnimLog.say("stream#\(run) superseded by seq \(animSequenceToken) - teardown skipped, \(openedThisSeq.count) opens handed on, \(flownThisSeq.count) flown groups \(reversalCollecting ? "deposited for reversal" : "dropped")")
             }
         }
-        // The counts are ALREADY frozen to the pre-move board by the caller —
+        // The counts are ALREADY frozen to the pre-move board by the caller -
         // synchronously, before this Task ever got to run (see `freezeCounts`).
         // They used to be frozen right here, one `await` in, which is a paint or
         // two too late: the board had already drawn every badge at its FINAL
         // count, and then this yanked them back down to start the sequence. That
-        // is the twitch — "the other players' card display twitches briefly
+        // is the twitch - "the other players' card display twitches briefly
         // while our pickup animation plays, as if it was making room for the
         // dealt card, but changed its mind."
         //
@@ -364,15 +364,15 @@ extension MessageTableView {
                 AnimLog.say("stream#\(run) abandoned - seq \(animSequenceToken) took over")
                 return
             }
-            // Bug 10: cut THIS step's incoming hand slot(s) now — not at the
-            // sequence's start — animated over the flight so my present cards
+            // Bug 10: cut THIS step's incoming hand slot(s) now - not at the
+            // sequence's start - animated over the flight so my present cards
             // make room AS the deal arrives, never seconds early while some
             // other seat's deal or a pickup animates first. Must precede the
             // build below: `openReplayFlights` reads the landing slot's frame,
             // which only publishes once the slot is laid out.
             let landing = self.myHandLandingIds(ev)
             if !landing.isEmpty {
-                openedThisSeq.formUnion(landing)   // rescue set — see the teardown defer
+                openedThisSeq.formUnion(landing)   // rescue set - see the teardown defer
                 // Open the fan for this step's incoming card(s). The make-room is
                 // cut NOW (this step, not the sequence's start) so my present cards
                 // shift exactly as the deal arrives, never seconds early (bug 10).
@@ -723,7 +723,7 @@ extension MessageTableView {
             }
         }
         AnimLog.say("stream#\(run) end")
-        // Bug 9: a stale sequence must not settle the results screen either —
+        // Bug 9: a stale sequence must not settle the results screen either -
         // the sequence that replaced it owns when the board gives way.
         if view.isOver, mySeq == animSequenceToken { settleResults() }
     }

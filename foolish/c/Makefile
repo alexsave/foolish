@@ -14,7 +14,7 @@ SHARED  := ../../shared/c
 comma := ,
 # -flto links the engine, legal-move generator and bots as one unit so the
 # tiny per-ply leaf calls (can_cover, game_done, should_bot_act, card_eq,
-# hand_remove_card — 100M–300M calls in a cordite eval) inline into the rollout
+# hand_remove_card - 100M–300M calls in a cordite eval) inline into the rollout
 # hot loops instead of being cross-translation-unit calls. ~1.5x faster cordite
 # eval, bit-identical play (verified: same mean_finish / win_rate / histogram,
 # CD_DIFFTEST clean). The win grows with player count.
@@ -29,7 +29,7 @@ endif
 # across cores (the engine RNG and all cordite scratch state are _Thread_local,
 # so games don't race; results are identical to serial). Off by default so a
 # plain `make` needs no libomp. On macOS/clang you'll also want libomp
-# (brew install libomp) — gcc has it built in.
+# (brew install libomp) - gcc has it built in.
 ifeq ($(OMP),1)
   CFLAGS  += -fopenmp
   LDFLAGS += -fopenmp
@@ -349,7 +349,7 @@ $(call host_test,replay_rebuild_difftest,tests/replay_rebuild_difftest.c)
 $(call host_test,msg_wire_test,tests/msg_wire_test.c)
 # Animation core (c/src/anim_plan.h): the C twins of the React animation-quality
 # tests (e2e/optimistic_animation, optimistic_revert, reconcile) plus plan
-# building. The owner's headline ask — the quality tests live in C now.
+# building. The owner's headline ask - the quality tests live in C now.
 # The name-entry drawer decision (c/src/msg_expand.h): the C home of the eight
 # cold opens that measured WHEN Messages honours an `.expanded` request. A pure
 # transition function, so no game and no arguments - it either matches the
@@ -461,13 +461,13 @@ oracle-answer-test:
 #
 # This is macOS + Xcode ONLY (needs xcrun/libtool/xcodebuild and
 # the iOS SDKs). On Linux/CI, `make ios-smoke` exercises the identical bridge
-# natively (clang) — it is the portable proof that new->legal->apply->state and
+# natively (clang) - it is the portable proof that new->legal->apply->state and
 # a full game run through the Swift entry points.
 #
 # Caps: the wide human-game caps the production wasm rules module uses
 # (MAX_BATTLES=64 etc.), because human games reach states the compact arena
 # never does (huge post-pickup hands). CD_LEAFBOOK is required by octogen
-# (src/leafbook_data.h is committed). NO -flto here — the xcframework is linked
+# (src/leafbook_data.h is committed). NO -flto here - the xcframework is linked
 # by Xcode, and per-TU objects keep the archive portable across Xcode versions.
 IOS_MIN_VERSION := 15.0
 IOS_CAPS   := -DMAX_LOG_PAIRS=64 -DMAX_BATTLES=64 -DMAX_MOVE_CARDS=28 \
@@ -633,7 +633,7 @@ ios-smoke: build/ios_smoke
 # racing Starts, stale taps and evaporated sends, checking safety (nobody ever
 # renders a seat that isn't theirs), exclusion, convergence and liveness.
 # Runnable without a Mac; the file header lists the Swift functions it ports
-# line for line — keep them in step.
+# line for line - keep them in step.
 .PHONY: msg-flow-sim
 $(call ioshost_prog,msg_flow_sim,tests/msg_flow_sim.c)
 msg-flow-sim: build/msg_flow_sim
@@ -641,7 +641,7 @@ msg-flow-sim: build/msg_flow_sim
 	./build/msg_flow_sim 300 8 1
 	./build/msg_flow_sim 300 4 1
 
-# The online packed-view decode is now pure Swift (MaskedView) — see
+# The online packed-view decode is now pure Swift (MaskedView) - see
 # ios/FoolishTests/PackedViewTests.swift, which replaces the retired C harness.
 
 # Golden fixtures for the Swift suite (§16.A3), both written from the SAME
@@ -777,7 +777,7 @@ wasm-cc-check:
 WASM_LLVM_MAJOR ?= 22
 # Optimize for SIZE (-Oz), not speed (-O3). Measured: -Oz cuts every module
 # ~40% (bots 194->116KB, rules 49->27KB, guards 20->12KB embedded b64 drops
-# ~105KB) for ~0 warm-perf cost — cordite's hot loop is bitboard popcount/ctz
+# ~105KB) for ~0 warm-perf cost - cordite's hot loop is bitboard popcount/ctz
 # that both opt levels compile identically, and V8's TurboFan re-optimizes the
 # hot functions the same way regardless. On the edge it's also FASTER cold: a
 # smaller module means ~2x quicker TurboFan compile and far less base64 to
@@ -786,13 +786,13 @@ WASM_LLVM_MAJOR ?= 22
 WASM_OPT   ?= -Oz
 
 # --- Post-link Binaryen (wasm-opt) size pass ------------------------------
-# clang/wasm-ld compile each object in ISOLATION here — LTO is banned (it
+# clang/wasm-ld compile each object in ISOLATION here - LTO is banned (it
 # corrupts the indirect-function table, see WASM_FLAGS). wasm-opt runs on the
 # already-LINKED binary, so it is the only stage that can clean up / inline
 # ACROSS the object boundary. REQUIRES binaryen (`wasm-opt`) on PATH to build
 # bots.wasm; CI does not rebuild the wasm (it ships the committed .gz), so this
 # is a build-time dep only for whoever regenerates the asset. Correctness is
-# gated by the SAME suites that caught the LTO table corruption — the embedded
+# gated by the SAME suites that caught the LTO table corruption - the embedded
 # module then fed e2e/wasm_kernel_fuzz + e2e/bot_parity (both green; the fuzz
 # is native now, c/tests/tests.c test_doors_survive_hostile_bytes).
 #
@@ -802,8 +802,8 @@ WASM_OPT   ?= -Oz
 # p50 (octogen/semtex/cordite/fulminate all within noise). So the win is module
 # size / cold-start, not per-move speed. Plain -Oz is ~150 B smaller but is
 # size-over-speed and unverified for warm latency, so it is NOT the default.
-# rules/guards are already at clang -Oz's floor — wasm-opt is a no-op-to-worse
-# there — so only bots enables it; WASM_POSTOPT stays empty for the others.
+# rules/guards are already at clang -Oz's floor - wasm-opt is a no-op-to-worse
+# there - so only bots enables it; WASM_POSTOPT stays empty for the others.
 WASM_OPT_BIN  ?= wasm-opt
 # General manual override for any module, e.g. `make wasm WASM_POSTOPT=-Oz`.
 WASM_POSTOPT  ?=
@@ -812,23 +812,23 @@ WASM_BOTS_POSTOPT ?= $(if $(strip $(WASM_POSTOPT)),$(WASM_POSTOPT),-O2 --inlinin
 # bulk-memory is on in every module (-mbulk-memory); the rest are stock LLVM
 # output features wasm-opt must be told to accept before it will touch the binary.
 WASM_OPT_FEATURES ?= --enable-bulk-memory --enable-mutable-globals --enable-sign-ext
-# $(call wasm_postopt,<flags>,<file>) — rewrites <file> in place, or a no-op
+# $(call wasm_postopt,<flags>,<file>) - rewrites <file> in place, or a no-op
 # when <flags> is empty.
 define wasm_postopt
 $(if $(strip $(1)),$(WASM_OPT_BIN) $(WASM_OPT_FEATURES) $(1) $(2) -o $(2),:)
 endef
 # -mbulk-memory: memcpy/memset (incl. clang-lowered struct copies) become the
 # wasm memory.copy/memory.fill instructions, which every 2020+ runtime (V8,
-# JSC, SpiderMonkey, Deno edge) executes as native memmove — the hand-rolled
+# JSC, SpiderMonkey, Deno edge) executes as native memmove - the hand-rolled
 # word-loop shim showed up at ~5% of cordite's wasm profile.
 # NO -flto: wasm-ld LTO corrupts the indirect-function table for the
-# address-taken hook/strategy pointers — engine_snap_hook calls trap with
+# address-taken hook/strategy pointers - engine_snap_hook calls trap with
 # "table index out of bounds"; caught by the fuzz suite. No -ffast-math
 # either: wasm float semantics must stay IEEE-identical to the TS oracles
 # the parity suite compares against.
 # MAX_LEGAL_MOVES=4096 matches every native build (arena, difftests, eval).
 # The rules module briefly shipped 65536 "for hardening", but action
-# validation is direct rule-checking (handle_*), NOT enumeration membership —
+# validation is direct rule-checking (handle_*), NOT enumeration membership -
 # the buffer only feeds the exported move MENU, where the legal.c cap guards
 # already stop combinatorial blowups safely at any value. 65536 cost 10.9MB
 # of the module's 12MB for zero correctness benefit.
@@ -837,7 +837,7 @@ endef
 # Instrumenting the enumerator (-DLEGAL_STATS, legal.c) over every shipped bot
 # family × player counts 2–8 (52-card deck at 6–8p, production-accurate) shows
 # the DEFENDER cover-combination menu saturates the buffer (>16,384) in ordinary
-# large-hand 8-player states — e.g. a 20–23 card hand over 4 uncovered battles
+# large-hand 8-player states - e.g. a 20–23 card hand over 4 uncovered battles
 # enumerates 5,616–16,384+ covers. That is real reachable bot play, not a
 # corrupt state; the plan's decision rule (max > 2,900 → keep 4096) fires, and
 # unlike rules.wasm (which serves the human UI, where a truncated cover menu is
@@ -846,22 +846,22 @@ endef
 # cap asymmetry is deliberate. (bots already truncates the widest 8p states at
 # 4096; 1024 would only truncate MORE.)
 # WORLD_LOG_CAP=40: sampled-world/trial/difftest Game slots keep a 40-entry
-# discard-only log instead of the full 512 (see cordite_sim.h) — the research
+# discard-only log instead of the full 512 (see cordite_sim.h) - the research
 # full-log world modes stay native-only. 3 x 61KB per bots.wasm instance.
 # Stack: the bots build now ships 64 KiB (override in WASM_BOT_LDFLAGS below),
 # down from 256 KiB, once three changes together collapsed the shadow-stack
 # high-water (docs/BOTS_WASM_MEMORY_PLAN.md §6). A wasm stack canary
-# (e2e/stack_canary.mts — paint 0xA5, run the shipped-bot corpus through the
+# (e2e/stack_canary.mts - paint 0xA5, run the shipped-bot corpus through the
 # production bridge, scan) measured the pre-work worst case at 179 KiB, driven by
 # (1) sim_solve_rec's 48-frame recursion carrying ~3.2 KiB/frame of fat locals and
 # (2) the int[MAX_LEGAL_MOVES] index arrays in the heuristic choosers (handwritten
 # 112 KiB, and the struct-rollout espresso frame semtex/fulminate reach). The three
 # changes: M7a hoists the solver's move buffer + child SimState into depth-indexed
-# BSS (cordite_sim.c — scalar frames, recursion depth-capped at 48); M2-stream
+# BSS (cordite_sim.c - scalar frames, recursion depth-capped at 48); M2-stream
 # rewrites handwritten's chooser as a single streaming pass (no index arrays); and
 # the ship-set trim drops semtex/fulminate (the bots that reached the struct-rollout
 # espresso frame). The shipped MC bots (octogen/cordite) use the bitboard rollout
-# exclusively, so with the solver hoisted the measured high-water is 13.2 KiB —
+# exclusively, so with the solver hoisted the measured high-water is 13.2 KiB -
 # 64 KiB is 4.8x that (the recursion depth cap makes ~15 KiB a near-hard ceiling,
 # so this margin is conservative). --stack-first keeps any regression a loud trap,
 # and CI's mem job runs unpinned games. Net vs 256 KiB: −192 KiB stack at +102 KiB
@@ -869,9 +869,9 @@ endef
 # wasm-bots-only); the solver hoist is behavior-neutral (_Thread_local, native OMP
 # safe; SIG-identical) so native play is unchanged.
 # MAX_MOVE_CARDS=28: for ANY state reachable with <= 52 distinct cards no
-# legal move exceeds 26 cards — an attack/pass of k needs the defender to
+# legal move exceeds 26 cards - an attack/pass of k needs the defender to
 # hold >= k (2k <= 52), a cover of n needs n covers + n table attacks
-# (2n <= 52) — so 28 emits the identical move set for every real game (the
+# (2n <= 52) - so 28 emits the identical move set for every real game (the
 # production deck is 36). Only corrupt/hostile marshaled states (duplicate
 # cards) could enumerate wider moves, which the caps drop by design.
 #
@@ -916,7 +916,7 @@ WASM_FLAGS := --target=wasm32 $(WASM_OPT) -nostdlib -ffreestanding -mbulk-memory
               -Wl,--strip-all
 # CD_TT_BITS=12 + CD_TT_2WAY: the cordite endgame solver's transposition table
 # (bump-allocated on first play) is the largest driver of bots.wasm's RUNTIME
-# peak — it grows, unlike the static caps above. 16 = 1 MiB; 13 = 128 KiB; 12 =
+# peak - it grows, unlike the static caps above. 16 = 1 MiB; 13 = 128 KiB; 12 =
 # 64 KiB (4,096 entries, exactly one wasm page → L1d-resident). It's a
 # memoization cache, but the solver is node-budget-limited, so table size is a
 # bot-STRENGTH knob, sized by the per-game move-divergence study
@@ -955,10 +955,10 @@ WASM_FLAGS := --target=wasm32 $(WASM_OPT) -nostdlib -ffreestanding -mbulk-memory
 # that an object keeps its source's directory.
 wasm_sorted = $(foreach o,$(sort $(notdir $(1:.c=.o))),$(filter %/$(o:.o=.c),$(1)))
 
-# Explicit export allow-list — only the memory (above) + wasm_* API the TS
+# Explicit export allow-list - only the memory (above) + wasm_* API the TS
 # bridge actually calls (engine.ts / bots.ts). This REPLACES -Wl,--export-all,
 # which exported every internal C symbol by name (41 in rules.wasm, 98 in
-# bots.wasm — solver scratch, difftest reporters, *_oracle_/*_old_ strategy
+# bots.wasm - solver scratch, difftest reporters, *_oracle_/*_old_ strategy
 # variants that production never calls) AND pinned each as a GC root, blocking
 # wasm-ld's dead-code elimination of the unreferenced ones. Explicit exports
 # shrink the name section and let the linker drop unreachable code.
@@ -1360,18 +1360,18 @@ wasm-msg-size: build/msg.wasm
 # choose-move bridge. A superset of rules.wasm, loaded only where bots run
 # (edge functions' bot turns, offline harnesses) so the pure rules path keeps
 # the smaller module.
-# Note: the distilled strategy (research, strength-negative — see
+# Note: the distilled strategy (research, strength-negative - see
 # CORDITE_RESEARCH.md) stays native-arena-only; it is deliberately NOT in the
 # production bot module.
 # The SHIPPED difficulty-ladder bots (Durak Bot Ordnance Chart), all now ported
-# to wasm — random, simple_heuristic, handwritten_prod, firecracker, blackpowder,
-# cordite, octogen (the full seven rungs) — plus the two heuristics the MC bots
+# to wasm - random, simple_heuristic, handwritten_prod, firecracker, blackpowder,
+# cordite, octogen (the full seven rungs) - plus the two heuristics the MC bots
 # call as rollout policies: espresso and handwritten (arena builds,
 # cordite_strategy.c:591-594; also firecracker/blackpowder's rollouts).
 # robusta_strategy.c rides along because firecracker IS robusta's MC with an
 # espresso rollout (firecracker_strategy.c calls robusta_mc_choose). Dropped
 # entirely (no ladder slot, no dep of a shipped bot): champion, ultimate_champion,
-# hacker, fulminate, espresso_prod — their code + static data leave the
+# hacker, fulminate, espresso_prod - their code + static data leave the
 # module. NOTE: robusta/blackpowder MC rolls a full Game + LegalMoves per sample;
 # those were stack locals (fine on native's 8 MB stack) and are hoisted to
 # lazily-malloc'd per-thread scratch so they fit the 22 KiB bots.wasm shadow
@@ -1436,8 +1436,8 @@ WASM_BOT_SRC := src/game.c $(SHARED)/deal_rng.c $(SHARED)/b32.c src/legal.c src/
 
 # PER-FILE opt (a mix one clang invocation can't express): the profiled hot MC
 # core is built at -O3, everything else at -Oz. -O3 on those five files cuts the
-# heavy belief bots' (octogen/semtex) end-to-end p50 ~15% — the thinking-bot
-# latency that the 2s CPU cap actually gates — while keeping the rest of the
+# heavy belief bots' (octogen/semtex) end-to-end p50 ~15% - the thinking-bot
+# latency that the 2s CPU cap actually gates - while keeping the rest of the
 # module -Oz. That's cold code the edge runtime's short-lived workers never tier
 # up past Liftoff, so -O3 there only bloats the module (and its cold-start
 # compile) for no speed. Measured: this MC-core mix MATCHES whole-module -O3 p50
@@ -1446,7 +1446,7 @@ WASM_BOT_SRC := src/game.c $(SHARED)/deal_rng.c $(SHARED)/b32.c src/legal.c src/
 # Split the shared flags into compile-only vs link-only so per-file opt applies.
 # CD_WASM_OVERLAY (M8, docs/BOTS_WASM_MEMORY_PLAN.md) is added HERE, not in the
 # shared WASM_FLAGS: it aliases the replay scratch into cordite_sim.c's solve_ws,
-# which only the bots module links — rules.wasm has no solver, and native builds
+# which only the bots module links - rules.wasm has no solver, and native builds
 # run OMP games in parallel where the alias would race. bots-module compile only.
 # -DCD_LEAFBOOK: octogen's shipped endgame oracle (c/LEAFBOOK.md). octogen
 # enables it per-decision (cd_sim_set_leafbook); it terminates round-boundary
@@ -1464,14 +1464,14 @@ WASM_BOT_SRC := src/game.c $(SHARED)/deal_rng.c $(SHARED)/b32.c src/legal.c src/
 #
 # 1. The LOG EXPORT, which wasm_api.c's export_logs writes UNCHECKED:
 #    2 + MAX_LOGS x (4 + MAX_LOG_PAIRS x 2) = 135,170 B at 1024/64. That coupling
-#    is why MAX_LOGS could not exceed 558 at the old 72 KiB — 512 was never a
-#    choice — and it is a _Static_assert in wasm_api.c now rather than a comment,
+#    is why MAX_LOGS could not exceed 558 at the old 72 KiB - 512 was never a
+#    choice - and it is a _Static_assert in wasm_api.c now rather than a comment,
 #    after a MAX_LOGS bump sailed straight past it.
 #
 # 2. The LOG IMPORT, which is bigger: the session log arrives UNTRIMMED, and
 #    ~40% of its records are dead goods (measured: 52% at 8 players). Sizing for
 #    ~3072 raw records means the kernel can accept the whole stream and filter
-#    it ITSELF. The alternative was TS pre-filtering to fit the buffer — i.e. a
+#    it ITSELF. The alternative was TS pre-filtering to fit the buffer - i.e. a
 #    rules decision ("which goods are live?") taken in TypeScript, which is the
 #    one thing this repo does not do.
 #
@@ -1483,16 +1483,16 @@ WASM_BOT_CFLAGS  := $(filter-out -Wl% $(WASM_OPT),$(WASM_FLAGS)) -DCD_WASM_OVERL
                     -DFOOLISH_SEEDED_BOTS_ONLY
 # bots-only 22 KiB shadow stack. Adversarial canary (e2e/rules_stack_canary.mts
 # for the cover path + e2e/stack_canary.mts for the solver path) measures the
-# PRODUCTION worst at 14.3 KiB — the cover enumeration (calc_cover_moves'
+# PRODUCTION worst at 14.3 KiB - the cover enumeration (calc_cover_moves'
 # CoverOption opts[64] ~9.5 KiB + ~576 B per uncovered battle), which dominates
 # the solver's ~12 KiB. Real games cap the defender at <=6 uncovered battles, so
 # 22 KiB is 1.54x the production worst. Only a CORRUPT/hostile marshaled state
 # with >~22 uncovered battles could exceed it (the cover frame is linear in
-# battle count) — and that traps cleanly under --stack-first, never corrupts,
+# battle count) - and that traps cleanly under --stack-first, never corrupts,
 # exactly as the rules 32 KiB choice accepts. bots is server-side and only ever
 # marshals engine-produced states (<=6 battles), so this path is unreachable in
 # production. Net: -42 KiB stack takes bots' INITIAL linear memory 14 -> 13 pages
-# (893,664 -> 850,656 B; the module still grows a TT on top at runtime — see the
+# (893,664 -> 850,656 B; the module still grows a TT on top at runtime - see the
 # peak table in docs/WASM_L1_BUDGET.md). Trailing -z stack-size wins in wasm-ld.
 # Both canaries painted the stack of the whole-kernel test module
 # (bots_test.wasm) and went with it on 2026-10-17 - their last tree is 60f10e72.
@@ -1513,7 +1513,7 @@ $(eval $(call C_VARIANT,build/botobj,WASM_CC,WASM_BOT_OBJ_FLAGS,build/layout/bot
 WASM_BOT_OBJ    := $(call c_objs,build/botobj,$(WASM_BOT_SRC))
 
 # ---------------------------------------------------------------------------
-# web.wasm — THE BROWSER'S LINK OF THE SAME KERNEL.
+# web.wasm - THE BROWSER'S LINK OF THE SAME KERNEL.
 #
 # Not a second kernel. Byte-for-byte the same OBJECTS as the Oracle's links
 # ($(WASM_BOT_OBJ)), the same compile flags, the same layout hash, the same
@@ -1521,7 +1521,7 @@ WASM_BOT_OBJ    := $(call c_objs,build/botobj,$(WASM_BOT_SRC))
 # is a GC root: wasm-ld drops every function no exported name reaches. That is
 # the doctrine's "per call site, by export allow-list"
 # (../docs/ARCHITECTURE_AS_A_PATTERN.md Part 1 piece 1, Part 3 move 3) rather than
-# the "per role" split that killed guards.wasm and rules.wasm — those were three
+# the "per role" split that killed guards.wasm and rules.wasm - those were three
 # SOURCES answering one question, and two of them could answer it differently.
 # Two links of one object set cannot: any function present in both is the same
 # bytes, because it came out of the same .o.
@@ -1536,7 +1536,7 @@ WASM_BOT_OBJ    := $(call c_objs,build/botobj,$(WASM_BOT_SRC))
 # the browser to compile, and -720,896 B of linear memory in the tab. What the
 # browser was paying for and never ran: the four Monte-Carlo brains and cordite's
 # solver working set and leaf book (~92 KB of the 182 KB CODE section), plus the
-# whole C Table — wasm_table_bot_drive ALONE is 40,716 B of code, 22% of the old
+# whole C Table - wasm_table_bot_drive ALONE is 40,716 B of code, 22% of the old
 # module. The bot loop runs in the server (c_base, native C), and the in-browser
 # Infinite Oracle is already its own module (oracle.wasm / oracle-mt.wasm), so
 # every one of those bytes was downloaded and never called.
@@ -1544,7 +1544,7 @@ WASM_BOT_OBJ    := $(call c_objs,build/botobj,$(WASM_BOT_SRC))
 # THE LIST BELOW IS THE BROWSER'S REACH SET, MEASURED, NOT GUESSED.
 # e2e/wasm_web_link.test.ts bundles every browser entry with esbuild (the same
 # machinery as e2e/security_client_boundary.test.ts, tree shaking on), collects
-# every wasm_* name that survives, and fails if one of them is missing here — so
+# every wasm_* name that survives, and fails if one of them is missing here - so
 # a new browser call site that this list does not carry is a red build and never
 # a "not a function" in production. The same test fails if a name here is NOT
 # reachable, so the list cannot rot upward either.
@@ -1553,7 +1553,7 @@ WASM_BOT_OBJ    := $(call c_objs,build/botobj,$(WASM_BOT_SRC))
 # table, natively, in c_base), the bot bridge (the server's bots are native too,
 # and the Oracle's copies live in oracle.wasm), the durable state codec
 # (wasm_export_state / wasm_state_serialize / wasm_state_deserialize, which
-# e2e/security_client_boundary.test.ts denies the browser — they are now absent
+# e2e/security_client_boundary.test.ts denies the browser - they are now absent
 # from the module rather than merely unreferenced by the bundle), and the
 # entries only tests call (wasm_replay_link_parse …), which Node reaches in the
 # native table host (tests/table_host.c).
@@ -1721,11 +1721,11 @@ table-host: build/table_host
 TABLE_HOST_EXPORTS := $(patsubst %,-Wl$(comma)--export=%,$(shell sed -n 's/^ *E.[A-Z], \(wasm_[a-z0-9_]*\),.*/\1/p' tests/table_host.c))
 
 # ---------------------------------------------------------------------------
-# oracle.wasm — the client-side "infinite oracle" replay analyzer
+# oracle.wasm - the client-side "infinite oracle" replay analyzer
 # (docs/INFINITE_ORACLE_DESIGN.md). bots.wasm's brain + the OG_EXPLAIN
 # per-candidate answer + oracle-only hooks (-DFOOLISH_ORACLE_BUILD), rebuilt for
 # the browser's unconstrained-memory regime: TT20 (+2WAY+PACK8 = 8 MiB runtime
-# table — a strength knob, Makefile:296-304) and the default 256 KiB stack (no
+# table - a strength knob, Makefile:296-304) and the default 256 KiB stack (no
 # 22528 override). CD_WASM_OVERLAY stays: it is what makes the answer
 # unconditional (octogen_strategy.c og_explain_on) and repeated complete calls
 # respect the tenancy. NEVER

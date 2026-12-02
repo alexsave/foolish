@@ -53,7 +53,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  /* The dark drop shadow muddies the bright fronds — drop it in fern mode. */
+  /* The dark drop shadow muddies the bright fronds - drop it in fern mode. */
   text-shadow: none;
 }
 

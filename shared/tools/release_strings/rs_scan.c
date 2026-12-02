@@ -119,7 +119,7 @@ static void scan_utf8(report *r, const unsigned char *b, size_t n, const char *h
             /* A PAIR beside non-ASCII text is the Chinese dash (U+2014 twice), correct
              * punctuation in the zh strings (owner, 2026-09-26); only a lone
              * em dash, or a pair in English, is English. "Beside" looks past
-             * spaces, because the zh table spaces its dashes ("{name} 加入了 ——
+             * spaces, because the zh table spaces its dashes ("{name} 加入了 - -
              * 点一下加入") and a space is ASCII whatever language it sits in. */
             size_t before = i, after = end;
             while (before > 0 && b[before - 1] == ' ') before--;

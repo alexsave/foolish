@@ -9,8 +9,8 @@
 // kernel: can_cover (game.c), the deck-size boundary min_value_for and
 // CARDS_PER_PLAYER (card.h), and the LOG_* stream vocabulary (game.h). The
 // public-state model itself (hand counts + known/unseen sets) is
-// replay-specific by nature — the full-state engine has no notion of a
-// spectator's information set — but it now lives beside the engine it
+// replay-specific by nature - the full-state engine has no notion of a
+// spectator's information set - but it now lives beside the engine it
 // mirrors and is difftested against real engine games (tests/
 // replay_v6_test.c, e2e/replay_codec.test.ts).
 //
@@ -63,7 +63,7 @@ static void err_clear(void) { g_err_detail = 0; g_err.version = g_err.log_type =
 // REC_CAP/BN_CAP are build parameters: the native tools keep the huge
 // defaults; the wasm builds set measured caps (see the Makefile). Each
 // recorded choice multiplies the integer by M < 2^21, so the integer needs
-// <= ceil(21/32 x REC_CAP) limbs — BN_CAP derives from REC_CAP unless
+// <= ceil(21/32 x REC_CAP) limbs - BN_CAP derives from REC_CAP unless
 // explicitly overridden.
 #ifndef REPLAY_REC_CAP
 #define REPLAY_REC_CAP 65536
@@ -175,7 +175,7 @@ typedef struct { uint32_t cum, w, M; } RecChoice;
 #define REC_CAP REPLAY_REC_CAP  // build parameter; overflow is a clean error
 #ifdef CD_WASM_OVERLAY
 // M8: g_rec aliases into solve_ws (see wasm_overlay.h). Written-before-read
-// every call — the Coder's n_rec index starts at 0, so entry [i] is stored
+// every call - the Coder's n_rec index starts at 0, so entry [i] is stored
 // before it is ever read back in the finish/decode pass.
 _Static_assert((size_t)REC_CAP * sizeof(RecChoice) <= CD_OVL_BN_OFF, "g_rec overflows its overlay slot");
 #define g_rec ((RecChoice *)(cd_overlay + CD_OVL_REC_OFF))
@@ -323,10 +323,10 @@ typedef struct {
     int num_elim;
     int discard;
     // Pending "good" declarations (engine: good_players_mask). Every other
-    // action clears it, so a good only survives to the end of a cut stream —
+    // action clears it, so a good only survives to the end of a cut stream -
     // which is exactly why it needs a wire atom at all.
     uint32_t good_mask;
-    // Decode log stream, written as it happens (NULL while encoding — the
+    // Decode log stream, written as it happens (NULL while encoding - the
     // stream is derived output, never read back by the run itself).
     unsigned char *out;
     int out_pos, out_cap;
@@ -364,7 +364,7 @@ static Card id_to_card(int id) {
 // (both encode directions, and a plain decode) leaves it null and pays nothing.
 // It fires
 // from inside the deal/draw/apply_* points because those are where a move is
-// fully RESOLVED — the coder above them still holds only a menu index.
+// fully RESOLVED - the coder above them still holds only a menu index.
 
 static _Thread_local ReplayAtomSink g_atom_sink = 0;
 static _Thread_local void          *g_atom_ctx  = 0;
@@ -395,7 +395,7 @@ static int in_count(const RModel *m) {
 }
 
 // Faithful port of get_next_player_index, including the "<= 1 player left
-// returns current" guard — derived DEFENDER_CHANGE indexes at game end
+// returns current" guard - derived DEFENDER_CHANGE indexes at game end
 // depend on it.
 static int next_in(const RModel *m, int cur) {
     if (in_count(m) <= 1) return cur;
@@ -404,12 +404,12 @@ static int next_in(const RModel *m, int cur) {
     return nx;
 }
 
-// defense-beats-attack — THE kernel rule (game.c), not a re-implementation.
+// defense-beats-attack - THE kernel rule (game.c), not a re-implementation.
 static bool beats(const RModel *m, int def_id, int atk_id) {
     return can_cover(id_to_card(atk_id), id_to_card(def_id), m->power_suit);
 }
 
-/* Preference order: cheap cards first — non-trumps ascending by (value,
+/* Preference order: cheap cards first - non-trumps ascending by (value,
  * suit), then trumps ascending. Menu enumeration order AND the weight decay
  * both follow it, so this ordering is wire format. */
 static int pref_key(const RModel *m, int id) {
@@ -418,7 +418,7 @@ static int pref_key(const RModel *m, int id) {
     return trump * 4096 + id_value(id) * 4 + suit;
 }
 
-// Insertion sort on (pref_key, id) — a total order, so the result is the
+// Insertion sort on (pref_key, id) - a total order, so the result is the
 // unique sequence the TS comparator produced regardless of algorithm.
 static void pref_sort(const RModel *m, int8_t *ids, int n) {
     for (int i = 1; i < n; i++) {
@@ -573,7 +573,7 @@ static void refill(RModel *m) {
     }
 }
 
-// Shared discard+refill+rotation used by the good-transition — and, with a
+// Shared discard+refill+rotation used by the good-transition - and, with a
 // different rotation, by cover/pickup.
 static void discard_table(RModel *m) {
     m->discard += m->num_battles * 2;  // engine counts 2 per battle (all covered)
@@ -637,7 +637,7 @@ static void apply_attack(RModel *m, int seat, const int8_t *ids, int n) {
     }
     emit(m, LOG_ATTACK, seat, -1, pairs, n);
     if (hand_len(m, seat) == 0 && stock_total(m) == 0) {
-        // out on an emptied hand only once the stock is dry — with cards
+        // out on an emptied hand only once the stock is dry - with cards
         // still in the deck the attacker refills at round end
         m->status[seat] = false;
         m->elim[m->num_elim++] = seat;
@@ -660,7 +660,7 @@ static void apply_cover(RModel *m, int b, int cover_id) {
 
     if (hand_len(m, m->defender) == 0) {
         // executeCover's clean-sweep branch: discard, refill (defender
-        // first), defender leads next bout — or goes out if the stock is dry.
+        // first), defender leads next bout - or goes out if the stock is dry.
         discard_table(m);
         refill(m);
         m->first_attacker = m->defender;
@@ -729,7 +729,7 @@ static void apply_pickup(RModel *m) {
 
 // handle_good WITHOUT the round transition: `seat` declares good and the bout
 // stays open because at least one other attacker has not. Only reachable at the
-// end of a cut stream — every other action clears good_players_mask (game.c),
+// end of a cut stream - every other action clears good_players_mask (game.c),
 // so a pending good never survives one.
 static void apply_good(RModel *m, int seat) {
     atom_out(REPLAY_ATOM_GOOD, seat, 0, 0, -1);
@@ -739,7 +739,7 @@ static void apply_good(RModel *m, int seat) {
 
 // executeRoundTransition: the good that closes the bout. The engine logs one
 // GOOD per declaration, so only the attackers who have not already declared
-// (apply_good above) log one here — in seat order, as handle_good's callers
+// (apply_good above) log one here - in seat order, as handle_good's callers
 // reach it.
 static void apply_round_end(RModel *m) {
     atom_out(REPLAY_ATOM_ROUND_END, -1, 0, 0, -1);
@@ -766,7 +766,7 @@ static void apply_round_end(RModel *m) {
 
 typedef struct { int8_t kind; int8_t a; int8_t id; } Opt;  // a: battle or seat; id: the card
 
-// The top-level menu — FIXED order (wire format!): for each seat ascending —
+// The top-level menu - FIXED order (wire format!): for each seat ascending -
 // defender: covers (battle asc, cards in preference order), pass (preference
 // order), pickup; attacker: attacks (preference order). round_end appended once
 // everything is covered. Mirrors the validate* rules, deliberately erring
@@ -886,7 +886,7 @@ static int build_top_menu(RModel *m, Opt *opts, uint32_t *weights) {
             }
         }
     }
-    // A good that does NOT close the bout — handle_good's guards, minus the
+    // A good that does NOT close the bout - handle_good's guards, minus the
     // case where this seat is the last attacker still to declare (the engine
     // would run the transition, which is OPT_ROUND_END below, so offering both
     // would give one log sequence two encodings).
@@ -943,7 +943,7 @@ static int build_pass_cont(const RModel *m, int seat, int v0, int next_seat,
 /* ------------------------------ the reveal ------------------------------ */
 // Reveal ONE hidden card to `seat`, coded uniform over the unseen pool (a
 // uniformly shuffled deck makes the next dealt/drawn card uniform over what is
-// still unseen). The pool is enumerated in ascending id — a canonical order
+// still unseen). The pool is enumerated in ascending id - a canonical order
 // both directions reproduce. Encode pulls the real id from m->rev; decode reads
 // it out of the integer. The card moves unseen -> known[seat], which is what
 // makes every hand in the model an exact hand.
@@ -998,7 +998,7 @@ static void code_varint(Coder *c, uint32_t *val) {
 //   BYTES - the marshaled action bytes (replay.h format), for
 //     replay_encode_v6. Here the player_id -> seat mapping and the round_end
 //     synthesis stay caller-side.
-//   LOGS  — a played game's own GameLog array, for replay_encode_v6_from_game.
+//   LOGS - a played game's own GameLog array, for replay_encode_v6_from_game.
 //     Seats are already seats and the round_end rule is applied here, so no
 //     action ever has to be marshaled into a buffer at all.
 //
@@ -1011,7 +1011,7 @@ typedef struct {
     const GameLog *logs;        // LOGS source; NULL on the BYTES source
     int num_logs;
     int len;
-    int pos;    // read cursor: next unloaded action — a byte offset on the
+    int pos;    // read cursor: next unloaded action - a byte offset on the
                 // BYTES source, a log index on the LOGS source
     int count;  // total actions
     int idx;    // current action index
@@ -1027,7 +1027,7 @@ static bool src_exhausted(const Src *s) { return s->idx >= s->count; }
 
 // A Card as a 1-byte wire id (replay.h): a real card, 0xFF for CARD_NONE
 // ({-2,-2}: a log pair with no target), 0xFE for the hidden card ({-1,-1}).
-// The two sentinels are kept apart on purpose — a hidden PRIMARY means a masked
+// The two sentinels are kept apart on purpose - a hidden PRIMARY means a masked
 // log reached an encoder that needs real cards, and must fail, not encode as
 // "no card".
 static unsigned char rep_wire_of(Card c) {
@@ -1043,10 +1043,10 @@ static unsigned char rep_wire_of(Card c) {
 // indexes `logs` because the round_end rule reads the PREVIOUS log.
 //
 // GOOD is the subtle one. Most GOODs are NOT atoms:
-//   * a GOOD run that ends in a DISCARD is the bout closing — that whole run
+//   * a GOOD run that ends in a DISCARD is the bout closing - that whole run
 //     is the ONE round_end atom, and apply_round_end re-emits the logs; and
 //   * a GOOD followed by any other action is dead state, because every
-//     handler clears good_players_mask (game.c) — the decoder reconstructs
+//     handler clears good_players_mask (game.c) - the decoder reconstructs
 //     good_mask = 0 there whether we code the good or not.
 // What is left is a GOOD in the FINAL run of the stream: a good still pending
 // when the log ends. That is unrepresentable without an atom, and at a mid-game
@@ -1094,7 +1094,7 @@ static int count_atoms_from_logs(const GameLog *logs, int num_logs, int max_atom
 
 // LOGS source: scan to the next atom and load it. Validates exactly what the
 // BYTES source validates, because the logs of a game that ran in THIS process
-// are not automatically trustworthy input — the server's arrive over the wire
+// are not automatically trustworthy input - the server's arrive over the wire
 // (wasm_import_logs) and are masked, so a hidden card here is reachable and
 // must be rejected rather than coded.
 static int src_load_logs(Src *s, int n_seats) {
@@ -1132,7 +1132,7 @@ static int src_load_logs(Src *s, int n_seats) {
         s->loaded = true;
         return 0;
     }
-    // count_atoms_from_logs promised another atom and the logs disagree — only
+    // count_atoms_from_logs promised another atom and the logs disagree - only
     // reachable if the two walks ever fall out of step.
     return REPLAY_EINPUT;
 }
@@ -1363,7 +1363,7 @@ static void model_init(RModel *m, int n, int trump_id, int first_attacker,
     m->trump_id = trump_id;
     m->power_suit = trump_id / 13;
     m->pass_allowed = 1;   // perevodnoy default; the decode overrides from the mode bit
-    int min_v = min_value_for(n);  // THE deck rule — card.h, shared with game.c
+    int min_v = min_value_for(n);  // THE deck rule - card.h, shared with game.c
     int deck_size = 4 * (ACE_VALUE - min_v + 1);
     // Hands start EMPTY: the initial deal is coded card by card (deal_hand_v6)
     // before the first atom, so there is no such thing as a hidden holding here.
@@ -1394,8 +1394,8 @@ static _Thread_local uint32_t g_weights[MENU_CAP];
 // deferred and the decoded stream is fully identity-resolved.
 //
 // Deal one seat's CARDS_PER_PLAYER-card initial hand. A hand is a SET, so we
-// code it as an ASCENDING combination — each card uniform over the unseen cards
-// with a strictly larger id than the last — which spends no bits on within-hand
+// code it as an ASCENDING combination - each card uniform over the unseen cards
+// with a strictly larger id than the last - which spends no bits on within-hand
 // order (the ~log2(6!) per hand an ordered deal would waste). Draws stay
 // single-card ordered reveals (a draw is genuinely time-ordered). Emitted as one
 // LOG_DRAW per seat.
@@ -1615,13 +1615,13 @@ int replay_encode_v6(const unsigned char *in, int in_len,
 
 /* ------------------- v6 from a played game: the re-deal ------------------- */
 
-// The re-deal needs a Game to deal INTO, but only its hands, deck and flip —
+// The re-deal needs a Game to deal INTO, but only its hands, deck and flip -
 // never its logs. A full Game is ~130 KB in the production build (MAX_LOGS x
 // MAX_LOG_PAIRS), which is not worth a second static in a wasm module that
 // already carries one, so this slot stops just past the start of the logs
 // array: the same short-log trick cordite_sim.c plays for its sampled worlds
 // (WORLD_SLOT_BYTES). log_cap = 1 then makes log_alloc route every non-DISCARD
-// append — during a deal, all of them — to its own sink instead of the array.
+// append - during a deal, all of them - to its own sink instead of the array.
 // Per thread, like the coder and model above.
 #define DEAL_SLOT_BYTES (offsetof(Game, logs) + sizeof(GameLog))
 typedef struct { _Alignas(16) unsigned char bytes[DEAL_SLOT_BYTES]; } DealSlot;
@@ -1629,8 +1629,8 @@ static _Thread_local DealSlot g_deal_slot;
 
 // Re-derive a seeded game's deal: the true initial hands (seat-major) followed
 // by the whole remaining stock in draw order, which is the reveal stream v6
-// wants, plus the trump. The flip is deliberately absent from the stock —
-// start_game draws it out — and v6 never lists it, because it IS the header
+// wants, plus the trump. The flip is deliberately absent from the stock -
+// start_game draws it out - and v6 never lists it, because it IS the header
 // trump. Passing the whole stock rather than only the cards this game went on
 // to draw is what the TS producer did too, and costs nothing: run_replay_v6
 // pops reveals as draws happen and never reads the tail.
@@ -1655,7 +1655,7 @@ static int deal_reveals_from_seed(const unsigned char *seed, int seed_len, int n
     // A deal fires the snapshot hook (ENGINE_HOOK_DEAL per seat, plus
     // START_MAGIC and FLIPPED) and engine_snap_hook is the whole thread's, so a
     // re-deal on a host that has one installed would splice a whole imaginary deal into
-    // the animation plan it is building — the exact bug the bot_drive harness
+    // the animation plan it is building - the exact bug the bot_drive harness
     // found in the choose path (bot_drive.c choose_move). And start_game
     // consumes the deal RNG and leaves wide mode set, which draw_index reads
     // for every game in this thread. Both outlive this call, so both get put
@@ -1710,14 +1710,14 @@ static int encode_v6_for_game(const Game *g, const unsigned char *seed, int seed
     // the game still carries one. ONLY while has_flipped: once the trump has
     // been drawn, `flipped` is not a reliable witness. This kernel keeps the
     // card and only clears the flag, but a game that has round-tripped through
-    // the server's state blob does NOT — engine.ts marshals a drawn-out trump as
+    // the server's state blob does NOT - engine.ts marshals a drawn-out trump as
     // wire card 0 (marshalGame: `game.flipped ? wireStateCard(...) : 0`), which
     // reads back as a real 6, not a sentinel. There is no way to tell that apart
     // from a genuine 6 here, so trust the flag, not the card.
     //
     // This is a cheap early guard, not the whole defense: a seed that did not
     // deal `g` mainly fails downstream, where the logged opening attack is not
-    // in the menu the wrong deal produces (REPLAY_ENOTINMENU — the v6 test's
+    // in the menu the wrong deal produces (REPLAY_ENOTINMENU - the v6 test's
     // wrong-seed case takes exactly that path on a dry-stock game).
     if (g->has_flipped && rep_wire_of(g->flipped) != (unsigned char)trump_id)
         return -REPLAY_EHEADER;
@@ -1930,7 +1930,7 @@ int replay_decoded_log(const unsigned char *dec, int len, int *at, ReplayDecoded
     return 1;
 }
 
-// The atoms, not the logs — see replay.h. Same decode, same model (the menus
+// The atoms, not the logs - see replay.h. Same decode, same model (the menus
 // ARE the coder's probability model, so the walk is unavoidable either way);
 // only the reporting differs.
 int replay_decode_atoms_v6(const unsigned char *in, int in_len,

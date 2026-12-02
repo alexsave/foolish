@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Paired per-seed OUTCOME test: does a candidate CD_TT_BITS change how a solver
-# bot FINISHES games vs a reference table? This is the decision-grade metric —
+# bot FINISHES games vs a reference table? This is the decision-grade metric -
 # move-hash divergence overcounts (it flags tie-break reshuffles between equally
 # winning lines); an outcome flip is a real strength change. Same seed = same
 # deal + same (TT-independent) opponent, so any fin= difference is attributable
-# to the bot's table size alone. Use a strong opponent (espresso) — weak ones
+# to the bot's table size alone. Use a strong opponent (espresso) - weak ones
 # fail to punish degraded moves (measured: the TT8 flips only appear vs espresso).
 #
 #   tools/tt_divergence_viz/outcome_pair.sh [games] [seed0]
 #   CAND=12 tools/tt_divergence_viz/outcome_pair.sh 2500 720000
 #
 # Env: BOT (octogen) OPP (espresso) PC (2) CAND (13) BASE (22) J (cores) CC
-# Reference numbers (std build): TT8 flips 2/1000, TT13 flips 1/2500 — a candidate
+# Reference numbers (std build): TT8 flips 2/1000, TT13 flips 1/2500 - a candidate
 # at TT12 should be <= 1/2500 with no excess win->loss.
 set -euo pipefail
 trap 'echo "[error] line $LINENO: \"$BASH_COMMAND\" exited $?" >&2' ERR

@@ -1,4 +1,4 @@
-// FSquareButton.swift — a square wood button (1.0(4)), the icon sibling of
+// FSquareButton.swift - a square wood button (1.0(4)), the icon sibling of
 // FButton's wood pills. It backs the Settings/Help pair the message board floats
 // on the LEFT, mirroring the right-hand action column: same WoodFill surface,
 // same sharp corners, hairline border and onWoodText ink, so the two sides read
@@ -27,7 +27,7 @@ struct FSquareButton: View {
     /// accessibility traits for a one-line problem.
     @State private var holdFired = false
 
-    /// `side` is BOTH the width and the height — the board sizes it to the action
+    /// `side` is BOTH the width and the height - the board sizes it to the action
     /// buttons' height so the two sides match (FActionBar's compact pills are 40pt
     /// tall).
     ///
@@ -57,7 +57,7 @@ struct FSquareButton: View {
                 .frame(width: side, height: side)
                 .background(WoodFill())
                 .overlay(Rectangle().strokeBorder(Color.black.opacity(0.35), lineWidth: 1))
-                .clipShape(Rectangle())                        // sharp corners — wood is a plank, not a pill
+                .clipShape(Rectangle())                        // sharp corners - wood is a plank, not a pill
         }
         // The same explicit style its wood-pill sibling wears, for the same
         // reason: no system button decoration may paint outside our plank. See
@@ -84,7 +84,7 @@ struct FSquareButton: View {
     }
 }
 
-/// The Settings (gear) + Rulebook (book) pair — ONE layout for every surface
+/// The Settings (gear) + Rulebook (book) pair - ONE layout for every surface
 /// that floats it bottom-left: the board, the New-game setup and the lobby
 /// (durak-rules-redesign put it on the latter two). Two 40pt squares with a
 /// 16pt gap, so the pair spans one action-button width (40 + 16 + 40 = 96 =

@@ -1,4 +1,4 @@
-// Action wire ("awire" v1) — the packed move a client sends. The SAME bytes
+// Action wire ("awire" v1) - the packed move a client sends. The SAME bytes
 // the browser validates on its client slot (client_table.h client_validate)
 // are POSTed verbatim and applied
 // by rules.wasm on the server: one decoder, compiled into both modules, so
@@ -11,7 +11,7 @@
 //
 // Total length must match exactly; anything else is malformed. Card bytes
 // are clamped into the representable space (hostile ids become real cards
-// the kernel then rejects as not-in-hand — memory-safe by construction).
+// the kernel then rejects as not-in-hand - memory-safe by construction).
 #ifndef CNITRO_AWIRE_H
 #define CNITRO_AWIRE_H
 
@@ -41,7 +41,7 @@ int awire_decode(const unsigned char *buf, int len, AwireAction *out);
 // Byte length of the frame at the head of `buf`, or 0 if the head is malformed
 // or the frame would run past `len`. A frame is self-delimiting given its kind
 // and n, so this lets a CONTAINER walk a stream of concatenated frames with no
-// per-frame length prefix — what the iMessage action chain does (msg_wire.h).
+// per-frame length prefix - what the iMessage action chain does (msg_wire.h).
 // awire_decode is the exact-length form of the same check.
 int awire_frame_len(const unsigned char *buf, int len);
 
@@ -52,7 +52,7 @@ int awire_frame_len(const unsigned char *buf, int len);
 int awire_encode(const AwireAction *a, unsigned char *buf, int cap);
 
 // Applies a decoded action to `g` for `seat` through the canonical handle_*
-// dispatch — the ONE place a move's kind becomes an engine call. Returns true
+// dispatch - the ONE place a move's kind becomes an engine call. Returns true
 // if the engine applied it, false if it was rejected (engine_last_reject
 // carries why) or the kind is unknown / seat out of range. Hosts wrap this with
 // their own snapshot/event bookkeeping; the kind->handler switch is the

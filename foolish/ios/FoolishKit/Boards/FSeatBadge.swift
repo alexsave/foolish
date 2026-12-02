@@ -1,4 +1,4 @@
-// FSeatBadge.swift — an opponent seat, matching the web's PlayerRing seat
+// FSeatBadge.swift - an opponent seat, matching the web's PlayerRing seat
 // (src/components/GameDisplay/PlayerRing.tsx `CardsVisual`): the name on top, a
 // mini fan of red card backs with the hand count centred on it, and the role
 // marks (defender shield / attacker flame / "good" / thinking). No avatars.
@@ -21,7 +21,7 @@ public struct FSeatBadge: View {
     public let saidGood: Bool
     public let thinking: Bool
     public let isOut: Bool
-    /// Dark name text (no shadow) for a LIGHT background — the beige message
+    /// Dark name text (no shadow) for a LIGHT background - the beige message
     /// bubble. The wool board keeps bone text + a shadow (onLight = false).
     public let onLight: Bool
     /// Which seat this badge is, when the board wants its role mark to be a
@@ -210,7 +210,7 @@ public struct FSeatBadge: View {
             // Round-5 M10: the known fix ("apply it") is full-opacity text plus
             // a REAL shadow, not a lighter foreground colour. .semibold plus a
             // slightly stronger shadow (0.7→0.85 opacity, 1.5→2 radius, a full
-            // 1pt drop instead of 0.5) — still 12pt, still skipping the shadow
+            // 1pt drop instead of 0.5) - still 12pt, still skipping the shadow
             // entirely for the onLight bubble variant, whose dark text on the
             // light bubble background never needed one.
             Text(name)
@@ -416,7 +416,7 @@ public struct FSeatBadge: View {
 
     private var a11y: String {
         // Round-5 m2: these were hard-coded English literals while every
-        // visible string in the app goes through FStrings — a ru/ko VoiceOver
+        // visible string in the app goes through FStrings - a ru/ko VoiceOver
         // user got an English board even though the screen itself was
         // localized.
         var parts = ["\(name), \(FStrings.t("ios.a11y.cards", ["n": "\(handCount)"]))"]

@@ -1,7 +1,7 @@
-// MessageGameStore — the App Group store (design §6.1 / §9.3).
+// MessageGameStore - the App Group store (design §6.1 / §9.3).
 //
 // The extension gets no background time and no push (§11.4): the message IS the
-// state. So this store is PURELY an optimization — §6/§7 must survive its total
+// state. So this store is PURELY an optimization - §6/§7 must survive its total
 // loss, and every method here is written so that a missing or corrupt suite
 // degrades to "nothing stored", never a crash.
 //
@@ -33,11 +33,11 @@
 // What the store still keeps, all device-local and none of it touching what the
 // board renders/animates:
 //   • the device NICKNAME;
-//   • per game, the SEAT this device holds (§6.1 — the one fact a fresh bubble
+//   • per game, the SEAT this device holds (§6.1 - the one fact a fresh bubble
 //     cannot always recover, and which a 3+ player game is unplayable without);
 //   • the cosmetic HAND ARRANGEMENT per game (round-8 #4), and the one-shot
-//     JUST-SENT marker (round-9 #5) — both presentation-only.
-// ROUND 9 (owner): the pending-move LEDGER (Rule R §7.4) is removed too — see
+//     JUST-SENT marker (round-9 #5) - both presentation-only.
+// ROUND 9 (owner): the pending-move LEDGER (Rule R §7.4) is removed too - see
 // the note at its old section below.
 
 //
@@ -108,7 +108,7 @@ public final class MessageGameStore {
     /// the FoolishHarness test app rebinds it to a per-fake-participant suite when
     /// you switch players, so each of the 2-8 pretend people gets its OWN seat
     /// cache (which is what a real device has). The shipping extension never
-    /// touches this — it runs on the group named in its own Info.plist.
+    /// touches this - it runs on the group named in its own Info.plist.
     public static var shared = MessageGameStore(suiteName: defaultSuiteName)
 
     /// Read from the RUNNING target's Info.plist rather than hardcoded, because
@@ -128,15 +128,15 @@ public final class MessageGameStore {
     // Round-8 #4: the local player's cosmetic hand arrangement, per game (see
     // the "hand order" section below).
     private let handOrderKey = "fmsg.handorder.v2"   // v1 was JSON; see the header
-    // Round 7: the ONLY per-game fact still persisted — the seat this device holds
+    // Round 7: the ONLY per-game fact still persisted - the seat this device holds
     // in a game, scoped by chat (see `SeatRow`/`chatKey`). A fresh key, so a
     // device upgrading from the old `fmsg.games.v2` blob simply starts empty here
     // (harmless: 2p seats re-infer from the payload, and a mid-game 3+ seat re-
     // caches the next time this device seals a move into that game).
     private let seatsKey = "fmsg.seats.v2"           // v1 was JSON; see the header
     // The suite is nil on an unsigned/misconfigured build (no App Group). That is
-    // not fatal — the cache simply reports empty and every §6/§7 rule still holds
-    // off the payload — so this class NEVER force-unwraps it.
+    // not fatal - the cache simply reports empty and every §6/§7 rule still holds
+    // off the payload - so this class NEVER force-unwraps it.
     public init(suiteName: String) {
         self.defaults = UserDefaults(suiteName: suiteName)
     }
@@ -208,7 +208,7 @@ public final class MessageGameStore {
 
     // MARK: read
 
-    /// This device's seat in `gameId` WITHIN `chatKey`, or nil if unknown — the
+    /// This device's seat in `gameId` WITHIN `chatKey`, or nil if unknown - the
     /// §6.1 primary answer. nil means fall through to §6.2/§6.3. A row that
     /// belongs to a different chat is treated exactly like a cache miss, never
     /// returned: Rule P (§7.2) compares a cached chain against an incoming
@@ -220,7 +220,7 @@ public final class MessageGameStore {
         return row.seat
     }
 
-    /// Persist this device's seat in `gameId` within `chatKey` (§6.1) — the one
+    /// Persist this device's seat in `gameId` within `chatKey` (§6.1) - the one
     /// per-game fact kept in round 7. Overwrites any prior seat for the game (a
     /// device only ever holds one seat in a given game).
     ///
@@ -568,7 +568,7 @@ public final class MessageGameStore {
     // which is the accepted trade. Old `fmsg.pending.v1` blobs are simply
     // never read again.
 
-    // MARK: just sent (round-9 #5) — the chain this device just committed to Send
+    // MARK: just sent (round-9 #5) - the chain this device just committed to Send
     //
     // Pressing Send can tear the extension down (didStartSending's dismiss(),
     // which round 16 narrowed to sends made while EXPANDED; a VC swap on the
@@ -633,7 +633,7 @@ public final class MessageGameStore {
         return true
     }
 
-    // MARK: hand order (round-8 #4) — the sticky arrangement memory, per game
+    // MARK: hand order (round-8 #4) - the sticky arrangement memory, per game
     //
     // The web keeps a client-side "arrangement memory" per game
     // (src/state/clientReconcile.ts reconcileHandMemory/displayedHand): the
@@ -669,7 +669,7 @@ public final class MessageGameStore {
     /// beyond the cap is evicted on write.
     static let handOrderCap = 32
 
-    /// The stored arrangement for `gameId` — card identities in display order —
+    /// The stored arrangement for `gameId` - card identities in display order -
     /// or empty when none was ever saved (kernel order applies).
     public func handOrder(gameId: String) -> [String] {
         allHandOrders()[gameId]?.order ?? []
@@ -696,7 +696,7 @@ public final class MessageGameStore {
         persistHandOrders(map)
     }
 
-    /// Drop `gameId`'s arrangement — called when the game ends (§ the section
+    /// Drop `gameId`'s arrangement - called when the game ends (§ the section
     /// doc above): a finished game's hand no longer needs a preferred order.
     public func clearHandOrder(gameId: String) { setHandOrder([], gameId: gameId) }
 

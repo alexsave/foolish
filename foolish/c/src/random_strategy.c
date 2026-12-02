@@ -1,4 +1,4 @@
-// Random strategy — picks a uniformly random legal move using the
+// Random strategy - picks a uniformly random legal move using the
 // dedicated random_strategy RNG (separate from game-loop Math.random).
 #include "strategy.h"
 

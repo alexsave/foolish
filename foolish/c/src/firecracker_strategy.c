@@ -1,16 +1,16 @@
-// Firecracker — same MC architecture as robusta, but using espresso as the
+// Firecracker - same MC architecture as robusta, but using espresso as the
 // rollout policy instead of handwritten.
 //
 // The key insight: espresso "cheats" by reading opponents' hands directly.
-// Inside robusta's MC simulation, the opp hands are fictional — they came
+// Inside robusta's MC simulation, the opp hands are fictional - they came
 // from sampling the unseen pool that robusta constructed using purely
 // public info. So when espresso reads those hands during simulation, it
-// isn't reading the real game's hidden information — it's reading robusta's
+// isn't reading the real game's hidden information - it's reading robusta's
 // own guess. That gives every simulated player oracle-quality decisions
 // against the same fictional state, producing a sharper, more strategic
 // rollout than handwritten provides.
 //
-// Public-info only at the OUTER level (robusta's MC) — same legitimacy as
+// Public-info only at the OUTER level (robusta's MC) - same legitimacy as
 // the base robusta strategy.
 
 #include "firecracker_strategy.h"

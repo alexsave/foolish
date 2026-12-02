@@ -1,7 +1,7 @@
-// SettingsView.swift — §6 screen 6 / §16.E3. Haptics toggle, account block
+// SettingsView.swift - §6 screen 6 / §16.E3. Haptics toggle, account block
 // (with sign-out + DELETE ACCOUNT seams), licenses, links, and a DEBUG-only
 // feature-flag list (§16.E2). Account actions are seams until auth lands (M-D)
-// and the deletion endpoint exists (§9, §16.E3) — they must not be faked (no
+// and the deletion endpoint exists (§9, §16.E3) - they must not be faked (no
 // mailto); they're disabled with an explanatory note until wired.
 //
 // THE LANGUAGE ROW STAYS HERE, and only here (owner). The iMessage board's gear

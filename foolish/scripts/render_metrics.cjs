@@ -4,7 +4,7 @@
 //
 // Two workflows co-own the one comment: the metrics job fills the perf tables,
 // the coverage job fills the coverage slot when its (slower) run finishes.
-// Neither clobbers the other — each preserves the other's slot on update (see
+// Neither clobbers the other - each preserves the other's slot on update (see
 // spliceSlot / extractSlot).
 'use strict';
 
@@ -31,7 +31,7 @@ const kb = (b) => b == null ? 'n/a' : `${(b / 1024).toFixed(1)} KB`;
 const n0 = (n) => n == null ? 'n/a' : Math.round(n).toLocaleString('en-US');
 
 // delta cell with a NOISE BAND: a change smaller than `band` (fraction of base)
-// is wall-clock noise, not a win/regression — show it grey (⚪ ≈), never
+// is wall-clock noise, not a win/regression - show it grey (⚪ ≈), never
 // green/red. `lowerIsBetter` flips which direction earns 🟢.
 function deltaCell(base, head, { lowerIsBetter = true, fmt = String, pct = true, band = 0 } = {}) {
   if (base == null || head == null) return 'n/a';
@@ -47,7 +47,7 @@ function deltaCell(base, head, { lowerIsBetter = true, fmt = String, pct = true,
 
 // speed stat: base/head cell shows "median ±halfSpread"
 const spd = (s) => s == null ? 'n/a' : `${n0(s.med)}${s.hi != null ? ` ±${n0((s.hi - s.lo) / 2)}` : ''}`;
-// Neutral when the two [lo,hi] ranges OVERLAP — the medians are statistically
+// Neutral when the two [lo,hi] ranges OVERLAP - the medians are statistically
 // indistinguishable, so a no-op PR never shows a green/red "win". Only a clean
 // separation earns an arrow.
 const spdRow = (label, b, h) => {

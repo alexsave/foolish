@@ -1,4 +1,4 @@
-// Octogen — semtex's successor: the same engine plus a stage-3 REPLY
+// Octogen - semtex's successor: the same engine plus a stage-3 REPLY
 // TOURNAMENT (the first opponent reply in each final-duel world is chosen
 // by search over their legal replies, not assumed from the rollout policy).
 // See OCTOGEN.md. Derived from semtex (retired, its file removed; cordite lineage below).
@@ -7,11 +7,11 @@
 // counts, deck count; no LLM, no reading hidden state) with five upgrades:
 //
 // 1. COMPACT WORLDS: sampled worlds keep only the LOG_DISCARD entries of the
-//    real log (the only log type any rollout policy reads — espresso's
+//    real log (the only log type any rollout policy reads - espresso's
 //    discard memory). Trial clones in the hot loop shrink ~8x, buying more
 //    sampled worlds for the same wall-clock.
 // 2. EARLY ROLLOUT EXIT: a rollout returns the moment our seat is
-//    eliminated — the finish position is already determined. At 5-8 players
+//    eliminated - the finish position is already determined. At 5-8 players
 //    this skips the long tail of other players' endgames.
 // 3. EXACT LEAF ENDGAMES: when a rollout funnels to 2 players + empty deck
 //    with few cards, alpha-beta resolves the durak exactly (full info is
@@ -22,7 +22,7 @@
 //    exists (MC vs the real, imperfect opponent decides among the safe set).
 // 5. RANK FLOORS + PER-PLAYER TRUST: a single-card first attack by a
 //    lowest-first opponent (handwritten family, incl. espresso at 3+ in)
-//    reveals their lowest non-trump rank — sampled as a soft constraint in
+//    reveals their lowest non-trump rank - sampled as a soft constraint in
 //    half the worlds. Players that attack with trumps while the deck is
 //    alive get their floors (1 strike) and voids (2 strikes) distrusted:
 //    random and MC-style opponents don't obey either assumption.
@@ -86,10 +86,10 @@ static _Thread_local int og_no_fastroll = 0;   // OG_NO_FASTROLL=1: struct rollo
 // small 2-player deck-empty rollout endgames with the fast bitboard solver
 // instead of handwritten policy play. Against opponents that themselves play
 // endgames exactly (cordite), the exact model is the realistic one.
-// OG_BBLEAF: 2 (default) = pc-aware exact leaf endgames in rollouts —
+// OG_BBLEAF: 2 (default) = pc-aware exact leaf endgames in rollouts -
 // small (OG_BBLEAF_CARDS2, 8) leaves heads-up only; OG_BBLEAF_CARDS
 // (default 0 = off) at 3+ players. Loss analysis showed 12-card leaves at
-// 3+ inject "the endgame will be played perfectly" into mid-game values —
+// 3+ inject "the endgame will be played perfectly" into mid-game values -
 // individually terrible calls (trump-burning covers, passive pickups) that
 // exactly cancel the good calls (paired mirror delta ~0) while costing 3x
 // wall-clock; the replicated win is the heads-up leaf. 1 = OG_BBLEAF_CARDS
@@ -97,7 +97,7 @@ static _Thread_local int og_no_fastroll = 0;   // OG_NO_FASTROLL=1: struct rollo
 static _Thread_local int og_bbleaf = 2;
 static _Thread_local int og_bbleaf_cards2 = 8;
 // OG_ADAPT: void-contradiction => per-seat distrust of floors+voids (on by
-// default — pure evidence, no downside). OG_PROFILE: weak-seat detection +
+// default - pure evidence, no downside). OG_PROFILE: weak-seat detection +
 // LOOSE rollout model for profiled seats.
 static _Thread_local int og_adapt = 1;
 // Reply tournament (octogen's lever): in late-stage worlds the first
@@ -109,7 +109,7 @@ static _Thread_local int og_adapt = 1;
 static _Thread_local int og_reply = 0;   // flat vs semtex; research knob
 static _Thread_local int og_reply_cap = 6;
 static _Thread_local int og_reply_stage = 2;
-// OG_MCDEF (default 0 — measured flat-to-harmful vs semtex, pc3
+// OG_MCDEF (default 0 - measured flat-to-harmful vs semtex, pc3
 // +0.055±0.039; the 50% pickup rate over-models strategic pickups):
 // seats with a proven mc_tell roll out with CD_POL_MCDEF. Research knob.
 static _Thread_local int og_mcdef = 1;
@@ -126,7 +126,7 @@ static _Thread_local int og_solve_cards = 20;
 // The extended 25-28-card window is WIN-HUNT ONLY: taking a proven win is
 // strictly safe (the win re-proves at every subsequent in-window ply), but
 // avoiding "proven losing" moves out there measured HARMFUL against a
-// near-peer (semtex tables pc2: 0 better/5 worse/195) — under optimal play
+// near-peer (semtex tables pc2: 0 better/5 worse/195) - under optimal play
 // they lose, but against an equally imperfect opponent they carry the best
 // swindle equity, which the safe move forfeits. CORDITE.md's
 // adverse-selection guard, one level up.
@@ -146,7 +146,7 @@ static _Thread_local int og_old_budget = 0;    // cordite_old variant: pre-2x wo
 static _Thread_local int og_keep1 = 0, og_keep2 = 0;  // OG_KEEP1/2: candidates kept past stage 0/1 (0=default n/3, 2)
 // Oracle mode (research): multiply the world budget and widen candidate
 // survival for one call. Used by octogen_oracle_strategy_choose to audit
-// loss games — a decision the oracle changes was compute-limited.
+// loss games - a decision the oracle changes was compute-limited.
 static _Thread_local int og_oracle = 0;
 static _Thread_local int og_rollout_policy = 0;       // OG_ROLLOUT: 0=default, 1=espresso, 2=handwritten (struct path)
 // Trump-conservation tie-break: the weak handwritten rollout policy undervalues
@@ -231,10 +231,10 @@ static void og_build_belief(const Game *g, int bot_idx, Belief *B) {
     OG_PROBE(OG_PROBE_RAW);
 
     // Semtex adaptivity: a proven void contradiction means the seat picks up
-    // strategically while holding cover — an MC bot (cordite family) or a
+    // strategically while holding cover - an MC bot (cordite family) or a
     // thinking human. Both floor and void inference model heuristic-family
     // opponents and are wrong for such seats; drop them for the rest of the
-    // game (no draw-expiry reset — the tell is about the PLAYER, not the hand).
+    // game (no draw-expiry reset - the tell is about the PLAYER, not the hand).
     if (og_adapt) {
         for (int p = 0; p < g->num_players; p++) {
             if (!B->mc_tell[p]) continue;
@@ -371,7 +371,7 @@ static _Thread_local int og_full_logs = 0;   // OG_FULL_LOGS=1: bp-style worlds
 static void og_sample_world(Game *g_out, const Game *g_in, int my_idx,
                             const Belief *B, uint32_t seed,
                             bool apply_voids, bool apply_floors) {
-    // OG_FULL_LOGS (research, bp-style worlds) needs the whole log array —
+    // OG_FULL_LOGS (research, bp-style worlds) needs the whole log array -
     // only possible when the world slot is full-size (WORLD_LOG_CAP == 0,
     // every native build); under short slots it degrades to the filter.
     if (og_full_logs && WORLD_LOG_CAP == 0) {
@@ -459,7 +459,7 @@ static _Thread_local int  og_floor_mod = 2;        // floors in 1/mod worlds
 // Roll a sampled world forward; returns my finish position (1..N), or 0 if
 // the simulation didn't terminate. Exits early once my position is known,
 // and resolves small 2-player deck-empty endgames exactly (one attempt per
-// rollout — a failed solve falls back to policy play for good).
+// rollout - a failed solve falls back to policy play for good).
 static int og_simulate(Game *g, int my_idx, int max_turns) {
     int turns = 0;
     bool leaf_tried = false;
@@ -639,7 +639,7 @@ static _Thread_local int og_ex_verdict[600];
 // ---------- root endgame solve (win take + loss avoid) ---------------------
 
 // Solve every root move with a full window when 2 players remain and the
-// deck is empty (the unseen pool IS the opponent's hand — public deduction).
+// deck is empty (the unseen pool IS the opponent's hand - public deduction).
 // Returns the fastest forced-win index, or -1. When no win exists, sets
 // forced_loss[i] for root moves that lose under optimal play; the MC stage
 // avoids them whenever at least one non-losing move exists.
@@ -686,7 +686,7 @@ static int og_try_endgame_solve(const Game *g, int bot_idx,
 
     // OG_EXPLAIN: record an EXACT full-window verdict for every root move
     // (win/loss/draw/unknown), for the deliberation dump. This is a pure probe
-    // — it runs its own budget, then resets the transposition table so the real
+    // - it runs its own budget, then resets the transposition table so the real
     // pruned win-hunt below starts cold exactly as it would with the var unset.
     // Nothing here executes when OG_EXPLAIN is not set.
 #ifdef OG_EXPLAIN_BUILD
@@ -694,7 +694,7 @@ static int og_try_endgame_solve(const Game *g, int bot_idx,
     // decision, to record win/loss/draw per move for the dump. It must be
     // behavior-neutral: the real decision reads the strategy RNG
     // (random_strategy_rng_get) to seed its Monte-Carlo world sampling, and
-    // cd_sim_solve_d advances that RNG — so save it and restore it after, and
+    // cd_sim_solve_d advances that RNG - so save it and restore it after, and
     // reset the transposition table, leaving the real solve/sampling exactly as
     // the shipped build would run it (verified: exact-pick reconstruction stays
     // 0-differ with this on).
@@ -751,7 +751,7 @@ static int og_try_endgame_solve(const Game *g, int bot_idx,
     long avoid_budget = bbsolve ? (long)og_bb_avoid_budget : OG_AVOID_BUDGET;
     long budget = win_budget;
 
-    // Pass 1 — win hunt (blackpowder's loop): fail-soft with an accumulating
+    // Pass 1 - win hunt (blackpowder's loop): fail-soft with an accumulating
     // alpha floor at 0, so losing subtrees prune immediately.
     // OG_BP_SOLVE=1 reverts to blackpowder's exact semantics (alpha starts
     // wide open, any abort bails the whole solve) for A/B testing.
@@ -785,7 +785,7 @@ static int og_try_endgame_solve(const Game *g, int bot_idx,
     if (og_no_avoid || any_abort) return -1;
     if (total > og_avoid_cards) return -1;   // extended window: win hunt only
 
-    // Pass 2 — loss avoidance: no win exists, so classify each move with a
+    // Pass 2 - loss avoidance: no win exists, so classify each move with a
     // null window around 0 (sign only, maximal pruning).
     S.budget = OG_AVOID_BUDGET;
     budget = avoid_budget;
@@ -810,7 +810,7 @@ static int og_try_endgame_solve(const Game *g, int bot_idx,
         if (v < 0) { forced_loss[i] = true; n_loss++; }
         else n_nonloss++;
     }
-    // Only restrict when some move is PROVEN non-losing — otherwise the
+    // Only restrict when some move is PROVEN non-losing - otherwise the
     // "safe" set would just be the moves the solver failed to read (adverse
     // selection), while MC models the imperfect opponent better anyway.
     if (n_loss > 0 && n_nonloss > 0) {
@@ -1320,18 +1320,18 @@ static void og_params(int num_players, int *W1, int *W2, int *W3) {
     // the rollout, dominates), so the budget stops at 2x.
     // Semtex heads-up budget: 6x cordite's. Loss-audit finding: on the deals
     // semtex lost the pc2 cordite mirror, a 6x-worlds oracle won 66% (noise
-    // control: 10%) — heads-up vs a strong opponent was variance-limited,
+    // control: 10%) - heads-up vs a strong opponent was variance-limited,
     // not saturated (the old saturation result was measured on weaker
     // fields / the TS engine, which already ran ~3x). Paired aggregate,
     // three seed sets: -0.168/-0.138/-0.173 mean finish, +14..+17pp win vs
-    // the cordite control (vs -0.135/+13.5pp at 1x). Worlds only — wider
+    // the cordite control (vs -0.135/+13.5pp at 1x). Worlds only - wider
     // candidate survival added nothing (keeps-only: -0.133). 2x/3x were NOT
     // reliable stops (-0.130/-0.093); the measured knee is at ~6x.
     if (num_players <= 2)      { *W1 = 192; *W2 = 336; *W3 = 336; }
     // 3+ players: 6x cordite's C budget (hunt-3 finding). The rescue tests
     // showed pc4/pc6 losses were also compute-limited, but the aggregate
     // mirror gain is small (opponent MC noise dominates MC-vs-MC outcomes);
-    // the real payoff is against HEURISTIC fields — the human proxies —
+    // the real payoff is against HEURISTIC fields - the human proxies -
     // where the same budget is worth +5..+8pp win at pc3/pc4 (paired vs the
     // cordite control, seeds 950001: pc3 -0.087+-0.041 / 67.2% vs 59.5%,
     // pc4 -0.135+-0.053 / 39.8% vs 34.8%, attribution clean: the default
@@ -1342,8 +1342,8 @@ static void og_params(int num_players, int *W1, int *W2, int *W3) {
     else if (num_players <= 6) { *W1 = 240; *W2 = 480; *W3 = 336; }
     else                       { *W1 = 240; *W2 = 480; *W3 = 288; }
     // cordite_old: the pre-change 1x budget (half the above). The only
-    // strength-affecting change was doubling the budget — the rollout/solver
-    // rewrites are exact — so this gives a faithful "cordite before the changes"
+    // strength-affecting change was doubling the budget - the rollout/solver
+    // rewrites are exact - so this gives a faithful "cordite before the changes"
     // to play head-to-head against. Research-only.
     if (og_old_budget) {
         if (num_players <= 2)      { *W1 = 16; *W2 = 28; *W3 = 28; }
@@ -2230,12 +2230,12 @@ static int octogen_choose_impl(const Game *g, int bot_idx,
 }
 
 // Oracle semtex: the same brain with 6x the sampled-world budget and wider
-// candidate survival. Research-only — used to audit losses: where the oracle
+// candidate survival. Research-only - used to audit losses: where the oracle
 // picks a different move, the default budget was the binding constraint.
 // octogen's public entry: octogen's brain PLUS the LEAFBOOK endgame oracle
 // (c/LEAFBOOK.md, docs/L1_SPEND_PLAN.md §4). A book hit terminates a
 // round-boundary ≤K-card subtree with a proven-exact value, so octogen resolves
-// the same lines with fewer solver nodes — ~15% faster e2e p50 (measured in the
+// the same lines with fewer solver nodes - ~15% faster e2e p50 (measured in the
 // wasm bot bench), strength-neutral (the book only shifts play through the
 // shared node-budget channel, like a bigger TT; 4,000-game paired vs espresso:
 // wash). No-op unless built -DCD_LEAFBOOK.

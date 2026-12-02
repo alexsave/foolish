@@ -1,4 +1,4 @@
-// anim_plan_test — the native proof of the animation core (c/src/anim_plan.h).
+// anim_plan_test - the native proof of the animation core (c/src/anim_plan.h).
 //
 // THE OWNER'S HEADLINE ASK: the animation-quality tests that were hardened in
 // React now live in C. Each assertion here is the C twin of a TypeScript one:
@@ -13,7 +13,7 @@
 //   e2e/optimistic_revert.test.ts     -> test_optimistic_revert()
 //     resolveUnconfirmedAttackCovers: SCENARIO B (a card the defender picks up is
 //     CLEARed, never reverted to my hand) and SCENARIO A (a still-legal in-flight
-//     attack is MERGEd, never reverted by a concurrent broadcast) — the two
+//     attack is MERGEd, never reverted by a concurrent broadcast) - the two
 //     player-reported flickers, one root cause. Plus the capacity-revert positive
 //     and the cover-exclusion the pure module documents.
 //
@@ -23,7 +23,7 @@
 //     reordering fix). The e2e version drives real games; the invariant it proves
 //     is pure, so we prove it directly over every permutation of a broadcast set.
 //
-// Plus test_plan_building() — the count-freeze, the per-step timing
+// Plus test_plan_building() - the count-freeze, the per-step timing
 // (ANIMATION_TIME), and the veil, which no TS test covered because that
 // choreography lived inside AnimationContext's setState machinery.
 //
@@ -142,7 +142,7 @@ static void test_optimistic_revert(void) {
     // refuses to guess that (ANIM_ETRANSPORT), so the host says it once.
     CHECK(anim_set_transport(ANIM_TRANSPORT_SERVER) == ANIM_EOK, "the host names its transport");
     // --- SCENARIO B: a card the defender immediately picks up is NOT reverted to
-    //     my hand — it was accepted, then swept off by the pickup, so it CLEARs. ---
+    //     my hand - it was accepted, then swept off by the pickup, so it CLEARs. ---
     {
         const Card myCard = C(0, 7);
         AnimPending pending[] = { { myCard, 0 } };
@@ -314,7 +314,7 @@ static void test_reconcile(void) {
 
     // Five broadcasts, versions strictly increasing with distinct table tokens;
     // the highest version (5) carries token 500. Every arrival order must end at
-    // 500. (Versions need not be contiguous — the gate only compares magnitude.)
+    // 500. (Versions need not be contiguous - the gate only compares magnitude.)
     Bcast bs[] = {
         { 1, 100 }, { 2, 200 }, { 3, 300 }, { 4, 400 }, { 5, 500 },
     };

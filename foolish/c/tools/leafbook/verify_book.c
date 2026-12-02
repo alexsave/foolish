@@ -5,7 +5,7 @@
 // and compares to the book value reached THROUGH the canonicalization. This
 // empirically proves the orbit-invariance the book rests on: rank-order +
 // non-trump-suit isomorphism preserves BOTH the win/loss/draw outcome AND the
-// exact mate distance. Requires 100.000% agreement — one mismatch means the
+// exact mate distance. Requires 100.000% agreement - one mismatch means the
 // canonicalization is unsound and the book must not ship.
 //
 //   cc -O2 -Isrc $(make -s print-core) tools/leafbook/verify_book.c \
@@ -25,7 +25,7 @@ static inline uint32_t xr(void) { return rng_u32(&rng); }
 
 // CHD minimal-perfect-hash lookup (same as the engine probe). An unenumerated
 // (absent) form would land on some other key's slot and return a value that
-// almost certainly disagrees with the direct solve — so incompleteness shows up
+// almost certainly disagrees with the direct solve - so incompleteness shows up
 // as a value mismatch, not a silent miss.
 static inline uint8_t book_value(uint64_t key) {
     uint32_t b = lb_bucket(key, LEAFBOOK_M, LEAFBOOK_SEED);
@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
 
 #ifdef CD_LEAFBOOK
         // In-engine probe check: solve the SAME position with the engine's book
-        // enabled (probe fires at the root, a round boundary) — it must equal
+        // enabled (probe fires at the root, a round boundary) - it must equal
         // the full-search value. Validates attacker/defender id, the
         // attacker->me perspective flip, and the depth rebase, on both roles.
         for (int role = 0; role < 2; role++) {

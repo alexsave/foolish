@@ -4,7 +4,7 @@
 // (attacker hand, defender hand, trump suit): num_battles==0, good_mask==0,
 // deck empty, roles fixed. Its game value depends on ranks only through
 // (a) trump membership, (b) relative rank order in the covering rules, and
-// (c) cross-suit rank equality — exactly the RANKSYM invariant
+// (c) cross-suit rank equality - exactly the RANKSYM invariant
 // (cordite_sim.c sim_fingerprint_ranksym). So two positions that are
 // order-isomorphic after a global monotone rank-compaction AND a relabeling
 // of the three non-trump suits have identical value and share one book entry.
@@ -37,7 +37,7 @@
 
 // ---- CHD minimal-perfect-hash primitives (shared by builder + probe) ----
 // At K=5 the ~20k entries fit L1 only as a 1-byte-per-entry value array indexed
-// by a minimal perfect hash — no keys stored. CHD (compress-hash-displace): a
+// by a minimal perfect hash - no keys stored. CHD (compress-hash-displace): a
 // first-level hash buckets keys; each bucket gets a displacement chosen so its
 // keys land in distinct free slots of the minimal [0,R=N) value array. Probe:
 // bucket -> displacement -> slot -> value. Both hashes MUST be identical in the

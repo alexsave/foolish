@@ -22,7 +22,7 @@ static _Thread_local char g_ring[KNOB_RING][KNOB_VAL];
 static _Thread_local int  g_ring_at = 0;
 
 // Scan `spec` ("K=V,K2=V2") for `name`. On a hit, copy the value into the ring
-// and return it; NULL otherwise. Key match is exact and terminated by '=' —
+// and return it; NULL otherwise. Key match is exact and terminated by '=' -
 // so CD_RACE does not match CD_RACE_C, in either order.
 static const char *spec_find(const char *spec, const char *name) {
     for (const char *p = spec; *p;) {

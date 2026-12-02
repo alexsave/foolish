@@ -1,4 +1,4 @@
-// StagedBubbleRouting.swift — note 11 (HARNESS_NOTES_R2): don't adopt my own
+// StagedBubbleRouting.swift - note 11 (HARNESS_NOTES_R2): don't adopt my own
 // just-staged bubble as if it were new.
 //
 // `MessagesViewController.stage` inserts the staged bubble via
@@ -8,12 +8,12 @@
 // check `present()` would route that selection as though a brand-new bubble
 // had arrived: `payloadURL` changes, `GameSurface.loadKey` changes, the whole
 // live controller gets torn down and rebuilt from the URL. The App Group
-// cache hasn't committed yet at that point — only `didStartSending` does that
-// (§7.6) — so the freshly-rebuilt controller's delta-since-cache looks like a
+// cache hasn't committed yet at that point - only `didStartSending` does that
+// (§7.6) - so the freshly-rebuilt controller's delta-since-cache looks like a
 // genuine new move, and it REPLAYS THE ONE I JUST WATCHED MYSELF PLAY.
 //
 // Pure decision, zero MSConversation/MSMessage coupling, so it's testable
-// without the Messages framework (mirrors SeatIdentity's own reasoning) —
+// without the Messages framework (mirrors SeatIdentity's own reasoning) -
 // the extension only wires MSConversation/MSMessage values into it.
 //
 // DELIBERATELY NOT LIFTED, while its three neighbours were (StaleBranchGate,
@@ -33,7 +33,7 @@ public enum StagedBubbleRouting {
     ///   routes to setup, same as before this fix).
     /// - Otherwise, if `pendingStage` is set AND `selectedURL` decodes to
     ///   EXACTLY those payload bytes, `selectedURL` is recognised as my own
-    ///   staged bubble becoming selected (not a new incoming one) — the
+    ///   staged bubble becoming selected (not a new incoming one) - the
     ///   caller keeps presenting with `lastPayloadURL`, the URL already in
     ///   use, so `GameSurface.loadKey` never changes and the live board
     ///   survives untouched (same as a plain compact<->expanded style
@@ -104,7 +104,7 @@ public enum StagedBubbleRouting {
         guard let incoming = try? MessageEnvelope.payloadBytes(url: selectedURL) else {
             return selectedURL
         }
-        // Mine, still in the input field — or mine, already SENT. Both keep the
+        // Mine, still in the input field - or mine, already SENT. Both keep the
         // board exactly as it is.
         if isMine(incoming, pendingStage: pendingStage?.payload, lastSentPayload: lastSentPayload) {
             return lastPayloadURL

@@ -2,14 +2,14 @@
 //
 // A replay is not a second kind of game. This rebuilds the REAL Game a v6 code
 // describes and plays it back through the REAL engine, so the animation events
-// a replay renders are produced by evwire_walk from real engine hooks — the
+// a replay renders are produced by evwire_walk from real engine hooks - the
 // same one derivation live play uses (F4.1 / A3). There is no replay-side
 // projection to keep in step, on any platform.
 //
 // Why this is possible at all: v6 is hidden-state-lossless. Its decode yields
 // every seat's exact opening hand and every stock draw in pop order, and that
 // pair IS a deck (start_game_with_deck). v5 is not supported and cannot be:
-// it hides the deal, so its "hands" are retrodiction — a tri-state (known /
+// it hides the deal, so its "hands" are retrodiction - a tri-state (known /
 // unknown-slot / never-surfaces) that a Game's concrete Card hand[] has no way
 // to hold. v5 is a dead format here; the decoder refuses it.
 #ifndef CNITRO_REPLAY_STEPS_H
@@ -66,7 +66,7 @@ void replay_action_apply(Game *g, const ReplayAction *a);
 // Play a v6 replay code back through the engine, handing every animation event
 // to `sink` in play order, masked for `viewer` (a seat, or VIEW_SPECTATOR).
 //
-// `hdr`, if given, receives the decode header — its `fool` and elimination
+// `hdr`, if given, receives the decode header - its `fool` and elimination
 // order are the code's own claim, which a caller can hold against the rebuilt
 // game (replay_steps_test does).
 //
@@ -91,7 +91,7 @@ typedef struct {
     int32_t len[REPLAY_FRAME_INDEX_MAX];   // and its length in bytes
 } ReplayFrameIndex;
 
-// Serialize a v6 replay as packed evwire FRAMES — one per step (the deal, then
+// Serialize a v6 replay as packed evwire FRAMES - one per step (the deal, then
 // one per action), which is exactly what live play broadcasts and what the web
 // already decodes and renders. Chunked: a whole game's frames (each carrying a
 // masked board snapshot) outgrow any single wasm IO buffer, and evwire's
@@ -113,7 +113,7 @@ int replay_steps_count_v6(const unsigned char *code, int code_len,
 
 // What each step IS, one RS_INDEX_STRIDE-byte record per step, in step order:
 //
-//   u8  kind     REPLAY_ATOM_* — the action this step played. The opening deal
+//   u8  kind     REPLAY_ATOM_* - the action this step played. The opening deal
 //                reports REPLAY_ATOM_DEAL, which is otherwise a per-seat hand
 //                atom and never an action, so the two never collide.
 //   u8  seat     the acting seat, or RS_SEAT_NONE for the deal and ROUND_END
@@ -136,14 +136,14 @@ int replay_steps_count_v6(const unsigned char *code, int code_len,
 // A scrubber needs the kind and the seat to say what just happened, and it
 // cannot honestly get them from the frames: an attack and a pass are the same
 // evwire event type, told apart only by a reconstructed English message. That
-// would be a projection — the exact thing A5 deletes. The kernel knows what it
+// would be a projection - the exact thing A5 deletes. The kernel knows what it
 // played, so it says so.
 //
 // Deliberately NOT reported: how many log records each step produced. It is
 // right there (rs_step clears the log per action), and it is useless, because
 // the replayed engine's log stream is not the stream any caller holds. A 3p
 // game logs 92 records when it is PLAYED, 79 when replay_decode reconstructs
-// it, and 76 when the engine replays it here — they disagree on goods (v6
+// it, and 76 when the engine replays it here - they disagree on goods (v6
 // trims all but a trailing one, by design) and on how draws are grouped. A
 // count against a fourth private stream would only look like a mapping.
 //
@@ -279,7 +279,7 @@ int replay_steps_board_v6(const unsigned char *code, int code_len, int step, int
 int replay_steps_memory_v6(const unsigned char *code, int code_len, int step,
                            unsigned char *out, int out_cap);
 
-// The game the last successful replay_steps_v6 rebuilt — the state its code
+// The game the last successful replay_steps_v6 rebuilt - the state its code
 // decodes TO, valid until the next call. A whole-game code leaves the finished
 // game here; a mid-game cut leaves the exact position, which is what a
 // continuation (an iMessage turn) plays on from.

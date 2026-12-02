@@ -13,14 +13,14 @@
 // the two top-level export groups never nest (verified against the TS bridge,
 // sdk/ts/wasm/engine.ts):
 //
-//   ACTION family — live during an action / marshal / menu export:
+//   ACTION family - live during an action / marshal / menu export:
 //     g_moves (LegalMoves)  the legal-move menu
 //     g_snaps (SnapSlot[])  one marshal window's animation snapshots
 //     g_io    (IO_CAP)      the marshal / export I/O buffer
 //   Every one is written-before-read within a single synchronous handler and
 //   fully drained (copied into JS objects) before that handler returns
 //   (applyAction, kernelLegalMoves). No index into a resident menu is ever
-//   held across calls — wasm_apply_action takes wire bytes, not a menu index.
+//   held across calls - wasm_apply_action takes wire bytes, not a menu index.
 //
 //   REPLAY family - live only inside ONE replay encode/decode call:
 //     g_rec   (RecChoice[]) the rANS choice log
@@ -66,7 +66,7 @@ extern unsigned char *const rules_overlay;   // == (unsigned char *)&g_rules_are
 #define RULES_OVL_IO_OFF        77968u    // g_io (IO_CAP): <= 24576 B slot
 #define RULES_OVL_ACTION_END    102544u   // 77968 + 24576
 
-// REPLAY family, ALSO laid out from offset 0 — it aliases the action family:
+// REPLAY family, ALSO laid out from offset 0 - it aliases the action family:
 #define RULES_OVL_REC_OFF       0u        // g_rec (RecChoice[REC_CAP]): <= 49152 B slot
 #define RULES_OVL_BN_OFF        49152u    // g_bn (Bn): <= 10768 B slot
 #define RULES_OVL_REPLAY_IO_OFF 59920u    // g_replay_io (REPLAY_IO_CAP): <= 42624 B slot

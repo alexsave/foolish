@@ -1,4 +1,4 @@
-// Materials.swift — SwiftUI surfaces over the BAKED table/wood textures
+// Materials.swift - SwiftUI surfaces over the BAKED table/wood textures
 // (§IOS_PHONE_LAYOUT §4). The generators still live in WoolTexture.swift /
 // FeltTexture.swift / WoodTexture.swift as the source of truth, but they run at
 // build time now (ios/Tools/regenerate_textures.sh); these views just load an
@@ -7,13 +7,13 @@
 // NOTE the table views are named for the SURFACE, not the material: since round
 // 12 the player picks wool or green baize in Settings (FPrefs.table), and
 // `TableWeave` draws whichever one `FTextures.Variant` resolves to. Nothing here
-// knows which it got, which is the point — a material is a palette, a bake and a
+// knows which it got, which is the point - a material is a palette, a bake and a
 // case in that enum, and no layout, vignette or text treatment changes with it.
 //
 // That is why nothing here has a @State image, a `.task`, or a fade-in any
 // more: there is no cold cache to fade over. The texture is present on the
 // first frame, on the first launch, in the extension, in ImageRenderer, and in
-// a Preview alike — which also deletes a whole class of round-5 bug (the wool
+// a Preview alike - which also deletes a whole class of round-5 bug (the wool
 // flickering on every view reload because a fresh instance started at nil).
 
 import SwiftUI
@@ -21,7 +21,7 @@ import UIKit
 
 /// The table surface itself, at THE magnification (`WoolTexture.pointsPerTexel`,
 /// which the felt shares by construction), and no vignette. EVERY table surface
-/// draws this and then decides how big a window it wants onto it — which is
+/// draws this and then decides how big a window it wants onto it - which is
 /// round-6 #14 in one sentence: "keep the threads the same size visually no
 /// matter the view".
 ///
@@ -29,7 +29,7 @@ import UIKit
 /// shows LESS weave, never smaller weave. (It used to be a fixed-size view that
 /// callers framed and clipped themselves; filling is the same picture at the
 /// same magnification for every surface that fits inside the bake, and it is
-/// what lets the cover floor below exist at all — a fixed-size view cannot know
+/// what lets the cover floor below exist at all - a fixed-size view cannot know
 /// it is too small.)
 ///
 /// ROUND 16 #1, the cover floor: the bake is 592x1280 texels, i.e. 458.6 x
@@ -41,12 +41,12 @@ import UIKit
 /// a surface that momentarily overshoots during a transition has none. So when
 /// the container does not fit inside the bake, the weave is magnified by the
 /// SMALLEST factor that covers it, rather than leaving a slab of flat colour.
-/// Every surface in the app today fits, so this is a no-op on all of them —
+/// Every surface in the app today fits, so this is a no-op on all of them -
 /// threads stay exactly the same size everywhere, which is what round-6 #14
 /// asked for; it is strictly a floor under the failure case, and it degrades to
 /// slightly-larger threads instead of to a bare rectangle.
 public struct TableWeave: View {
-    /// Dark mode — and, since round 12, the MATERIAL — is chosen HERE, once per
+    /// Dark mode - and, since round 12, the MATERIAL - is chosen HERE, once per
     /// surface, and never below: every table view in the app draws this one, so
     /// a board cannot end up half-dark or half-felt. The
     /// message bubble pins `.light` on its whole ImageRenderer content
@@ -88,7 +88,7 @@ public struct TableWeave: View {
                 let w = img.size.width * WoolTexture.pointsPerTexel
                 let h = img.size.height * WoolTexture.pointsPerTexel
                 // 1 = THE magnification. Above 1 only when the surface is
-                // bigger than the bake (see the type's doc) — never below, so
+                // bigger than the bake (see the type's doc) - never below, so
                 // no surface can ever shrink the threads.
                 let cover = max(1, geo.size.width / w, geo.size.height / h)
                 Image(uiImage: img)
@@ -99,7 +99,7 @@ public struct TableWeave: View {
                     .resizable()
                     .frame(width: w * cover, height: h * cover)
                     // Bottom-anchored, and that is load-bearing for the
-                    // extension — see TableBackground, which used to own this
+                    // extension - see TableBackground, which used to own this
                     // frame. The clip is here too, so no caller can forget it.
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
                     .clipped()
@@ -119,7 +119,7 @@ public struct TableWeave: View {
     }
 }
 
-/// The table background plus the one allowed gradient — a subtle centre-out
+/// The table background plus the one allowed gradient - a subtle centre-out
 /// vignette (§5.1).
 public struct TableBackground: View {
     @Environment(\.colorScheme) private var scheme
@@ -154,7 +154,7 @@ public struct TableBackground: View {
             // Note there is no `.aspectRatio(.fill)` anywhere near this. Fill
             // sizes the texture to cover whatever box it is in, and the
             // extension's box changes height by 2.5x between expanded and
-            // compact — so the wool was drawn at 0.62 scale expanded and 0.24
+            // compact - so the wool was drawn at 0.62 scale expanded and 0.24
             // compact, i.e. the background visibly ZOOMED on every collapse.
             // TableWeave's round-16 cover floor is NOT that: it never scales a
             // surface the bake already covers, so it cannot move with the box.
@@ -207,17 +207,17 @@ public struct WoodFill: View {
     public var body: some View {
         let variant = FTextures.Variant(scheme)
         // The FALLBACK COLOUR is the only thing that sizes this view, and that
-        // is load-bearing. A `Color` is infinitely flexible — it takes whatever
+        // is load-bearing. A `Color` is infinitely flexible - it takes whatever
         // its container proposes. A fixed-size swatch drawn as a ZStack sibling
         // instead made every wood surface demand the swatch's own width: the
         // game-over plank overflowed the board, got centred, and its
-        // `.clipShape` sliced the rank column off the left edge — B2's exact
+        // `.clipShape` sliced the rank column off the left edge - B2's exact
         // symptom, reintroduced by the cure. As an `.overlay` the grain is
         // painted and clipped but contributes NOTHING to layout.
         Color(hex: FTextures.woodPalette(variant).fallbackHex)
             .overlay {
                 if let img = FTextures.wood(variant) {
-                    // One texel, one point, on every surface — not tiled, not
+                    // One texel, one point, on every surface - not tiled, not
                     // stretched, not aspect-filled (round-5 B2: "the wood
                     // grains should be the same size everywhere, just maybe
                     // smaller or larger wood chunks depending on button need").
@@ -225,7 +225,7 @@ public struct WoodFill: View {
                     // wood surface in the app (WoodTexture.renderCanvas), so a
                     // 96x40 action pill shows a small centre piece of exactly
                     // the grain the tall game-over plank shows more of, and
-                    // NOTHING repeats — round-6 #16 struck the tiling that was
+                    // NOTHING repeats - round-6 #16 struck the tiling that was
                     // round-5's stopgap.
                     Image(uiImage: img)
                         .interpolation(.high)

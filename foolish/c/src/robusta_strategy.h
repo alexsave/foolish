@@ -8,7 +8,7 @@ int robusta_strategy_choose(const Game *g, int bot_idx, const LegalMoves *moves,
 // Generic Monte Carlo move selector that powers robusta. Exported so other
 // strategies (e.g. firecracker) can reuse the same MC infrastructure with a
 // different rollout policy. `rollout_fn` is invoked for every player in the
-// simulated game state — typically handwritten_strategy_choose (robusta) or
+// simulated game state - typically handwritten_strategy_choose (robusta) or
 // espresso_strategy_choose (firecracker, "fictional perfect-info" rollout).
 int robusta_mc_choose(const Game *g, int bot_idx, const LegalMoves *moves,
                       StrategyFn rollout_fn);

@@ -1,10 +1,10 @@
-// Overlays.swift — the ChooserOverlay (docs/WATCHOS_SPEC.md §5). Presented for an
+// Overlays.swift - the ChooserOverlay (docs/WATCHOS_SPEC.md §5). Presented for an
 // ambiguous cover (≥2 targets) or a cover-or-pass fork. Race-safe: only the ✕ dismisses;
 // outside taps do nothing.
 //
 // The cards float on the scrim with NO tile behind them (owner review): the glyph IS the
 // button, exactly as in the lane, so the screen reads as the same objects enlarged rather
-// than a different widget. Everything else is soft — an opaque-enough scrim, system type,
+// than a different widget. Everything else is soft - an opaque-enough scrim, system type,
 // and a gentle fade+scale on present.
 
 import SwiftUI
@@ -25,7 +25,7 @@ struct ChooserOverlay: View {
     }
 
     /// One choice: the icon IS the button, with its verb under it in the lane's caption
-    /// style — same size, same gray, so the overlay reads as the same language.
+    /// style - same size, same gray, so the overlay reads as the same language.
     private func choice<I: View>(verb: String,
                                  action: @escaping () -> Void,
                                  @ViewBuilder icon: () -> I) -> some View {
@@ -44,7 +44,7 @@ struct ChooserOverlay: View {
             WColor.bg.opacity(HTuning.scrimOpacity).ignoresSafeArea()
 
             // One row of choices, each captioned with its own single word. No overall
-            // prompt, no receiver name (owner review) — every item says what it does.
+            // prompt, no receiver name (owner review) - every item says what it does.
             HStack(spacing: HTuning.chooserGap) {
                 ForEach(spec.coverTargets) { target in
                     choice(verb: "COVER") { onCover(target.move) } icon: {
@@ -65,7 +65,7 @@ struct ChooserOverlay: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // ✕ in the system-chevron position (one habit) — the ONLY dismissal.
+            // ✕ in the system-chevron position (one habit) - the ONLY dismissal.
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))

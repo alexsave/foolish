@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# lint_architecture.sh — enforces the module rules from IOS_APP_DESIGN.md §4 and
+# lint_architecture.sh - enforces the module rules from IOS_APP_DESIGN.md §4 and
 # §16.E1 with plain greps (the doc: "a plain grep on imports is fine"). Runs in
-# CI and locally; exits non-zero on any violation. Portable — no Xcode needed.
+# CI and locally; exits non-zero on any violation. Portable - no Xcode needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."   # ios/
 
@@ -13,7 +13,7 @@ note() { echo "  ✗ $1"; fail=1; }
 strip_comments() { grep -vE ':[0-9]+:[[:space:]]*//'; }
 
 echo "[lint] no StoreKit anywhere in v1 (§10.5, §16.E1)…"
-# v1 ships zero billing surface — StoreKit must not be imported ANYWHERE, not
+# v1 ships zero billing surface - StoreKit must not be imported ANYWHERE, not
 # even in Entitlements/. The future StoreKitEntitlements adds it in Milestone G.
 # Anchor to a real import statement (comment lines start with //, so excluded).
 if grep -rnE --include='*.swift' '^[[:space:]]*import[[:space:]]+StoreKit' . | strip_comments | grep .; then
@@ -38,7 +38,7 @@ echo "[lint] the extension's frameworks carry no network stack…"
 # what actually decides whether the appex binary carries the network stack. The
 # whole standalone-iMessage story depends on it (§17.5 memory ceiling, and a
 # no-account extension staying clear of the host app's compliance surface), and
-# a stray dependency line in project.yml would undo it silently — nothing on
+# a stray dependency line in project.yml would undo it silently - nothing on
 # Linux CI compiles Swift, so this spec check is the only guard.
 if [ -f project.yml ]; then
   python3 - <<'PY' || fail=1
@@ -121,7 +121,7 @@ if [ "$iconfail" -ne 0 ]; then
 fi
 
 echo "[lint] the C bridge stays inside the Swift SDK (sdk/swift/, §7.1)…"
-# CFoolish (the fio_* kernel API) may be imported ONLY inside the Swift SDK —
+# CFoolish (the fio_* kernel API) may be imported ONLY inside the Swift SDK -
 # sdk/swift/ (A10). Never in the app layers: FoolishKit/{DesignSystem,Net,
 # Boards}, FoolishApp, or FoolishMessages. This supersedes the older
 # "only EngineC" wording, which the tree already outgrew (MessageEnvelope,

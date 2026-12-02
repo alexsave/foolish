@@ -1,14 +1,14 @@
-// Cordite — belief-constrained determinized Monte Carlo, v2.
+// Cordite - belief-constrained determinized Monte Carlo, v2.
 //
 // Blackpowder's contract (public info only: own hand, table, logs, hand
 // counts, deck count; no LLM, no reading hidden state) with five upgrades:
 //
 // 1. COMPACT WORLDS: sampled worlds keep only the LOG_DISCARD entries of the
-//    real log (the only log type any rollout policy reads — espresso's
+//    real log (the only log type any rollout policy reads - espresso's
 //    discard memory). Trial clones in the hot loop shrink ~8x, buying more
 //    sampled worlds for the same wall-clock.
 // 2. EARLY ROLLOUT EXIT: a rollout returns the moment our seat is
-//    eliminated — the finish position is already determined. At 5-8 players
+//    eliminated - the finish position is already determined. At 5-8 players
 //    this skips the long tail of other players' endgames.
 // 3. EXACT LEAF ENDGAMES: when a rollout funnels to 2 players + empty deck
 //    with few cards, alpha-beta resolves the durak exactly (full info is
@@ -19,7 +19,7 @@
 //    exists (MC vs the real, imperfect opponent decides among the safe set).
 // 5. RANK FLOORS + PER-PLAYER TRUST: a single-card first attack by a
 //    lowest-first opponent (handwritten family, incl. espresso at 3+ in)
-//    reveals their lowest non-trump rank — sampled as a soft constraint in
+//    reveals their lowest non-trump rank - sampled as a soft constraint in
 //    half the worlds. Players that attack with trumps while the deck is
 //    alive get their floors (1 strike) and voids (2 strikes) distrusted:
 //    random and MC-style opponents don't obey either assumption.
@@ -173,7 +173,7 @@ static _Thread_local int cd_full_logs = 0;   // CD_FULL_LOGS=1: bp-style worlds
 static void cd_sample_world(Game *g_out, const Game *g_in, int my_idx,
                             const Belief *B, uint32_t seed,
                             bool apply_voids, bool apply_floors) {
-    // CD_FULL_LOGS (research, bp-style worlds) needs the whole log array —
+    // CD_FULL_LOGS (research, bp-style worlds) needs the whole log array -
     // only possible when the world slot is full-size (WORLD_LOG_CAP == 0,
     // every native build); under short slots it degrades to the filter.
     if (cd_full_logs && WORLD_LOG_CAP == 0) {
@@ -287,7 +287,7 @@ static _Thread_local int  cd_floor_mod = 2;        // floors in 1/mod worlds
 // in the same order (attacks / greedy-cover+pickup+pass / attacks+good). Seats
 // whose sampled policy IS handwritten keep cordite's existing dispatch; a
 // world whose sampled table deviates runs on the struct rollout (cd_simulate)
-// instead of the bitboard fast path — the two are behavior-identical for
+// instead of the bitboard fast path - the two are behavior-identical for
 // handwritten seats (sim_difftest), so only the deviating seats actually play
 // differently, exactly as in the TS per-seat skip of the fast-roll path.
 
@@ -321,7 +321,7 @@ void cordite_clear_seat_weights(void) {
 
 // Per-world sampler (cordite_core.ts samplePolicyTable, lines 1605-1617).
 // Draws each seat's policy from its weight vector with its own stream seeded
-// by the world seed — independent of the rollout RNG so it never perturbs the
+// by the world seed - independent of the rollout RNG so it never perturbs the
 // CRN stream. Returns 1 if any seat's drawn policy deviates from handwritten.
 static int cd_fm_sample_table(uint32_t seed, int n) {
     uint64_t s = seed ^ 0x9e3779b9u;
@@ -348,7 +348,7 @@ static int cd_fm_sample_table(uint32_t seed, int n) {
 // game_random(); simple/greedy/passive/human consume none).
 
 // randomChoose (TS 1362-1368): uniform over the legal list, one RNG draw from
-// the SIM stream (not random_strategy's separate LCG — the TS chooser uses
+// the SIM stream (not random_strategy's separate LCG - the TS chooser uses
 // rngNext, which is the C game_random stream inside rollouts).
 static int cd_arch_random(const LegalMoves *moves) {
     int idx = (int)(game_random() * moves->n);
@@ -405,7 +405,7 @@ static bool cd_sh_give_up(const Game *g, int p_idx) {
 }
 
 // simpleHeuristicChoose (TS 1406-1446): behavior-faithful sim port of
-// simple_heuristic_strategy — lowest-cost attack/cover/pass with trump
+// simple_heuristic_strategy - lowest-cost attack/cover/pass with trump
 // penalties, strategic give-up (pickup) when overwhelmed.
 static int cd_arch_simple(const Game *g, int p_idx, const LegalMoves *moves) {
     int power = g->power_suit;
@@ -449,7 +449,7 @@ static int cd_arch_simple(const Game *g, int p_idx, const LegalMoves *moves) {
     return attack_best >= 0 ? attack_best : 0;
 }
 
-// greedyChoose (TS 1453-1484): "dumb greedy" — always piles on with the most
+// greedyChoose (TS 1453-1484): "dumb greedy" - always piles on with the most
 // cards / HIGHEST scores, covers with its highest card, never gives up
 // strategically. Deliberately wasteful (the exploitable disposer archetype).
 static int cd_arch_greedy(const Game *g, const LegalMoves *moves) {
@@ -487,7 +487,7 @@ static int cd_arch_greedy(const Game *g, const LegalMoves *moves) {
     return 0;
 }
 
-// passiveChoose (TS 1492-1534): timid hoarder — leads the single lowest
+// passiveChoose (TS 1492-1534): timid hoarder - leads the single lowest
 // non-trump, prefers to STOP over piling on, refuses to spend trumps on
 // defense (takes instead).
 static int cd_arch_passive(const Game *g, int p_idx, const LegalMoves *moves) {
@@ -548,7 +548,7 @@ static int cd_arch_passive(const Game *g, int p_idx, const LegalMoves *moves) {
     return 0;
 }
 
-// humanChoose (TS 1542-1569): loss-averse stubborn defender — plays low like
+// humanChoose (TS 1542-1569): loss-averse stubborn defender - plays low like
 // simple but NEVER makes a strategic pickup (always covers when able) and
 // prefers covering to passing.
 static int cd_arch_human(const Game *g, int p_idx, const LegalMoves *moves) {
@@ -596,7 +596,7 @@ static int cd_arch_human(const Game *g, int p_idx, const LegalMoves *moves) {
 // ARCH_POLICIES dispatch (TS 1573-1576). Indices 0-2 reuse the existing C
 // equivalents the TS choosers were themselves ported from: handwritten never
 // reaches here (the caller keeps cordite's own dispatch for it) and espresso
-// is the real espresso_strategy_choose (it reads the sampled world's hands —
+// is the real espresso_strategy_choose (it reads the sampled world's hands -
 // legitimate inside a determinized world, same argument as the TS sim port).
 static int cd_arch_choose(int pol, const Game *g, int p_idx, const LegalMoves *moves) {
     switch (pol) {
@@ -618,7 +618,7 @@ static int cd_arch_choose(int pol, const Game *g, int p_idx, const LegalMoves *m
 // Roll a sampled world forward; returns my finish position (1..N), or 0 if
 // the simulation didn't terminate. Exits early once my position is known,
 // and resolves small 2-player deck-empty endgames exactly (one attempt per
-// rollout — a failed solve falls back to policy play for good).
+// rollout - a failed solve falls back to policy play for good).
 static int cd_simulate(Game *g, int my_idx, int max_turns) {
     int turns = 0;
     bool leaf_tried = false;
@@ -731,7 +731,7 @@ void cd_difftest_report(void) {
 // ---------- root endgame solve (win take + loss avoid) ---------------------
 
 // Solve every root move with a full window when 2 players remain and the
-// deck is empty (the unseen pool IS the opponent's hand — public deduction).
+// deck is empty (the unseen pool IS the opponent's hand - public deduction).
 // Returns the fastest forced-win index, or -1. When no win exists, sets
 // forced_loss[i] for root moves that lose under optimal play; the MC stage
 // avoids them whenever at least one non-losing move exists.
@@ -784,7 +784,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
     long avoid_budget = bbsolve ? (long)cd_bb_avoid_budget : CD_AVOID_BUDGET;
     long budget = win_budget;
 
-    // Pass 1 — win hunt (blackpowder's loop): fail-soft with an accumulating
+    // Pass 1 - win hunt (blackpowder's loop): fail-soft with an accumulating
     // alpha floor at 0, so losing subtrees prune immediately.
     // CD_BP_SOLVE=1 reverts to blackpowder's exact semantics (alpha starts
     // wide open, any abort bails the whole solve) for A/B testing.
@@ -817,7 +817,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
     if (best_idx >= 0) return best_idx;
     if (cd_no_avoid || any_abort) return -1;
 
-    // Pass 2 — loss avoidance: no win exists, so classify each move with a
+    // Pass 2 - loss avoidance: no win exists, so classify each move with a
     // null window around 0 (sign only, maximal pruning).
     S.budget = CD_AVOID_BUDGET;
     budget = avoid_budget;
@@ -842,7 +842,7 @@ static int cd_try_endgame_solve(const Game *g, int bot_idx,
         if (v < 0) { forced_loss[i] = true; n_loss++; }
         else n_nonloss++;
     }
-    // Only restrict when some move is PROVEN non-losing — otherwise the
+    // Only restrict when some move is PROVEN non-losing - otherwise the
     // "safe" set would just be the moves the solver failed to read (adverse
     // selection), while MC models the imperfect opponent better anyway.
     if (n_loss > 0 && n_nonloss > 0) {
@@ -939,8 +939,8 @@ static void cd_params(int num_players, int *W1, int *W2, int *W3) {
     else if (num_players <= 6) { *W1 = 40; *W2 = 80; *W3 = 56; }
     else                       { *W1 = 40; *W2 = 80; *W3 = 48; }
     // cordite_old: the pre-change 1x budget (half the above). The only
-    // strength-affecting change was doubling the budget — the rollout/solver
-    // rewrites are exact — so this gives a faithful "cordite before the changes"
+    // strength-affecting change was doubling the budget - the rollout/solver
+    // rewrites are exact - so this gives a faithful "cordite before the changes"
     // to play head-to-head against. Research-only.
     if (cd_old_budget) {
         if (num_players <= 2)      { *W1 = 16; *W2 = 28; *W3 = 28; }
@@ -949,7 +949,7 @@ static void cd_params(int num_players, int *W1, int *W2, int *W3) {
         else                       { *W1 = 20; *W2 = 40; *W3 = 24; }
     }
     // CD_BUDGET=prod: the deployed TS v2.4 player-count-aware budget
-    // (cordite_core.ts CORDITE_PARAMS — pc2/pc4 saturated at ~3x the arena
+    // (cordite_core.ts CORDITE_PARAMS - pc2/pc4 saturated at ~3x the arena
     // table, pc6/pc8 variance-starved so ~6x, plus wider keep counts in the
     // pruning stages). CD_BUDGET=max: the cordite_max tier. The TS ran these
     // under a 2s wall-clock cap it almost never hit; the C engine's per-world
@@ -975,7 +975,7 @@ static void cd_params(int num_players, int *W1, int *W2, int *W3) {
 // (Hoeffding-flavored; finish positions span ~num_players, and the constant
 // is folded into CD_RACE_C, percent, default 100). Close decisions still
 // consume the full budget, so quality concentrates where it matters.
-// __builtin_sqrt is the native f64.sqrt instruction on wasm — no libm.
+// __builtin_sqrt is the native f64.sqrt instruction on wasm - no libm.
 static int cd_race_separated(const double *score, const int *nsim,
                              const bool *alive, int n_cands,
                              int worlds_done, int num_players, int race_c) {
@@ -1006,7 +1006,7 @@ static int cordite_choose_impl(const Game *g, int bot_idx,
         cd_no_flip   = cd_flag("CD_NO_FLIP");
         cd_no_floors = cd_flag("CD_NO_FLOORS");
         // Exact leaf endgames in rollouts are OFF by default: measured both
-        // slower and weaker vs the real (imperfect) opponent pool — modeling
+        // slower and weaker vs the real (imperfect) opponent pool - modeling
         // actual opponents beats assuming perfect play. CD_LEAF=1 re-enables.
         cd_no_leaf   = !cd_flag("CD_LEAF");
         cd_no_avoid  = cd_flag("CD_NO_AVOID");
@@ -1077,7 +1077,7 @@ static int cordite_choose_impl(const Game *g, int bot_idx,
     // decision from state_fnv(g_rng_base)) + the deciding seat, and nothing else.
     // Folding in game state that a shared replay can't reproduce (num_logs) or
     // that's hidden/player-reorderable (hands, deck) would make recorded games
-    // non-replayable without buying any real unpredictability — that rests on the
+    // non-replayable without buying any real unpredictability - that rests on the
     // secret deal seed. Same rationale as octogen (see octogen_strategy.c /
     // wasm_api.c); (w+1) below supplies the diverse per-world seeds.
     uint32_t base = bot_mix((uint32_t)bot_idx * 2654435761u, (uint32_t)random_strategy_rng_get());
@@ -1115,7 +1115,7 @@ static int cordite_choose_impl(const Game *g, int bot_idx,
             // the installed posterior weights (cordite_core.ts:2749-2751),
             // seeded by the WORLD seed so the table is shared by every
             // candidate in this world (preserves CRN) and independent of the
-            // rollout RNG stream. Zero work when no weights are installed —
+            // rollout RNG stream. Zero work when no weights are installed -
             // cordite's exact path.
             cd_seat_policy_dev = cd_seat_weights_on
                                ? cd_fm_sample_table(wseed, g->num_players) : 0;
@@ -1156,7 +1156,7 @@ static int cordite_choose_impl(const Game *g, int bot_idx,
                 // A world whose sampled policy table deviates must roll out on
                 // the struct engine (the archetype hook lives in cd_simulate;
                 // the bitboard playout has no move list to choose from). It
-                // also bypasses cd_rollout's CD_DIFFTEST comparison — the
+                // also bypasses cd_rollout's CD_DIFFTEST comparison - the
                 // difftest is only meaningful with the override off.
                 int fp = cd_seat_policy_dev
                        ? cd_simulate(trial, bot_idx, 600)
@@ -1175,7 +1175,7 @@ static int cordite_choose_impl(const Game *g, int bot_idx,
             int keep;
             if (stage == 0) {
                 // Budget modes use the TS scheme: keep max(4, ceil(n/2))
-                // after stage 0 and 3 after stage 1 — wider survival for the
+                // after stage 0 and 3 after stage 1 - wider survival for the
                 // larger world budget (see cordite_core.ts corditeChoose).
                 keep = (cd_keep1 > 0) ? cd_keep1
                      : cd_budget_mode ? (C.n + 1) / 2
@@ -1219,7 +1219,7 @@ race_done:;
 }
 
 // cordite's public entry: the same brain PLUS the LEAFBOOK endgame oracle
-// (c/LEAFBOOK.md) — a proven-exact, strength-neutral speedup shared with
+// (c/LEAFBOOK.md) - a proven-exact, strength-neutral speedup shared with
 // octogen. No-op unless built -DCD_LEAFBOOK.
 int cordite_strategy_choose(const Game *g, int bot_idx,
                             const LegalMoves *moves, void *ctx) {

@@ -1,4 +1,4 @@
-# Cordite strength research — can more compute make it win more?
+# Cordite strength research - can more compute make it win more?
 
 > **Historical, and partly overturned.** Finding 1's "pc2 is world-saturated"
 > conclusion was measured on the TS engine at a smaller budget against weaker
@@ -21,7 +21,7 @@ worlds at it buys almost nothing against strong/equal opponents. There is no
 real come from three narrow levers: (1) a TS engine speed-up that makes a bigger
 budget fit in 2s, (2) giving **high player counts** more worlds (they were
 variance-starved, not saturated), and (3) making the **rollout policy match the
-real opponent** instead of one hardcoded policy — pursued as a separate bot,
+real opponent** instead of one hardcoded policy - pursued as a separate bot,
 `fulminate`.
 
 ## How it was measured
@@ -33,7 +33,7 @@ real opponent** instead of one hardcoded policy — pursued as a separate bot,
   `cordite_old` strategy = cordite at the pre-study budget, for head-to-head.
   OpenMP fans games across cores (`make OMP=1`).
 - **TS** (the deployment target, `server/api/common/strategies/`):
-  parallel arenas under `offlinefun/localtest/` — `cordite_arena.ts` (hero vs a
+  parallel arenas under `offlinefun/localtest/` - `cordite_arena.ts` (hero vs a
   filler field) and `cordite_h2h.ts` (NEW seat-0 vs the **frozen origin/main
   cordite** in the other seats; "fair" win share is 1/n). The final word is
   always TS, since that is what ships.
@@ -42,7 +42,7 @@ A note on noise: win% at 80–240 games/cell has a standard error of ~1.5–3.5p
 so single-cell win% deltas under ~5pp are weak evidence. **Mean finish position**
 (lower is better) is the lower-variance signal and is weighted accordingly.
 
-## Finding 1 — worlds saturate against strong opponents
+## Finding 1 - worlds saturate against strong opponents
 
 Sweeping the world budget (1×→8×) against strong/equal opponents (cordite-mirror,
 cordite_old, espresso) moved strength essentially not at all at pc2/pc4. In TS,
@@ -60,7 +60,7 @@ baseline 2.50). The C sweeps agreed: a "kitchen-sink" max config (huge worlds +
 wide candidate survival + leaf-solve) vs `cordite_old` came out ~even (~48–51%).
 Bias, not variance, is the limit at low player counts.
 
-## Finding 2 — high player counts were variance-starved, not saturated
+## Finding 2 - high player counts were variance-starved, not saturated
 
 The opposite holds at pc6/pc8. With 6–8 way hidden state, the determinized
 sample is too thin and the default budget actually finished **below** the 1/n
@@ -77,7 +77,7 @@ A methodology trap surfaced here: under the production `maxMillis=2000` cap the
 number of worlds completed depends on wall-clock load, so capped multi-worker
 runs are **non-deterministic** and a first "confirmation" looked like no gain.
 Re-running uncapped (`MAXMS=10000`, full budget every decision → reproducible)
-at higher N settled it — the shipped v2.4 budget is a genuine pc6 improvement,
+at higher N settled it - the shipped v2.4 budget is a genuine pc6 improvement,
 and going beyond it does not help (deterministic, 300 games, vs old cordite):
 
 | pc6 budget | win% | mean finish |
@@ -90,10 +90,10 @@ The gain plateaus by ~2×; single-core p99 at 2× is ~1.2 s (well under the cap)
 **Shipped (v2.4):** pc6/pc8 get a clean 2× the low-count world budget
 (`[240,480,336]`/`[240,480,288]`), pc2/pc4 unchanged (saturated), `maxMillis`
 2000 still caps the rare long decision gracefully. (The pc8 deterministic
-confirmation was deprioritized — pc8 is rare in play and the direction matches
+confirmation was deprioritized - pc8 is rare in play and the direction matches
 pc6; the cordite track was parked here as clearly diminishing.)
 
-## Finding 3 — the one algorithmic lever: rollout-policy realism
+## Finding 3 - the one algorithmic lever: rollout-policy realism
 
 Cordite evaluates every sampled world by rolling it out with a single hardcoded
 policy. If that policy is a poor model of the actual opponent, every value
@@ -101,17 +101,17 @@ estimate is biased. The C study found this is the only thing that reliably moved
 strength: using a **stronger** rollout policy (espresso) instead of the default
 beat the default specifically against a different-style opponent (blackpowder:
 +2pp win, better mean over 600g), while doing nothing in the cordite mirror.
-This motivated `fulminate` (below) — model each opponent in-game and roll *them*
+This motivated `fulminate` (below) - model each opponent in-game and roll *them*
 out accordingly.
 
-## Finding 4 — the deployable win is the speed-up, not "more thinking"
+## Finding 4 - the deployable win is the speed-up, not "more thinking"
 
 The TS engine was made ~11–20% faster per decision and ~20% lighter on GC
 (pooled rollout trials, an allocation-free fast rollout chooser, a cheaper
-transposition-table fingerprint) — all **behavior-preserving** (a full-game
+transposition-table fingerprint) - all **behavior-preserving** (a full-game
 outcome fingerprint is bit-identical, `hash` unchanged). That headroom is what
 makes the v2.4 budget affordable inside 2 s. The exact endgame solver (already in
-production) dominates pc2 latency and is kept — it is the source of the strong
+production) dominates pc2 latency and is kept - it is the source of the strong
 endgame play and is node-count bound, not allocation bound.
 
 ## Net: what shipped to cordite
@@ -131,7 +131,7 @@ larger upside is opponent modeling.
 
 `fulminate` = cordite + **in-game** opponent profiling (no cross-game learning,
 to stay a general bot). It reads the current game's public log to (a) classify
-each opponent seat — random / greedy / simple / strong — from rare-for-strong
+each opponent seat - random / greedy / simple / strong - from rare-for-strong
 tells and a trump-conservation rate, (b) reconstruct partial opponent hands
 including *negative* inference (a beatable attack left uncovered implies no
 cover), and (c) roll out each seat with **its** inferred policy. The engine hook
@@ -150,11 +150,11 @@ Same-table A/B vs cordite (seat 0 = fulminate, seat 1 = cordite, rest = fillers)
 
 Big, real wins against exploitable opponents; roughly neutral vs strong fields
 (the small negatives are within noise and being verified at higher N). This is
-the most promising lever found — exploiting weak/human/random opponents harder
-while playing tight against strong ones — and it is exactly where a bot facing
+the most promising lever found - exploiting weak/human/random opponents harder
+while playing tight against strong ones - and it is exactly where a bot facing
 real humans stands to gain the most.
 
-## Truncated rollouts + positional leaf eval — NEGATIVE result (do not re-run blind)
+## Truncated rollouts + positional leaf eval - NEGATIVE result (do not re-run blind)
 
 Hypothesis: truncate every playout after K plies and score the leaf with a
 positional estimate (rank by hand size; variant orders card-count ties by
@@ -166,7 +166,7 @@ both evals, 400-game evals vs espresso and handwritten, 800-game finalist.
 Rejected: the speed–strength frontier never crosses "within noise". K=12
 buys ~3x but costs ~10% win rate at pc4; K=32 (best tradeoff, RANK+TRUMP)
 still costs ~5% at pc4 (−4.8%, ≈2.8σ at 800 games) and −3% at pc6; by
-K=48–64 the speedup decays to ~1.05–1.2x while pc4 stays depressed — the
+K=48–64 the speedup decays to ~1.05–1.2x while pc4 stays depressed - the
 bias from replacing the playout's opponent-modeling tail with a static
 positional guess dominates long before the saved plies stop mattering. Only
 pc2 tolerates truncation (its strength rides the exact endgame solver, not
@@ -175,7 +175,7 @@ pressure, not card counts. Racing (CD_RACE, adopted) is the safe way to cut
 rollout spend: it prunes redundant WORLDS on easy decisions instead of
 biasing every playout.
 
-## Distilling cordite into a linear policy — NEGATIVE result (tooling kept)
+## Distilling cordite into a linear policy - NEGATIVE result (tooling kept)
 
 Hypothesis: a linear ranker over cheap per-move features (55 features:
 state/move scalars plus "which move would handwritten/espresso/simple/
@@ -187,7 +187,7 @@ real cordite.
 Rejected for production: held-out move-match ceilings at ~52% (best single
 oracle matches cordite only 40%; cordite's close-call MC picks are
 intrinsically hard for this model class), and strength tracks the deferral
-rate monotonically — pure imitation (8µs/decision, 255x faster) loses to
+rate monotonically - pure imitation (8µs/decision, 255x faster) loses to
 plain espresso and finishes 3.23 vs cordite's 2.5 head-to-head; parity
 needs >90% deferral, which is no speedup. The margin between "confident"
 and "correct" is exactly where cordite's search earns its strength.

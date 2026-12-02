@@ -47,7 +47,7 @@ function wasmAssetUrl(): URL {
 //
 // The ESM door is not optional. Next's server bundle is ESM: `require` is
 // undefined there, so the sync probe returns null, and falling through to
-// fetch() would try `fetch('file:///…')` — which Node does not support and which
+// fetch() would try `fetch('file:///…')` - which Node does not support and which
 // fails at runtime while every tsx-run test stays green, because tsx IS CJS.
 // That is exactly how /m/'s unfurl broke in production once already.
 function readAssetSync(): Uint8Array | null {

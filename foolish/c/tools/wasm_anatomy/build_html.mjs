@@ -173,7 +173,7 @@ console.log('payload gz+b64:', (payload.length / 1e6).toFixed(2), 'MB');
 
 // ============================================================================
 function renderHTML(b64, title) {
-  // NOTE: charset must be declared for the standalone file:// case — without it
+  // NOTE: charset must be declared for the standalone file:// case - without it
   // the browser falls back to latin-1 and mangles every → │ ⇄ × ∞ · ’ in the UI.
   return String.raw`<meta charset="utf-8">
 <title>${title.replace(/[<&]/g, c => ({ '<': '&lt;', '&': '&amp;' }[c]))}</title>

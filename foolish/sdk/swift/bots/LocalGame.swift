@@ -1,10 +1,10 @@
-// LocalGame.swift — the offline game session. Owns one EngineC (kernel
+// LocalGame.swift - the offline game session. Owns one EngineC (kernel
 // instance), publishes the human seat's masked GameView, forwards the human's
 // moves, and drives the bot roster between human turns with UX pacing and a
 // thermal/battery guard (§7.2, §16.B2).
 //
 // This is the offline half of what becomes the `GameSession` protocol in
-// Milestone D (§16.D5) — LocalGame and OnlineGame will both vend `view`,
+// Milestone D (§16.D5) - LocalGame and OnlineGame will both vend `view`,
 // `play(_:)`, `legalMoves(for:)`, `actorMask`. Kept concrete here so SwiftUI's
 // ObservableObject wiring stays simple until that refactor.
 
@@ -15,7 +15,7 @@ import FoolishKit
 @MainActor
 public final class LocalGame: ObservableObject, GameSession {
 
-    /// Offline moves apply synchronously against the local kernel — there is no
+    /// Offline moves apply synchronously against the local kernel - there is no
     /// in-flight state (that's an online-only affordance, §8.2).
     public var inFlight: Set<String> { [] }
 
@@ -23,9 +23,9 @@ public final class LocalGame: ObservableObject, GameSession {
     @Published public private(set) var view: GameView?
     /// True while a bot is deliberating (drives the "thinking" indicator).
     @Published public private(set) var thinking: Bool = false
-    /// The last move a bot made — the animation layer diffs against it (B4).
+    /// The last move a bot made - the animation layer diffs against it (B4).
     @Published public private(set) var lastBotMove: Move?
-    /// The kernel's animation plan for the last thing that happened — a bot
+    /// The kernel's animation plan for the last thing that happened - a bot
     /// cycle or the human's own move. The board plays these
     /// (matchedGeometryEffect, §16.B4); it never derives them by diffing two
     /// `GameView`s, which is why `BoardDiff.swift` does not exist.
@@ -35,12 +35,12 @@ public final class LocalGame: ObservableObject, GameSession {
     /// Fool seat once the game ends, else nil.
     @Published public private(set) var foolSeat: Int?
     /// The human seat's current legal-move menu (kernel-computed). The board
-    /// derives every enable-state from this — never a hand-rolled rule (§3).
+    /// derives every enable-state from this - never a hand-rolled rule (§3).
     @Published public private(set) var humanLegal: [Move] = []
     /// The same menu as the kernel wrote it. The board's play rules read the
     /// wire (PlayWire), not the decode - see GameSession.
     @Published public private(set) var humanLegalPacked: Data = MoveWire.emptyMenu
-    /// Seats with a pending action right now (bitmask) — drives per-seat
+    /// Seats with a pending action right now (bitmask) - drives per-seat
     /// "thinking" marks. Kernel-computed (fio_actor_mask).
     @Published public private(set) var actorMask: Int = 0
 
@@ -113,7 +113,7 @@ public final class LocalGame: ObservableObject, GameSession {
 
     /// Encode the finished (or in-progress) game to a shareable code, save it to
     /// the local replay list, and return the foolish.cards URL. nil if encoding
-    /// fails (e.g. the log buffer overflowed — very long games).
+    /// fails (e.g. the log buffer overflowed - very long games).
     public func makeShareURL() async -> URL? {
         guard let code = try? await engine.replayEncodeCode(), !code.isEmpty else { return nil }
         let fool = foolSeat ?? -1
@@ -147,8 +147,8 @@ public final class LocalGame: ObservableObject, GameSession {
 
     /// The bot loop is now one kernel call per cycle
     /// (docs/C_CORE_CONSOLIDATION.md F2/F3). Everything it used to decide in
-    /// Swift — which of several eligible bots goes next, whether a silent action
-    /// deserves a pause, how long to wait — is the kernel's answer, so the phone
+    /// Swift - which of several eligible bots goes next, whether a silent action
+    /// deserves a pause, how long to wait - is the kernel's answer, so the phone
     /// and the website run the same cycle. What stays here is what the doc calls
     /// the host's job: timers, thermal policy, and rendering.
     private func runBots() async {
@@ -170,7 +170,7 @@ public final class LocalGame: ObservableObject, GameSession {
             if !drive.actions.isEmpty { await refresh() }
 
             if drive.isOver { foolSeat = drive.ended; break }
-            // No bot could act: the human owes a move. Wait for their input —
+            // No bot could act: the human owes a move. Wait for their input -
             // drive() is called again once they play.
             if drive.actions.isEmpty && drive.stop == .noEligible { break }
 
@@ -198,7 +198,7 @@ public final class LocalGame: ObservableObject, GameSession {
     // MARK: - Thermal guard (§7.2, §16.B2)
     //
     // Pacing used to live here as a 600-1200ms jitter whose comment claimed to
-    // mirror the server — it never did (the server paces at 3000ms with a human
+    // mirror the server - it never did (the server paces at 3000ms with a human
     // watching). It is now one kernel table, bot_pacing_ms, and arrives as
     // BotDrive.delayMs.
 

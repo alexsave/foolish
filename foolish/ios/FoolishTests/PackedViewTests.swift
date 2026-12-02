@@ -1,10 +1,10 @@
-// PackedViewTests.swift — the packed masked-view decode, Swift-side (§16.D4,
+// PackedViewTests.swift - the packed masked-view decode, Swift-side (§16.D4,
 // §3). Replaces the retired C harness ios_view_test.c: where that compared the
 // kernel's packed→JSON bridge against the JSON state, this exercises the wire
-// the app actually ships — a seat's masked state as raw state_put bytes
+// the app actually ships - a seat's masked state as raw state_put bytes
 // (statePackedData) decoded by MaskedView, and the legal menu the kernel
 // computes FROM that packed view (legalFromPacked, the same call OnlineGame uses
-// for online enable-states) — and asserts both agree with the live offline game.
+// for online enable-states) - and asserts both agree with the live offline game.
 import XCTest
 @testable import FoolishKit
 import FoolishNet
@@ -16,7 +16,7 @@ final class PackedViewTests: XCTestCase {
     }
 
     /// A seat's masked packed state (state_put) decodes to the SAME GameView the
-    /// live offline read gives — the online feed and the offline board are one
+    /// live offline read gives - the online feed and the offline board are one
     /// decoder (MaskedView), never a reimplemented wire.
     func testPackedStateDecodesToTheLiveView() async throws {
         let engine = EngineC()
@@ -36,7 +36,7 @@ final class PackedViewTests: XCTestCase {
     }
 
     /// Legal moves computed FROM the packed masked view match the live game's
-    /// legal moves for that seat — online enable-states are the kernel's answer
+    /// legal moves for that seat - online enable-states are the kernel's answer
     /// (§3), decoded from the same bytes the server stores in player_views.
     func testLegalFromPackedMatchesTheLiveMenu() async throws {
         let engine = EngineC()

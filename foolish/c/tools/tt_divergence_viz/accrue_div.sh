@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Accumulating, seed-keyed divergence measurement for ONE cell (default octogen
-# pc2 — the binding TT consumer). Each batch replays a fresh set of seeds through
+# pc2 - the binding TT consumer). Each batch replays a fresh set of seeds through
 # a TT22 baseline and each candidate CD_TT_BITS, diffs the per-game move hash
-# (GAME_SIG), and APPENDS one seed-keyed record per (seed, bits) — deduped on
+# (GAME_SIG), and APPENDS one seed-keyed record per (seed, bits) - deduped on
 # seed, so batches accumulate without ever double-counting. Then it recomputes
 # the per-bits divergence rate, writes data/divergence.json, and rebuilds the HTML.
 #

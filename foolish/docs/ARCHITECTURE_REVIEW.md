@@ -1,4 +1,4 @@
-# Architecture review — July 2026
+# Architecture review - July 2026
 
 > **Historical, July 2026.** The fixes in Part 1 shipped, and the two ranked
 > "not yet done" lists are largely spent - most entries were either fixed on the
@@ -20,22 +20,22 @@ scripts against the harness to root-cause them, then a code audit of
 
 ---
 
-## Part 1 — Glitches found by the harness, fixed on this branch
+## Part 1 - Glitches found by the harness, fixed on this branch
 
 ### 1.1 Replay snapshots silently failed for ~1 in 5 finished games (fixed)
 
 **Symptom.** Every full e2e run printed several of:
 
 ```
-[REPLAY] Snapshot failed for game … — keeping logs:
+[REPLAY] Snapshot failed for game … - keeping logs:
 Error: replay desync: logged attack not in menu of 4
 ```
 
 A finished game is supposed to be compressed into a `game_snapshots` row and
 its `game_logs` wiped (`finalizeEndedGame`, `_shared/utils.ts`). Instead,
 roughly 20% of finished games (soak-measured: 3–4 per 20) kept raw logs and got
-no shareable replay. The failure is silent by design — game completion is never
-blocked on the snapshot — which is exactly why it survived in production.
+no shareable replay. The failure is silent by design - game completion is never
+blocked on the snapshot - which is exactly why it survived in production.
 
 **Root cause.** `game_logs.created_at` is stamped client-side by `addLog`
 (`new Date().toISOString()`, millisecond precision), and one move's cascade
@@ -43,7 +43,7 @@ blocked on the snapshot — which is exactly why it survived in production.
 same millisecond. `loadCurrentSessionLogs` ordered the session by
 `created_at` **alone**; Postgres sorts are not stable, so tied rows came back
 in arbitrary order. The replay encoder consumes that stream as the exact action
-sequence — a scrambled cascade desyncs it.
+sequence - a scrambled cascade desyncs it.
 
 Proven by repro: for every failing game, re-running `verifyRoundTrip` on the
 same rows ordered by *insertion order* succeeded; ordered by bare `created_at`
@@ -52,7 +52,7 @@ insert), so insertion order is commit order.
 
 **Fix.**
 - `server/impls/supabase/migrations/20260701120000_game_logs_seq.sql` + `seed.sql`: add
-  `seq BIGSERIAL` to `game_logs` (assigned in insert order — `saveGameLogs`
+  `seq BIGSERIAL` to `game_logs` (assigned in insert order - `saveGameLogs`
   upserts each move's logs as one array in emit order, and moves commit
   serially through the `games.version` CAS).
 - `log_utils.ts loadCurrentSessionLogs`: order by `(created_at, seq)`.
@@ -63,7 +63,7 @@ insert), so insertion order is commit order.
 ### 1.2 The last player exiting a lobby got an HTTP 400 (fixed)
 
 `handleExit` (`_shared/meta_actions.ts`) deletes the `games` row directly when
-the last player leaves — then returned into `executeWithGameLock`, whose
+the last player leaves - then returned into `executeWithGameLock`, whose
 version-CAS `UPDATE` found no row, read that as a `conflict`, and the retry's
 `loadCompleteGame` threw `Game … not found` → HTTP 400 for a teardown that had
 succeeded. The e2e test even papered over it with `.catch(() => {})`.
@@ -85,8 +85,8 @@ appends. Both now match the real client's behavior (needed for the
 
 `ServerContext.attack/pass/pickup/cover` fire the server request immediately,
 then patch local state optimistically after `ANIMATION_TIME` (500ms). The patch
-read `games[game_id]` from the **render-time closure** — state captured when
-the move was fired — computed the new `table_battles`/hand from that snapshot,
+read `games[game_id]` from the **render-time closure** - state captured when
+the move was fired - computed the new `table_battles`/hand from that snapshot,
 and wrote it into `setGames`. Any broadcast landing inside the 500ms window was
 clobbered by the stale reconstruction (e.g. an opponent's move vanishing from
 the table until the next broadcast).
@@ -97,7 +97,7 @@ is current when the timer fires.
 
 ---
 
-## Part 2 — Server architecture
+## Part 2 - Server architecture
 
 ### The flow (one human move)
 
@@ -128,7 +128,7 @@ the committed version so clients can drop reordered deliveries.
 ### Biggest server improvements (ranked, not yet done)
 
 1. **CAS-conflict retries re-run the full bot compute.**
-   `executeWithGameLock` re-invokes the whole operation on conflict — for a
+   `executeWithGameLock` re-invokes the whole operation on conflict - for a
    bot move that means re-running strategy compute (`strategies/cordite_core.ts`
    is a Monte-Carlo engine) up to 5×. Under contention with a human move this
    can blow Supabase's ~2s CPU budget and get the isolate killed holding the
@@ -153,7 +153,7 @@ the committed version so clients can drop reordered deliveries.
    pacing leaks into a concurrent humans game (3000ms expected) and vice versa.
    Should be a local of `lockedBotLoop`. (`_shared/bot_actions.ts`.)
 
-5. **The all-good 60s timeout is disabled — a vanished attacker stalls the
+5. **The all-good 60s timeout is disabled - a vanished attacker stalls the
    round forever.** Deliberate (`good.ts`: "long-game sessions no longer
    auto-discard out from under absent attackers"), but the trade-off leaves
    live games stallable by one disconnect, and its scaffolding
@@ -161,7 +161,7 @@ the committed version so clients can drop reordered deliveries.
    is now dead weight. Either re-enable with a longer window and presence
    detection, or delete the scaffolding.
 
-6. **`finalizeEndedGame` does ELO serially** — one select per player plus
+6. **`finalizeEndedGame` does ELO serially** - one select per player plus
    separate upserts on the game-ending hot path, delaying the final
    MAGIC_TRANSITION broadcast. Batchable into one RPC.
    (`_shared/utils.ts updateEloRatings`.)
@@ -177,7 +177,7 @@ commented out (`common_utils.ts`).
 
 ---
 
-## Part 3 — Client data flow
+## Part 3 - Client data flow
 
 ### The flow (one move)
 
@@ -207,7 +207,7 @@ and the tutorial drive the identical animation pipeline.
    `ServerContext.subscribeToGame` and `RealtimeAnimationFeed` join
    `gu-<gameId>-<userId>`. The ServerContext channel's message handler is a
    no-op (its only state-updating branch is commented out), so it's pure
-   duplicate socket load — and its cleanup does
+   duplicate socket load - and its cleanup does
    `supabase.getChannels().forEach(removeChannel)`, tearing down channels owned
    by `RealtimeAnimationFeed` too, making reconnection ordering a cross-context
    race. Delete the dead subscription and scope the cleanup to channels the
@@ -223,7 +223,7 @@ and the tutorial drive the identical animation pipeline.
 
 3. **Dedup windows are asymmetric.** Content-signature dedup clears whenever
    the animation queue drains, and `processedSequenceIds` trims to the last 25
-   — both leave windows where a re-delivered broadcast re-animates a move. The
+   - both leave windows where a re-delivered broadcast re-animates a move. The
    version gate catches most, but same-version redelivery (Realtime at-least-
    once) slips through right after a drain. (`AnimationContext.tsx`.)
 
@@ -269,7 +269,7 @@ per item:
 | ServerContext's dead duplicate `gu-` subscription + scoped channel cleanup | client bug | ✅ fixed |
 | Kick bot loop on game start (and only when PLAYING) | UX + hardening | ✅ fixed |
 | Bot move reuse across CAS retries | perf/stability | ✅ fixed |
-| `game_id` vs `url_game_id` — route param is the source of truth | client bug | ✅ fixed |
+| `game_id` vs `url_game_id` - route param is the source of truth | client bug | ✅ fixed |
 | `currentBotDelay` → per-cycle local | server bug | ✅ fixed |
 | Broadcast single retry | robustness | ✅ fixed |
 | Batched ELO loads at game end | perf | ✅ fixed |
@@ -278,7 +278,7 @@ per item:
 | Move logs into the commit_game transaction (one round-trip per move, atomic) | perf + correctness | ✅ fixed |
 | ELO ∥ replay snapshot at game end; partial index for the heartbeat scan | perf | ✅ fixed |
 
-Deliberately left open — these need runtime UI verification or a product
+Deliberately left open - these need runtime UI verification or a product
 decision, not just code motion:
 
 | Item | Why it's open |

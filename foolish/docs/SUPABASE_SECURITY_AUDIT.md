@@ -1,4 +1,4 @@
-# Supabase implementation — security audit
+# Supabase implementation - security audit
 
 > **Since then (2026-10-17).** The Supabase backend (edge functions, Postgres, Realtime, supabase-js and supabase-swift) and the TypeScript server are deleted.
 > The backend is c_base: C on AWS Lambda, DynamoDB and an API Gateway WebSocket, with a binary `/v1` surface that the kernel's own client speaks.
@@ -30,22 +30,22 @@ and **no rate limiting anywhere**. The rest are hardening.
 
 | # | Reel hole | Verdict |
 |---|-----------|---------|
-| 01 | IDOR — change a number, read/act on others' data | 🟡 Mostly solid — 1 real access-control bug (`exit`) |
-| 02 | Supabase/Firebase DB readable by the public (RLS off) | 🟢 Strong — the headline hole is handled right |
-| 03 | Price/permission decided in the browser (client-side enforcement) | 🟡 Server is authoritative — except `exit` trusts a client id; direct table INSERT open |
+| 01 | IDOR - change a number, read/act on others' data | 🟡 Mostly solid - 1 real access-control bug (`exit`) |
+| 02 | Supabase/Firebase DB readable by the public (RLS off) | 🟢 Strong - the headline hole is handled right |
+| 03 | Price/permission decided in the browser (client-side enforcement) | 🟡 Server is authoritative - except `exit` trusts a client id; direct table INSERT open |
 | 04 | No rate limiting on expensive endpoints | 🔴 No rate limiting anywhere |
 | 05 | Forgeable JWTs / hand-rolled auth | 🟢 Excellent |
-| 06 | RLS is ON but the policy has a logic hole | 🟢 No transitive hole — 2 notes |
-| 07 | Anyone can LIST your storage bucket | 🟢 N/A — no storage surface |
-| 08 | API bill on fire even with rate limiting (pre-auth / unlimited accounts) | 🔴 Real — `bot-heartbeat` has no in-function authz |
+| 06 | RLS is ON but the policy has a logic hole | 🟢 No transitive hole - 2 notes |
+| 07 | Anyone can LIST your storage bucket | 🟢 N/A - no storage surface |
+| 08 | API bill on fire even with rate limiting (pre-auth / unlimited accounts) | 🔴 Real - `bot-heartbeat` has no in-function authz |
 | 09 | Server fetches an attacker-supplied URL (SSRF) | 🟢 N/A |
-| 10 | Chatbot talked into ignoring its instructions (prompt injection) | 🟢 N/A — no LLM in the product |
+| 10 | Chatbot talked into ignoring its instructions (prompt injection) | 🟢 N/A - no LLM in the product |
 
 ---
 
 ## Findings
 
-### 🔴 Finding 1 — Broken access control in `exit` (items 01, 03) — exploitable today
+### 🔴 Finding 1 - Broken access control in `exit` (items 01, 03) - exploitable today
 
 `server/impls/supabase/functions/_shared/adapter/meta_actions.ts:137-178`
 (`handleExit`) authenticates the request but performs **no authorization on the
@@ -56,7 +56,7 @@ participant or is allowed to remove that target:
 export async function handleExit({ user, body, game }: ExecutionParams) {
     let { bot_id, player_id } = body;
     ...
-    if (bot_id) { /* removes bot — no caller check */ }
+    if (bot_id) { /* removes bot - no caller check */ }
     else {
         if (player_id === undefined) player_id = user_id;
         verify_player_in_game(game, player_id);   // checks the VICTIM, not the caller
@@ -83,7 +83,7 @@ listing), so any authenticated user can discover a `game_id` and then
   (`games` + `game_decks` rows dropped).
 
 The client (`src/contexts/ServerContext.tsx:513`, `exitGame(gameId, botId?,
-playerId?)`) sends `player_id` straight through — this is the reel's "the
+playerId?)`) sends `player_id` straight through - this is the reel's "the
 browser decides, the user can change it." Limited to `WAITING` lobbies, so the
 impact is griefing / denial, not data theft.
 
@@ -100,14 +100,14 @@ if (!bot_id && player_id !== undefined && player_id !== user_id)
 
 ---
 
-### 🔴 Finding 2 — `bot-heartbeat` runs expensive bot compute with no caller authorization (items 08, 04)
+### 🔴 Finding 2 - `bot-heartbeat` runs expensive bot compute with no caller authorization (items 08, 04)
 
 `server/impls/supabase/functions/bot-heartbeat/index.ts` drives the Monte-Carlo
 bots (cordite, ~2s CPU per drive segment). Its entire auth story is a comment
 (lines 13-15):
 
 ```ts
-// Auth: the function relies on the platform's JWT verification — the cron and the
+// Auth: the function relies on the platform's JWT verification - the cron and the
 // self-dispatch both present the service-role key, which passes. We never call
 // getAuthenticatedUser (there is no user here).
 ```
@@ -115,7 +115,7 @@ bots (cordite, ~2s CPU per drive segment). Its entire auth story is a comment
 That reasoning is incorrect. The function sets no `verify_jwt` in `config.toml`
 (the `[functions.bot-heartbeat]` block, lines 303-305), so it defaults to
 `verify_jwt = true`. Platform JWT verification passes for **any valid project
-JWT** — including the **public anon key embedded in the frontend** and any
+JWT** - including the **public anon key embedded in the frontend** and any
 logged-in user's token. It does **not** mean "service role only," and nothing
 inside the function checks `role === 'service_role'`.
 
@@ -139,12 +139,12 @@ sets), and reject anon/authenticated tokens. Cheap and closes it completely.
 
 ---
 
-### 🔴 Finding 3 — No rate limiting / usage cap anywhere (items 04, 08)
+### 🔴 Finding 3 - No rate limiting / usage cap anywhere (items 04, 08)
 
 No rate limiting or usage cap exists on any edge function (no throttle/ratelimit
 logic in `functions/`). No third-party *paid* API is called (the only
 `openai_api_key` is Supabase Studio dashboard config, `config.toml:66`), so
-there is no OpenAI-bill scenario — but the reel's principle still applies:
+there is no OpenAI-bill scenario - but the reel's principle still applies:
 
 - `action` / `meta` schedule fire-and-forget bot loops (`scheduleBotLoop`) that
   run cordite (~127KB engine, budgeted up to ~2s CPU per move) on billable edge
@@ -157,11 +157,11 @@ there is no OpenAI-bill scenario — but the reel's principle still applies:
 
 **Proposed fix.** Per-user and per-IP rate limits on `create` / `action` /
 `meta` / `bot-heartbeat`, plus a hard cap on concurrent live games per user.
-This is a design decision, not a mechanical fix — scope before building.
+This is a design decision, not a mechanical fix - scope before building.
 
 ---
 
-### 🟡 Finding 4 — `games` table is directly INSERT-able by any authenticated user (items 02, 03, 06)
+### 🟡 Finding 4 - `games` table is directly INSERT-able by any authenticated user (items 02, 03, 06)
 
 `server/impls/supabase/seed.sql:285-288`:
 
@@ -173,7 +173,7 @@ CREATE POLICY "Authenticated users can create games" ON games
 With Supabase's default table-level grants, a client can `POST /rest/v1/games`
 directly, bypassing the `create_game` RPC and writing any INSERT-able column
 (including `state` / `game_seed`) on rows it creates. There is no UPDATE or
-DELETE policy for client roles, so it cannot tamper with *other* users' rows —
+DELETE policy for client roles, so it cannot tamper with *other* users' rows -
 impact is junk-row spam and feeding arbitrary blobs to the kernel deserializer on
 its own rows.
 
@@ -196,7 +196,7 @@ hold both.
 
 ---
 
-### 🟡 Finding 5 — Realtime `user-` channels keyed by email prefix (item 02)
+### 🟡 Finding 5 - Realtime `user-` channels keyed by email prefix (item 02)
 
 `server/impls/supabase/seed.sql:810-829`:
 
@@ -207,7 +207,7 @@ hold both.
   an email local-part (e.g. `jane@gmail.com` vs `jane@yahoo.com`) **collide** and
   receive each other's private notifications.
 
-These channels carry only system notifications today, so impact is low — but the
+These channels carry only system notifications today, so impact is low - but the
 design is weak.
 
 **Severity:** Low.
@@ -217,7 +217,7 @@ channels already correctly do) and restrict sends to `service_role`.
 
 ---
 
-### 🟡 Finding 6 — `user_elo_ratings` is readable by anon (item 06)
+### 🟡 Finding 6 - `user_elo_ratings` is readable by anon (item 06)
 
 `server/impls/supabase/seed.sql:332-333`:
 
@@ -241,14 +241,14 @@ serve the leaderboard through a view that omits `user_id`.
 
 ## What is done right (no action needed)
 
-### 🟢 Item 05 — JWT / auth (excellent)
+### 🟢 Item 05 - JWT / auth (excellent)
 
 `server/impls/supabase/functions/_shared/adapter/auth.ts`:
 
 - Local verification pins algorithms to **ES256/RS256 only**; `HS256/384/512` and
-  `none` are rejected before any crypto runs (`isAlg`, line 226) — blocks
+  `none` are rejected before any crypto runs (`isAlg`, line 226) - blocks
   alg-confusion and the "verify the public key as an HMAC secret" attack.
-- Verification uses the platform's Web Crypto against the **public JWKS** — no
+- Verification uses the platform's Web Crypto against the **public JWKS** - no
   secret key anywhere, never in the frontend.
 - Algorithm-substitution bound: the key is imported under the header alg, so an
   EC key can't satisfy an RS256 header (lines 165-179).
@@ -256,12 +256,12 @@ serve the leaderboard through a view that omits `user_id`.
 - `unverifiedSubFromToken` is explicitly documented as *not* authorization; every
   path still awaits real verification.
 
-### 🟢 Item 02 — RLS + column masking (the reel's headline hole, handled right)
+### 🟢 Item 02 - RLS + column masking (the reel's headline hole, handled right)
 
 - RLS enabled on every table (`seed.sql:252-261`).
 - Sensitive `games.state` (unmasked hands + deck order) and `games.game_seed` are
   `REVOKE`d and only safe columns re-`GRANT`ed (`20260707140000_hide_state_blob.sql`,
-  `seed.sql:278-283`) — RLS can't hide a column, so column grants do.
+  `seed.sql:278-283`) - RLS can't hide a column, so column grants do.
 - Hands / decks live in separate service-role-only tables (`game_decks`,
   `bot_hands`, `player_hands`).
 - Personalized data is own-row only: `player_views` uses
@@ -270,7 +270,7 @@ serve the leaderboard through a view that omits `user_id`.
 - Writes go through `SECURITY DEFINER` RPCs (`commit_game` / `create_game`) with
   `SET search_path`; clients have no UPDATE/DELETE policy on game state.
 
-### 🟢 Item 06 — RLS avoids the transitive-join trap
+### 🟢 Item 06 - RLS avoids the transitive-join trap
 
 The classic hole ("policy on A joins to B, B is public") is deliberately avoided:
 `chat_messages` and the realtime `gu-` / `chat:` policies join to `player_hands`
@@ -279,23 +279,23 @@ JSONB (`seed.sql:314-321, 831-869`). `game_snapshots.player_ids` and
 `player_views.player_id` are service-written columns the client cannot set. No
 transitive leak found. (See Findings 4 and 6 for the two notes.)
 
-### 🟢 Item 07 — no storage surface
+### 🟢 Item 07 - no storage surface
 
 Storage is `enabled` in `config.toml` but no buckets are defined and no code uses
-the Storage API (`.upload`, `getPublicUrl`, `storage.from` — none). The app has
+the Storage API (`.upload`, `getPublicUrl`, `storage.from` - none). The app has
 no user file uploads. Nothing to list.
 
-### 🟢 Item 09 — no SSRF surface
+### 🟢 Item 09 - no SSRF surface
 
 The only server `fetch` of a non-constant URL is `bot-heartbeat`'s `SELF_URL`,
 built from the `SUPABASE_URL` env var (not user input); the request body carries
 only `game_id`. No "fetch a user-supplied URL" feature exists. The Oracle runs as
-a client-side WASM worker — no server-side URL fetch.
+a client-side WASM worker - no server-side URL fetch.
 
-### 🟢 Item 10 — no LLM / prompt-injection surface
+### 🟢 Item 10 - no LLM / prompt-injection surface
 
 The "Oracle" is a deterministic WASM Durak solver in a Web Worker
-(`src/oracle/oracleWorker.ts`, `public/oracle.wasm.gz`) — not a chatbot. There is
+(`src/oracle/oracleWorker.ts`, `public/oracle.wasm.gz`) - not a chatbot. There is
 no LLM, system prompt, or AI tool-calling in the product path. The only OpenAI
 reference is Supabase Studio dashboard config (`config.toml:66`), which never
 touches app data.
@@ -306,10 +306,10 @@ touches app data.
 
 | Pri | Finding | Item(s) | Fix size |
 |-----|---------|---------|----------|
-| 1 | `exit` has no caller authorization — kick/delete anyone's lobby | 01, 03 | tiny |
-| 2 | `bot-heartbeat` has no service-role check — anyone triggers ~2s bot compute | 08, 04 | small |
+| 1 | `exit` has no caller authorization - kick/delete anyone's lobby | 01, 03 | tiny |
+| 2 | `bot-heartbeat` has no service-role check - anyone triggers ~2s bot compute | 08, 04 | small |
 | 3 | No rate limiting / usage cap anywhere | 04, 08 | design |
-| 4 | `games` open INSERT policy — direct row writes bypass `create_game` | 02, 03, 06 | small (migration) |
+| 4 | `games` open INSERT policy - direct row writes bypass `create_game` | 02, 03, 06 | small (migration) |
 | 5 | Realtime `user-` channels keyed by email prefix (spoof/collision) | 02 | small (migration) |
 | 6 | `user_elo_ratings` readable by anon (uid↔username map public) | 06 | small (migration) |
 

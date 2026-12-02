@@ -31,7 +31,7 @@ if [ "$#" -gt 5 ]; then shift 5; BITS=("$@"); else BITS=(13 12 11 10 9 8 7 6); f
 CC=${CC:-cc}
 # BASE=<bits> overrides the reference build. Default 22 = effectively collision-
 # free (the "infinite table"). Set BASE=16 to compare against TODAY'S PRODUCTION
-# table instead — octogen has an irreducible TT-size sensitivity (rare huge-
+# table instead - octogen has an irreducible TT-size sensitivity (rare huge-
 # endgame games collide even at TT16-19), so TT16 is the decision-relevant
 # baseline, not an infinite one.
 BASE=${BASE:-22}

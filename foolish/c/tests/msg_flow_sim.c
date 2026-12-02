@@ -1,9 +1,9 @@
-// msg_flow_sim.c — Monte-Carlo of the iMessage SWIFT layer over the real
+// msg_flow_sim.c - Monte-Carlo of the iMessage SWIFT layer over the real
 // kernel, via the same fio_* bridge the extension links. Build + run:
 //
 //   make msg-flow-sim            (or: ./build/msg_flow_sim <trials> <humans> <moves 0|1>)
 //
-// Ports, line for line, the decisions the Swift surface makes — so schedule
+// Ports, line for line, the decisions the Swift surface makes - so schedule
 // races the simulator proves safe here stay safe there, and a Swift refactor
 // that drifts from these ports should update BOTH. Ported pieces:
 //   MessageSurfaceRouter.resolve       (Rule P routing vs the cached row)
@@ -34,7 +34,7 @@
 //    canonical chain.
 //  L (liveness, at quiescence): if the canonical chain is LIVE at turn 0, the
 //    device named at its first-attacker seat is on that board, at that seat,
-//    with a legal move — the original deadlock cannot recur.
+//    with a legal move - the original deadlock cannot recur.
 //  X (exclusion): a device whose name is NOT in the canonical roster never
 //    renders a board (lobby-full / spectator / lobby only).
 #include "ios_api.h"

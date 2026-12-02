@@ -1,4 +1,4 @@
-// PackedActionTests.swift — the awire action frame, pinned to the KERNEL.
+// PackedActionTests.swift - the awire action frame, pinned to the KERNEL.
 //
 // These used to assert byte literals typed out by hand beside a Swift encoder
 // that was also typed out by hand: Swift measured against Swift, which cannot

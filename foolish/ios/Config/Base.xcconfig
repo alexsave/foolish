@@ -1,4 +1,4 @@
-// Base.xcconfig — settings shared by Debug and Release (§16.D1).
+// Base.xcconfig - settings shared by Debug and Release (§16.D1).
 //
 // BACKEND_URL is c_base, the server both clients talk to. Blank is an offline
 // build: every online affordance stays disabled. An xcconfig reads `//` as a

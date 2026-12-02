@@ -1,4 +1,4 @@
-// HomeView.swift — §6 screen 1. Big PLAY (online — not wired until M-D), OFFLINE
+// HomeView.swift - §6 screen 1. Big PLAY (online - not wired until M-D), OFFLINE
 // (the working path: a bot picker cycling the §7.2 roster + opponent count),
 // join-by-code and resume are placed as seams, footer: Replays · Tutorial ·
 // Settings. Cold-starts with zero network (§6 flow notes). One primary action

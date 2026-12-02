@@ -61,12 +61,12 @@ function collapse(beats: Beat[]): Beat[] {
  * A step is one ACTION now, and an action brings its consequences with it, so
  * the concepts that used to be steps of their own are read off the step's own
  * EVENTS instead: a refill is what a draw looks like, an out is what going out
- * looks like. Both are the kernel's own events — the beat asks the frame what
+ * looks like. Both are the kernel's own events - the beat asks the frame what
  * happened, it does not re-derive it.
  *
  * At most one beat shows at a time (the latest at or before the cursor), so a
- * step that teaches two things at once — a round end is both "good" and
- * "discard" — would silently drop one. Rather than lose it, that step gets ONE
+ * step that teaches two things at once - a round end is both "good" and
+ * "discard" - would silently drop one. Rather than lose it, that step gets ONE
  * beat carrying both. */
 export function buildBeats(frames: ReplayFrame[], summary: ReplaySummary, names: string[]): Beat[] {
     const beats: Beat[] = [];

@@ -30,9 +30,9 @@ Rust and measured against the shipped C.
 > See §3.2 for what each fix turned out to be - #2 in particular was not the
 > five-line parameter this doc predicted.
 
-**TL;DR — recommendation in one paragraph.** Performance is close to a wash
-and should not drive the decision: POC ports of four real hot paths — now
-including octogen's dominant cost, the exact endgame solver — land at
+**TL;DR - recommendation in one paragraph.** Performance is close to a wash
+and should not drive the decision: POC ports of four real hot paths - now
+including octogen's dominant cost, the exact endgame solver - land at
 legal movegen +14%/+4%, MC playouts −2% vs gcc / +13% vs clang, wire parsing
 −5%, and the solver +5.5–9% (the one honest regression, on a
 budget-capped-per-decision component), with every port verified bit-identical
@@ -44,29 +44,29 @@ safe Rust; two in the kernel found only by fuzzing) plus four **live**
 residuals of the same classes, and it pays an ongoing tax in
 fuzz/ASan/Helgrind machinery and hand-audited invariants that Rust's type
 system would subsume. Recommended: **rewrite in phases, server first, rules
-core second, bots last** — the differential harnesses already in the tree
+core second, bots last** - the differential harnesses already in the tree
 make a bit-exact migration verifiable (proven: the POC playout port is
 bit-identical to the `-ffast-math` C build). The two places where C is
-genuinely better today — the 6.5 KB `guards.wasm` size discipline and the
-solver's validation-ladder-frozen behavior — are the two things to port last
+genuinely better today - the 6.5 KB `guards.wasm` size discipline and the
+solver's validation-ladder-frozen behavior - are the two things to port last
 or not at all.
 
 ---
 
 ## 1. What "the kernel" is
 
-- `c/src` — 28.6 KLOC: rules engine (`game.c` 1,075 + `legal.c` 523), wire
+- `c/src` - 28.6 KLOC: rules engine (`game.c` 1,075 + `legal.c` 523), wire
   codecs (`msg_wire.c`, `awire.c`, `evwire.c`, `view.c`), the v2–v6 replay
-  codec (`replay.c` 1,882 — rANS entropy coder, **frozen wire format**), and
+  codec (`replay.c` 1,882 - rANS entropy coder, **frozen wire format**), and
   ~9.6 KLOC of shipped bot ladder (`cordite_sim.c` 2,369 bitboard MC +
   `octogen_strategy.c` 1,883 + friends) plus ~8.6 KLOC of research bots that
   ship nowhere.
 - Five consumer surfaces: three WASM modules (`bots.wasm` 159 KB /
-  `rules.wasm` 36.7 KB / `guards.wasm` 6.5 KB — no libc, no imports,
+  `rules.wasm` 36.7 KB / `guards.wasm` 6.5 KB - no libc, no imports,
   hand-rolled byte ABI), a static `libfoolish.a` xcframework for iOS/watchOS
   (32 `fio_*` exports, 23 actually called from Swift), and the native C
   server at `server/impls/native/` (5.5 KLOC) which compiles the kernel
-  sources directly — no ABI at all.
+  sources directly - no ABI at all.
 - The minimum honest port scope is **5,540 LOC** (rules + wire codecs).
   With bridges and the shipped bots: ~20,600 LOC. ~10,600 LOC is droppable
   (research bots, CLI mains, dead `cnitro/src/game.h`, `json_out.c`'s
@@ -91,7 +91,7 @@ or not at all.
   2-way/packed-8-byte/4096-entry (1 MiB→32 KiB with *better* fidelity),
   LEAFBOOK perfect-hash endgame book (~15% e2e). Negative results are banked
   too (make/unmake, canonical TT keys, more MC worlds: all measured, all
-  rejected) — a Rust port must not re-litigate these.
+  rejected) - a Rust port must not re-litigate these.
 
 ### 2.2 POC: four hot paths ported and measured (`rust/`)
 
@@ -101,7 +101,7 @@ solver; 2,000 real envelopes), C compiled from the actual `c/src` sources
 with production flags (`clang -O3 -ffp-contract=off -fno-math-errno -flto`, solver at the shipped
 `-DCD_TT_BITS=12 -DCD_TT_2WAY -DCD_TT_PACK8`), Rust ports in safe Rust (std
 only, zero `unsafe`, fat LTO, panic=abort). **Every Rust port reproduces the
-C output checksum bit-for-bit — including the `double`-bearing rollout policy
+C output checksum bit-for-bit - including the `double`-bearing rollout policy
 against the `-ffast-math` build, and including the solver's exact node count:
 all three implementations expand the identical 46,894,219-node search forest,
 so TT probe/hit/eviction behavior is provably identical.** gcc runs calibrate
@@ -111,9 +111,9 @@ what "different compiler, same language" costs. Best-of-5 process invocations
 | bench | code under test | c-clang | c-gcc | rust (safe) | rust idiomatic |
 |---|---|---|---|---|---|
 | legal movegen, ns/call | `legal.c calculate_legal_moves` | 417 | **384** | 477 (+14%) | 433 (+4%) |
-| MC playout, µs | `cordite_sim.c cd_sim_playout` + policy | **1.41** | 1.62 | 1.59 | — |
-| **endgame solver**, Mnodes/s | `cordite_sim.c cd_sim_solve_d` (`sim_solve_rec` + movegen + TT — octogen's dominant cost) | **14.55** | 14.09 | 13.35 | — |
-| envelope decode+encode, ns | `msg_wire.c msg_decode/encode` | 734 | 746 | **700** (−5%) | — |
+| MC playout, µs | `cordite_sim.c cd_sim_playout` + policy | **1.41** | 1.62 | 1.59 | - |
+| **endgame solver**, Mnodes/s | `cordite_sim.c cd_sim_solve_d` (`sim_solve_rec` + movegen + TT - octogen's dominant cost) | **14.55** | 14.09 | 13.35 | - |
+| envelope decode+encode, ns | `msg_wire.c msg_decode/encode` | 734 | 746 | **700** (−5%) | - |
 
 Readings:
 
@@ -121,7 +121,7 @@ Readings:
    clang by 8% on movegen; clang beats gcc by 15% on playouts and 3% on the
    solver; Rust lands inside that band on three of four benches, and the
    direction flips per workload.
-2. **The solver — octogen's actual hot path — is the honest worst case:
+2. **The solver - octogen's actual hot path - is the honest worst case:
    +9% vs clang, +5.5% vs gcc, behind both.** Its inner loops are exactly
    the indexed-scratch code (depth-indexed move buffers, subset-mask
    scatters, TT buckets) where safe-Rust bounds checks cost and where
@@ -133,29 +133,29 @@ Readings:
    deck))`) ported to safe Rust cleanly as a struct split (`child.c = s.c`).
 3. **Bounds checks are visible but partly recoverable without unsafe.** The
    faithful movegen port (+14%) pays for checked indexing in the recursive
-   combination enumerators. The idiomatic variant — replacing
+   combination enumerators. The idiomatic variant - replacing
    `bool used[64]`/`bool seen[16]`/`bool table_values[16]` with `u64`/`u16`
-   bitmasks, exactly the change the code-level review predicted — recovers
+   bitmasks, exactly the change the code-level review predicted - recovers
    to +4% *while emitting the byte-identical move sequence*. (C could adopt
    the same bitmasks; this is an algorithmic tweak Rust's idioms encourage,
    not a language speedup.)
 4. **The hostile-bytes parser is where Rust is fastest** (−5%), with
-   `from_le_bytes`/slice copies replacing byte loops — and that is also the
+   `from_le_bytes`/slice copies replacing byte loops - and that is also the
    surface where safety matters most.
 5. **Bit-exact cross-language parity is achievable**, LCG, `f64` math, and
    the full alpha-beta/TT search tree included. This de-risks the single
    scariest part of a migration: the existing differential harnesses
    (`sim_difftest`, `apply_difftest`, `solver_difftest`, `bot_parity`, iOS
-   goldens) can verify a Rust kernel move-for-move against the C oracle —
+   goldens) can verify a Rust kernel move-for-move against the C oracle -
    including the solver, whose validation-ladder freeze looked like the
    hardest obstacle.
 6. Struct sizes: Rust's field reordering shaved `SimState` 328→320 B and
    `MsgEnvelope` 616→608 B for free; everything else is parity. No memory
-   win of consequence — the C already packs `Card` into 1 byte
+   win of consequence - the C already packs `Card` into 1 byte
    (`card.h:41-45`) and allocates nothing on any hot path.
 7. A free corroboration: gcc's `-Warray-bounds` flags `cover_assign`'s write
    at offset 8 into `SolMove.cards[8]` while compiling the *unmodified*
-   kernel for this bench — the same unguarded buffer §3.2 lists. (The Rust
+   kernel for this bench - the same unguarded buffer §3.2 lists. (The Rust
    port's `[u8; 8]` would panic there instead of corrupting the neighbor
    field; our 16-card workload cannot reach it, and the checksums confirm
    neither side did.)
@@ -166,7 +166,7 @@ The gcc↔clang spread is the yardstick this whole section leans on, so it is
 worth showing it is real and understanding it. Measured with
 `valgrind --tool=callgrind --branch-sim --cache-sim`:
 
-**Legal movegen — gcc wins wall-clock by 8%, and simply emits less work:**
+**Legal movegen - gcc wins wall-clock by 8%, and simply emits less work:**
 
 | | I refs (1 rep) |
 |---|---|
@@ -174,11 +174,11 @@ worth showing it is real and understanding it. Measured with
 | c-gcc | **57,328,786 (−15.5%)** |
 
 Identical source, identical flags, 15% fewer instructions executed. That is
-inlining and unrolling policy on the recursive combination enumerators —
+inlining and unrolling policy on the recursive combination enumerators -
 gcc's heuristics happen to fit that shape better. Here instruction count is
 the whole story, and the 8% wall-clock win is a *damped* version of it.
 
-**MC playout — clang wins wall-clock by 15% while executing the MOST
+**MC playout - clang wins wall-clock by 15% while executing the MOST
 instructions.** This is the instructive one:
 
 | | I refs | D refs | D1 miss | branches | mispredicts | mispred rate | µs/playout |
@@ -188,23 +188,23 @@ instructions.** This is the instructive one:
 | rust | **57.87M** | **19.14M** | 271,035 | **8.23M** | 579,226 | 7.0% | 1.59 |
 
 Read the Rust column carefully: it executes **7% fewer instructions, 46%
-fewer memory references, and 70% fewer branches** than clang — and is still
+fewer memory references, and 70% fewer branches** than clang - and is still
 **13% slower**. The cost shows up in the two columns that stall a pipeline:
 **16% more absolute branch mispredictions** (579K vs 501K, at ~15–20 cycles
 each ≈ 1.2–1.6M wasted cycles) and **30% more L1-data misses** (271K vs
-208K). Its 7.0% mispredict *rate* is partly an artifact — eliminating
+208K). Its 7.0% mispredict *rate* is partly an artifact - eliminating
 easily-predicted loop-bound branches leaves a residue that is proportionally
-harder to predict — but the absolute count rose too, and that is real time.
+harder to predict - but the absolute count rose too, and that is real time.
 
 So the answer to "why would two compilers differ on the same code" is that
-`-O3` is a pile of *heuristics* — inline/unroll thresholds, register
-allocation and spill choices, block layout, when to vectorize — and none of
+`-O3` is a pile of *heuristics* - inline/unroll thresholds, register
+allocation and spill choices, block layout, when to vectorize - and none of
 them is a solved problem. Two toolchains make different bets, and the bets
 pay off differently depending on code shape: dense recursive enumeration
 (gcc's win) versus a long chain of small branchy bitboard updates (clang's
 win). The corollary that matters for the decision: **instruction count and
 wall-clock are decoupled here, so "Rust generates worse code" is not what the
-regressions show — Rust generates *denser* code that this hardware retires
+regressions show - Rust generates *denser* code that this hardware retires
 less smoothly.** That is a scheduling/layout gap, the kind that moves with
 compiler versions and target tuning, not a language-level ceiling.
 
@@ -218,7 +218,7 @@ This is the decision-relevant evidence. All from git history and in-tree docs.
 
 ### 3.0 Where this ledger lives (main vs branch)
 
-Important framing, verified by comparing source across refs — not by commit
+Important framing, verified by comparing source across refs - not by commit
 topology, since PR squash-merges give main different SHAs:
 
 - **Kernel fixes reached `main`.** `origin/main:c/src/game.c` carries the
@@ -227,20 +227,20 @@ topology, since PR squash-merges give main different SHAs:
   in the production kernel.
 - **The server ledger is entirely off `main`.**
   `origin/main:server/impls/native/` holds 6 files and a **~600-line**
-  `foolish_server.c` prototype — no `ws.c`, `conn.c`, `quic_wt.c`, or
+  `foolish_server.c` prototype - no `ws.c`, `conn.c`, `quic_wt.c`, or
   `persist.c`. The 3,612-line server, all six of its memory-safety bugs, and
   all six fixes live only on `claude/c-client-load-test-1j1rsj`. So "shipped"
   is the wrong word for those: they were introduced *and caught during
   development* of ~5.5 KLOC of fresh C, over roughly two weeks, by gates the
   author wrote. That is a **bug-density argument about writing new C**, which
-  is precisely this project's situation — arguably stronger for a greenfield
+  is precisely this project's situation - arguably stronger for a greenfield
   decision than a production-outage argument would be.
 - **`6125fbe` (kernel globals → `_Thread_local`) is NOT on main**:
   `origin/main:c/src/game.h` still declares `extern int engine_last_reject;`.
   It is only needed once a threaded host drives the kernel, which today only
-  the branch server does — but it means main's kernel is not thread-safe, and
+  the branch server does - but it means main's kernel is not thread-safe, and
   the fix must travel with the server whenever that merges.
-- **Of the four live residuals in §3.2, exactly one was on `main`** —
+- **Of the four live residuals in §3.2, exactly one was on `main`** -
   `state_get`'s missing length parameter, byte-identical in both refs. The
   other three (`ws.c:427`, `Content-Length`, QUIC token) were branch-only,
   and `ws.c` has since reached main with the rest of the server.
@@ -251,16 +251,16 @@ topology, since PR squash-merges give main different SHAs:
 
 | commit | bug | Rust verdict |
 |---|---|---|
-| `dd53f1b` | **Kernel OOB write**: `handle_pickup` appended table cards to `hand[64]` with no bound — a 40-battle table put 83 cards into a 64-slot array, 19 past the end. Found by pointing the fuzzer at a real bot; invisible for its whole life before that. Same commit: bots indexed `table_v[card.value]` with unvalidated values — value −3 indexed *below* WASM linear memory and trapped the module. | Panic instead of corruption; the rank-index class disappears entirely with a typed rank/bitmask (`card.h:61-75` exists only to patch it). |
+| `dd53f1b` | **Kernel OOB write**: `handle_pickup` appended table cards to `hand[64]` with no bound - a 40-battle table put 83 cards into a 64-slot array, 19 past the end. Found by pointing the fuzzer at a real bot; invisible for its whole life before that. Same commit: bots indexed `table_v[card.value]` with unvalidated values - value −3 indexed *below* WASM linear memory and trapped the module. | Panic instead of corruption; the rank-index class disappears entirely with a typed rank/bitmask (`card.h:61-75` exists only to patch it). |
 | `0eca4f6` | **Server use-after-free ×2 + double-free**: epoll teardown freed an `EConn` that the loop iterator and a later event in the same `epoll_wait` batch still referenced. Crashed under ~64 concurrent games. The fix hand-implements deferred reclamation (tombstone + dead-list). | Compile-time. Iterator invalidation and stale raw pointers in `epoll_event.data.ptr` are precisely what the borrow checker and index-token designs (mio `Token`) eliminate. |
 | Stage 6 review (`SERVER_SCALING.md:794`) | Third UAF: error path read `ec->fd` after free. | Compile-time. |
 | `a9b16c7` | **Uninitialized struct fields**: TLS constructors left `Conn.buf_out`/`buf_len` as stack garbage; TLS reads failed intermittently depending on stack layout. Root cause: `Conn` is a tri-state discriminated by field nullity. | Compile-time, twice: Rust has no uninitialized fields, and `Conn` is an `enum`. |
-| `22efa79` | **Two network-reachable signed-shift UBs**: base64url token decode and the WebSocket 64-bit frame length both shifted attacker-controlled bits into a signed sign bit — UB that licenses the compiler to delete the following `< 0` guard. | Eliminated: `u64::from_be_bytes` is total; overflow is defined. |
+| `22efa79` | **Two network-reachable signed-shift UBs**: base64url token decode and the WebSocket 64-bit frame length both shifted attacker-controlled bits into a signed sign bit - UB that licenses the compiler to delete the following `< 0` guard. | Eliminated: `u64::from_be_bytes` is total; overflow is defined. |
 | `6125fbe` | **Kernel data races**: process-wide mutable globals (bot scratch, `engine_last_reject`, lazily built lookup masks) raced when the server ran two games on two threads. Found by audit + Helgrind, fixed by sprinkling `_Thread_local` (294 occurrences now). | Compile-time: `static mut` requires `unsafe`; `Send`/`Sync` make the race a type error. Three commits and multiple Helgrind runs bought what a signature states. |
 | `dfe8133` | Unbounded open-addressing probe hung the whole server at the 513th game. | Not written in Rust: `HashMap` subsumes the hand-rolled probe + Knuth backward-shift delete. |
 | `d4ce0de` | `memcpy` of a live `pthread_mutex_t` by value (Helgrind). Fix relies on a "serialized fields sit above the lock" struct-layout convention. | Compile-time: `Mutex<T>` is `!Copy` and wraps the data it guards. |
-| `1aa8e6a` | Capacity sizing (`MAX_LOGS` 512 < p99) wedged 2–5% of 6–8p games. | **Not prevented by Rust** — sizing is a design problem. But the follow-up (`export_logs` writing 135 KB into a 72 KB buffer, guarded only by a comment until a `_Static_assert` landed) is the silent-coupling class Rust's `try_push`/`Result` surfaces. |
-| `3b05e1a` | `seat=-2` collided with the trusted `VIEW_UNMASKED` sentinel → full-state disclosure to any caller. | **Not prevented** — logic bug. (Though `enum Viewer` makes the sentinel unforgeable by construction.) |
+| `1aa8e6a` | Capacity sizing (`MAX_LOGS` 512 < p99) wedged 2–5% of 6–8p games. | **Not prevented by Rust** - sizing is a design problem. But the follow-up (`export_logs` writing 135 KB into a 72 KB buffer, guarded only by a comment until a `_Static_assert` landed) is the silent-coupling class Rust's `try_push`/`Result` surfaces. |
+| `3b05e1a` | `seat=-2` collided with the trusted `VIEW_UNMASKED` sentinel → full-state disclosure to any caller. | **Not prevented** - logic bug. (Though `enum Viewer` makes the sentinel unforgeable by construction.) |
 | `54992d6` | iOS goldens silently truncated: `fio_legal_moves_json` hit a fixed 64 KB caller buffer, returned an error code the walk ignored, and the fixture froze mid-game. | The fixed-buffer + ignorable-negative-return convention is the C ABI idiom; owned buffers/`Result` remove the class. |
 
 ### 3.2 Live residuals (found during this examination)
@@ -269,7 +269,7 @@ topology, since PR squash-merges give main different SHAs:
 fix turned out to be, because the gap between the diagnosis and the fix is
 itself evidence.
 
-1. ~~`server/impls/native/ws.c:427`~~ — **FIXED.** The identical signed-shift
+1. ~~`server/impls/native/ws.c:427`~~ - **FIXED.** The identical signed-shift
    UB fixed by `22efa79` had survived in the second, hand-maintained copy of
    the same RFC 6455 parser (the `--tls` path).
    The two copies now agree: the 8-byte length is assembled in a `uint64_t`
@@ -285,7 +285,7 @@ itself evidence.
    The remaining C-shaped risk is unchanged: two copies of one parser exist
    because C has no clean resumable-decoder abstraction, and they have now
    diverged twice.
-2. ~~`c/src/view.c:82`~~ — **FIXED, and not where this document said.**
+2. ~~`c/src/view.c:82`~~ - **FIXED, and not where this document said.**
    `state_get` took no input length: it clamps every count it writes (so the
    `Game` could not be corrupted) but read as many bytes as the *content*
    implied - up to ~755 bytes past a truncated buffer, confirmed under ASan
@@ -310,16 +310,16 @@ itself evidence.
    In Rust the original signature is unwritable: a slice carries its length.
    But note what that would *not* have given for free - the exactness check.
    A `&[u8]` bounds the read; it does not say the payload is the whole slice.
-3. `foolish_server.c:1251` — `Content-Length` parsed by unbounded
+3. `foolish_server.c:1251` - `Content-Length` parsed by unbounded
    `cl = cl*10 + digit` into signed `int`; ten digits is UB. The fuzz corpus
    sends nine.
-4. `quic_wt.c:111-129` — QUIC retry token with **no MAC** (forgeable,
+4. `quic_wt.c:111-129` - QUIC retry token with **no MAC** (forgeable,
    defeats address validation), plus O(n)-per-packet connection lookup and
    uncapped connection allocation.
 
 Also on the unguarded-in-C list (from code review, not yet fired):
 `game.c:711`/`:886` push into `table_battles[num_battles++]` with no
-capacity check — the bound is *emergent* from a validation inequality, and at
+capacity check - the bound is *emergent* from a validation inequality, and at
 the native build's `MAX_BATTLES=32` a legal post-pickup defender can exceed
 it; `cordite_sim.c:1181` writes `ids[hn++]` into `int ids[16]` with `hn`
 bounded only by a game-state popcount; `cover_assign` writes `m->cards[i]`
@@ -332,20 +332,20 @@ class: "garbage atk ids ORed into hands as card bits >= 52 via pickup's
 
 - ~2,000 LOC of fuzz/ASan/stress shells + 4 build variants for the server;
   Helgrind/memcheck practice; a semantic anti-cheat fuzzer (`sem_fuzz.c`)
-  with a negative control. **None of it runs in CI** — every C gate is
+  with a negative control. **None of it runs in CI** - every C gate is
   manual. Rust subsumes roughly the sanitizer half (ASan/UBSan/Helgrind
   classes); the game-logic half (`sem_fuzz`'s invariants: card conservation,
   no foreign-card plays) transfers unchanged, because Rust proves none of it.
 - 38 `_Static_assert`s, of which 32 police hand-rolled memory aliasing
   (overlay arenas, solver scratch), plus four Makefile comments warning that
-  a header edit without a full rebuild "mixes layouts" — observed corruption
+  a header edit without a full rebuild "mixes layouts" - observed corruption
   from `-D`-driven struct dimensions across translation units.
-  **Cap-set layout mixing is impossible under Cargo** — the strongest single
+  **Cap-set layout mixing is impossible under Cargo** - the strongest single
   build-system argument for Rust in the repo.
 - Two lifetime contracts exist only as prose ("borrowed and NOT owned",
   `msg_wire.h:174`; "valid only for the duration of the sink call",
   `evwire.h:87`). In Rust these are `<'a>` annotations the compiler enforces
-  — the POC wire port did exactly this.
+  - the POC wire port did exactly this.
 
 ## 4. Where C is genuinely better today (the honest cons)
 
@@ -353,12 +353,12 @@ class: "garbage atk ids ORed into hands as card bits >= 52 via pickup's
    **zero-byte data section**, zero imports, no allocator, memory pinned to
    one 64 KiB page so overflow is a *link error*. `rules.wasm` is 3 pages
    pinned. Matching this in Rust demands `no_std` + `panic_immediate_abort`
-   + no `alloc` anywhere in the kernel + hand-rolled everything — achievable
+   + no `alloc` anywhere in the kernel + hand-rolled everything - achievable
    but it re-derives the entire `docs/WASM_L1_BUDGET.md` effort, and panic
    location strings/`core::fmt` are a real size regression risk on a 6.5 KB
    module. The manual overlay arenas (93 KiB saved by deliberately aliasing
    two never-live-together buffer families) become `unsafe` + a hand-written
-   proof in Rust — parity at best.
+   proof in Rust - parity at best.
 2. **The solver's validation ladder.** Every behavior-affecting change to the
    MC/solver stack must re-pass thousands of paired games (V0–V6), and six
    seemingly-safe optimizations are documented as silently losing games.
@@ -368,16 +368,16 @@ class: "garbage atk ids ORed into hands as card bits >= 52 via pickup's
    should be ported last, behind `solver_difftest`.
 3. **Hot-loop bounds checks.** The solver's inner 300 lines index scratch
    arrays with game-logic-proven bounds LLVM can't see; matching C exactly
-   there means `get_unchecked` — `unsafe` in exactly the code the rewrite is
+   there means `get_unchecked` - `unsafe` in exactly the code the rewrite is
    supposed to protect. (The POC shows the tax is single-digit percent if
    simply accepted.)
 4. **Toolchain simplicity.** make + clang, ~zero build deps (binaryen only).
    Kernel-in-Rust adds rustup to iOS/CI builds; a Rust *server* adds a
    250–450-crate supply chain that needs `cargo-audit`/`cargo-deny`. Supabase
    deploys are unaffected (they ship the committed `bots.wasm.gz`; CI never
-   rebuilds wasm — which is its own problem, see §6).
+   rebuilds wasm - which is its own problem, see §6).
 5. **Per-file optimization mix.** `bots.wasm` compiles three MC files at
-   `-O3` inside an `-Oz` module — measured worth ~15% p50 at −7 KB gz. Cargo
+   `-O3` inside an `-Oz` module - measured worth ~15% p50 at −7 KB gz. Cargo
    has one `opt-level` per profile; matching this means crate splits along
    optimization lines.
 6. **What Rust does *not* fix, on the record:** the stale-prebuilt-artifact
@@ -393,23 +393,23 @@ Speed/memory (all modest; measured or code-derived):
 
 | site | today | in Rust |
 |---|---|---|
-| `legal.c:239` `bool used[64] = {false}` per cover-enumeration leaf | ~4 KB of memset per movegen call at 6 uncovered battles; the frame this zeroes is the module's measured stack peak (`c/Makefile:508-517`) | `u64` bitmask in a register — **measured: recovers the faithful port's +14% to +4%** with byte-identical output |
-| `legal.c:117,149` + `game.c:654` + `replay.c:743,1217` — five independent `bool[14..16]` "which ranks are on the table" tables, each with hand-written range guards | the guards exist because two live wasm traps came from this idiom | one `u16` rank bitset; guards vanish |
-| `replay.c:768,788,815,863,876` `unseen_matching(...) > 0` | full 52-scan + insertion sort whose order is discarded, 5 sites per menu build | `(unseen & pred_mask) != 0` — one AND |
+| `legal.c:239` `bool used[64] = {false}` per cover-enumeration leaf | ~4 KB of memset per movegen call at 6 uncovered battles; the frame this zeroes is the module's measured stack peak (`c/Makefile:508-517`) | `u64` bitmask in a register - **measured: recovers the faithful port's +14% to +4%** with byte-identical output |
+| `legal.c:117,149` + `game.c:654` + `replay.c:743,1217` - five independent `bool[14..16]` "which ranks are on the table" tables, each with hand-written range guards | the guards exist because two live wasm traps came from this idiom | one `u16` rank bitset; guards vanish |
+| `replay.c:768,788,815,863,876` `unseen_matching(...) > 0` | full 52-scan + insertion sort whose order is discarded, 5 sites per menu build | `(unseen & pred_mask) != 0` - one AND |
 | `replay.c:391-412` `sorted_known`/`pref_sort` | O(n²) key recomputation inside insertion sort | decorate-sort; safe because the tree documents `(pref_key,id)` as a total order (wire format unaffected) |
 | `replay_steps.c:214` `memset(&col,0,272 KiB)` per replay decode (live `/m/` path) | 80× over-zeroing | counter reset |
-| `replay.c:234` `g_comb[52][52]` | 88% dead (only columns 0..5 read) — 19 KiB in a 3-page-pinned module | `[[u64;6];52]` |
+| `replay.c:234` `g_comb[52][52]` | 88% dead (only columns 0..5 read) - 19 KiB in a 3-page-pinned module | `[[u64;6];52]` |
 | `SimState`/`MsgEnvelope` | 328 B / 616 B | 320 B / 608 B (free field reordering) |
 
 Safety (the ones with a firing history or live exposure): `view.c:82`
-`state_get` (no length — slice fixes by construction); `game.c:711,886`
+`state_get` (no length - slice fixes by construction); `game.c:711,886`
 unchecked battle pushes; `cordite_sim.c:275,326,1181,1227` unchecked
 scratch writes (observed corruption class); `card.h` sentinel conventions →
 `Option<Card>` with a niche (still 1 byte); `msg_wire.h`/`evwire.h` prose
 lifetimes → `<'a>`; `Conn` tri-state → enum; the server's epoll pointer
 graph → owned tasks/slab tokens.
 
-Where Rust wins nothing: `deal_rng.c` (ChaCha, already optimal — and every
+Where Rust wins nothing: `deal_rng.c` (ChaCha, already optimal - and every
 `+` becomes `wrapping_add`), `awire.c` (50 lines, provably bounded),
 `state_put` (already vectorized, 0.08% of profile), the bignum limb loops,
 `json_out.c` (hand-rolled *because* freestanding; `core::fmt` is bigger),
@@ -420,7 +420,7 @@ can check a format; the type system cannot).
 ## 6. Side findings that affect the decision (and should be fixed regardless)
 
 - **The shipped wasm artifacts are stale**: `bots.wasm.gz` predates three
-  kernel commits (including `9d17bea`, a change to `view.c state_put` — the
+  kernel commits (including `9d17bea`, a change to `view.c state_put` - the
   shared wire serializer) and `rules_wasm.ts`/`guards_wasm.ts` are ~9 days
   staler. No CI job rebuilds wasm; the committed binary *is* production.
 - `npm run test:mem` is red on the committed tree: `bots.wasm` declares 37
@@ -428,20 +428,20 @@ can check a format; the type system cannot).
 - `supabase/functions/_shared/wasm/` is a dead, orphaned duplicate kernel
   (different vintage!) reintroduced by an unrelated iMessage commit; nothing
   imports it. `cnitro/src/game.h` is a stale fork of `c/src/game.h` with
-  `MAX_LOGS=512`. Both should be deleted — "two kernels in one tree" is the
+  `MAX_LOGS=512`. Both should be deleted - "two kernels in one tree" is the
   failure mode the Makefile itself warns about.
 - The macOS/Xcode CI job is commented out: 165 Swift tests and the golden
   "keystone" never run in CI; `make tests`/`make difftests` run only inside
   the coverage job at reduced iterations; none of the server's fuzz/ASan
   gates run in CI at all. **Whatever language wins, the verification wiring
-  is the first work item** — a rewrite verified by gates that don't run is
+  is the first work item** - a rewrite verified by gates that don't run is
   not verified.
 
 ## 7. Recommendation
 
-**Yes to Rust — phased, differential, and in this order:**
+**Yes to Rust - phased, differential, and in this order:**
 
-1. **Native server first** (5.5 KLOC; strongest case, and it is unmerged —
+1. **Native server first** (5.5 KLOC; strongest case, and it is unmerged -
    so this is a decision about code with no deployment to protect). Six of
    its bugs were compile-time-preventable. On the "plumbing" share, measured
    by categorizing all 103 top-level functions in `foolish_server.c` by
@@ -459,31 +459,31 @@ can check a format; the type system cannot).
      three of the four live residuals sit.
    - **~500 lines (9%) change shape rather than disappear**:
      `epoll/econn/acceptor` (349) + `conn.c` (151). `tokio`+`rustls` replace
-     the *design* — and that is the real win, because it deletes the
+     the *design* - and that is the real win, because it deletes the
      `--tls`-reverts-to-thread-per-connection compromise that forfeits the
-     measured 71–73% memory saving and forced the duplicated parser — but
+     measured 71–73% memory saving and forced the duplicated parser - but
      connection-lifecycle logic still has to be written, just as owned tasks
      instead of a tombstone + deferred-free list.
    - **~835 lines (15%) are thinner wins than the headline suggests**:
-     `quic_wt.c` (534) is glue over `libquiche` — which is *already Rust*
+     `quic_wt.c` (534) is glue over `libquiche` - which is *already Rust*
      with a C FFI, so `quinn` is a swap of one Rust QUIC stack for another
      (it does fix all three QUIC findings); `persist.c` (301) gets
      `rusqlite` for the driver, but the write-behind/batching policy is
      application logic that survives.
 
-   Keep the kernel behind FFI initially — but give `state_get` a length
+   Keep the kernel behind FFI initially - but give `state_get` a length
    parameter *now*, in C, regardless: it is the one live residual on `main`.
 2. **Rules + wire core second** (5,540 LOC). Port `game.c`, `legal.c`,
    `view.c`, `awire.c`, `evwire.c`, `msg_wire.c`, `sha256.c`, `deal_rng.c`,
    then `replay.c` last within this phase (frozen format; its only oracle is
-   itself — build the byte-corpus goldens before porting). Verify with the
+   itself - build the byte-corpus goldens before porting). Verify with the
    existing pattern: the tree already contains three engine-vs-engine
    difftests built for exactly this move, the iOS goldens transfer unchanged,
    and 47 of 84 e2e files just load a `.wasm` and don't care what produced
    it. The POC proves bit-exact parity is attainable.
 3. **Bots/solver last, or never** (9.6 KLOC shipped). Weakest case: heavily
    optimized, behavior-frozen by the validation ladder, bounds-check-hostile
-   inner loops — the solver POC measured the cost at +5.5–9% in fully safe
+   inner loops - the solver POC measured the cost at +5.5–9% in fully safe
    Rust (recoverable with targeted `get_unchecked` if it matters) while also
    proving the port can be node-for-node bit-exact, which converts the
    validation-ladder freeze from a blocker into a checksum. Port only behind
@@ -495,16 +495,16 @@ can check a format; the type system cannot).
    `wasm-opt` pass, and hold the Rust modules to the C numbers with
    `c/tools/wasm_anatomy` (it is language-agnostic). Treat `guards.wasm`
    (6.5 KB) as the acceptance test: if the Rust guards module can't get
-   within ~2x of it, keep guards in C — it's 260 lines.
+   within ~2x of it, keep guards in C - it's 260 lines.
 5. **Before any of it**: turn on the CI that exists (mem gate is currently
    red, difftests and fuzz gates don't run), delete the duplicate kernel
    carriers, and rebuild the stale wasm artifacts.
 
 What tips it, given zero daily users: the migration risk that normally
 dominates this decision is at its floor, the verification assets are already
-built, and the bug ledger shows the residue that survives *careful* C here —
+built, and the bug ledger shows the residue that survives *careful* C here -
 shift UB, uninitialized variants, iterator lifetimes, unenforced prose
-invariants, divergent parser twins — is exactly the residue Rust removes at
+invariants, divergent parser twins - is exactly the residue Rust removes at
 compile time. The performance question, empirically, is a tie.
 
 ---
