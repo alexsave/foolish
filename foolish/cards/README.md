@@ -15,7 +15,8 @@ python3 -m venv /tmp/cards-venv
 ```
 
 It needs `cc` (it builds `fern.c` into a temp dir) and Google Chrome, which it runs headless to draw the faces.
-It first proves `fern.c` against `foolish/e2e/fern_texture.test.ts` (same random-draw count and the same pixel digest as the real `fernFractal.tsx`), or stops.
+It first holds `fern.c` to a recorded render of the title fern (the same draw count and pixel digest), or stops.
+`fern.c` draws from `shared/c/rng.h`; until 2026-12-02 it replayed the e2e test's stream and matched the real `fernFractal.tsx` bit for bit, and `out/deck` was printed from that port, so a fresh run scatters the back's dots differently with the same look.
 Then, for every face, it decodes the QR from the saved PNG at full size and at every even width down to 160 px, and measures the symbol contrast.
 It exits 1 unless the full-size decode is the exact payload, every size from 60% up reads, and the contrast is at least 0.9.
 
@@ -66,8 +67,7 @@ MPC's other poker product ("Standard", 63 x 88 mm, `American-poker-size.pdf`) is
 ## Sources
 
 - Back: the app's own IFS fern, rendered natively at 822 x 1122 by `fern.c`, a C port of `foolish/src/utils/fernFractal.tsx` (constants, probabilities, colours, rotation, mirror and colour propagation verbatim).
-  Its `web` mode reproduces the e2e test's digest of the real code bit for bit.
-  Its `ios` mode is `shared/swift/Textures/FernCardBack.swift`, the owner's chosen look (1 px dots, 14 per pixel, alpha 0.20 over black), and matches `foolish/ios/FoolishKit/Resources/fern-back.jpg` (correlation 0.997 after a 2 px blur, the rest is JPEG).
+  Its `ios` mode is `shared/swift/Textures/FernCardBack.swift`, the owner's chosen look (1 px dots, 14 per pixel, alpha 0.20 over black), and, while it replayed the Swift stream, matched `foolish/ios/FoolishKit/Resources/fern-back.jpg` (correlation 0.997 after a 2 px blur, the rest is JPEG).
   The print uses that look at the same density per pixel (12.9M points), framed to the cut size the way the app frames it to the card.
 - Frame: `CardBack.tsx`'s, `#8B0000`, 1 px wide and 5 px round on the 50 px card, so its inner edge is 15 px inside the cut with a 60 px radius.
   Outside that inner edge it is red all the way through the bleed, so a drifting cut shows more or less red, never black.

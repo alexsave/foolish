@@ -89,14 +89,16 @@ def font(path, size, weight=None):
 # ---- the back ---------------------------------------------------------------------------
 # The app's card back is generated, not drawn: the IFS fern of fernFractal.tsx (gold
 # spine, red and bronze bulbs, on black, under a thin dark-red frame in CardBack.tsx).
-# fern.c is a port of it; build_fern() proves the port against the e2e test's digest of
-# the real code before anything is rendered.
+# fern.c is a port of it; build_fern() holds the port to a recorded render before anything
+# is drawn, so a change to the fern cannot slip into a print unseen.
 
-# foolish/e2e/fern_texture.test.ts: the title fern (1400 x 1960, 12M points, 2 px dots,
-# scaleY 14 * 1400/70), off the seeded LCG, through the no-WebGL path (points computed
-# twice), must paint exactly these pixels after exactly this many random draws.
-WEB_DIGEST = "9c51cfc05121234948dfa83cf87b3214182c840c79583bacb02eda44cf8c07b6"
-WEB_DRAWS = "50884422"
+# The title fern (1400 x 1960, 12M points, 2 px dots, scaleY 14 * 1400/70), off rng.h's
+# splitmix64 seeded 1, through the no-WebGL path (points computed twice), paints exactly
+# these pixels after exactly this many draws. Until 2026-12-02 the lock was the digest
+# foolish/e2e/fern_texture.test.ts records from the app's own code (fern.c then replayed
+# that test's LCG); out/deck was printed from that port.
+WEB_DIGEST = "22f847349a8484a73dfde104746da853f2bea74ca315da972538ce0c5ed508e0"
+WEB_DRAWS = "50881866"
 
 # FernCardBack.swift's look, the owner's round-7 pick: 1 px dots, 14 per pixel, alpha 0.20.
 FERN_DENSITY = 14
@@ -121,8 +123,8 @@ def build_fern(tmp):
                            check=True, capture_output=True, text=True).stdout.strip()
     digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
     ok = draws == WEB_DRAWS and digest == WEB_DIGEST
-    print(f"{'OK  ' if ok else 'FAIL'} fern.c vs fern_texture.test.ts: draws {draws}, pixels {digest[:16]}")
-    assert ok, "fern.c no longer draws the app's fern"
+    print(f"{'OK  ' if ok else 'FAIL'} fern.c vs its recorded render: draws {draws}, pixels {digest[:16]}")
+    assert ok, "fern.c no longer draws the recorded fern"
     return exe
 
 

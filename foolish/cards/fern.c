@@ -5,14 +5,17 @@
 // point mirror and colour propagation are foolish/src/utils/fernFractal.tsx
 // (DEFAULT_FERN_PARAMS, generateFernPoints) verbatim. Two plotters:
 //
-//   web  - fernFractal.tsx's 2D-canvas renderer: Math.random is the e2e test's seeded LCG,
-//          every dot overwrites, transparent field. `make_cards.py --verify-fern` runs the
-//          shipped title fern (1400 x 1960, 12M points, 2 px dots) through it twice, the way
-//          the no-WebGL path does, and holds the pixels to the digest
-//          foolish/e2e/fern_texture.test.ts recorded from the real code.
+//   web  - fernFractal.tsx's 2D-canvas renderer: every dot overwrites, transparent field.
+//          make_cards.py runs the title fern (1400 x 1960, 12M points, 2 px dots) through it
+//          twice, the way the no-WebGL path does, and holds the draw count and the pixels to
+//          a recorded digest, so the port cannot drift unseen.
 //   ios  - shared/swift/Textures/FernCardBack.swift, the owner's chosen look (round 7:
-//          1 px dots, density 14 per pixel, alpha 0.20 blended over black), its fixed-seed
-//          xorshift. This is what bakes foolish/ios/FoolishKit/Resources/fern-back.jpg.
+//          1 px dots, density 14 per pixel, alpha 0.20 blended over black). The print uses it.
+//
+// Every draw is shared/c/rng.h's splitmix64: web seeds it from its SEED argument, ios from
+// FERN_SEED. Until 2026-12-02 the two modes replayed the e2e test's LCG and the Swift
+// xorshift bit for bit (that proof held the port to the app's fern); the repo keeps one
+// generator, so the dots now fall differently with the same look.
 //
 // usage:
 //   fern web W H ITERS DOT SCALE SEED PASSES OUT.rgba
@@ -26,6 +29,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "../../shared/c/rng.h"
 
 typedef struct { double a, b, c, d, e, f; } Affine;
 static const Affine T[4] = {
@@ -41,15 +46,13 @@ static const double W6[6] = {0.01, 0.8, 0.08, 0.08, 0.02, 0.01};
 static const uint8_t PAL[3][3] = {{0xff, 0xd7, 0x00}, {0xff, 0x00, 0x00}, {0xbd, 0x78, 0x00}};
 
 // ---- random streams -----------------------------------------------------------------
-static int use_lcg;
-static uint32_t lcg;
-static uint64_t xs;
+// The ios plot's seed: the one value to change for a different scatter of the same fern.
+#define FERN_SEED UINT64_C(0x9E3779B97F4A7C15)
+static uint64_t rs;
 static uint64_t draws;
 static double rnd(void) {
     draws++;
-    if (use_lcg) { lcg = lcg * 1664525u + 1013904223u; return lcg / 4294967296.0; }
-    xs ^= xs << 13; xs ^= xs >> 7; xs ^= xs << 17;
-    return (double)(xs >> 11) * (1.0 / 9007199254740992.0);
+    return rng_unit(rng_splitmix64(&rs));
 }
 
 static double cum[6];
@@ -175,16 +178,14 @@ int main(int argc, char **argv) {
     uint8_t *px = calloc((size_t)w * h, 4);
     const char *out;
     if (!strcmp(argv[1], "web") && argc == 10) {
-        use_lcg = 1;
         double scale = atof(argv[6]);
-        lcg = (uint32_t)strtoul(argv[7], 0, 10);
+        rs = strtoull(argv[7], 0, 10);
         int passes = atoi(argv[8]);
         for (int p = 0; p < passes; p++) web(px, w, h, iters, dot, scale, p == passes - 1);
         out = argv[9];
         printf("%llu\n", (unsigned long long)draws);
     } else if (!strcmp(argv[1], "ios") && argc == 11) {
-        use_lcg = 0;
-        xs = 0x9E3779B97F4A7C15ull;
+        rs = FERN_SEED;
         ios(px, w, h, iters, dot, atof(argv[6]), atof(argv[7]), atof(argv[8]), atof(argv[9]));
         out = argv[10];
     } else { fprintf(stderr, "usage: see the header of fern.c\n"); return 2; }
