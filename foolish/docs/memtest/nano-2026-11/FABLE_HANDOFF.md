@@ -171,10 +171,12 @@ The sdiv/msub pair is cheaper (32-bit) than the 64-bit figure, so the real prize
 
 Today's calbench numbers (cache latencies, instruction costs, atomics, mutex, memcpy) reproduce the Oct 20 five-pass calibration of the same t4g.nano and c6g.large almost exactly (L1 1.6 ns, L2 5.5, L3 35, DRAM 113-115, udiv 8.8, atomic 7.6/8.8, mutex 16.8).
 Do not re-measure them.
-Where it lives (in the foolish repo history; the directory is not in the HEAD working tree, read it with `git show` at commit febfe0b76 or be9245255):
+Where it lives (c_base/bench/analysis_2026-10-20/, whose README.md lists every write-up; the raw run output was not kept):
 - c_base/bench/analysis_2026-10-20/NANO_MODEL.md: per-primitive costs of the nano (compute, caches, strings, malloc, syscalls, loopback and ENA TCP, fdatasync), what the nano shares with the c6g and where it differs (cross-vCPU wakes 2-6x, contended lines 25x, a 45 us cold start per thread wake-up).
-- c_base/bench/analysis_2026-10-20/OPTIMIZED_DESIGN.md and move_path_verdicts.md (Fable's move-path verdicts and the inline/one-owner design).
-- c_base/bench/analysis_2026-10-20/graviton/runs/prof2_hum2_NOW/ (cycles-sampled perf profile on a real nano: perf.txt, rec_self.txt, rec_children.txt, rec_dso.txt, bpf.txt) and graviton/tables.md; rig/final_rig.md and rig/results.txt (the 192-game sat2 numbers).
+- c_base/bench/analysis_2026-10-20/OPTIMIZED_DESIGN.md, move_path_verdicts.md and design_inline_and_one_owner.md (Fable's move-path verdicts and the inline/one-owner design).
+- The cycles-sampled perf profile of hum2 on a real nano (prof2_hum2_NOW): its breakdown is OPTIMIZED_DESIGN.md section 1; the raw reports were not kept.
+- c_base/bench/analysis_2026-10-20/graviton/tables.md, rig/final_rig.md and rig/tables.md (the 192-game sat2 numbers).
+- c_base/bench/analysis_2026-10-20/XDP_DECISION.md: AF_XDP + lwIP measured and rejected; production keeps Linux TCP with the NIC interrupts split one per vCPU.
 - c_base/bench/calib/ (calbench) with results_2026-10-20 (t4g, c6g) and results_2026-10-20_sqlite.
 - foolish/CBASE_SPEEDUPS.md (the Graviton pass: server CPU per move on the nano 116 to 29.8 us at hum2, 107 to 45.1 at sat2, BASE to MAIN).
 Findings from it that matter here:
