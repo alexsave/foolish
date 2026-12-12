@@ -1,1 +1,1 @@
-bh-merge: 192 seat files, 11173 applied moves, 4 lost pushes, 0 receipts below an earlier version
+bh-merge: 192 seat files, 11031 applied moves, 2 lost pushes, 0 receipts below an earlier version
