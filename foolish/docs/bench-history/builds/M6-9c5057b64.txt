@@ -55,3 +55,9 @@ apk unzip-6.0-r16
 apk zip-3.0-r13
 apk zlib-1.4-r0
 apk zstd-libs-1.6.0-r1
+
+# the load-box client (build_client_linux.sh, harness at d1f7618aa)
+commit 9c5057b64
+image alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+BH_DELTA 1
+sha256 bh-client-linux-arm64 80ea1f838751ba621ea806f6dc7025367aced2b29ab730aa1411b8f89cfe6f7b
