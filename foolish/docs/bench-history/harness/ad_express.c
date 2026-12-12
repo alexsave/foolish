@@ -15,7 +15,7 @@
 // The ws: the seat sends {"type":"websocket_connect","player_id":ID}; the server
 // sends {"type":"welcome",...} and, from a 1 s timer, wrapped events
 // {game_id, message:{type, message, game, ...}} to both seats of the game (and
-// {user_id, message:{...game}} to one seat). `game` is the personal view when the
+// {user_id, message:{...game}} to one seat: ignored, see on_message). `game` is the personal view when the
 // game runs, the lobby view when it waits. Other messages (player_refilled,
 // flipped_card, ...) are sent at once, bare, with no view: this adapter ignores them.
 //
@@ -434,9 +434,9 @@ static void on_message(BhAd *a, const char *js, int len) {
     int msg = jkey(js, a->tk, 0, "message");
     if (msg < 0 || a->tk[msg].t != 'o' || !a->gid[0]) return;
     char gid[BH_GID_MAX + 1];
-    if (jkey(js, a->tk, 0, "game_id") >= 0) {   // wrapped, sent to both seats
-        if (!jstr(js, a->tk, jkey(js, a->tk, 0, "game_id"), gid, sizeof gid) || strcmp(gid, a->gid) != 0) return;
-    } else if (jkey(js, a->tk, 0, "user_id") < 0) return;   // bare: ignored
+    // Only the wrapped events of this game, sent to both seats. A private event ({user_id, message}) names no
+    // game and its view is made at the tick: a late one of the last game would be read as this game's.
+    if (!jstr(js, a->tk, jkey(js, a->tk, 0, "game_id"), gid, sizeof gid) || strcmp(gid, a->gid) != 0) return;
     View v;
     if (!view_read(js, a->tk, jkey(js, a->tk, msg, "game"), &v)) return;
     // A lobby view that the server sent before the deal can be read after it (the joiner has fetched its

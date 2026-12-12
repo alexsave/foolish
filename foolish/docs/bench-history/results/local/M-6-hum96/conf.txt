@@ -6,7 +6,7 @@ seats 192
 think_min_us 2000000
 think_max_us 4000000
 seed 0x5eed00000000b1e1
-duration_s 190.000
+duration_s 430.000
 grace_s 3.000
 seat_model process
 host loopback
