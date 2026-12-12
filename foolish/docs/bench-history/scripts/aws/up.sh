@@ -125,12 +125,10 @@ SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --des
 state_set SG_SRV "$SGS"
 # The server's ports (8080 for cbase; 3009 and 3001 for M-6) from CloudFront (arm r2's path)
 # and from the us-east-1 load box (arm r1 goes direct, as the origin sees CloudFront).
-if [ "$KIND" = express ]; then SPORTS="3009 3001"; else SPORTS=8080; fi
-perms=()
-for p in $SPORTS; do
-    perms+=("IpProtocol=tcp,FromPort=$p,ToPort=$p,PrefixListIds=[{PrefixListId=$PL}]" "IpProtocol=tcp,FromPort=$p,ToPort=$p,UserIdGroupPairs=[{GroupId=$SGL1}]")
-done
-aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "${perms[@]}" > /dev/null
+# The CloudFront prefix list counts as about 55 rules against the SG's 60, so it can appear once:
+# M-6 gets one range, 3001-3009, which holds both of its ports (nothing listens on 3002-3008).
+if [ "$KIND" = express ]; then SPORTS="3009 3001"; P0=3001 P1=3009; else SPORTS=8080; P0=8080 P1=8080; fi
+aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "IpProtocol=tcp,FromPort=$P0,ToPort=$P1,PrefixListIds=[{PrefixListId=$PL}]" "IpProtocol=tcp,FromPort=$P0,ToPort=$P1,UserIdGroupPairs=[{GroupId=$SGL1}]" > /dev/null
 # ---- the boxes ----
 launch() {   # launch REGION ROLE ARM AMI SUBNET SG TYPE NAME
     local region=$1 role=$2 arm=$3 ami=$4 sub=$5 sg=$6 type=$7 name=$8 ud extra id

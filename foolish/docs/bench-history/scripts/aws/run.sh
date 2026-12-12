@@ -106,7 +106,10 @@ for st in "$@"; do
         mkdir -p "$RAWROOT" "$RESROOT"
         if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 s3 sync s3://$BUCKET/res/ $RAWROOT/"; continue; fi
         aws --region "$R1" s3 sync --only-show-errors "s3://$BUCKET/res/" "$RAWROOT/"
-        SUMT=${BH_WORK:?set BH_WORK}/$(awk '$1 == "M7" { print $2 }' "$BH/scripts/milestones.txt")/bin/bh-summary
+        # The Mac's bh-summary from the first row's build (bh_summary.c is one source for every era).
+        first=${ROWS%% *}
+        SUMT=${BH_WORK:?set BH_WORK}/$(awk -v l="$first" '$1 == l { print $2 }' "$BH/scripts/milestones.txt")/bin/bh-summary
+        [ -x "$SUMT" ] || { echo "run: pull: no $SUMT"; exit 1; }
         for d in "$RAWROOT"/*/; do
             RUN=$(basename "$d")
             [ -f "$d/load/ev.bin.xz" ] && [ -f "$d/srv/cpu.log.xz" ] || continue
@@ -114,7 +117,8 @@ for st in "$@"; do
             tmp=$(mktemp -d)
             xz -dc "$d/load/ev.bin.xz" > "$tmp/ev.bin"
             xz -dc "$d/srv/cpu.log.xz" > "$tmp/cpu.log"
-            "$SUMT" "$tmp/ev.bin" --conf "$d/load/conf.txt" --warmup "$WARMUP_S" --window "$WINDOW_S" --cpu-linux "$tmp/cpu.log" > "$d/summary.txt"
+            "$SUMT" "$tmp/ev.bin" --conf "$d/load/conf.txt" --warmup "$WARMUP_S" --window "$WINDOW_S" --cpu-linux "$tmp/cpu.log" > "$d/summary.txt.part"
+            mv "$d/summary.txt.part" "$d/summary.txt"
             rm -rf "$tmp"
             "$BH/scripts/keep_run.sh" "$d" "$RESROOT/$RUN"
         done
