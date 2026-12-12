@@ -45,6 +45,8 @@ EOF
     objs=$(find build/obj/cbase build/obj/kernel -name "*.o" ! -name "main_*.o" ! -path "*/test/*" ! -path "*/tools/*" ! -path "*/bench/*" ! -path "*/migrate/*" | sort)
     cc -static $CBF /tmp/bh_core.o /tmp/ad_$AD.o /tmp/bh_net.o $objs -o /out/bh-client-linux-arm64 -lsqlite3 -lssl -lcrypto -lpthread -lm
     strip /out/bh-client-linux-arm64
+    cc -static $CBF -I$HH $HH/bh_cold.c $HH/bh_net.c -o /out/bh-cold-linux-arm64 -lssl -lcrypto -lpthread
+    strip /out/bh-cold-linux-arm64
     for t in bh_merge bh_summary bh_cpu; do
         cc -static -std=c11 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /out/$(echo $t | tr _ -)-linux-arm64 $HH/$t.c
         strip /out/$(echo $t | tr _ -)-linux-arm64
@@ -53,6 +55,6 @@ EOF
 sum=$(shasum -a 256 "$O/bin/bh-client-linux-arm64" | cut -d' ' -f1)
 {
     printf 'commit %s\nimage %s\nadapter %s\nBH_DELTA %s\nsha256 bh-client-linux-arm64 %s\n' "$C" "$IMAGE" "$AD" "$DELTA" "$sum"
-    for t in bh-merge bh-summary bh-cpu; do echo "sha256 $t-linux-arm64 $(shasum -a 256 "$O/bin/$t-linux-arm64" | cut -d' ' -f1)"; done
+    for t in bh-cold bh-merge bh-summary bh-cpu; do echo "sha256 $t-linux-arm64 $(shasum -a 256 "$O/bin/$t-linux-arm64" | cut -d' ' -f1)"; done
 } > "$O/client_linux.txt"
 cat "$O/client_linux.txt"

@@ -5,7 +5,7 @@
 // process of the box, so the mover's send and the opponent's receipt compare.
 // An adapter (bh.h) speaks one era's protocol; this file is the same for all.
 //
-//   bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
+//   bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] [-r MOVES_PER_S] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
 //
 // HOST: the server's name or address (default loopback). SECRETFILE: a file that
 // holds the server's CBASE_ORIGIN_SECRET, for a seat that goes to the origin
@@ -13,6 +13,14 @@
 // -S: HTTPS and WSS (TLS 1.2 or newer, the server's certificate verified);
 // CAFILE: the PEM bundle to verify it with (default: bh_net.c's search). Each
 // seat sets its connections up before the go; an H record times each one.
+//
+// THE CEILING. -r MOVES_PER_S (0 or absent: none) caps the moves the whole
+// client sends: every seat takes a send slot from one schedule in memory the
+// seat processes share (slots 1/MOVES_PER_S s apart), and a move goes out at
+// its slot, never before. The seat keeps reading its socket while it waits, so
+// a push to it is stamped when it arrives. The move's time starts at the send,
+// after the wait. A move whose board moved on during the wait is not sent, and
+// its slot is lost. conf.txt records the ceiling.
 //
 // The launcher forks 2 x GAMES seat processes before it touches the network.
 // Each seat signs up and reports on the ready pipe. When all have reported, the
@@ -27,6 +35,7 @@
 // P and L records.
 #include "bh.h"
 #include "bh_ev.h"
+#include "bh_pace.h"
 #include "bh_rand.h"
 
 #include <errno.h>
@@ -151,6 +160,7 @@ static void write_gid(Seat *s) {
 // Plays game K to its end, the deadline or a stall. Returns "over", "stall" or "deadline".
 static const char *play_game(Seat *s) {
     int64_t think_due = -1, last_change = mono_us();
+    int slotted = 0;   // think_due is a send slot already taken (the ceiling)
     uint32_t played_v = 0, retried_v = 0, seen_v = 0;
     for (;;) {
         int64_t now = mono_us();
@@ -164,14 +174,19 @@ static const char *play_game(Seat *s) {
         if (v != seen_v) { seen_v = v; last_change = now; }
         if (st == BH_ST_OVER) return "over";
         if (now - last_change > STALL_US) { bh_note_err(s->id, "stall", (int)v); return "stall"; }
-        if (st != BH_ST_PLAY) { think_due = -1; continue; }
+        if (st != BH_ST_PLAY) { think_due = -1; slotted = 0; continue; }
         if (s->pending) continue;
         // A refusal at the board it moved on gets one more try on that board.
         if (think_due < 0 && v > 0 && s->refused_v == v && v == played_v && retried_v != v) { retried_v = v; played_v = v - 1; }
         if (think_due < 0 && can && v > played_v) think_due = now + (int64_t)bh_think_us(&s->rng, g_think_min, g_think_max);
         if (think_due >= 0 && now >= think_due) {
             think_due = -1;
-            if (!can || v <= played_v) continue;   // the board moved on under the think: think again
+            if (!can || v <= played_v) { slotted = 0; continue; }   // the board moved on under the think (or the wait): think again
+            if (g_pace_next && !slotted) {
+                int64_t at = pace_slot(now);
+                if (at > now) { think_due = at; slotted = 1; continue; }
+            }
+            slotted = 0;
             s->pending = 1;
             s->mv_k = s->k;
             snprintf(s->mv_gid, sizeof s->mv_gid, "%s", s->gid);
@@ -252,7 +267,7 @@ static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
 }
 
 static void usage(void) {
-    fprintf(stderr, "usage: bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
+    fprintf(stderr, "usage: bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] [-r MOVES_PER_S] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
     exit(2);
 }
 
@@ -263,13 +278,15 @@ int main(int argc, char **argv) {
     g_think_max = UINT64_MAX;
     static char secret[256];
     const char *secret_file = NULL;
-    while ((c = getopt(argc, argv, "p:H:SC:O:g:t:T:d:n:l:o:")) != -1) {
+    double rate = 0;
+    while ((c = getopt(argc, argv, "p:H:SC:O:r:g:t:T:d:n:l:o:")) != -1) {
         switch (c) {
         case 'p': g_net.port = atoi(optarg); break;
         case 'H': g_net.host = optarg; break;
         case 'O': secret_file = optarg; break;
         case 'S': g_net.tls = 1; break;
         case 'C': g_net.ca_file = optarg; break;
+        case 'r': rate = atof(optarg); break;
         case 'g': g_games = atoi(optarg); break;
         case 't': g_think_min = strtoull(optarg, NULL, 10); break;
         case 'T': g_think_max = strtoull(optarg, NULL, 10); break;
@@ -288,6 +305,8 @@ int main(int argc, char **argv) {
         secret[strcspn(secret, "\r\n")] = 0;
         g_net.origin_secret = secret;
     }
+    if (rate < 0 || (rate > 0 && rate > 1e6)) usage();
+    if (pace_init(rate) != 0) { perror("mmap"); return 1; }   // before the fork: every seat shares the page
     signal(SIGPIPE, SIG_IGN);
     int n = 2 * g_games;
 
@@ -331,10 +350,11 @@ int main(int argc, char **argv) {
     FILE *conf = fopen(path, "w");
     if (!conf) { perror(path); return 1; }
     fprintf(conf, "format bh-ev-3\nadapter %s\nlabel %s\ngames %d\nseats %d\nthink_min_us %llu\nthink_max_us %llu\n"
-            "seed 0x%016llx\nduration_s %.3f\ngrace_s %.3f\nseat_model process\nhost %s\nport %d\ntls %s\norigin_header %s\n",
+            "seed 0x%016llx\nduration_s %.3f\ngrace_s %.3f\nseat_model process\nhost %s\nport %d\ntls %s\norigin_header %s\n"
+            "ceiling_moves_per_s %g\n",
             ad_name(), label, g_games, n, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
             (unsigned long long)BH_SEED, dur, GRACE_US / 1e6, g_net.host ? g_net.host : "loopback", g_net.port,
-            g_net.tls ? "on" : "off", g_net.origin_secret ? "sent" : "none");
+            g_net.tls ? "on" : "off", g_net.origin_secret ? "sent" : "none", rate);
     snprintf(path, sizeof path, "%s/ev.head", rundir);
     g_ev = fopen(path, "wb");
     if (!g_ev) { perror(path); return 1; }

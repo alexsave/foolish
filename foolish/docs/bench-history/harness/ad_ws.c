@@ -54,7 +54,8 @@
 
 struct BhAd {
     int seat;
-    BnTarget net;
+    BnTarget net, st;               // st: the stream's (bn_stream_target)
+    const char *spath;              // the stream's path when the environment sets it, else NULL
     char extra[160];
     uint64_t *rng;
     BnConn *http, *ws;
@@ -130,7 +131,7 @@ static int stream_open(BhAd *a) {
     char path[NC_PATH_MAX + 1];
     memcpy(path, q->path, q->path_len);
     path[q->path_len] = 0;
-    a->ws = bn_ws_open(&a->net, path, BH_STREAM_PROTO);
+    a->ws = bn_ws_open(&a->st, a->spath ? a->spath : path, BH_STREAM_PROTO);
     a->wsn = 0;
     if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     nc_stream_opened(cb_now_ms());
@@ -327,6 +328,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
         snprintf(a->extra, sizeof a->extra, "X-Cbase-Origin: %s\r\n", net->origin_secret);
         a->net.extra = a->extra;
     }
+    a->spath = bn_stream_target(&a->net, &a->st);
     a->rng = rng;
     a->http = a->ws = NULL;
     a->body = malloc(BODY_MAX);

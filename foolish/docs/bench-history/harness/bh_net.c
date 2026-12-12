@@ -329,3 +329,11 @@ BnConn *bn_ws_open(const BnTarget *t, const char *path, const char *proto) {
     }
     return c;
 }
+
+const char *bn_stream_target(const BnTarget *http, BnTarget *out) {
+    *out = *http;
+    const char *h = getenv("BH_STREAM_HOST");
+    if (h && *h) out->host = h;
+    const char *p = getenv("BH_STREAM_PATH");
+    return p && *p == '/' ? p : NULL;
+}

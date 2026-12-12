@@ -98,6 +98,8 @@ objs+=("$O/obj/bh_core.o" "$O/obj/ad_$AD.o" "$O/obj/bh_net.o")
 lib_objs=()
 while IFS= read -r x; do lib_objs+=("$x"); done < <(cd "$CB" && find build/obj/cbase build/obj/kernel -name "*.o" ! -name "main_*.o" ! -path "*/test/*" ! -path "*/tools/*" ! -path "*/bench/*" ! -path "*/migrate/*" | sort)
 (cd "$CB" && cc "${CBF_A[@]}" "${objs[@]}" "${lib_objs[@]}" -o "$O/bin/bh-client" "${LD_A[@]}")
+# bh-cold: N first requests at once (the Lambda eras' cold starts); bh_net.c and OpenSSL only.
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" "$H/bh_cold.c" "$H/bh_net.c" -o "$O/bin/bh-cold" "${LD_A[@]}")
 
 # The run tools (the same source for every era): merge, summary, CPU sampler.
 for t in bh_merge bh_summary bh_cpu; do

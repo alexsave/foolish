@@ -55,4 +55,11 @@ int bn_request(BnConn *c, const BnTarget *t, const char *method, const char *pat
 // connection.
 BnConn *bn_ws_open(const BnTarget *t, const char *path, const char *proto);
 
+// The stream's own target, for a server whose stream lives on another host
+// (the Lambda eras, reached direct: API Gateway at M2, IoT Core at M3). From the
+// environment: BH_STREAM_HOST (default: the HTTP host) and BH_STREAM_PATH (a
+// path with its query, default: the adapter's own). The port, TLS and headers
+// are the HTTP target's. Returns BH_STREAM_PATH, or NULL when it is not set.
+const char *bn_stream_target(const BnTarget *http, BnTarget *out);
+
 #endif

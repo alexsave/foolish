@@ -82,7 +82,8 @@
 
 struct BhAd {
     int seat;
-    BnTarget net;
+    BnTarget net, st;               // st: the stream's (bn_stream_target)
+    const char *spath;              // the stream's path when the environment sets it, else NULL
     char extra[160];
     uint64_t *rng;
     BnConn *http, *ws;
@@ -190,8 +191,11 @@ static void channel_leave(BhAd *a) {
 }
 static int stream_open(BhAd *a) {
     char path[512];
-    snprintf(path, sizeof path, "/realtime/v1/websocket?apikey=%s&vsn=2.0.0", a->anon);
-    a->ws = bn_ws_open(&a->net, path, NULL);
+    // Production's CloudFront rewrote /realtime/v1/websocket to the API Gateway stage
+    // (/prod); a box that goes to API Gateway direct names the stage in BH_STREAM_PATH.
+    const char *base = a->spath ? a->spath : "/realtime/v1/websocket";
+    snprintf(path, sizeof path, "%s%sapikey=%s&vsn=2.0.0", base, strchr(base, '?') ? "&" : "?", a->anon);
+    a->ws = bn_ws_open(&a->st, path, NULL);
     a->wsn = 0;
     if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     a->hb_due = mono_ms() + HEARTBEAT_MS;
@@ -365,6 +369,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
         snprintf(a->extra, sizeof a->extra, "X-Cbase-Origin: %s\r\n", net->origin_secret);
         a->net.extra = a->extra;
     }
+    a->spath = bn_stream_target(&a->net, &a->st);
     a->rng = rng;
     a->anon = anon;
     a->hb_due = a->rejoin_due = a->reconcile_due = -1;

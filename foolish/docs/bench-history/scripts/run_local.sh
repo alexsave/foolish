@@ -13,6 +13,8 @@
 # With no SHAPE, the milestone's own list in milestones.txt runs.
 # BH_WARMUP (default 10) and BH_WINDOW (default 60) set the window; the client
 # plays for warmup + window + 5 s, then listens 3 s more.
+# BH_CEILING=N: the client sends at most N moves a second in the sat shapes
+# (bh-client -r, bh_pace.h); env.txt records it.
 # BH_TLS=1: the client speaks HTTPS and WSS to a TLS front (stunnel in an Alpine
 # container, with core/test/lib_tls.c's certificate for "localhost") that
 # forwards to the server, as CloudFront fronts production.
@@ -30,6 +32,7 @@ D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WARM=${BH_WARMUP:-10}
 WIN=${BH_WINDOW:-60}
 TLS=${BH_TLS:-0}
+CEILING=${BH_CEILING:-}
 TLS_PORT=${BH_TLS_PORT:-18443}
 RAWROOT=${BH_RAW:-/Users/alex/Dev/foolish-bench-history-raw}
 RESROOT=$(cd "$D/.." && pwd)/results/local
@@ -94,6 +97,8 @@ if [ "$TLS" = 1 ]; then
 fi
 for S in "${SHAPES[@]}"; do
     read -r GAMES TMIN TMAX <<< "$(shape "$S")"
+    CEIL=""
+    if [ -n "$CEILING" ] && [ "$TMAX" = 0 ]; then CEIL=$CEILING; fi   # the ceiling holds the sat shapes only
     RUN=$L-$S
     [ "$TLS" = 1 ] && RUN=$RUN-tls
     R=$RAWROOT/local/$RUN
@@ -136,7 +141,7 @@ for S in "${SHAPES[@]}"; do
             NET=(-p "$PORT")
             unset BH_WS_PORT BH_WS_PATH
         fi
-        "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        "$B/bh-client" "${NET[@]}" ${CEIL:+-r "$CEIL"} -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
         docker logs "$CN" > "$R/server.log" 2>&1 || true
         docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "$CN" > "$R/server.state" 2>&1 || true
         docker rm -f "$CN" > /dev/null 2>&1 || true
@@ -164,6 +169,7 @@ for S in "${SHAPES[@]}"; do
             echo "window warmup_s $WARM window_s $WIN"
             echo "host $(uname -sm) rig-only"
             echo "path $( [ "$TLS" = 1 ] && echo "tls front (stunnel) :$TLS_PORT -> :$PORT" || echo "direct :$PORT")"
+            echo "ceiling_moves_per_s ${CEIL:-none} (client side, bh-client -r)"
             for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
             for k in ${absent[@]+"${absent[@]}"}; do echo "env $k absent (the build has no such setting)"; done
             if [ -s "$BH_WORK/$COMMIT/src/.deviations" ]; then sed 's/^/deviation /' "$BH_WORK/$COMMIT/src/.deviations"; else echo "deviation none"; fi
@@ -190,7 +196,7 @@ for S in "${SHAPES[@]}"; do
         rc=0
         if [ "$TLS" = 1 ]; then NET=(-H localhost -p "$TLS_PORT" -S -C "$CERTS/cert.pem"); else NET=(-p "$PORT"); fi
         for e in "${envs[@]}"; do case $e in CBASE_ANON_KEY=*) export BH_ANON_KEY=${e#*=} ;; esac; done
-        "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        "$B/bh-client" "${NET[@]}" ${CEIL:+-r "$CEIL"} -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
         kill "$SRV" 2>/dev/null || true
         n=0
         while kill -0 "$SRV" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
