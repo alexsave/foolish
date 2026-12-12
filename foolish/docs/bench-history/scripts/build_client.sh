@@ -7,11 +7,11 @@
 # Writes $BH_WORK/<COMMIT>/:
 #   src/              the commit's c_base, foolish/c, foolish/server and shared (git archive)
 #   bin/cbase         the server for this machine (c_base's own make build/cbase)
-#   bin/bh-client     bh_core.c + ad_ws.c + the commit's own objects and core/test/lib_client.c
+#   bin/bh-client     bh_core.c + ad_ws.c + bh_net.c + the commit's own objects
 #   build_info.txt    the commit, the era, the compiler, the libraries, the source check
 #
 # The server and the kernel client are the commit's files as they are: the
-# script checks the sha256 of every kernel and lib_client file against
+# script checks the sha256 of every kernel file against
 # `git show COMMIT:path` and stops on a difference. If the server does not
 # build, the script stops and prints the error: it never patches the server.
 # The Linux binary the nano runs comes from build_server_docker.sh.
@@ -41,7 +41,7 @@ fi
 CB=$O/src/c_base
 JOBS=${BH_JOBS:-6}
 
-# The source check: every kernel file and the client's test library are the commit's, byte for byte.
+# The source check: every kernel file is the commit's, byte for byte.
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
 checked=0
 while IFS= read -r p; do
@@ -49,7 +49,7 @@ while IFS= read -r p; do
     got=$(sha < "$O/src/$p")
     [ "$want" = "$got" ] || { echo "build_client: $p differs from $C ($got, want $want)"; exit 1; }
     checked=$((checked + 1))
-done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" -- foolish/c/src shared/c c_base/core/test/lib_client.c c_base/core/test/lib_client.h | grep -E '\.(c|h)$')
+done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" -- foolish/c/src shared/c | grep -E '\.(c|h)$')
 echo "build_client: $checked source files equal $C"
 
 echo "build_client: server $C"
@@ -78,8 +78,8 @@ echo "build_client: client $C (BH_DELTA=$DELTA)"
 objs=()
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/bh_core.c" -o "$O/obj/bh_core.o")
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/ad_ws.c" -o "$O/obj/ad_ws.o")
-(cd "$CB" && cc "${CBF_A[@]}" -c core/test/lib_client.c -o "$O/obj/lib_client.o")
-objs+=("$O/obj/bh_core.o" "$O/obj/ad_ws.o" "$O/obj/lib_client.o")
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -c "$H/bh_net.c" -o "$O/obj/bh_net.o")
+objs+=("$O/obj/bh_core.o" "$O/obj/ad_ws.o" "$O/obj/bh_net.o")
 
 # The commit's own objects, as its make built them for its server.
 lib_objs=()

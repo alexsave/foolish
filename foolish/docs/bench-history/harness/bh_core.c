@@ -5,7 +5,11 @@
 // process of the box, so the mover's send and the opponent's receipt compare.
 // An adapter (bh.h) speaks one era's protocol; this file is the same for all.
 //
-//   bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
+//   bh-client [-H HOST] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
+//
+// HOST: the server's name or address (default loopback). SECRETFILE: a file that
+// holds the server's CBASE_ORIGIN_SECRET, for a seat that goes to the origin
+// direct (CloudFront adds it otherwise). The secret is never written anywhere.
 //
 // The launcher forks 2 x GAMES seat processes before it touches the network.
 // Each seat signs up and reports on the ready pipe. When all have reported, the
@@ -236,7 +240,7 @@ static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
 }
 
 static void usage(void) {
-    fprintf(stderr, "usage: bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
+    fprintf(stderr, "usage: bh-client [-H HOST] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
     exit(2);
 }
 
@@ -245,10 +249,13 @@ int main(int argc, char **argv) {
     double dur = 75;
     int c;
     g_think_max = UINT64_MAX;
-    while ((c = getopt(argc, argv, "p:H:g:t:T:d:n:l:o:")) != -1) {
+    static char secret[256];
+    const char *secret_file = NULL;
+    while ((c = getopt(argc, argv, "p:H:O:g:t:T:d:n:l:o:")) != -1) {
         switch (c) {
         case 'p': g_net.port = atoi(optarg); break;
         case 'H': g_net.host = optarg; break;
+        case 'O': secret_file = optarg; break;
         case 'g': g_games = atoi(optarg); break;
         case 't': g_think_min = strtoull(optarg, NULL, 10); break;
         case 'T': g_think_max = strtoull(optarg, NULL, 10); break;
@@ -260,6 +267,13 @@ int main(int argc, char **argv) {
         }
     }
     if (!g_net.port || g_games <= 0 || !rundir || g_think_max == UINT64_MAX || g_think_max < g_think_min) usage();
+    if (secret_file) {
+        FILE *f = fopen(secret_file, "r");
+        if (!f || !fgets(secret, sizeof secret, f)) { fprintf(stderr, "bh-client: cannot read the secret file\n"); return 2; }
+        fclose(f);
+        secret[strcspn(secret, "\r\n")] = 0;
+        g_net.origin_secret = secret;
+    }
     signal(SIGPIPE, SIG_IGN);
     int n = 2 * g_games;
 
@@ -303,9 +317,10 @@ int main(int argc, char **argv) {
     g_ev = fopen(path, "w");
     if (!g_ev) { perror(path); return 1; }
     ev("C format bh-ev-2\nC adapter %s\nC label %s\nC games %d\nC seats %d\nC think_min_us %llu\nC think_max_us %llu\n"
-       "C seed 0x%016llx\nC duration_s %.3f\nC grace_s %.3f\nC seat_model process\n",
+       "C seed 0x%016llx\nC duration_s %.3f\nC grace_s %.3f\nC seat_model process\nC host %s\nC port %d\nC origin_header %s\n",
        ad_name(), label, g_games, n, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
-       (unsigned long long)BH_SEED, dur, GRACE_US / 1e6);
+       (unsigned long long)BH_SEED, dur, GRACE_US / 1e6, g_net.host ? g_net.host : "loopback", g_net.port,
+       g_net.origin_secret ? "sent" : "none");
 
     int got = 0, signed_ok = 0;
     while (got < n) {

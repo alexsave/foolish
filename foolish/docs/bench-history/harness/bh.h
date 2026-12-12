@@ -22,7 +22,8 @@ typedef struct BhAd BhAd;   // the adapter's per-seat state
 
 typedef struct {
     int         port;
-    const char *host;        // NULL: loopback
+    const char *host;           // a name or an address; NULL: loopback
+    const char *origin_secret;  // the server's CBASE_ORIGIN_SECRET when the seat goes direct; NULL or "": none
 } BhNet;
 
 // ---- the adapter: one implementation per protocol era ----

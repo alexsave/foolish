@@ -1,7 +1,7 @@
 // ad_ws.c - the bench-history adapter for the VM milestones (#391 on): HTTP
 // requests and the GET /ws stream with binary netwire frames, through the
 // kernel client of the milestone's own commit (netclient, client_table, awire,
-// ask) and core/test/lib_client. It is p3load3.c's transport loop (c_base/bench/
+// ask), over the harness's own transport (bh_net.c). It is p3load3.c's loop (c_base/bench/
 // nano), one seat a process.
 //
 // netclient.c keeps its state in file-scope statics: one client a process.
@@ -17,7 +17,7 @@
 
 #include "net/ws.h"
 #include "util/clock.h"
-#include "lib_client.h"
+#include "bh_net.h"
 
 #include "ask.h"
 #include "awire.h"
@@ -43,7 +43,9 @@
 #define WSIN_MAX (1 << 18)
 
 struct BhAd {
-    int seat, port;
+    int seat;
+    BnTarget net;
+    char extra[160];
     uint64_t *rng;
     int http, ws;
     uint8_t *body;
@@ -77,18 +79,16 @@ static int send_req(BhAd *a, const NcRequest *q) {
     if (q->method == NC_POST) h += snprintf(headers + h, sizeof headers - (size_t)h, "Content-Type: application/octet-stream\r\n");
     snprintf(headers + h, sizeof headers - (size_t)h, "Connection: keep-alive\r\n");
     for (int attempt = 0; attempt < 2; attempt++) {
-        if (a->http < 0) a->http = tc_connect(a->port);
+        if (a->http < 0) a->http = bn_connect(&a->net);
         if (a->http < 0) { bh_note_err(a->seat, "connect", errno); return 0; }
-        tc_response r;
-        int rc = tc_request(a->http, q->method == NC_GET ? "GET" : "POST", path, headers, q->body, q->body_len, 120000, &r);
-        if (rc != 0) { tc_response_free(&r); close(a->http); a->http = -1; continue; }
-        if (r.status >= 400 && r.status != 409) bh_note_err(a->seat, "http", r.status);
-        char cv[32];
-        if (tc_header(&r, "connection", cv, sizeof cv) && strcasecmp(cv, "close") == 0) { close(a->http); a->http = -1; }
-        a->body_len = r.body.len < BODY_MAX ? (int)r.body.len : 0;
-        memcpy(a->body, r.body.p, (size_t)a->body_len);
-        int st = r.status;
-        tc_response_free(&r);
+        size_t n = 0;
+        int close_after = 0;
+        int st = bn_request(a->http, &a->net, q->method == NC_GET ? "GET" : "POST", path, headers, q->body, q->body_len,
+                            120000, a->body, BODY_MAX, &n, &close_after);
+        if (st < 0) { close(a->http); a->http = -1; continue; }
+        if (st >= 400 && st != 409) bh_note_err(a->seat, "http", st);
+        if (close_after) { close(a->http); a->http = -1; }
+        a->body_len = (int)n;
         return st;
     }
     bh_note_err(a->seat, "http_io", 0);
@@ -96,8 +96,7 @@ static int send_req(BhAd *a, const NcRequest *q) {
 }
 
 // ---- the stream ----
-// A masked client frame, the mask from the seat's stream (lib_client's
-// tc_ws_send draws its mask from cb_random_bytes: not the harness's generator).
+// A masked client frame, the mask from the seat's stream (bh_rand.h).
 static void ws_send(BhAd *a, int op, const void *p, size_t n) {
     if (a->ws < 0) return;
     uint8_t mask[4];
@@ -125,7 +124,7 @@ static int stream_open(BhAd *a) {
     char path[NC_PATH_MAX + 1];
     memcpy(path, q->path, q->path_len);
     path[q->path_len] = 0;
-    a->ws = tc_ws_open(a->port, path, "");
+    a->ws = bn_ws_open(&a->net, path);
     a->wsn = 0;
     if (a->ws < 0) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     nc_stream_opened(cb_now_ms());
@@ -303,7 +302,15 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     BhAd *a = calloc(1, sizeof *a);
     if (!a) return NULL;
     a->seat = seat;
-    a->port = net->port;
+    a->net.host = net->host;
+    a->net.port = net->port;
+    // Production's origin refuses a request without CloudFront's secret header.
+    // Through CloudFront the edge adds it; a box that goes direct sends it itself.
+    a->net.extra = "";
+    if (net->origin_secret && net->origin_secret[0]) {
+        snprintf(a->extra, sizeof a->extra, "X-Cbase-Origin: %s\r\n", net->origin_secret);
+        a->net.extra = a->extra;
+    }
     a->rng = rng;
     a->http = a->ws = -1;
     a->body = malloc(BODY_MAX);
