@@ -5,7 +5,7 @@
 #
 # NAMES. Stack, function and everything the template names after the function:
 # foolish-bench-lambda-<M>. The tables: foolish-bench-lambda-<M>-table and
-# -table-shipped. M3's SSM prefix: /foolish-bench-lambda-M3/. Every stack
+# -table-shipped. M3's SSM prefix: /foolish-bench-lambda-m3/. Every stack
 # carries the tags Project=foolish-bench and BenchStack=lambda, which
 # CloudFormation passes to the resources that take tags.
 #
@@ -42,6 +42,7 @@ BOUND_SAT=${BH_BOUND_SAT:-0.80}
 BOUND_HUM=${BH_BOUND_HUM:-0.20}
 
 lstack() { echo "${SPREFIX}$1"; }                 # the stack (and function) name of milestone $1
+lssm() { echo "/$(lstack "$1" | tr 'A-Z' 'a-z')/"; } # M3's SSM prefix: the template allows lower case only
 commit_of() { awk -v l="$1" '$1 == l { print $2 }' "$BH/scripts/milestones.txt"; }
 lsecret() { echo "$SECRET_DIR/lambda-$1.env"; }
 lsecret_get() { sed -n "s/^$2=//p" "$(lsecret "$1")"; }   # never echo the value to the log
@@ -124,16 +125,16 @@ lambda_cfn_input() {
     tdir=$(umask 077 && mktemp -d "$SECRET_DIR/cfn.XXXXXX")
     lambda_template "$L" "$tdir" || return 1
     in=$tdir/input.json
-    python3 - "$L" "$(lstack "$L")" "$tdir/cbase.yaml" "$(lsecret "$L")" "$bucket" "$key" "$iot" "$PROJECT" "$STACK" "$in" "$(adapter_of "$L")" "$SPREFIX" << 'PY'
+    python3 - "$L" "$(lstack "$L")" "$tdir/cbase.yaml" "$(lsecret "$L")" "$bucket" "$key" "$iot" "$PROJECT" "$STACK" "$in" "$(adapter_of "$L")" "$(lssm "$L")" << 'PY'
 import json, sys
-L, stack, tpl, sec, bucket, key, iot, project, bench, out, adapter, pfx = sys.argv[1:13]
+L, stack, tpl, sec, bucket, key, iot, project, bench, out, adapter, ssm = sys.argv[1:13]
 s = dict(l.rstrip("\n").split("=", 1) for l in open(sec) if "=" in l)
 p = {"CodeBucket": bucket, "CodeKey": key, "DomainName": stack + ".invalid", "FunctionName": stack,
      "TableName": stack + "-table", "AllowedOrigins": "*", "ActiveTable": "ondemand", "ColdNonce": "0"}
 if adapter == "phoenix":
     p.update(JwtSecret=s["CBASE_JWT_SECRET"], AnonKey=s["CBASE_ANON_KEY"], AdminToken=s["CBASE_ADMIN_TOKEN"])
 else:
-    p.update(SecretsPrefix="/" + stack + "/", OriginSecret=s["CBASE_ORIGIN_SECRET"], OriginEnforced="yes",
+    p.update(SecretsPrefix=ssm, OriginSecret=s["CBASE_ORIGIN_SECRET"], OriginEnforced="yes",
              AlarmEmail="", DistributionId="", IotEndpoint=iot)
 doc = {"StackName": stack, "TemplateBody": open(tpl).read(), "Capabilities": ["CAPABILITY_IAM"],
        "Parameters": [{"ParameterKey": k, "ParameterValue": v} for k, v in p.items()],
@@ -151,19 +152,19 @@ lambda_ssm() {
     [ "$(adapter_of "$L")" = mqtt ] || return 0
     for name in jwt-secret admin-token; do
         guard_name "${stack}"
-        if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 ssm put-parameter --name /$stack/$name --type SecureString --tags Project=$PROJECT (value from the secrets file)" >&2; continue; fi
+        if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 ssm put-parameter --name $(lssm "$L")$name --type SecureString --tags Project=$PROJECT (value from the secrets file)" >&2; continue; fi
         tmp=$(umask 077 && mktemp "$SECRET_DIR/ssm.XXXXXX")
         case $name in jwt-secret) val=CBASE_JWT_SECRET ;; admin-token) val=CBASE_ADMIN_TOKEN ;; esac
-        python3 - "/$stack/$name" "$(lsecret "$L")" "$val" "$PROJECT" "$STACK" "$tmp" << 'PY'
+        python3 - "$(lssm "$L")$name" "$(lsecret "$L")" "$val" "$PROJECT" "$STACK" "$tmp" << 'PY'
 import json, sys
 name, sec, key, project, bench, out = sys.argv[1:7]
 s = dict(l.rstrip("\n").split("=", 1) for l in open(sec) if "=" in l)
-json.dump({"Name": name, "Value": s[key], "Type": "SecureString",
+json.dump({"Name": name, "Value": s[key], "Type": "SecureString", "Overwrite": False,
            "Tags": [{"Key": "Project", "Value": project}, {"Key": "BenchStack", "Value": bench}]}, open(out, "w"))
 PY
         aws --region "$R1" ssm put-parameter --cli-input-json "file://$tmp" > /dev/null
         rm -f "$tmp"
-        log "lambda: ssm /$stack/$name written (SecureString)"
+        log "lambda: ssm $(lssm "$L")$name written (SecureString)"
     done
 }
 
@@ -175,6 +176,12 @@ lambda_stack_create() {
     iot=""
     if [ "$(adapter_of "$L")" = mqtt ]; then
         iot=$(ar "$R1" xxxx-ats.iot.us-east-1.amazonaws.com iot describe-endpoint --endpoint-type iot:Data-ATS --query endpointAddress --output text)
+    fi
+    if [ "${DRY:-0}" != 1 ] && aws --region "$R1" cloudformation describe-stacks --stack-name "$stack" > /dev/null 2>&1; then
+        log "lambda: stack $stack exists (a resumed up.sh): waiting for it"
+        aws --region "$R1" cloudformation wait stack-create-complete --stack-name "$stack" || { log "lambda: stack $stack did not complete"; return 1; }
+        log "lambda: stack $stack created"
+        return 0
     fi
     in=$(lambda_cfn_input "$L" create "$bucket" "$key" "$iot") || return 1
     if [ "${DRY:-0}" = 1 ]; then

@@ -31,9 +31,13 @@ need_stack
 A=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${BH_WORK:?set BH_WORK to the scratch directory that holds the builds}"
 
-if [ "${DRY:-0}" != 1 ] && [ -s "$STATE" ]; then echo "up: $STATE exists: run down.sh first"; exit 1; fi
+# BH_RESUME=1 (the Lambda trip): an up.sh that stopped part way runs again on the same names;
+# the bucket and the stacks that exist are kept (create-bucket and the stack step take them as they are).
+if [ "${DRY:-0}" != 1 ] && [ -s "$STATE" ] && [ "${BH_RESUME:-0} $STACK" != "1 lambda" ]; then echo "up: $STATE exists: run down.sh first"; exit 1; fi
 [ "${DRY:-0}" = 1 ] && STATE=$OUT/state.dry.env && rm -f "$STATE"
-SUF=$(openssl rand -hex 3)
+SUF=""
+[ "${BH_RESUME:-0}" != 1 ] || SUF=$(state_get SUF)
+[ -n "$SUF" ] || SUF=$(openssl rand -hex 3)
 BUCKET=${SPREFIX}$SUF
 ROLE=${SPREFIX}role-$SUF
 SG_SRV=${SPREFIX}srv-$SUF
@@ -108,7 +112,7 @@ if [ "${DRY:-0}" = 1 ]; then OSEC=$PKG/origin_secret_dry; else mkdir -p "$SECRET
 
 log "up: stack $STACK start suffix=$SUF dry=${DRY:-0}"
 state_set SUF "$SUF"
-state_set TRIP_T0 "$(date +%s)"
+[ -n "$(state_get TRIP_T0)" ] || state_set TRIP_T0 "$(date +%s)"
 
 # ---- the AMIs, resolved once and kept by id ----
 AMI1=$(ar "$R1" ami-DRY1 ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text)

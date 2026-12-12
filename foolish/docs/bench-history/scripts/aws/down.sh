@@ -55,8 +55,8 @@ if [ "$STACK" = lambda ]; then
     done
     for p in ${lpids[@]+"${lpids[@]}"}; do wait "$p" || true; done
     # ---- M3's SSM parameters (the template does not make them) ----
-    for n in $(ar "$R1" "$(fake "/${SPREFIX}dry/x")" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$SPREFIX" --query 'Parameters[].Name' --output text | words); do
-        case $n in "/$SPREFIX"*) ;; *) echo "SKIP parameter $n"; continue ;; esac
+    for n in $(ar "$R1" "$(fake "/${SPREFIX}dry/x")" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$(echo "$SPREFIX" | tr 'A-Z' 'a-z')" --query 'Parameters[].Name' --output text | words); do
+        case $n in "/$SPREFIX"*|"/$(echo "$SPREFIX" | tr 'A-Z' 'a-z')"*) ;; *) echo "SKIP parameter $n"; continue ;; esac
         aw "$R1" ssm delete-parameter --name "$n" && log "down: parameter $n deleted"
     done
     # ---- log groups a function wrote after its stack's group went ----
@@ -212,6 +212,7 @@ lproof() {
     echo "lambda global iam_roles $(ar "$R1" "" iam list-roles --query "Roles[?starts_with(RoleName, '$P')].RoleName" --output text | cnt)"
     echo "lambda global iam_instance_profiles $(ar "$R1" "" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$P')].InstanceProfileName" --output text | cnt)"
     echo "lambda $R1 ssm_parameters $(ar "$R1" "" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$P" --query 'Parameters[].Name' --output text | cnt)"
+    echo "lambda $R1 ssm_parameters_lower $(ar "$R1" "" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$(echo "$P" | tr 'A-Z' 'a-z')" --query 'Parameters[].Name' --output text | cnt)"
     echo "lambda $R1 secretsmanager_secrets $(ar "$R1" "" secretsmanager list-secrets --query "SecretList[?starts_with(Name, '$P')].Name" --output text | cnt)"
     echo "lambda $R1 log_groups $(ar "$R1" "" logs describe-log-groups --log-group-name-prefix "/aws/lambda/$P" --query 'logGroups[].logGroupName' --output text | cnt)"
     echo "lambda $R1 cloudwatch_alarms $(ar "$R1" "" cloudwatch describe-alarms --alarm-name-prefix "$P" --query 'MetricAlarms[].AlarmName' --output text | cnt)"
