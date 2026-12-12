@@ -82,13 +82,22 @@ for region in $R1 $R2; do
         ok_name "$n" eni || continue
         aw "$region" ec2 delete-network-interface --network-interface-id "$e" && log "down: $region ENI $e deleted"
     done
+    # The srv SG's ingress names the r1 load SG, so the load SG can only go after it.
+    # Each pass tries every SG left; a pass that deletes the srv SG frees the load SG for the next.
+    sgs=()
     for sg in $(ar "$region" "$(fake sg-DRY)" ec2 describe-security-groups --filters "$F_TAG" ${F_STK[@]+"${F_STK[@]}"} --query 'SecurityGroups[].GroupId' --output text | words); do
         n=$(ar "$region" "$FAKE_NAME" ec2 describe-security-groups --group-ids "$sg" --query 'SecurityGroups[0].GroupName' --output text)
         ok_name "$n" security-group || continue
-        for _ in 1 2 3 4 5 6 7 8; do
-            aw "$region" ec2 delete-security-group --group-id "$sg" && { log "down: $region SG $sg ($n) deleted"; break; }
-            sleep 5
+        sgs+=("$sg:$n")
+    done
+    for _ in 1 2 3 4 5 6 7 8; do
+        [ ${#sgs[@]} -gt 0 ] || break
+        left=()
+        for e in "${sgs[@]}"; do
+            if aw "$region" ec2 delete-security-group --group-id "${e%%:*}"; then log "down: $region SG ${e%%:*} (${e#*:}) deleted"; else left+=("$e"); fi
         done
+        sgs=(${left[@]+"${left[@]}"})
+        [ ${#sgs[@]} -eq 0 ] || sleep 5
     done
 done
 
