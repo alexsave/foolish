@@ -27,10 +27,15 @@
 #
 # DEVIATIONS: a row field "deviations=NAME[,NAME]"; each NAME is scripts/patches/NAME.patch,
 # whose header says what it changes and why. RESULTS.md quotes the field.
+# RT_SENT: a Supabase-era row's "rt_sent=RULE" field tells sb_probe.sh how to count the
+# messages the server sends into Realtime (kong:N: N messages in each 2xx broadcast POST).
+# M1 sends 3 a commit: one to each human seat's gu- topic and one to the spectator topic.
+# The Supabase rows run hum16 too: the Realtime probe at a load under the tenant's
+# 100 messages/s limit, which hum96 and sat96 pass at M1.
 # M-6: the Express + ws server of textVersion/network (HTTP JSON :3009, ws :3001), e4245f12e of 2025-06-26.
 # No CBASE knob; the server's node and npm are in the build record (build_server_express.sh).
 M-6 e4245f12e express hum192,sat192,hum96,sat96
-M1 6dca797e6 sbphoenix hum96,sat96
+M1 6dca797e6 sbphoenix hum96,sat96,hum16 rt_sent=kong:3
 M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=- deviations=M3-limits
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-

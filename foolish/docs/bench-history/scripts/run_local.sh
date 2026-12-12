@@ -10,6 +10,7 @@
 #   hum192  192 games, think 2 to 4 s        sat192  192 games, think 0
 #   hum96    96 games, think 2 to 4 s        sat96    96 games, think 0
 #   hum2      2 games, think 2 to 4 s        sat2      2 games, think 0   (functional checks)
+#   hum16    16 games, think 2 to 4 s  (the Supabase eras' Realtime probe: under the 100 messages/s limit)
 # With no SHAPE, the milestone's own list in milestones.txt runs.
 # BH_WARMUP (default 10) and BH_WINDOW (default 60) set the window; the client
 # plays for warmup + window + 5 s, then listens 3 s more.
@@ -40,8 +41,10 @@ RESROOT=$(cd "$D/.." && pwd)/results/local
 line=$(awk -v l="$L" '$1 == l' "$D/milestones.txt")
 [ -n "$line" ] || { echo "run_local: no milestone $L in milestones.txt"; exit 2; }
 read -r _ COMMIT ADAPTER SHAPELIST KNOBS <<< "$line"
-case $ADAPTER in ws|mqtt|phoenix|express) ;; *) echo "run_local: adapter $ADAPTER is not one of ws, mqtt, phoenix, express"; exit 2 ;; esac
+case $ADAPTER in ws|mqtt|phoenix|express|sb*) ;; *) echo "run_local: adapter $ADAPTER is not one of ws, mqtt, phoenix, express, sb*"; exit 2 ;; esac
 PORT=${BH_PORT:-$( [ "$ADAPTER" = express ] && echo 13009 || echo 18181)}   # express: the ws port is PORT - 8 (ad_express.c)
+SBERA=0
+case $ADAPTER in sb*) SBERA=1; PORT=54321 ;; esac   # a Supabase stack (sb_stack.sh): Kong's port
 if [ $# -gt 0 ]; then SHAPES=("$@"); else IFS=, read -r -a SHAPES <<< "$SHAPELIST"; fi
 
 if [ "$ADAPTER" = express ]; then
@@ -51,6 +54,7 @@ if [ "$ADAPTER" = express ]; then
 else
     "$D/build_client.sh" "$COMMIT" "$ADAPTER"
 fi
+[ $SBERA = 0 ] || "$D/build_sb_tree.sh" "$L" > "$BH_WORK/build_sb_tree_$L.log" 2>&1 || { tail -20 "$BH_WORK/build_sb_tree_$L.log"; exit 1; }
 B=$BH_WORK/$COMMIT/bin
 
 shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US"
@@ -59,6 +63,7 @@ shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US"
     sat192) echo "192 0 0" ;;
     hum96) echo "96 2000000 4000000" ;;
     sat96) echo "96 0 0" ;;
+    hum16) echo "16 2000000 4000000" ;;
     hum2) echo "2 2000000 4000000" ;;
     sat2) echo "2 0 0" ;;
     *) echo "run_local: unknown shape $1" >&2; exit 2 ;;
@@ -106,7 +111,39 @@ for S in "${SHAPES[@]}"; do
     rm -rf "$R" "$DB"
     mkdir -p "$R" "$DB"
     chmod 700 "$DB"
-    if [ "$ADAPTER" = express ]; then
+    if [ $SBERA = 1 ]; then
+        # The Supabase eras: a fresh local stack per shape (sb_stack.sh), the client
+        # through Kong, the Realtime probe from the seats' counts and Kong's log.
+        "$D/sb_stack.sh" "$L" up
+        SBO=$BH_WORK/sb/$L
+        BH_ANON_KEY=$(sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$SBO/stack.env")
+        export BH_ANON_KEY BH_RT_COUNT=1
+        PID=bh$(echo "$L" | tr 'A-Z' 'a-z' | sed 's/-/n/')
+        trap '"$D/sb_stack.sh" "$L" down > /dev/null 2>&1 || true; [ -z "$FRONT" ] || docker rm -f "$FRONT" > /dev/null 2>&1 || true' EXIT
+        {
+            echo "milestone $L"
+            echo "commit $COMMIT"
+            echo "shape $S games $GAMES think_us $TMIN..$TMAX"
+            echo "window warmup_s $WARM window_s $WIN"
+            echo "host $(uname -sm) rig-only"
+            echo "path direct http :$PORT (the stack's Kong)"
+            echo "ceiling_moves_per_s ${CEIL:-none} (client side, bh-client -r)"
+            sed 's/^/stack /' "$SBO/conf.txt"
+            [ -f "$SBO/tree_info.txt" ] && sed 's/^/tree /' "$SBO/tree_info.txt"
+            echo "server_cpu not sampled (the stack runs in the Docker VM)"
+        } > "$R/env.txt"
+        DUR=$(python3 -c "print($WARM + $WIN + 5)")
+        echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
+        rc=0
+        "$B/bh-client" -p "$PORT" ${CEIL:+-r "$CEIL"} -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        docker logs "supabase_kong_$PID" > "$R/kong.log" 2>&1 || true
+        docker logs "supabase_edge_runtime_$PID" > "$R/edge.log" 2>&1 || true
+        docker logs "supabase_realtime_$PID" > "$R/realtime.log" 2>&1 || true
+        "$D/sb_stack.sh" "$L" down
+        trap '[ -z "$FRONT" ] || docker rm -f "$FRONT" > /dev/null 2>&1 || true' EXIT
+        CPUARG=()
+        [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
+    elif [ "$ADAPTER" = express ]; then
         # M-6: the old Express + ws server, as the commit has it, in node:20.19.3-bookworm-slim (no CBASE env).
         CN=m6-bench-$$-$S
         {
@@ -207,6 +244,7 @@ for S in "${SHAPES[@]}"; do
     fi
     "$B/bh-merge" "$R" > "$R/merge.txt"
     "$B/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" ${CPUARG[@]+"${CPUARG[@]}"} > "$R/summary.txt"
+    [ $SBERA = 0 ] || "$D/sb_probe.sh" "$L" "$R" "$B" > "$R/rt.txt"
     "$D/keep_run.sh" "$R" "$RESROOT/$RUN"
     grep -E "^(moves_per_s|move_p50_ms|move_p99_ms|push_p50_ms|push_p99_ms|push_lost|refused|errors_in_window|server_cpu_us_per_move)=" "$R/summary.txt" | tr '\n' ' '
     echo

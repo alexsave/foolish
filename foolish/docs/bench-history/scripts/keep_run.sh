@@ -4,7 +4,7 @@
 # The raw files (event records, CPU samples, server log) stay in RAWDIR, under
 # $BH_RAW (default /Users/alex/Dev/foolish-bench-history-raw), which is outside
 # every git worktree. RESDIR (in git, under results/) gets summary.txt,
-# env.txt, conf.txt, merge.txt, irq.txt and lambda.txt (the Lambda trip) as they are (one level down too),
+# env.txt, conf.txt, merge.txt, irq.txt, lambda.txt (the Lambda trip) and rt.txt (the Supabase Realtime probe) as they are (one level down too),
 # and MANIFEST: "sha256 size path" for every raw file, so each number traces
 # to the raw file it came from.
 set -euo pipefail
@@ -16,7 +16,7 @@ if git -C "$RAW" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
 fi
 mkdir -p "$RES"
 # The small text files, at RAWDIR's top or one level down (a trip run has load/ and srv/).
-(cd "$RAW" && find . -maxdepth 2 -type f \( -name summary.txt -o -name env.txt -o -name conf.txt -o -name merge.txt -o -name irq.txt -o -name lambda.txt \) | sed 's|^\./||') |
+(cd "$RAW" && find . -maxdepth 2 -type f \( -name summary.txt -o -name env.txt -o -name conf.txt -o -name merge.txt -o -name irq.txt -o -name lambda.txt -o -name rt.txt \) | sed 's|^\./||') |
     while IFS= read -r p; do
         mkdir -p "$RES/$(dirname "$p")"
         cp "$RAW/$p" "$RES/$p"

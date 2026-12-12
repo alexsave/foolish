@@ -24,6 +24,23 @@
 #     create for the heartbeat cron.
 #   - functions/.env: JWT_VERIFY_KEYS (M0 on: auth.ts refuses every request
 #     without it), the stack's own keys, as auth.ts says to set it.
+#   - Kong's nginx gets worker_connections 16384 (kong reload in place): the
+#     CLI's template sets none, so nginx keeps its default of 512, and 96 games
+#     (192 seats, an HTTP and a proxied WebSocket each) pass it; nginx then
+#     closes kept-alive connections ("512 worker_connections are not enough").
+#     The hosted gateway has no such cap.
+#
+# LOCAL SERVING (M1, M0: not a deviation). CLI 3.1.0 mounts only
+# supabase/functions/ in the edge runtime container, and M1 and M0 import @sdk/
+# and @api/ from outside it (their deno.json), so their workers do not boot.
+# The hosted deploy bundles the import graph, so production had no such limit.
+# When a function's import map leaves functions/, the script replaces the CLI's
+# edge runtime container with one it starts by hand: the same image (pinned by
+# digest), the same name, network alias, labels, env and Deno cache volume, the
+# whole tree mounted read-only at its own path, and the CLI's own main router
+# (copied from the CLI's container; it checks the JWT per function as
+# config.toml's verify_jwt says, as the hosted gateway does). conf.txt records
+# the image digest and the router's sha256.
 set -euo pipefail
 L=${1:?usage: sb_stack.sh LABEL up|down}
 OP=${2:?usage: sb_stack.sh LABEL up|down}
@@ -134,5 +151,48 @@ if grep -rqs "JWT_VERIFY_KEYS" "$SB/functions/_shared"; then
     supabase stop --workdir "$WD" > /dev/null 2>&1
     supabase start --workdir "$WD" -x studio,logflare,vector,imgproxy,storage-api,mailpit,postgres-meta,supavisor >> "$O/start.log" 2>&1 \
         || { echo "sb_stack: the restart failed"; exit 1; }
+fi
+# The Realtime tenant's limits (the local stack's defaults), for the record.
+lim=$(psql "$DB" -Atc "select 'max_concurrent_users ' || max_concurrent_users || ' max_events_per_second ' || max_events_per_second || ' max_joins_per_second ' || max_joins_per_second || ' max_channels_per_client ' || max_channels_per_client from _realtime.tenants limit 1" 2>/dev/null || true)
+echo "realtime_tenant ${lim:-unknown}" >> "$O/conf.txt"
+# Kong's worker_connections (see the header).
+docker exec "supabase_kong_$PID" sh -c "sed -i 's/^    multi_accept on;\$/    multi_accept on;\\n    worker_connections 16384;/' /home/kong/custom_nginx.template && kong reload --nginx-conf /home/kong/custom_nginx.template" > /dev/null
+sleep 2
+docker exec "supabase_kong_$PID" grep -q 'worker_connections 16384;' /usr/local/kong/nginx.conf || { echo "sb_stack: Kong did not take worker_connections"; exit 1; }
+echo "config kong nginx worker_connections 16384 (the CLI's template sets none: nginx's default is 512)" >> "$O/conf.txt"
+
+# LOCAL SERVING (see the header), when an import map leaves functions/.
+leaves=0
+for m in "$SB"/functions/*/deno.json; do
+    [ -f "$m" ] || continue
+    grep -qE '"\.\./\.\./' "$m" && leaves=1
+done
+if [ $leaves = 1 ]; then
+    EC=supabase_edge_runtime_$PID
+    RT=$O/rt
+    rm -rf "$RT"
+    mkdir -p "$RT/main"
+    docker cp "$EC:/root/index.ts" "$RT/main/index.ts" > /dev/null
+    umask 077
+    docker inspect "$EC" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -v '^$' > "$RT/env"
+    umask 022
+    IMG=$(docker inspect "$EC" --format '{{.Image}}')
+    REF=$(docker image inspect "$IMG" --format '{{index .RepoDigests 0}}')
+    WDIR=$(docker inspect "$EC" --format '{{.Config.WorkingDir}}')
+    labels=()
+    while IFS= read -r kv; do [ -n "$kv" ] && labels+=(--label "$kv"); done \
+        < <(docker inspect "$EC" --format '{{range $k, $v := .Config.Labels}}{{println $k "=" $v}}{{end}}' | sed 's/ = /=/')
+    docker rm -f "$EC" > /dev/null
+    docker run -d --name "$EC" --network "supabase_network_$PID" --network-alias edge_runtime "${labels[@]}" \
+        --env-file "$RT/env" -w "$WDIR" -v "$T:$T:ro" -v "$EC:/root/.cache/deno" -v "$RT/main:/bh-main:ro" \
+        --entrypoint sh "$REF" -c 'exec edge-runtime start --main-service=/bh-main --port=8081 --policy=per_worker' > /dev/null
+    n=0
+    until docker logs "$EC" 2>&1 | grep -q 'Using supabase-edge-runtime' || [ $n -gt 60 ]; do sleep 1; n=$((n+1)); done
+    docker logs "$EC" 2>&1 | grep -q 'Using supabase-edge-runtime' || { echo "sb_stack: the hand-started edge runtime did not start"; docker logs "$EC" 2>&1 | tail -5; exit 1; }
+    {
+        echo "local_serving edge runtime by hand (an import map leaves functions/): image $REF"
+        echo "local_serving mount $T read-only at its own path; workdir $WDIR"
+        echo "local_serving router the CLI's main.ts, sha256 $(shasum -a 256 < "$RT/main/index.ts" | cut -d' ' -f1); verify_jwt per config.toml"
+    } >> "$O/conf.txt"
 fi
 echo "sb_stack: $L ($PID) up at $API_URL"
