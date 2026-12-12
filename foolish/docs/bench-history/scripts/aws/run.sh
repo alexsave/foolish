@@ -8,7 +8,7 @@
 #           ROUNDS rounds, and in each round every shape of every row, rows round robin
 #             r1: the us-east-1 load box, direct to the nano (HTTP on 8080 with
 #                 X-Cbase-Origin): it measures the server
-#             r2: the us-east-2 load box, through the bench CloudFront distribution
+#             r2: the us-west-2 load box, through the bench CloudFront distribution
 #                 (HTTPS and WSS on 443): it measures what a user sees
 #   pull    copies s3://BUCKET/res/ to $BH_RAW/trip1/ (outside git), writes each
 #           run's summary there, and keeps summary, env and MANIFEST in results/trip1/

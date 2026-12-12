@@ -17,7 +17,7 @@ PROJECT=foolish-bench
 PREFIX=foolish-bench-
 TAG_KEY=Project
 R1=us-east-1                      # the nano and the in-region load box
-R2=us-east-2                      # the out-of-region load box
+R2=us-west-2                      # the out-of-region load box (us-east-2 has a 5-vCPU limit)
 SRV_TYPE=t4g.nano
 LOAD_TYPE=c7g.2xlarge
 SHUTDOWN_MIN=150                  # each box halts itself this long after its last re-arm
@@ -115,7 +115,7 @@ state_get() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE" | tail -1; }
 ROWS=${BH_ROWS:-"M4 M5 M6 M7"}
 SHAPES=${BH_SHAPES:-"hum192 sat192 hum96 sat96"}
 ROUNDS=${BH_ROUNDS:-1}           # rounds a stack; the trip's rounds are its stacks
-ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, direct to the nano; r2: the us-east-2 load box, through CloudFront
+ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, direct to the nano; r2: the us-west-2 load box, through CloudFront
 WARMUP_S=10
 WINDOW_S=60
 
@@ -128,7 +128,7 @@ plan_runs() {
     echo $(( $(n_words $ROWS) * $(n_words $SHAPES) * ROUNDS * $(n_words $ARMS) ))
 }
 
-# The list prices (USD, us-east-1 and us-east-2, on-demand, 2026-12). Upper bounds for traffic.
+# The list prices (USD, us-east-1 and us-west-2, on-demand, 2026-12; the same in both). Upper bounds for traffic.
 P_NANO_H=0.0042
 P_UNLIMITED_VCPU_H=0.04          # t4g surplus credits: upper bound with both vCPUs busy for the whole trip
 P_LOAD_H=0.2890
@@ -170,6 +170,30 @@ cost_estimate_stack() {
 cost_estimate() {
     cost_estimate_stack
     cost_estimate_stack | awk -v n="$NSTACKS" '/^one stack / { printf "stacks %d\ntotal_usd=%.2f\n", n, n * $3 }'
+}
+
+# vcpu_guard: before a launch, reads the standard On-Demand vCPU limit (L-1216C47A) and the
+# vCPUs running in both regions. It refuses (exit 5) if the stack would leave less than
+# BH_R1_FREE_MIN (10) free in R1, kept for the production VM, or pass the limit in R2.
+VCPU_SRV=2
+VCPU_LOAD=8
+R1_FREE_MIN=${BH_R1_FREE_MIN:-10}
+vcpus_running() {   # vcpus_running REGION
+    aws --region "$1" ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping \
+        --query 'Reservations[].Instances[].[CpuOptions.CoreCount,CpuOptions.ThreadsPerCore]' --output text | awk 'NF == 2 { v += $1 * $2 } END { print v + 0 }'
+}
+vcpu_guard() {
+    local q1 q2 u1 u2 free1 after2
+    if [ "${DRY:-0}" = 1 ]; then echo "DRY-READ vcpu_guard: L-1216C47A and the running vCPUs in $R1 and $R2" >&2; return 0; fi
+    q1=$(aws --region "$R1" service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --query Quota.Value --output text)
+    q2=$(aws --region "$R2" service-quotas get-service-quota --service-code ec2 --quota-code L-1216C47A --query Quota.Value --output text)
+    u1=$(vcpus_running "$R1")
+    u2=$(vcpus_running "$R2")
+    free1=$(awk -v q="$q1" -v u="$u1" -v n=$((VCPU_SRV + VCPU_LOAD)) 'BEGIN { printf "%d", q - u - n }')
+    after2=$(( u2 + VCPU_LOAD ))
+    log "vcpu guard: $R1 limit $q1 running $u1, free after the launch $free1 (needs >= $R1_FREE_MIN); $R2 limit $q2 running $u2, after the launch $after2"
+    if [ "$free1" -lt "$R1_FREE_MIN" ]; then log "REFUSED: $R1 would have $free1 vCPU free, under $R1_FREE_MIN"; exit 5; fi
+    if awk -v a="$after2" -v q="$q2" 'BEGIN { exit !(a > q) }'; then log "REFUSED: $R2 would run $after2 vCPU, over the limit $q2"; exit 5; fi
 }
 
 # cost_guard: prints the estimate and stops the trip if it passes the cap.

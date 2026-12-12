@@ -84,9 +84,10 @@ A knob the build does not have is recorded as absent.
 
 The scripts make no AWS call until the coordinator gives the go.
 The trip runs three stacks at once, one round each.
-A stack is a nano and a c7g.2xlarge in us-east-1, a c7g.2xlarge in us-east-2, and its own bucket, role, security groups and CloudFront distribution.
+A stack is a nano and a c7g.2xlarge in us-east-1, a c7g.2xlarge in us-west-2, and its own bucket, role, security groups and CloudFront distribution.
 `BH_STACK=k` picks stack k: its resources are named `foolish-bench-sK-*` and tagged `Project=foolish-bench` and `BenchStack=k`, and `guard_name` refuses any other name.
 Each run name ends in `-sK-ROUND`, so the summary shows the stack of each run.
+`up.sh` refuses a stack that would leave less than 10 vCPU free in us-east-1 (kept for the production VM) or pass the vCPU limit in us-west-2, so stacks 1 and 2 run at once and stack 3 after them.
 Credentials come only from the caller's environment.
 `DRY=1` prints each call and changes nothing.
 
@@ -99,7 +100,7 @@ Credentials come only from the caller's environment.
 
 The two load boxes take different paths.
 Arm r1 (us-east-1) goes direct to the nano on 8080 with `X-Cbase-Origin`: it measures the server.
-Arm r2 (us-east-2) goes through the bench CloudFront distribution over HTTPS and WSS: it measures what a user sees.
+Arm r2 (us-west-2) goes through the bench CloudFront distribution over HTTPS and WSS: it measures what a user sees.
 The front door is production's vm.yaml at M4..M7, with two differences that the trip log records:
 the origin is the EC2 public DNS name over IPv4 (production used an AAAA name), and port 8080 is open to CloudFront's IPv4 origin-facing prefix list and the r1 load box only.
 

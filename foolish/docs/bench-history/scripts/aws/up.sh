@@ -10,7 +10,7 @@
 #   a role and instance profile (SSM, and that bucket only)
 #   us-east-1: the server SG (8080 from CloudFront's origin-facing prefix list and the r1 load SG),
 #              a load SG (no ingress), the t4g.nano (CpuCredits=unlimited) and a c7g.2xlarge
-#   us-east-2: a load SG (no ingress) and a c7g.2xlarge
+#   us-west-2: a load SG (no ingress) and a c7g.2xlarge
 #   a CloudFront distribution (*.cloudfront.net): origin the nano's public DNS name,
 #              port 8080, HTTP, header X-Cbase-Origin, nothing cached, every viewer
 #              header but Host forwarded, viewers HTTPS only (production's vm.yaml at M4..M7)
@@ -57,6 +57,7 @@ done
 (cd "$PKG/bin" && shasum -a 256 -- * > SHA256SUMS)
 cp "$A/pkg/srv.sh" "$A/pkg/load.sh" "$A/pkg/irq.sh" "$M" "$PKG/"
 cost_guard
+vcpu_guard
 
 # The origin secret: CloudFront sends it, the nano checks it. It lives outside every worktree.
 if [ "${DRY:-0}" = 1 ]; then OSEC=$PKG/origin_secret_dry; else mkdir -p "$SECRET_DIR" && chmod 700 "$SECRET_DIR"; OSEC=$SECRET_DIR/origin_secret_$SUF; fi
@@ -97,7 +98,7 @@ aw "$R1" iam add-role-to-instance-profile --instance-profile-name "$ROLE" --role
 VPC1=$(ar "$R1" vpc-DRY1 ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
 VPC2=$(ar "$R2" vpc-DRY2 ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
 SUB1=$(ar "$R1" subnet-DRY1 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC1" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-1a --query 'Subnets[0].SubnetId' --output text)
-SUB2=$(ar "$R2" subnet-DRY2 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC2" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-2a --query 'Subnets[0].SubnetId' --output text)
+SUB2=$(ar "$R2" subnet-DRY2 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC2" Name=default-for-az,Values=true Name=availability-zone,Values=us-west-2a --query 'Subnets[0].SubnetId' --output text)
 PL=$(ar "$R1" pl-DRYCF ec2 describe-managed-prefix-lists --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing --query 'PrefixLists[0].PrefixListId' --output text)
 SGL1=$(awv "$R1" sg-DRYL1 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
 state_set SG_LOAD1 "$SGL1"

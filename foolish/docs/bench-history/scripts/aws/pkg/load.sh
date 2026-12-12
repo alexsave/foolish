@@ -63,7 +63,7 @@ run)
         echo "commit $COMMIT"
         echo "shape $S games $GAMES think_us $TMIN..$TMAX"
         echo "window warmup_s $WARM window_s $WIN"
-        echo "stack $STACK"
+        echo "stack $STACK region $(curl -s -m 2 -H "X-aws-ec2-metadata-token: $(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')" http://169.254.169.254/latest/meta-data/placement/region 2>/dev/null || echo unknown)"
         echo "arm $ARM path $NETPATH target $HOST:$PORT$( [ "$NETPATH" = cf ] && echo ' (HTTPS, WSS)' || echo ' (HTTP, WS)')$( [ "$NETPATH" = direct ] && [ -s "$O/origin_secret" ] && echo ' X-Cbase-Origin sent')"
         echo "client $(sha256sum "$BIN")"
         echo "host $(uname -srm) $(nproc) vcpu"
