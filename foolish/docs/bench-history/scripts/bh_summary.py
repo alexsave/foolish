@@ -68,6 +68,7 @@ def cpu_linux(path, e0, e1, moves):
         dt = (interp(ser[k], e1) - interp(ser[k], e0)) / clk
         if dt > 0:
             out.append(f"thread_{k[1:]}_{comm[k]}_cpu_s={dt:.3f}")
+            out.append(f"thread_{k[1:]}_{comm[k]}_cpu_us_per_move={dt * 1e6 / moves if moves else float('nan'):.1f}")
     return out
 
 

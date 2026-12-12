@@ -31,6 +31,9 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
   It stops if a harness file calls a random source other than bh_rand.h.
   If the server does not build, the script stops and shows the error.
 - `scripts/build_server_docker.sh COMMIT` builds the Linux arm64 server with the commit's own `build_bootstrap.sh serve` and records `apk info -v`.
+- `scripts/run_al2023.sh LABEL SHAPE` runs one shape against the milestone's Linux server in an arm64 amazonlinux:2023 container, with `cpu_linux.sh` inside it.
+  It checks the binary's sha256 against milestones.txt first.
+- `builds/` holds the record of each Docker build: the image, the sha256 and `apk info -v`.
 - `scripts/bh_merge.py RUNDIR` joins the seat files into `ev.txt` and adds the P and L lines, with the rule of the campaign's pushlat.py.
 - `scripts/milestones.txt` lists the milestones, their adapter, their shapes and their server knobs.
 - `scripts/run_local.sh LABEL [SHAPE...]` runs the shapes of one milestone on this machine.
