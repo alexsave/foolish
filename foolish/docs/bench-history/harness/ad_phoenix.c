@@ -23,6 +23,14 @@
 //            payload) and hears event "broadcast" with payload
 //            {event:"animation_events", payload:{b: base64(cast)}}; a
 //            heartbeat on topic "phoenix" every 25 s keeps the socket.
+// HOSTED (-DBH_SB_HOSTED, build_client.sh adapter "sbphoenix"): M1 (6dca797e6,
+// 2026-10-14), the last Supabase production code, on a Supabase stack. Its web
+// speaks this same wire (M2's facade copied it); the browser adds what this
+// build adds: X-Client-Info and Origin on every request, and the CORS
+// preflight (BH_BROWSER, default 1) whenever its cache has expired: 7200 s on
+// /functions/v1 (the functions' Access-Control-Max-Age), 5 s elsewhere. The
+// refetch is the same GET: postgrest-js 2.106.2's maybeSingle() sends no
+// object Accept header and takes the array.
 // Every byte that is the game's goes through the commit's own kernel client
 // (client_table, ask, awire, table_request_encode, table_response_decode,
 // evwire_cast_header_get, anim_should_drop_stale), under build_client.sh's
@@ -79,6 +87,13 @@
 #define REJOIN_MS 1000       // a refused or closed channel joins again after this
 #define RECONCILE_MS (2 * ANIM_TIME_MS)
 #define PASSWORD "bh-pass-123456"
+#ifdef BH_SB_HOSTED
+// M1 (6dca797e6) on a Supabase stack: the browser's view of the same wire.
+#define SB_CLIENT_INFO "supabase-js-web/2.106.2"   // the web's supabase-js (package-lock.json)
+#define SB_ORIGIN "http://localhost:3000"
+#define SB_FN_MAX_AGE_S 7200                      // functions/_shared/adapter/cors.ts
+#define PRE_MAX 16
+#endif
 
 struct BhAd {
     int seat;
@@ -107,22 +122,27 @@ struct BhAd {
     uint32_t reconcile_v;
     uint32_t can_v;
     int can_have, can;
+    long rt_recv;                 // broadcast frames heard (BH_RT_COUNT=1 prints them at ad_free)
+#ifdef BH_SB_HOSTED
+    int browser;
+    struct { char path[256]; int64_t at; } pre[PRE_MAX];
+    int npre;
+#endif
 };
 
+#ifdef BH_SB_HOSTED
+const char *ad_name(void) { return "phoenix-supabase-hosted"; }
+#else
 const char *ad_name(void) { return "phoenix-supabase"; }
+#endif
 
 static int64_t mono_ms(void) { return bh_now_us() / 1000; }
 
 // ---- HTTP: one kept-alive connection ----
-// One request with the facade's headers. The HTTP status, or 0 when the
-// connection failed twice (counted as http_io). The answer is a->body.
-static int call(BhAd *a, const char *method, const char *path, const char *ctype, const void *body, size_t n) {
+// One request with HEADERS. The HTTP status, or 0 when the connection failed
+// twice (counted as http_io). The answer is a->body.
+static int send_req(BhAd *a, const char *method, const char *path, const char *headers, const void *body, size_t n) {
     a->body_len = 0;
-    char headers[TOKEN_MAX + 512];
-    int h = snprintf(headers, sizeof headers, "apikey: %s\r\nAuthorization: Bearer %s\r\n", a->anon,
-                     a->token[0] ? a->token : a->anon);
-    if (ctype) h += snprintf(headers + h, sizeof headers - (size_t)h, "Content-Type: %s\r\n", ctype);
-    snprintf(headers + h, sizeof headers - (size_t)h, "Connection: keep-alive\r\n");
     for (int attempt = 0; attempt < 2; attempt++) {
         if (!a->http) a->http = bn_open(&a->net);
         if (!a->http) { bh_note_err(a->seat, "connect", errno); return 0; }
@@ -136,6 +156,49 @@ static int call(BhAd *a, const char *method, const char *path, const char *ctype
     }
     bh_note_err(a->seat, "http_io", 0);
     return 0;
+}
+
+#ifdef BH_SB_HOSTED
+// The browser's CORS preflight (BH_BROWSER, default 1): supabase-js sends
+// apikey, Authorization and X-Client-Info cross-origin, so the browser sends an
+// OPTIONS first unless its cache holds the URL. The functions answer with
+// Access-Control-Max-Age 7200 (cors.ts); a route without it is held 5 s
+// (Chrome's default).
+static void preflight(BhAd *a, const char *method, const char *path, int has_body) {
+    if (!a->browser) return;
+    int64_t now = mono_ms(), ttl = strncmp(path, "/functions/v1/", 14) == 0 ? SB_FN_MAX_AGE_S * 1000 : 5000;
+    int slot = -1, oldest = 0;
+    for (int i = 0; i < a->npre; i++) {
+        if (strcmp(a->pre[i].path, path) == 0) { slot = i; break; }
+        if (a->pre[i].at < a->pre[oldest].at) oldest = i;
+    }
+    if (slot >= 0 && now - a->pre[slot].at < ttl) return;
+    if (slot < 0) slot = a->npre < PRE_MAX ? a->npre++ : oldest;
+    char h[512];
+    snprintf(h, sizeof h,
+             "Origin: " SB_ORIGIN "\r\nAccess-Control-Request-Method: %s\r\n"
+             "Access-Control-Request-Headers: apikey,authorization,%sx-client-info\r\nConnection: keep-alive\r\n",
+             method, has_body ? "content-type," : "");
+    int st = send_req(a, "OPTIONS", path, h, NULL, 0);
+    if (st != 200 && st != 204) bh_note_err(a->seat, "preflight", st);
+    snprintf(a->pre[slot].path, sizeof a->pre[slot].path, "%s", path);
+    a->pre[slot].at = mono_ms();
+}
+#endif
+
+// One request with the web's headers (and, hosted, the browser's preflight first).
+static int call(BhAd *a, const char *method, const char *path, const char *ctype, const void *body, size_t n) {
+    char headers[TOKEN_MAX + 512];
+    int h = snprintf(headers, sizeof headers, "apikey: %s\r\nAuthorization: Bearer %s\r\n", a->anon,
+                     a->token[0] ? a->token : a->anon);
+#ifdef BH_SB_HOSTED
+    preflight(a, method, path, ctype != NULL);
+    h += snprintf(headers + h, sizeof headers - (size_t)h, "X-Client-Info: " SB_CLIENT_INFO "\r\n");
+    if (a->browser) h += snprintf(headers + h, sizeof headers - (size_t)h, "Origin: " SB_ORIGIN "\r\n");
+#endif
+    if (ctype) h += snprintf(headers + h, sizeof headers - (size_t)h, "Content-Type: %s\r\n", ctype);
+    snprintf(headers + h, sizeof headers - (size_t)h, "Connection: keep-alive\r\n");
+    return send_req(a, method, path, headers, body, n);
 }
 static int post_octets(BhAd *a, const char *path, const uint8_t *body, int n) {
     return call(a, "POST", path, "application/octet-stream", body, (size_t)n);
@@ -275,6 +338,7 @@ static void on_frame(BhAd *a, const char *js, int len) {
         char ev[32] = "";
         jstr(js, a->tk, jkey(js, a->tk, payload, "event"), ev, sizeof ev);
         if (strcmp(ev, "animation_events") != 0) return;
+        a->rt_recv++;
         int b = jkey(js, a->tk, jkey(js, a->tk, payload, "payload"), "b");
         if (b < 0 || a->tk[b].t != 's') { bh_note_err(a->seat, "phx_frame", -1); return; }
         static uint8_t cast[WSIN_MAX];
@@ -373,6 +437,10 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     a->rng = rng;
     a->anon = anon;
     a->hb_due = a->rejoin_due = a->reconcile_due = -1;
+#ifdef BH_SB_HOSTED
+    const char *br = getenv("BH_BROWSER");
+    a->browser = !(br && br[0] == '0');
+#endif
     a->body = malloc(BODY_MAX);
     a->wsin = malloc(WSIN_MAX);
     a->tk = malloc(sizeof(Tok) * TOK_MAX);
@@ -524,6 +592,8 @@ void ad_leave(BhAd *a) {
 }
 
 void ad_free(BhAd *a) {
+    const char *rc = getenv("BH_RT_COUNT");
+    if (rc && rc[0] == '1') fprintf(stderr, "bh_rt seat %d recv %ld\n", a->seat, a->rt_recv);
     bn_close(a->http);
     bn_close(a->ws);
     free(a->body);

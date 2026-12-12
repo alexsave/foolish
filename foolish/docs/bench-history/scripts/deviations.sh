@@ -1,7 +1,9 @@
 # deviations.sh - sourced by the build scripts. A milestone that cannot run the
 # bench as it was built carries a "deviations=NAME[,NAME]" field in its
-# milestones.txt row, and each NAME is a patch, scripts/patches/NAME.patch.
-# This is the one place a build changes a commit's tree.
+# milestones.txt row, and each NAME is a patch, scripts/patches/NAME.patch, or an
+# SQL file, scripts/patches/NAME.sql (the Supabase eras: sb_stack.sh applies it to
+# the database after the tree's seed.sql and migrations; the tree is not changed).
+# This is the one place a build changes a commit's tree or its database.
 #
 #   bh_deviations COMMIT        prints the names of the row with that commit (one line, comma-separated; empty for none)
 #   bh_apply_deviations COMMIT DIR
@@ -23,6 +25,10 @@ bh_apply_deviations() {
     : > "$dir/.deviations"
     [ -n "$names" ] || return 0
     for n in ${names//,/ }; do
+        if [ -f "$d/patches/$n.sql" ]; then   # applied to the database by sb_stack.sh, recorded here
+            echo "$n $(shasum -a 256 < "$d/patches/$n.sql" | cut -d' ' -f1) sql" >> "$dir/.deviations"
+            continue
+        fi
         p=$d/patches/$n.patch
         [ -f "$p" ] || { echo "deviations: $p is missing"; return 1; }
         (cd "$dir" && git apply --check "$p" && git apply "$p") || { echo "deviations: $n.patch does not apply to $c"; return 1; }

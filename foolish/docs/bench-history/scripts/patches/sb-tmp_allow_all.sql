@@ -1,0 +1,14 @@
+-- sb-tmp_allow_all: the bench deviation of M-5, M-4, M-3, M-2 and M-1, chosen by Alex.
+-- Each of these trees' seed.sql authorizes the private channel gu-<game>-<user>
+-- with split_part(topic, '-', 3) = auth.uid(). A user id is a hyphenated UUID,
+-- so the third piece is its first 8 hex digits and the check never passes:
+-- Realtime refuses every gu- join ("Unauthorized"), and the web, which takes the
+-- game state from those pushes only, cannot play. Live play worked because the
+-- hosted project carried this policy, added by hand and never in the repo.
+-- 2a2ec5974 (M0) records it in migrations/20260917135000_drop_tmp_allow_all_realtime_policy.sql,
+-- from the hosted catalog of 2026-09-18:
+--   policyname tmp_allow_all | roles {authenticated} | cmd SELECT | qual true
+-- This file creates exactly that policy and nothing else. scripts/sb_stack.sh
+-- applies it after seed.sql and the migrations (milestones.txt: deviations=).
+-- M0 and M1 carry the exact-topic policies and get no deviation.
+CREATE POLICY "tmp_allow_all" ON "realtime"."messages" FOR SELECT TO authenticated USING (true);
