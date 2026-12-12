@@ -82,10 +82,13 @@ T=$BH_WORK/test_sbjson
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" "$H/test_sbjson.c" "$H/bh_net.c" -o "$T" "${LD_A[@]}")
 "$T" || rc=1
 while read -r C JS VER HANDS; do
-    want_js=$(git -C "$H" show "$C:package-lock.json" | awk '/"node_modules\/@supabase\/supabase-js"/ { f = 1 } f && /"version"/ { gsub(/[",]/, "", $2); print $2; exit }')
+    # Each file is read whole first: an awk that exits early on a pipe gets the writer a SIGPIPE, and pipefail ends the script.
+    lock=$(git -C "$H" show "$C:package-lock.json")
+    ctx=$(git -C "$H" show "$C:src/contexts/ServerContext.tsx")
+    want_js=$(awk '/"node_modules\/@supabase\/supabase-js"/ { f = 1 } f && /"version"/ { gsub(/[",]/, "", $2); print $2; exit }' <<< "$lock")
     want_ver=0
     git -C "$H" cat-file -e "$C:supabase/functions/action/index.ts" 2> /dev/null && want_ver=1
-    want_hands=$(git -C "$H" show "$C:src/contexts/ServerContext.tsx" | awk '/^const handsQuery/ { f = 1 } f { printf "%s", $0 } f && /`;/ { exit }' | tr -d ' \t' | sed 's/^consthandsQuery=`//; s/`;.*$//')
+    want_hands=$(awk '/^const handsQuery/ { f = 1 } f { printf "%s", $0 } f && /`;/ { exit }' <<< "$ctx" | tr -d ' \t' | sed 's/^consthandsQuery=`//; s/`;.*$//')
     if [ "$JS" = "$want_js" ] && [ "$VER" = "$want_ver" ] && [ "$HANDS" = "$want_hands" ]; then echo "test_sbjson: row $C equals its commit"
     else echo "FAIL test_sbjson: row $C: js $JS (commit $want_js), versioned $VER (commit $want_ver), hands $HANDS (commit $want_hands)"; rc=1; fi
 done < <("$T" --rows)
