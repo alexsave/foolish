@@ -10,7 +10,11 @@
 #   hum192  192 games, think 2 to 4 s        sat192  192 games, think 0
 #   hum96    96 games, think 2 to 4 s        sat96    96 games, think 0
 #   hum2      2 games, think 2 to 4 s        sat2      2 games, think 0   (functional checks)
+#   sat1      1 game, think 0  (the one-game check of an adapter)
 #   hum16    16 games, think 2 to 4 s  (the Supabase eras' Realtime probe: under the 100 messages/s limit)
+#   hum40    40 games, think 2 to 4 s        sat40    40 games, think 0, at most 500 moves/s
+#            (the Supabase eras: 80 seats under the Free plan's 200 connections; sat40's
+#            ceiling is part of the shape, and BH_CEILING does not change it)
 # With no SHAPE, the milestone's own list in milestones.txt runs.
 # BH_WARMUP (default 10) and BH_WINDOW (default 60) set the window; the client
 # plays for warmup + window + 5 s, then listens 3 s more.
@@ -59,15 +63,18 @@ fi
 [ $SBERA = 0 ] || "$D/build_sb_tree.sh" "$L" > "$BH_WORK/build_sb_tree_$L.log" 2>&1 || { tail -20 "$BH_WORK/build_sb_tree_$L.log"; exit 1; }
 B=$BH_WORK/$COMMIT/bin
 
-shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US"
+shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US [CEILING]"
     case $1 in
     hum192) echo "192 2000000 4000000" ;;
     sat192) echo "192 0 0" ;;
     hum96) echo "96 2000000 4000000" ;;
     sat96) echo "96 0 0" ;;
     hum16) echo "16 2000000 4000000" ;;
+    hum40) echo "40 2000000 4000000" ;;
+    sat40) echo "40 0 0 500" ;;
     hum2) echo "2 2000000 4000000" ;;
     sat2) echo "2 0 0" ;;
+    sat1) echo "1 0 0" ;;
     *) echo "run_local: unknown shape $1" >&2; exit 2 ;;
     esac
 }
@@ -103,9 +110,10 @@ if [ "$TLS" = 1 ]; then
     until docker logs "$FRONT" 2>&1 | grep -q "Configuration successful" || [ $n -gt 60 ]; do sleep 1; n=$((n+1)); done
 fi
 for S in "${SHAPES[@]}"; do
-    read -r GAMES TMIN TMAX <<< "$(shape "$S")"
+    read -r GAMES TMIN TMAX SCEIL <<< "$(shape "$S")"
     CEIL=""
     if [ -n "$CEILING" ] && [ "$TMAX" = 0 ]; then CEIL=$CEILING; fi   # the ceiling holds the sat shapes only
+    [ -z "$SCEIL" ] || CEIL=$SCEIL                                     # a shape with its own ceiling keeps it
     RUN=$L-$S
     [ "$TLS" = 1 ] && RUN=$RUN-tls
     R=$RAWROOT/local/$RUN
@@ -120,6 +128,10 @@ for S in "${SHAPES[@]}"; do
         SBO=$BH_WORK/sb/$L
         BH_ANON_KEY=$(sed -n 's/^ANON_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$SBO/stack.env")
         export BH_ANON_KEY BH_RT_COUNT=1
+        # The eras with no move counter on the wire share a history file a game (bh_hist.h).
+        export BH_HIST=$BH_WORK/hist/$RUN
+        rm -rf "$BH_HIST"
+        mkdir -p "$BH_HIST"
         PID=bh$(echo "$L" | tr 'A-Z' 'a-z' | sed 's/-/n/')
         trap '"$D/sb_stack.sh" "$L" down > /dev/null 2>&1 || true; [ -z "$FRONT" ] || docker rm -f "$FRONT" > /dev/null 2>&1 || true' EXIT
         {

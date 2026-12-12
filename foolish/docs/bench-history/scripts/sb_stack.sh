@@ -26,6 +26,10 @@
 #     create for the heartbeat cron.
 #   - functions/.env: JWT_VERIFY_KEYS (M0 on: auth.ts refuses every request
 #     without it), the stack's own keys, as auth.ts says to set it.
+#   - [edge_runtime] policy "per_worker" where the commit's file says "oneshot"
+#     (M-5 to M-1): oneshot boots a worker for every request, a local dev mode,
+#     and refused 8% of M-5's one-game moves with 503 ("connection aborted").
+#     The hosted runtime keeps its workers, and M1 and M0 ran per_worker.
 #   - Kong's nginx gets worker_connections 16384 (kong reload in place): the
 #     CLI's template sets none, so nginx keeps its default of 512, and 96 games
 #     (192 seats, an HTTP and a proxied WebSocket each) pass it; nginx then
@@ -77,6 +81,11 @@ fi
 [ -f "$SB/config.toml.commit" ] || cp "$SB/config.toml" "$SB/config.toml.commit"
 cp "$SB/config.toml.commit" "$SB/config.toml"
 sed -i '' -e "s/^project_id = .*/project_id = \"$PID\"/" -e 's/^\[inbucket\]/[local_smtp]/' "$SB/config.toml"
+POLICY_SET=0
+if sed -n '/^\[edge_runtime\]/,/^\[/p' "$SB/config.toml" | grep -q '^policy = "oneshot"'; then
+    sed -i '' '/^\[edge_runtime\]/,/^\[/ s/^policy = "oneshot"/policy = "per_worker"/' "$SB/config.toml"
+    POLICY_SET=1
+fi
 if grep -q '^\[auth.rate_limit\]' "$SB/config.toml"; then
     sed -i '' '/^\[auth.rate_limit\]/,/^\[/ s/^sign_in_sign_ups = .*/sign_in_sign_ups = 1000000/' "$SB/config.toml"
     grep -q '^sign_in_sign_ups = 1000000' "$SB/config.toml" || sed -i '' 's/^\[auth.rate_limit\]/[auth.rate_limit]\nsign_in_sign_ups = 1000000/' "$SB/config.toml"
@@ -118,6 +127,7 @@ apply() {   # apply FILE NAME
     echo "project_id $PID"
     echo "config [inbucket] renamed [local_smtp] (CLI 3.1.0)"
     echo "config [auth.rate_limit] sign_in_sign_ups = 1000000"
+    [ $POLICY_SET = 0 ] || echo "config [edge_runtime] policy oneshot -> per_worker (oneshot boots a worker a request: a local dev mode)"
     echo "config services excluded: studio logflare vector imgproxy storage-api mailpit postgres-meta supavisor"
     if [ "$ORDER" = cli ]; then echo "sql order migrations in name order, seed.sql, deviations (the CLI's order: the row's sql_order=cli); pg_cron URL -> $KONG"
     else echo "sql order seed.sql, migrations in name order, deviations; pg_cron URL -> $KONG"; fi

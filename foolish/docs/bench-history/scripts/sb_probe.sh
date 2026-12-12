@@ -26,7 +26,8 @@ seats=$(grep -c '^bh_rt ' "$R/client.err" || true)
 case $RULE in
 kong:*)
     per=${RULE#kong:}
-    posts=$(grep -cE '"POST /realtime/v1/api/broadcast HTTP/1\.1" 2[0-9][0-9] ' "$R/kong.log" || true)
+    # supabase-js from jsr (unpinned, the M-5 to M-2 functions) adds ?apikey=...&vsn=... to the path.
+    posts=$(grep -cE '"POST /realtime/v1/api/broadcast(\?[^ "]*)? HTTP/1\.1" 2[0-9][0-9] ' "$R/kong.log" || true)
     sent=$((posts * per))
     how="kong broadcast POSTs $posts x $per"
     ;;
