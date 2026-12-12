@@ -1,7 +1,7 @@
 #!/bin/bash
 # test_adapters.sh - builds and runs the unit tests of the adapters that link a
 # milestone's own kernel: test_phoenix.c (ad_phoenix.c, M2) and test_mqtt.c
-# (ad_mqtt.c, M3), and test_sbm0.c (ad_sbm0.c, M0). test_sbjson.c (ad_sbjson.c,
+# (ad_mqtt.c, M3), test_sbm0.c (ad_sbm0.c, M0) and test_sbpack.c (ad_sbpack.c, M-1). test_sbjson.c (ad_sbjson.c,
 # M-5 to M-2) links no kernel; its SBJ_ROWS are checked against each commit's files. Each links the objects build_client.sh made for its commit
 # (run here first, so the sha gate holds for them too). It also runs
 # test_pace.c, the move ceiling (bh_pace.h), which needs no kernel.
@@ -92,4 +92,19 @@ while read -r C JS VER HANDS; do
     if [ "$JS" = "$want_js" ] && [ "$VER" = "$want_ver" ] && [ "$HANDS" = "$want_hands" ]; then echo "test_sbjson: row $C equals its commit"
     else echo "FAIL test_sbjson: row $C: js $JS (commit $want_js), versioned $VER (commit $want_ver), hands $HANDS (commit $want_hands)"; rc=1; fi
 done < <("$T" --rows)
+# M-1 (ad_sbpack.c) against the kernel objects of its commit (cnitro/).
+MP=c3077229a
+"$D/build_client_sb.sh" "$MP" sbpack > "$BH_WORK/test_adapters_build_$MP.log" 2>&1 || { cat "$BH_WORK/test_adapters_build_$MP.log"; exit 1; }
+K=$BH_WORK/$MP/src/cnitro
+kv=$(make -C "$K" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
+bh_vars: ; @printf 'KOBJ=%s\nKLD=%s\n' '$(CORE_OBJ)' '$(LDFLAGS)'
+MK
+)
+read -r -a KOBJ <<< "$(printf '%s\n' "$kv" | sed -n 's/^KOBJ=//p')"
+read -r -a KLD <<< "$(printf '%s\n' "$kv" | sed -n 's/^KLD=//p')"
+kobjs=()
+for x in "${KOBJ[@]}"; do kobjs+=("$K/$x"); done
+T=$BH_WORK/$MP/bin/test_sbpack
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -I"$K/src" "$H/test_sbpack.c" "$H/bh_net.c" "${kobjs[@]}" -o "$T" "${LD_A[@]}" "${KLD[@]}" 2> /dev/null)
+"$T" || rc=1
 exit $rc

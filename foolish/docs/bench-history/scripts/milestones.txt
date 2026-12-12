@@ -49,6 +49,16 @@ M-5 956918be2 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_al
 M-4 30a38591b sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all
 M-3 8ca788b16 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all
 M-2 53955c78e sbjson hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_all
+# M-1: the packed wire (adapter sbpack, the commit's cnitro kernel). It needs the same
+# deviation: its gu- policy compares split_part(topic, '-', 3) with auth.uid(), and a
+# user id has hyphens, so no seat can join. rt_sent: one POST of three messages a
+# commit, as M-2 (kong:3); the player_views postgres_changes frames come from the
+# database, not Kong, and only the seats' rt_recv counts them.
+# OPEN (coordinator): at c3077229a the web's Create button reads data.id from the
+# packed (Blob) answer and fails, so no game starts from the web. Its child 9270d6361
+# (#52, the same day, CreateGameButton.tsx only) fixes it. ad_sbpack.c speaks the
+# fixed create; the server is the same at both commits.
+M-1 c3077229a sbpack hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_all
 M0 2a2ec5974 sbm0 hum96,hum40,sat40 rt_sent=kong:3 sql_order=cli
 M1 6dca797e6 sbphoenix hum96,hum40,sat40 rt_sent=kong:3
 M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-

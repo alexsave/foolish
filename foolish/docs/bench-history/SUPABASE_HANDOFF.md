@@ -1,11 +1,14 @@
-# Supabase milestones: handoff (2026-12-12, second session)
+# Supabase milestones: handoff (2026-12-12, third session)
 
 Branch `bench-history-supabase`, worktree `/Users/alex/Dev/foolish-wt-bench-supabase`.
 BH_WORK was `/private/tmp/claude-501/s/349591713492/scratchpad/bh`.
-M1 and M0 have local hum96, sat96 and hum16 runs in `results/local/`.
-The JSON eras (M-5 to M-1) have not started.
+All six Supabase rows (M-5 to M-1, M0, M1) now have an adapter and unit tests (`scripts/test_adapters.sh`).
+Alex stopped all local Supabase runs on 2026-12-12: the adapters are checked against hosted Free projects during the Supabase trip.
+M-2 and M-1 are NOT played locally; M-3 has no local sat40; M1 and M0 have no local hum40 or sat40.
 
 ## Rules for the next agent
+
+- Do not start a local Supabase stack (Alex, 2026-12-12). The next checks run on hosted Free projects.
 
 - A local stack runs only while a test runs (Alex, 2026-12-12).
   `run_local.sh` brings the stack up before each shape and takes it down after.
@@ -43,15 +46,35 @@ The JSON eras (M-5 to M-1) have not started.
 
 M1 and M0 send 3 messages a commit: one to each human seat and one to the spectator topic.
 
+## Adapters
+
+- `ad_sbjson.c` (M-5 to M-2), one row each in `SBJ_ROWS`, picked by `-DBH_COMMIT`.
+  The matching rule is the history file (`bh_hist.h`, `BH_HIST`) in all four: no answer carries a version.
+  M-3 and M-2 also drop a push at or below the `games.version` held (shouldDropStaleSequence).
+  A refused start is pressed again after 2 s (Lobby.tsx keeps the button while the seat is idle).
+  `test_adapters.sh` checks each row's supabase-js version, `action` function and handsQuery against its commit.
+- `ad_sbpack.c` (M-1): the packed envelope and the as2 evwire trailer, read with the commit's cnitro (`state_get`, `calculate_legal_moves`, `wire_from_card`).
+  `build_client_sb.sh COMMIT sbpack` builds it (kernel at `cnitro/`, `cnitro/wasm/wire.h` included).
+  The matching rule is the version gate: pushes carry `v`, the answer carries the version.
+  It joins `pv-<user>` (postgres_changes on player_views) and counts its frames, as the web drops them for the game on screen.
+- OPEN: at c3077229a (M-1) the web's Create button reads `data.id` from a Blob and fails.
+  Its child 9270d6361 (#52, the same day, that file only) fixes it, and the adapter speaks the fixed create.
+  The coordinator must pick the M-1 commit.
+- M-1's gu- policy (seed.sql:811) uses `split_part(topic, '-', 3)`, which cuts a user id at its first hyphen, so the row has `deviations=sb-tmp_allow_all` too.
+
+## Local results (rig-only, adapter checks)
+
+| milestone | one game | hum96 moves/s | hum40 moves/s, push p50/p99 ms | sat40 moves/s | msgs/move (hum40) | safe games (hum40) |
+|---|---|---|---|---|---|---|
+| M-5 956918be2 | yes | 15.5 | 10.9, 38 / 552 (28 stalls) | 8.2 | 6.02 | 60 (overstated: stalls) |
+| M-4 30a38591b | yes | 14.4 | 18.1, 46 / 986 | 18.3 | 5.54 | 39 |
+| M-3 8ca788b16 | yes | 17.7 | 16.1, 43 / 3367 | stopped | 5.53 | 44 |
+
+- M-5 stalls under load: its functions keep a request's animation events in one module-level manager (utils.ts), so two requests in one worker mix them ("Player ... not found in game state") and a start's deal push is lost.
+- M-4's seed.sql ends in a trailing comma (line 612), so its bot rows never insert; human games play.
+- The edge runtime runs with `policy = "per_worker"` (sb_stack.sh, recorded in conf.txt): the commits' `oneshot` gave 503s at one game.
+
 ## Next
 
-1. The JSON eras need their commits.
-   No file in this branch names the commits of M-5, M-4, M-3, M-2 and M-1.
-   Get them from the coordinator, then add the rows with `deviations=sb-tmp_allow_all`, `rt_sent=` and the adapter.
-2. Adapters: M-5 and M-4 (no version, Phoenix vsn 1.0.0, ad_express.c's history-file rule), M-3 and M-2 (a top-level `version`), M-1 (packed as2 evwire).
-   Use `bh_sb.h` (it now has `fn_max_age_s` and `sb_b64_decode`).
-   Check how each era broadcasts.
-   Kong's log shows a REST broadcast, but not a database broadcast, so sb_probe.sh needs a new rule for the database case.
-3. Facts from the first session still hold.
-   The M-5 seed refuses the private gu- join without the deviation.
-   realtime-js 2.11.15 (M-5) and 2.89.0 (M-4) default to vsn 1.0.0; check M-3, M-2 and M-1 in package-lock.json.
+1. The coordinator picks the M-1 commit (c3077229a or 9270d6361).
+2. On the hosted trip: one game, then hum96, hum40 and sat40 for M-5 to M-1, M0 and M1; check M-2's kong:3 against rt_recv, and M-1's pv- frames.

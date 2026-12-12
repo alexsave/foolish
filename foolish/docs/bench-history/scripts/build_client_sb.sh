@@ -5,12 +5,14 @@
 #   sbm0    the kernel at c/ (M0: the foolish repository before the monorepo)
 #   sbjson  no kernel (M-5 to M-2: the rules ran in TypeScript; the web held JSON).
 #           The adapter is built with -DBH_COMMIT=<COMMIT> (its SBJ_ROWS row).
+#   sbpack  the kernel at cnitro/ (M-1: the packed wire; rules.wasm and guards.wasm
+#           were built from it). cnitro/wasm/wire.h comes too (awire.c reads it).
 #
 #   BH_WORK=<scratch dir> scripts/build_client_sb.sh 2a2ec5974 sbm0
 #   BH_WORK=<scratch dir> scripts/build_client_sb.sh 956918be2 sbjson
 #
-# The kernel is the commit's own: `git archive COMMIT c`, the sha256 of every
-# c/src file checked against `git show COMMIT:path`, and the commit's own make
+# The kernel is the commit's own: `git archive COMMIT <kernel dir>`, the sha256 of
+# every .c and .h file under it checked against `git show COMMIT:path`, and the commit's own make
 # builds its CORE_OBJ (the engine, legal moves, views, wires and client table)
 # with its own CFLAGS. The harness files are built with this tree's c_base
 # flags (-Werror included) and linked with those objects and the commit's
@@ -34,14 +36,15 @@ ADEF=()
 case $AD in
 sbm0) ;;
 sbjson) KSUB=; ADEF=(-DBH_COMMIT="\"$C\"") ;;
-*) echo "build_client_sb: adapter $AD is not one of sbm0, sbjson"; exit 2 ;;
+sbpack) KSUB=cnitro ;;
+*) echo "build_client_sb: adapter $AD is not one of sbm0, sbjson, sbpack"; exit 2 ;;
 esac
 
 if [ -n "$KSUB" ]; then
     if [ ! -f "$O/src/.complete" ]; then
         rm -rf "$O/src"
         mkdir -p "$O/src"
-        git -C "$REPO" archive "$FULL" c | tar x -C "$O/src"
+        git -C "$REPO" archive "$FULL" "$KSUB" | tar x -C "$O/src"
         touch "$O/src/.complete"
     fi
     sha() { shasum -a 256 | cut -d' ' -f1; }
@@ -49,10 +52,10 @@ if [ -n "$KSUB" ]; then
     while IFS= read -r p; do
         [ "$(git -C "$REPO" show "$FULL:$p" | sha)" = "$(sha < "$O/src/$p")" ] || { echo "build_client_sb: $p differs from $C"; exit 1; }
         checked=$((checked + 1))
-    done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" -- c/src | grep -E '\.(c|h)$')
+    done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" -- "$KSUB/src" "$KSUB/wasm" | grep -E '\.(c|h)$')
     echo "build_client_sb: $checked source files equal $C"
 
-    K=$O/src/c
+    K=$O/src/$KSUB
     kv=$(make -C "$K" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
 bh_vars: ; @printf 'KOBJ=%s\nKCF=%s\nKLD=%s\n' '$(CORE_OBJ)' '$(CFLAGS)' '$(LDFLAGS)'
 MK
@@ -97,7 +100,7 @@ done
     echo "era supabase $AD"
     echo "seat_model process"
     echo "source_files_equal_commit $checked"
-    if [ -n "$KSUB" ]; then echo "kernel the commit's c/Makefile CORE_OBJ, its CFLAGS and LDFLAGS"
+    if [ -n "$KSUB" ]; then echo "kernel the commit's $KSUB/Makefile CORE_OBJ, its CFLAGS and LDFLAGS"
     else echo "kernel none (the commit's rules ran in TypeScript; ad_$AD.c reads its JSON, built with ${ADEF[*]})"; fi
     echo "host $(uname -sm)"
     echo "cc $(cc --version | head -1)"
