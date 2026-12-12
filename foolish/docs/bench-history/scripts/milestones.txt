@@ -1,0 +1,16 @@
+# The milestones run_local.sh knows. One line a milestone:
+#   LABEL COMMIT ADAPTER SHAPES KNOB=VALUE...
+# SHAPES: a comma list of the shapes this milestone runs (run_local.sh names them).
+# KNOB=VALUE: each server default that moved over the history, set explicitly at
+# the value the milestone shipped with. VALUE "-" means the build has no such
+# knob: it is not set, and env.txt records it as absent. An empty VALUE is set
+# empty, which the build reads as its "auto".
+#   CBASE_REQ_WORKERS  2 on a nano at #391/#399 (picked from the CPUs then), 1 from bde17c012
+#   CBASE_LOOP_CPU, CBASE_BG_CPU  from #425: auto (empty)
+#   CBASE_CAST_DELTA   from #408: 1
+# Later phases add the Supabase milestones (M1, M2: hum96 and a capped sat96
+# only, as the Free plan allows 200 Realtime connections) and M3 (/v1 + MQTT).
+M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
+M5 439020093 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
+M6 9c5057b64 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU= CBASE_BG_CPU= CBASE_CAST_DELTA=1
+M7 b347e977e ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU= CBASE_BG_CPU= CBASE_CAST_DELTA=1
