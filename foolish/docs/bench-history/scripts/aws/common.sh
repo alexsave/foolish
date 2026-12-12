@@ -24,7 +24,24 @@ SHUTDOWN_MIN=150                  # each box halts itself this long after its la
 COST_CAP_USD=${BH_COST_CAP_USD:-20}
 BH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)        # foolish/docs/bench-history
 TRIP=${BH_TRIP:-trip1}
-OUT=$BH/results/$TRIP             # the trip's state, log and teardown proof (ids and times only; raw files go to $BH_RAW)
+# STACKS. The trip runs NSTACKS copies of the same set of boxes at once, one
+# round each. BH_STACK=k (1..NSTACKS) picks stack k: its names start with
+# foolish-bench-sK-, every resource also has the tag BenchStack=k, and its
+# state and log live in results/TRIP/sK/. up.sh and run.sh need BH_STACK;
+# down.sh without it deletes every stack.
+NSTACKS=${BH_STACKS:-3}
+STACK_KEY=BenchStack
+STACK=${BH_STACK:-}
+if [ -n "$STACK" ]; then
+    case $STACK in [1-9]) ;; *) echo "BH_STACK must be 1..9" >&2; exit 2 ;; esac
+    [ "$STACK" -le "$NSTACKS" ] || { echo "BH_STACK $STACK > BH_STACKS $NSTACKS" >&2; exit 2; }
+    SPREFIX=${PREFIX}s$STACK-
+    OUT=$BH/results/$TRIP/s$STACK  # the stack's state, log and teardown proof (ids and times only; raw files go to $BH_RAW)
+else
+    SPREFIX=$PREFIX
+    OUT=$BH/results/$TRIP
+fi
+need_stack() { [ -n "$STACK" ] || { echo "set BH_STACK=1..$NSTACKS" >&2; exit 2; }; }
 STATE=$OUT/state.env              # resource ids only
 LOG=$OUT/trip.log
 SECRET_DIR=${BH_SECRET_DIR:-$HOME/.config/foolish-bench}   # outside every worktree, mode 0700
@@ -36,13 +53,13 @@ log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$LOG"; }
 
 # The tag, in the forms the CLI calls want.
 TAGS_KV="Key=$TAG_KEY,Value=$PROJECT"
-tagspec() { echo "ResourceType=$1,Tags=[{Key=$TAG_KEY,Value=$PROJECT},{Key=Name,Value=$2}]"; }
+tagspec() { echo "ResourceType=$1,Tags=[{Key=$TAG_KEY,Value=$PROJECT},{Key=$STACK_KEY,Value=$STACK},{Key=Name,Value=$2}]"; }
 
-# guard_name NAME: refuses a name without the prefix (exit 3).
+# guard_name NAME: refuses a name without the stack's prefix (exit 3).
 guard_name() {
     case $1 in
-    "$PREFIX"*) ;;
-    *) echo "REFUSED: '$1' does not start with $PREFIX" >&2; exit 3 ;;
+    "$SPREFIX"*) ;;
+    *) echo "REFUSED: '$1' does not start with $SPREFIX" >&2; exit 3 ;;
     esac
 }
 
@@ -97,7 +114,7 @@ state_get() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE" | tail -1; }
 # The rows of the trip (milestones.txt labels) and its shapes, rounds and arms.
 ROWS=${BH_ROWS:-"M4 M5 M6 M7"}
 SHAPES=${BH_SHAPES:-"hum192 sat192 hum96 sat96"}
-ROUNDS=${BH_ROUNDS:-3}
+ROUNDS=${BH_ROUNDS:-1}           # rounds a stack; the trip's rounds are its stacks
 ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, direct to the nano; r2: the us-east-2 load box, through CloudFront
 WARMUP_S=10
 WINDOW_S=60
@@ -128,8 +145,9 @@ CF_GB_SAT=0.6                     # 12000 moves/s x 73 s x 600 bytes (frame, ack
 CF_GB_HUM=0.05
 SETUP_H=0.75                      # up, the CloudFront deploy, the builds on the boxes, down
 
-# cost_estimate: prints the estimate, one item a line, and the total last as "total_usd=X".
-cost_estimate() {
+# cost_estimate: prints the estimate of one stack, one item a line, then the
+# trip (NSTACKS stacks) last as "total_usd=X".
+cost_estimate_stack() {
     local runs hours cf_runs_sat cf_runs_hum
     runs=$(plan_runs)
     hours=$(awk -v r="$runs" -v s="$RUN_S" -v u="$SETUP_H" 'BEGIN { printf "%.2f", r * s / 3600 + u }')
@@ -147,7 +165,11 @@ cost_estimate() {
         printf "runs=%d run_s=%d box_hours=%.2f (every box up for the whole trip)\n", runs, run_s, h
         printf "t4g.nano + unlimited credits %.3f\n2x c7g.2xlarge %.3f\npublic IPv4 x3 %.3f\ngp3 3x%dGiB  %.3f\n", nano, load, ipv4, gb, gp3
         printf "cloudfront requests %.3f (%d sat runs, %d hum runs through it)\ncloudfront data %.3f\n", req, ns, nh, data
-        printf "total_usd=%.2f\n", nano + load + ipv4 + gp3 + req + data }'
+        printf "one stack %.2f\n", nano + load + ipv4 + gp3 + req + data }'
+}
+cost_estimate() {
+    cost_estimate_stack
+    cost_estimate_stack | awk -v n="$NSTACKS" '/^one stack / { printf "stacks %d\ntotal_usd=%.2f\n", n, n * $3 }'
 }
 
 # cost_guard: prints the estimate and stops the trip if it passes the cap.

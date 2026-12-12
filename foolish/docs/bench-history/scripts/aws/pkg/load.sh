@@ -19,12 +19,13 @@ WIN=${BH_WINDOW:-60}
 step=${1:?usage: load.sh run LABEL SHAPE RUN PATH HOST PORT | check}
 B=$(cat "$O/bucket" 2>/dev/null || echo none)
 ARM=$(cat "$O/arm" 2>/dev/null || echo none)
+STACK=$(cat "$O/stack" 2>/dev/null || echo none)
 E=https://s3.dualstack.us-east-1.amazonaws.com
 case $step in
 check)
     uname -r
     nproc
-    echo "arm $ARM"
+    echo "arm $ARM stack $STACK"
     (cd "$O/bin" && sha256sum -c --quiet SHA256SUMS && echo "clients match SHA256SUMS")
     test -f "$O/READY" && echo READY
     ;;
@@ -62,6 +63,7 @@ run)
         echo "commit $COMMIT"
         echo "shape $S games $GAMES think_us $TMIN..$TMAX"
         echo "window warmup_s $WARM window_s $WIN"
+        echo "stack $STACK"
         echo "arm $ARM path $NETPATH target $HOST:$PORT$( [ "$NETPATH" = cf ] && echo ' (HTTPS, WSS)' || echo ' (HTTP, WS)')$( [ "$NETPATH" = direct ] && [ -s "$O/origin_secret" ] && echo ' X-Cbase-Origin sent')"
         echo "client $(sha256sum "$BIN")"
         echo "host $(uname -srm) $(nproc) vcpu"

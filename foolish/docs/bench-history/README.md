@@ -83,14 +83,18 @@ A knob the build does not have is recorded as absent.
 ## The AWS trip (scripts/aws)
 
 The scripts make no AWS call until the coordinator gives the go.
-Every resource is named `foolish-bench-*` and tagged `Project=foolish-bench`, and `guard_name` refuses any other name.
+The trip runs three stacks at once, one round each.
+A stack is a nano and a c7g.2xlarge in us-east-1, a c7g.2xlarge in us-east-2, and its own bucket, role, security groups and CloudFront distribution.
+`BH_STACK=k` picks stack k: its resources are named `foolish-bench-sK-*` and tagged `Project=foolish-bench` and `BenchStack=k`, and `guard_name` refuses any other name.
+Each run name ends in `-sK-ROUND`, so the summary shows the stack of each run.
 Credentials come only from the caller's environment.
 `DRY=1` prints each call and changes nothing.
 
-- `up.sh` checks the binaries against milestones.txt, prints the cost estimate, and stops above 20 USD.
+- `up.sh` checks the binaries against milestones.txt, prints the cost estimate of one stack and of all three, and stops above 20 USD for all three.
   Then it makes the bucket, the role, the security groups, the boxes and the CloudFront distribution.
-- `run.sh check|plan|runs|pull` drives the boxes through SSM and pulls the results to `results/trip1/`.
-- `down.sh` finds its targets by the tag, deletes them, and writes `results/trip1/teardown.txt`, where every count must be 0.
+- `run.sh check|plan|runs|pull` drives one stack's boxes through SSM, keeps its state and log in `results/trip1/sK/`, and pulls the results to `results/trip1/`.
+  `BH_FROM` and `BH_ONLY` cut the plan into chunks of 15 minutes or less.
+- `down.sh` finds its targets by the tags, deletes them (one stack with `BH_STACK`, else all), and writes `teardown.txt` with counts per stack and per region, where every count must be 0.
 - `pkg/srv.sh`, `pkg/load.sh` and `pkg/irq.sh` run on the boxes; `test_box.sh LABEL` runs them in an arm64 amazonlinux:2023 container.
 
 The two load boxes take different paths.

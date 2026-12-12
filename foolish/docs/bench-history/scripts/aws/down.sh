@@ -4,8 +4,11 @@
 # for the global services, and every count must be 0. Adapted from
 # memtest/nano-2026-11/grav/down.sh.
 #
-#   DRY=1 scripts/aws/down.sh   prints every call, changes nothing
-#   scripts/aws/down.sh         deletes (the CloudFront step waits ~15 min for the disable)
+#   DRY=1 scripts/aws/down.sh             prints every call, changes nothing
+#   BH_STACK=k scripts/aws/down.sh        deletes stack k only (tag BenchStack=k, names foolish-bench-sK-)
+#   scripts/aws/down.sh                   deletes every stack
+# The CloudFront step waits for the disable (5 to 15 min), so run the stacks
+# at once, in the background. The proof always counts every stack.
 #
 # It finds targets by the tag, not by state.env, so a lost state file still
 # cleans up. Each target's tag AND name prefix are checked again just before
@@ -16,17 +19,19 @@ set -euo pipefail
 TF=$OUT/teardown.txt
 [ "${DRY:-0}" = 1 ] && TF=$OUT/teardown.dry.txt
 F_TAG="Name=tag:$TAG_KEY,Values=$PROJECT"
+# F_STK narrows a list to the stack (one more filter, or none without BH_STACK).
+if [ -n "$STACK" ]; then F_STK=("Name=tag:$STACK_KEY,Values=$STACK"); CF_STK=("Key=$STACK_KEY,Values=$STACK"); else F_STK=(); CF_STK=(); fi
 words() { tr '\t' '\n' | grep -v -e '^None$' -e '^$' || true; }
-ok_name() { case $1 in "$PREFIX"*) return 0 ;; *) echo "SKIP $2 $1: the name lacks $PREFIX"; return 1 ;; esac; }
+ok_name() { case $1 in "$SPREFIX"*) return 0 ;; *) echo "SKIP $2 $1: the name lacks $SPREFIX"; return 1 ;; esac; }
 # A dry run finds nothing to delete. BH_DRY_TARGETS=1 makes each list read give
 # one fake target, so the delete paths print; BH_DRY_NAME sets the fake name the
 # name check sees (a name without the prefix must be skipped).
 fake() { if [ "${BH_DRY_TARGETS:-0}" = 1 ]; then echo "$1"; fi; }
-FAKE_NAME=${BH_DRY_NAME:-${PREFIX}dry}
-log "down: start dry=${DRY:-0}"
+FAKE_NAME=${BH_DRY_NAME:-${SPREFIX}dry}
+log "down: start stack=${STACK:-all} dry=${DRY:-0}"
 
 # ---- CloudFront (global): the tagged distributions only ----
-CF_ARNS=$(ar "$R1" "$(fake arn:aws:cloudfront::0:distribution/EDRY)" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" --query 'ResourceTagMappingList[].ResourceARN' --output text | words)
+CF_ARNS=$(ar "$R1" "$(fake arn:aws:cloudfront::0:distribution/EDRY)" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" ${CF_STK[@]+"${CF_STK[@]}"} --query 'ResourceTagMappingList[].ResourceARN' --output text | words)
 for arn in $CF_ARNS; do
     id=${arn##*/}
     t=$(ar "$R1" "$PROJECT" cloudfront list-tags-for-resource --resource "$arn" --query "Tags.Items[?Key=='$TAG_KEY'].Value" --output text)
@@ -54,7 +59,7 @@ done
 
 # ---- EC2, per region ----
 for region in $R1 $R2; do
-    ids=$(ar "$region" "$(fake i-DRY)" ec2 describe-instances --filters "$F_TAG" Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId' --output text | words)
+    ids=$(ar "$region" "$(fake i-DRY)" ec2 describe-instances --filters "$F_TAG" ${F_STK[@]+"${F_STK[@]}"} Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId' --output text | words)
     term=()
     for i in $ids; do
         n=$(ar "$region" "$FAKE_NAME" ec2 describe-instances --instance-ids "$i" --query "Reservations[0].Instances[0].Tags[?Key=='Name'].Value" --output text)
@@ -67,17 +72,17 @@ for region in $R1 $R2; do
         [ "${DRY:-0}" = 1 ] || aws --region "$region" ec2 wait instance-terminated --instance-ids "${term[@]}"
         log "down: $region boxes end (terminated) ${term[*]}"
     fi
-    for v in $(ar "$region" "$(fake vol-DRY)" ec2 describe-volumes --filters "$F_TAG" Name=status,Values=available --query 'Volumes[].VolumeId' --output text | words); do
+    for v in $(ar "$region" "$(fake vol-DRY)" ec2 describe-volumes --filters "$F_TAG" ${F_STK[@]+"${F_STK[@]}"} Name=status,Values=available --query 'Volumes[].VolumeId' --output text | words); do
         n=$(ar "$region" "$FAKE_NAME" ec2 describe-volumes --volume-ids "$v" --query "Volumes[0].Tags[?Key=='Name'].Value" --output text)
         ok_name "$n" volume || continue
         aw "$region" ec2 delete-volume --volume-id "$v" && log "down: $region volume $v deleted"
     done
-    for e in $(ar "$region" "$(fake eni-DRY)" ec2 describe-network-interfaces --filters "$F_TAG" Name=status,Values=available --query 'NetworkInterfaces[].NetworkInterfaceId' --output text | words); do
+    for e in $(ar "$region" "$(fake eni-DRY)" ec2 describe-network-interfaces --filters "$F_TAG" ${F_STK[@]+"${F_STK[@]}"} Name=status,Values=available --query 'NetworkInterfaces[].NetworkInterfaceId' --output text | words); do
         n=$(ar "$region" "$FAKE_NAME" ec2 describe-network-interfaces --network-interface-ids "$e" --query "NetworkInterfaces[0].TagSet[?Key=='Name'].Value" --output text)
         ok_name "$n" eni || continue
         aw "$region" ec2 delete-network-interface --network-interface-id "$e" && log "down: $region ENI $e deleted"
     done
-    for sg in $(ar "$region" "$(fake sg-DRY)" ec2 describe-security-groups --filters "$F_TAG" --query 'SecurityGroups[].GroupId' --output text | words); do
+    for sg in $(ar "$region" "$(fake sg-DRY)" ec2 describe-security-groups --filters "$F_TAG" ${F_STK[@]+"${F_STK[@]}"} --query 'SecurityGroups[].GroupId' --output text | words); do
         n=$(ar "$region" "$FAKE_NAME" ec2 describe-security-groups --group-ids "$sg" --query 'SecurityGroups[0].GroupName' --output text)
         ok_name "$n" security-group || continue
         for _ in 1 2 3 4 5 6 7 8; do
@@ -88,7 +93,7 @@ for region in $R1 $R2; do
 done
 
 # ---- IAM (global): roles and profiles with the prefix AND the tag ----
-for p in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$PREFIX')].InstanceProfileName" --output text | words); do
+for p in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$SPREFIX')].InstanceProfileName" --output text | words); do
     t=$(ar "$R1" "$PROJECT" iam list-instance-profile-tags --instance-profile-name "$p" --query "Tags[?Key=='$TAG_KEY'].Value" --output text)
     [ "$t" = "$PROJECT" ] || { echo "SKIP profile $p: tag $t"; continue; }
     ok_name "$p" profile || continue
@@ -97,7 +102,7 @@ for p in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-instance-profiles --query "I
     done
     aw "$R1" iam delete-instance-profile --instance-profile-name "$p" && log "down: profile $p deleted"
 done
-for r in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-roles --query "Roles[?starts_with(RoleName, '$PREFIX')].RoleName" --output text | words); do
+for r in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-roles --query "Roles[?starts_with(RoleName, '$SPREFIX')].RoleName" --output text | words); do
     t=$(ar "$R1" "$PROJECT" iam list-role-tags --role-name "$r" --query "Tags[?Key=='$TAG_KEY'].Value" --output text)
     [ "$t" = "$PROJECT" ] || { echo "SKIP role $r: tag $t"; continue; }
     ok_name "$r" role || continue
@@ -111,7 +116,7 @@ for r in $(ar "$R1" "$(fake "$FAKE_NAME")" iam list-roles --query "Roles[?starts
 done
 
 # ---- S3 (global): buckets with the prefix AND the tag ----
-for b in $(ar "$R1" "$(fake "$FAKE_NAME")" s3api list-buckets --query "Buckets[?starts_with(Name, '$PREFIX')].Name" --output text | words); do
+for b in $(ar "$R1" "$(fake "$FAKE_NAME")" s3api list-buckets --query "Buckets[?starts_with(Name, '$SPREFIX')].Name" --output text | words); do
     t=$(ar "$R1" "$PROJECT" s3api get-bucket-tagging --bucket "$b" --query "TagSet[?Key=='$TAG_KEY'].Value" --output text 2>/dev/null || true)
     [ "$t" = "$PROJECT" ] || { echo "SKIP bucket $b: tag $t"; continue; }
     ok_name "$b" bucket || continue
@@ -119,23 +124,36 @@ for b in $(ar "$R1" "$(fake "$FAKE_NAME")" s3api list-buckets --query "Buckets[?
     aw "$R1" s3api delete-bucket --bucket "$b" && log "down: bucket $b deleted"
 done
 
-# ---- the proof ----
+# ---- the proof: every stack, per stack and per region ----
 cnt() { words | wc -l | tr -d ' '; }
-{
-    echo "teardown $(date -u +%Y-%m-%dT%H:%M:%SZ) tag $TAG_KEY=$PROJECT dry=${DRY:-0}"
+proof() {   # proof SCOPE FILTERS... (EC2 filters) with NAMEPFX and CFTAGS set by the caller
+    local scope=$1 region
+    shift
     for region in $R1 $R2; do
-        echo "$region instances $(ar "$region" "" ec2 describe-instances --filters "$F_TAG" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
-        echo "$region volumes $(ar "$region" "" ec2 describe-volumes --filters "$F_TAG" --query 'Volumes[].VolumeId' --output text | cnt)"
-        echo "$region security_groups $(ar "$region" "" ec2 describe-security-groups --filters "$F_TAG" --query 'SecurityGroups[].GroupId' --output text | cnt)"
-        echo "$region enis $(ar "$region" "" ec2 describe-network-interfaces --filters "$F_TAG" --query 'NetworkInterfaces[].NetworkInterfaceId' --output text | cnt)"
+        echo "$scope $region instances $(ar "$region" "" ec2 describe-instances --filters "$F_TAG" "$@" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
+        echo "$scope $region volumes $(ar "$region" "" ec2 describe-volumes --filters "$F_TAG" "$@" --query 'Volumes[].VolumeId' --output text | cnt)"
+        echo "$scope $region security_groups $(ar "$region" "" ec2 describe-security-groups --filters "$F_TAG" "$@" --query 'SecurityGroups[].GroupId' --output text | cnt)"
+        echo "$scope $region enis $(ar "$region" "" ec2 describe-network-interfaces --filters "$F_TAG" "$@" --query 'NetworkInterfaces[].NetworkInterfaceId' --output text | cnt)"
     done
-    echo "global iam_roles $(ar "$R1" "" iam list-roles --query "Roles[?starts_with(RoleName, '$PREFIX')].RoleName" --output text | cnt)"
-    echo "global iam_instance_profiles $(ar "$R1" "" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$PREFIX')].InstanceProfileName" --output text | cnt)"
-    echo "global s3_buckets $(ar "$R1" "" s3api list-buckets --query "Buckets[?starts_with(Name, '$PREFIX')].Name" --output text | cnt)"
-    echo "global cloudfront_distributions $(ar "$R1" "" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" --query 'ResourceTagMappingList[].ResourceARN' --output text | cnt)"
+    echo "$scope global iam_roles $(ar "$R1" "" iam list-roles --query "Roles[?starts_with(RoleName, '$NAMEPFX')].RoleName" --output text | cnt)"
+    echo "$scope global iam_instance_profiles $(ar "$R1" "" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$NAMEPFX')].InstanceProfileName" --output text | cnt)"
+    echo "$scope global s3_buckets $(ar "$R1" "" s3api list-buckets --query "Buckets[?starts_with(Name, '$NAMEPFX')].Name" --output text | cnt)"
+    echo "$scope global cloudfront_distributions $(ar "$R1" "" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" ${CFTAGS[@]+"${CFTAGS[@]}"} --query 'ResourceTagMappingList[].ResourceARN' --output text | cnt)"
+}
+{
+    echo "teardown $(date -u +%Y-%m-%dT%H:%M:%SZ) tag $TAG_KEY=$PROJECT stack=${STACK:-all} dry=${DRY:-0}"
+    for k in $(seq 1 "$NSTACKS"); do
+        NAMEPFX=${PREFIX}s$k-
+        CFTAGS=("Key=$STACK_KEY,Values=$k")
+        proof "s$k" "Name=tag:$STACK_KEY,Values=$k"
+    done
+    NAMEPFX=$PREFIX
+    CFTAGS=()
+    proof all
 } > "$TF"
 cat "$TF"
-if awk 'NR > 1 && $3 != 0 { bad = 1 } END { exit bad }' "$TF"; then
+# With BH_STACK the proof must be 0 for that stack (the others may still run); without it, for all.
+if awk -v s="${STACK:+s$STACK}" 'NR > 1 && ($1 == s || (s == "" && $1 == "all")) && $4 != 0 { bad = 1 } END { exit bad }' "$TF"; then
     echo "TEARDOWN_OK" | tee -a "$TF"
     [ "${DRY:-0}" = 1 ] || rm -f "$STATE"
 else

@@ -1,10 +1,11 @@
 #!/bin/bash
 # up.sh - trip 1's boxes and front door, adapted from memtest/nano-2026-11/grav/up.sh.
 #
-#   BH_WORK=<scratch dir with the builds> DRY=1 scripts/aws/up.sh   prints every call, changes nothing
-#   BH_WORK=<scratch dir with the builds> scripts/aws/up.sh         makes the trip (after the go)
+#   BH_STACK=k BH_WORK=<scratch dir with the builds> DRY=1 scripts/aws/up.sh   prints every call, changes nothing
+#   BH_STACK=k BH_WORK=<scratch dir with the builds> scripts/aws/up.sh         makes stack k (after the go)
 #
-# Makes, all named foolish-bench-* and tagged Project=foolish-bench:
+# Makes one stack, all named foolish-bench-sK-* and tagged Project=foolish-bench
+# and BenchStack=K (the trip runs stacks 1..3 at once, one round each):
 #   a bucket (us-east-1) with the box scripts, the 4 servers and the 4 Linux clients
 #   a role and instance profile (SSM, and that bucket only)
 #   us-east-1: the server SG (8080 from CloudFront's origin-facing prefix list and the r1 load SG),
@@ -14,22 +15,23 @@
 #              port 8080, HTTP, header X-Cbase-Origin, nothing cached, every viewer
 #              header but Host forwarded, viewers HTTPS only (production's vm.yaml at M4..M7)
 # Every box halts itself after 150 min (shutdown -h +150, re-armed before each
-# run) and terminates on halt. Writes ids to results/trip1/state.env and times to results/trip1/trip.log.
+# run) and terminates on halt. Writes ids to results/trip1/sK/state.env and times to results/trip1/sK/trip.log.
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+need_stack
 A=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 : "${BH_WORK:?set BH_WORK to the scratch directory that holds the builds}"
 
 if [ "${DRY:-0}" != 1 ] && [ -s "$STATE" ]; then echo "up: $STATE exists: run down.sh first"; exit 1; fi
 [ "${DRY:-0}" = 1 ] && STATE=$OUT/state.dry.env && rm -f "$STATE"
 SUF=$(openssl rand -hex 3)
-BUCKET=${PREFIX}$SUF
-ROLE=${PREFIX}role-$SUF
-SG_SRV=${PREFIX}srv-$SUF
-SG_LOAD=${PREFIX}load-$SUF
-CF_NAME=${PREFIX}cf-$SUF
-for n in "$BUCKET" "$ROLE" "$SG_SRV" "$SG_LOAD" "$CF_NAME" "${PREFIX}srv" "${PREFIX}load-r1" "${PREFIX}load-r2"; do guard_name "$n"; done
+BUCKET=${SPREFIX}$SUF
+ROLE=${SPREFIX}role-$SUF
+SG_SRV=${SPREFIX}srv-$SUF
+SG_LOAD=${SPREFIX}load-$SUF
+CF_NAME=${SPREFIX}cf-$SUF
+for n in "$BUCKET" "$ROLE" "$SG_SRV" "$SG_LOAD" "$CF_NAME" "${SPREFIX}srv" "${SPREFIX}load-r1" "${SPREFIX}load-r2"; do guard_name "$n"; done
 
 # ---- before any write: the inputs, the cost, the secret ----
 M=$BH/scripts/milestones.txt
@@ -60,7 +62,7 @@ cost_guard
 if [ "${DRY:-0}" = 1 ]; then OSEC=$PKG/origin_secret_dry; else mkdir -p "$SECRET_DIR" && chmod 700 "$SECRET_DIR"; OSEC=$SECRET_DIR/origin_secret_$SUF; fi
 (umask 077 && openssl rand -hex 32 > "$OSEC")
 
-log "up: start suffix=$SUF dry=${DRY:-0}"
+log "up: stack $STACK start suffix=$SUF dry=${DRY:-0}"
 state_set SUF "$SUF"
 
 # ---- the AMIs, resolved once and kept by id ----
@@ -73,7 +75,7 @@ log "up: AL2023 arm64 AMI $R1=$AMI1 $R2=$AMI2"
 # ---- the bucket ----
 aw "$R1" s3api create-bucket --bucket "$BUCKET" > /dev/null
 state_set BUCKET "$BUCKET"
-aw "$R1" s3api put-bucket-tagging --bucket "$BUCKET" --tagging "TagSet=[{Key=$TAG_KEY,Value=$PROJECT}]"
+aw "$R1" s3api put-bucket-tagging --bucket "$BUCKET" --tagging "TagSet=[{Key=$TAG_KEY,Value=$PROJECT},{Key=$STACK_KEY,Value=$STACK}]"
 aw "$R1" s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
 aw "$R1" s3 cp --only-show-errors --recursive "$PKG" "s3://$BUCKET/pkg/"
 aw "$R1" s3 cp --only-show-errors "$OSEC" "s3://$BUCKET/secret/origin_secret"
@@ -81,13 +83,13 @@ aw "$R1" s3 cp --only-show-errors "$OSEC" "s3://$BUCKET/secret/origin_secret"
 # ---- the role ----
 POL=$(mktemp)
 echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' > "$POL"
-aw "$R1" iam create-role --role-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" --assume-role-policy-document "file://$POL" > /dev/null
+aw "$R1" iam create-role --role-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" "Key=$STACK_KEY,Value=$STACK" --assume-role-policy-document "file://$POL" > /dev/null
 state_set ROLE "$ROLE"
 aw "$R1" iam attach-role-policy --role-name "$ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
 echo "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\",\"s3:ListBucket\"],\"Resource\":[\"arn:aws:s3:::$BUCKET\",\"arn:aws:s3:::$BUCKET/*\"]}]}" > "$POL"
 aw "$R1" iam put-role-policy --role-name "$ROLE" --policy-name "${PREFIX}s3" --policy-document "file://$POL"
 rm -f "$POL"
-aw "$R1" iam create-instance-profile --instance-profile-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" > /dev/null
+aw "$R1" iam create-instance-profile --instance-profile-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" "Key=$STACK_KEY,Value=$STACK" > /dev/null
 aw "$R1" iam add-role-to-instance-profile --instance-profile-name "$ROLE" --role-name "$ROLE"
 [ "${DRY:-0}" = 1 ] || sleep 10   # the profile reaches EC2
 
@@ -117,6 +119,7 @@ shutdown -h +$SHUTDOWN_MIN
 mkdir -p /opt/bh/bin
 echo $BUCKET > /opt/bh/bucket
 echo $arm > /opt/bh/arm
+echo $STACK > /opt/bh/stack
 E=https://s3.dualstack.us-east-1.amazonaws.com
 aws s3 cp --quiet --recursive s3://$BUCKET/pkg/ /opt/bh/ --endpoint-url \$E
 if [ $role = srv ] || [ $arm = r1 ]; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
@@ -134,13 +137,13 @@ UDE
     rm -f "$ud"
     echo "$id"
 }
-SRV=$(launch $R1 srv srv "$AMI1" "$SUB1" "$SGS" $SRV_TYPE "${PREFIX}srv")
+SRV=$(launch $R1 srv srv "$AMI1" "$SUB1" "$SGS" $SRV_TYPE "${SPREFIX}srv")
 state_set SRV "$SRV"
-LOAD1=$(launch $R1 load r1 "$AMI1" "$SUB1" "$SGL1" $LOAD_TYPE "${PREFIX}load-r1")
+LOAD1=$(launch $R1 load r1 "$AMI1" "$SUB1" "$SGL1" $LOAD_TYPE "${SPREFIX}load-r1")
 state_set LOAD1 "$LOAD1"
-LOAD2=$(launch $R2 load r2 "$AMI2" "$SUB2" "$SGL2" $LOAD_TYPE "${PREFIX}load-r2")
+LOAD2=$(launch $R2 load r2 "$AMI2" "$SUB2" "$SGL2" $LOAD_TYPE "${SPREFIX}load-r2")
 state_set LOAD2 "$LOAD2"
-log "up: boxes start srv=$SRV ($SRV_TYPE $R1) load1=$LOAD1 ($LOAD_TYPE $R1) load2=$LOAD2 ($LOAD_TYPE $R2)"
+log "up: stack $STACK boxes start srv=$SRV ($SRV_TYPE $R1) load1=$LOAD1 ($LOAD_TYPE $R1) load2=$LOAD2 ($LOAD_TYPE $R2)"
 [ "${DRY:-0}" = 1 ] || aws --region "$R1" ec2 wait instance-running --instance-ids "$SRV" "$LOAD1"
 [ "${DRY:-0}" = 1 ] || aws --region "$R2" ec2 wait instance-running --instance-ids "$LOAD2"
 ORIGIN=$(ar "$R1" ec2-DRY.compute-1.amazonaws.com ec2 describe-instances --instance-ids "$SRV" --query 'Reservations[0].Instances[0].PublicDnsName' --output text)
@@ -156,7 +159,7 @@ cat > "$CFG" << CFE
  "DefaultCacheBehavior":{"TargetOriginId":"nano","ViewerProtocolPolicy":"https-only","Compress":true,
    "AllowedMethods":{"Quantity":7,"Items":["GET","HEAD","OPTIONS","PUT","PATCH","POST","DELETE"],"CachedMethods":{"Quantity":2,"Items":["GET","HEAD"]}},
    "CachePolicyId":"4135ea2d-6df8-44a3-9df3-4b5a84be39ad","OriginRequestPolicyId":"b689b0a8-53d0-40ab-baf2-68738e2966ac"}},
- "Tags":{"Items":[{"Key":"$TAG_KEY","Value":"$PROJECT"},{"Key":"Name","Value":"$CF_NAME"}]}}
+ "Tags":{"Items":[{"Key":"$TAG_KEY","Value":"$PROJECT"},{"Key":"$STACK_KEY","Value":"$STACK"},{"Key":"Name","Value":"$CF_NAME"}]}}
 CFE
 [ "${DRY:-0}" = 1 ] && python3 -c 'import json, sys; json.load(open(sys.argv[1])); print("DRY the distribution config parses")' "$CFG" >&2
 CF=$(awv "$R1" EDRYCF cloudfront create-distribution-with-tags --distribution-config-with-tags "file://$CFG" --query 'Distribution.[Id,DomainName]' --output text)

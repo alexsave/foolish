@@ -60,6 +60,7 @@ start)
           CBASE_LIMIT_SIGNUP_ALL=1000000 CBASE_LIMIT_SIGNUP_IP=1000000)
     {
         echo "milestone $L"
+        echo "stack $(cat "$O/stack" 2>/dev/null || echo none)"
         echo "commit $COMMIT"
         echo "binary $BIN sha256 $have (equals milestones.txt)"
         echo "host $(uname -srm) $(nproc) vcpu $(curl -s -m 2 -H "X-aws-ec2-metadata-token: $(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')" http://169.254.169.254/latest/meta-data/instance-type 2>/dev/null || echo unknown)"

@@ -1,6 +1,7 @@
 #!/bin/bash
 # run.sh STEP... - trip 1's runs, driven from the Mac through SSM, adapted from
-# memtest/nano-2026-11/grav/run.sh. Reads results/trip1/state.env (from up.sh).
+# memtest/nano-2026-11/grav/run.sh. BH_STACK=k drives stack k: it reads
+# results/trip1/sK/state.env (from up.sh), and each run name ends in -sK.
 #   check   both kinds of box: READY, binaries, IRQ state
 #   plan    prints the run order (changes nothing)
 #   runs    every run of the plan: all r1 runs, then all r2 runs; in each arm,
@@ -17,6 +18,7 @@
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+need_stack
 if [ "${DRY:-0}" = 1 ] && [ ! -s "$STATE" ]; then STATE=$OUT/state.dry.env; fi
 [ -s "$STATE" ] || { echo "run: no $STATE: run up.sh first"; exit 1; }
 SRV=$(state_get SRV)
@@ -57,7 +59,7 @@ plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
         for r in $(seq 1 "$ROUNDS"); do
             for S in $SHAPES; do
                 for L in $ROWS; do
-                    echo "$arm $r $L $S $L-$S-$arm-$r"
+                    echo "$arm $r $L $S $L-$S-$arm-s$STACK-$r"
                 done
             done
         done
@@ -80,7 +82,7 @@ one() {   # one ARM LABEL SHAPE RUN
 for st in "$@"; do
     case $st in
     check)
-        log "run: check"
+        log "run: stack $STACK check"
         on srv "bash /opt/bh/srv.sh check"
         on r1 "bash /opt/bh/load.sh check"
         on r2 "bash /opt/bh/load.sh check"
@@ -116,7 +118,7 @@ for st in "$@"; do
             rm -rf "$tmp"
             "$BH/scripts/keep_run.sh" "$d" "$RESROOT/$RUN"
         done
-        log "run: pulled; $(find "$RESROOT" -name summary.txt | wc -l | tr -d ' ') summaries in $RESROOT"
+        log "run: stack $STACK pulled; $(find "$RESROOT" -name summary.txt | wc -l | tr -d ' ') summaries in $RESROOT"
         ;;
     *) echo "usage: run.sh check|plan|runs|pull"; exit 2 ;;
     esac
