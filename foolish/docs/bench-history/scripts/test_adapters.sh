@@ -1,7 +1,8 @@
 #!/bin/bash
 # test_adapters.sh - builds and runs the unit tests of the adapters that link a
 # milestone's own kernel: test_phoenix.c (ad_phoenix.c, M2) and test_mqtt.c
-# (ad_mqtt.c, M3), and test_sbm0.c (ad_sbm0.c, M0). Each links the objects build_client.sh made for its commit
+# (ad_mqtt.c, M3), and test_sbm0.c (ad_sbm0.c, M0). test_sbjson.c (ad_sbjson.c,
+# M-5 to M-2) links no kernel; its SBJ_ROWS are checked against each commit's files. Each links the objects build_client.sh made for its commit
 # (run here first, so the sha gate holds for them too). It also runs
 # test_pace.c, the move ceiling (bh_pace.h), which needs no kernel.
 #   BH_WORK=<scratch dir> scripts/test_adapters.sh
@@ -13,8 +14,12 @@ rc=0
 # The move ceiling (bh_pace.h) needs no kernel.
 cc -std=c11 -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -O2 -Wall -Wextra -Werror -o "$BH_WORK/test_pace" "$H/test_pace.c"
 "$BH_WORK/test_pace" || rc=1
-for row in "bea9d1976 phoenix" "63d24ea39 mqtt"; do
+# sbphoenix (M1) is test_phoenix.c built with -DBH_SB_HOSTED, as build_client.sh builds its adapter.
+for row in "bea9d1976 phoenix" "63d24ea39 mqtt" "6dca797e6 sbphoenix"; do
     read -r C AD <<< "$row"
+    SRC=$AD
+    TDEF=()
+    if [ "$AD" = sbphoenix ]; then SRC=phoenix; TDEF=(-DBH_SB_HOSTED=1); fi
     "$D/build_client.sh" "$C" "$AD" > "$BH_WORK/test_adapters_build_$C.log" 2>&1 || { cat "$BH_WORK/test_adapters_build_$C.log"; exit 1; }
     CB=$BH_WORK/$C/src/c_base
     vars=$(make -C "$CB" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
@@ -26,7 +31,7 @@ MK
     lib_objs=()
     while IFS= read -r x; do lib_objs+=("$x"); done < <(cd "$CB" && find build/obj/cbase build/obj/kernel -name "*.o" ! -name "main_*.o" ! -path "*/test/*" ! -path "*/tools/*" ! -path "*/bench/*" ! -path "*/migrate/*" | sort)
     T=$BH_WORK/$C/bin/test_$AD
-    (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=0 "$H/test_$AD.c" "$H/bh_net.c" "${lib_objs[@]}" -o "$T" "${LD_A[@]}")
+    (cd "$CB" && cc "${CBF_A[@]}" ${TDEF[@]+"${TDEF[@]}"} -I"$H" -DBH_DELTA=0 "$H/test_$SRC.c" "$H/bh_net.c" "${lib_objs[@]}" -o "$T" "${LD_A[@]}")
     "$T" || rc=1
 done
 # M0 (build_client_sb.sh's kernel objects), and its ported TS encoders against
@@ -70,4 +75,18 @@ for (const r of resp) { const d = decodeActionResponse(new Uint8Array(r)); conso
 JS
 node "$TS/wire.mts" > "$TS/ts.txt"; [ -s "$TS/ts.txt" ] || { echo "FAIL test_sbm0: node gave no output"; rc=1; }
 if diff <("$T" --wire) "$TS/ts.txt"; then echo "test_sbm0: the ported encoders equal the TS output"; else echo "FAIL test_sbm0: the ported encoders differ from the TS output"; rc=1; fi
+# M-5 to M-2: ad_sbjson.c (no kernel), and each row of SBJ_ROWS against its commit:
+# @supabase/supabase-js in package-lock.json, the action function (the versioned
+# wire), and ServerContext.tsx's handsQuery with its whitespace removed.
+T=$BH_WORK/test_sbjson
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" "$H/test_sbjson.c" "$H/bh_net.c" -o "$T" "${LD_A[@]}")
+"$T" || rc=1
+while read -r C JS VER HANDS; do
+    want_js=$(git -C "$H" show "$C:package-lock.json" | awk '/"node_modules\/@supabase\/supabase-js"/ { f = 1 } f && /"version"/ { gsub(/[",]/, "", $2); print $2; exit }')
+    want_ver=0
+    git -C "$H" cat-file -e "$C:supabase/functions/action/index.ts" 2> /dev/null && want_ver=1
+    want_hands=$(git -C "$H" show "$C:src/contexts/ServerContext.tsx" | awk '/^const handsQuery/ { f = 1 } f { printf "%s", $0 } f && /`;/ { exit }' | tr -d ' \t' | sed 's/^consthandsQuery=`//; s/`;.*$//')
+    if [ "$JS" = "$want_js" ] && [ "$VER" = "$want_ver" ] && [ "$HANDS" = "$want_hands" ]; then echo "test_sbjson: row $C equals its commit"
+    else echo "FAIL test_sbjson: row $C: js $JS (commit $want_js), versioned $VER (commit $want_ver), hands $HANDS (commit $want_hands)"; rc=1; fi
+done < <("$T" --rows)
 exit $rc

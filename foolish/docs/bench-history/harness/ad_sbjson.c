@@ -22,6 +22,12 @@
 //            &order=created_at.asc&limit=100, and the channels gu-G-U and chat:G.
 //   start    the Ready button, once the board shows two players:
 //            M-5, M-4: POST /functions/v1/start {"game_id":G}; M-3, M-2: meta {"type":"start",...}
+//            A refused start leaves the seat idle and the button shown (Lobby.tsx shows
+//            it while the server's status is idle): the seat presses it again after
+//            SBJ_READY_RETRY_MS. M-5's start can fail under load: its functions keep
+//            the animation events of a request in one module-level manager
+//            (utils.ts animationEvents), and a worker that serves two requests at
+//            once mixes them ("Player ... not found in game state").
 //   moves    M-5, M-4: POST /functions/v1/<attack|pass|pickup|cover|good> {"game_id":G,...}
 //            M-3, M-2: POST /functions/v1/action {"type":KIND,"game_id":G,...}
 //            attack, pass: "cards":[card]; cover: "cover_cards":[c],"attack_cards":[a]
@@ -37,19 +43,20 @@
 // M-5 only: 12 s after the last push (or the game's load) with none since, the
 // animation context asks bot_bump once (BOT_BUMP_TIMEOUT).
 //
-// THE MATCHING RULE.
-//   M-5, M-4 (no version on the wire): ad_express.c's history file (bh_hist.h, BH_HIST).
-//     The fingerprint of a view is its public part: status, deck_length, flipped,
-//     first_attacker, defender, the table, each player's hand_length and status.
-//     A move's answer gives the move's line (mover); a push gives its line, and that
-//     is its receipt (bh_note_recv). The seat's board version for the core is its
-//     own counter, up from one when the board (the public part and the seat's hand,
-//     awaiting_attack and good_players) changes.
-//   M-3, M-2: each push carries the committed games.version. The web drops a push at
-//     or below the version it holds (clientReconcile.ts shouldDropStaleSequence); a
-//     push it takes is a receipt at its version. The move's answer carries the
-//     committed version: the ack's version. After a channel RE-subscribe the web
-//     reloads the game (RealtimeAnimationFeed.tsx), and so does this adapter.
+// THE MATCHING RULE: ad_express.c's history file (bh_hist.h, BH_HIST), in all four
+// commits. No answer carries a version (M-3 and M-2 push games.version, but their
+// answer is personalize_game's, which has none), so a move is found by its state.
+//   The fingerprint of a view is its public part: status, deck_length, flipped,
+//   first_attacker, defender, the table, each player's hand_length and status.
+//   A move's answer gives the move's line (mover). A push the seat takes gives its
+//   line, and that is its receipt (bh_note_recv).
+//   M-3, M-2: the web drops a push at or below the games.version it holds
+//   (clientReconcile.ts shouldDropStaleSequence): no board, no receipt. After a
+//   channel RE-subscribe the web reloads the game (RealtimeAnimationFeed.tsx), and
+//   so does this adapter. The core's board version is games.version.
+//   M-5, M-4: every push is taken. The core's board version is the adapter's own
+//   counter, up from one when the board (the public part and the seat's hand,
+//   awaiting_attack and good_players) changes.
 //
 // THE MOVES: the commit's own rules (supabase/functions/_shared/actions/*.ts) and
 // the web's checks (src/utils/gameValidation.ts). One card a move.
@@ -75,6 +82,7 @@
 #define SBJ_BODY_MAX (1 << 20)
 #define SBJ_WSIN_MAX (1 << 21)
 #define SBJ_REJOIN_MS 1000
+#define SBJ_READY_RETRY_MS 2000
 #define SBJ_HAND_MAX 40
 #define SBJ_TABLE_MAX 24
 #define SBJ_PLAYERS_MAX 6
@@ -272,7 +280,7 @@ struct BhAd {
     char topic[SB_TOPIC_MAX], chat[SB_TOPIC_MAX];
     unsigned join_ref, chat_ref;
     int joined, joins_ok, ready_sent, have;
-    int64_t rejoin_due, bump_due;
+    int64_t rejoin_due, bump_due, ready_due;
     SjView cur;
     uint32_t bver;          // the board counter (M-5, M-4) for the core
     uint64_t held_board;
@@ -282,13 +290,7 @@ const char *ad_name(void) { return "supabase-json"; }
 
 // Takes a view as the seat's board. RECV: it came by a push (a receipt).
 static void sj_adopt(BhAd *a, const SjView *v, int recv) {
-    if (a->row->versioned) {
-        if (a->have && v->version >= 0 && a->cur.version >= 0 && v->version <= a->cur.version) return;   // shouldDropStaleSequence
-        a->cur = *v;
-        a->have = 1;
-        if (recv && v->version >= 0) bh_note_recv(a->sb.seat, (uint32_t)v->version);
-        return;
-    }
+    if (a->row->versioned && a->have && v->version >= 0 && a->cur.version >= 0 && v->version <= a->cur.version) return;   // shouldDropStaleSequence
     if (recv) bh_note_recv(a->sb.seat, bh_hist_mark(a->hist, a->gid, a->sb.seat, v->fp, 0));
     if (!a->have || v->board != a->held_board) a->bver++;
     a->held_board = v->board;
@@ -416,7 +418,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
 #endif
     if (!row) { fprintf(stderr, "ad_sbjson: the commit is not one of SBJ_ROWS\n"); return NULL; }
     const char *hist = getenv("BH_HIST");
-    if (!row->versioned && (!hist || !*hist)) { fprintf(stderr, "ad_sbjson: set BH_HIST to a directory (the history files)\n"); return NULL; }
+    if (!hist || !*hist) { fprintf(stderr, "ad_sbjson: set BH_HIST to a directory (the history files)\n"); return NULL; }
     BhAd *a = calloc(1, sizeof *a);
     if (!a) return NULL;
     if (sb_init(&a->sb, net, seat, rng, SBJ_BODY_MAX, SBJ_WSIN_MAX) != 0) { sb_free(&a->sb); free(a); return NULL; }
@@ -426,7 +428,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     a->sb.vsn2 = row->vsn2;
     a->row = row;
     snprintf(a->hist, sizeof a->hist, "%s", hist ? hist : "");
-    a->rejoin_due = a->bump_due = -1;
+    a->rejoin_due = a->bump_due = a->ready_due = -1;
     return a;
 }
 
@@ -444,7 +446,7 @@ static void sj_reset(BhAd *a) {
     a->topic[0] = a->chat[0] = 0;
     a->join_ref = a->chat_ref = 0;
     a->joined = a->joins_ok = a->ready_sent = a->have = 0;
-    a->rejoin_due = a->bump_due = -1;
+    a->rejoin_due = a->bump_due = a->ready_due = -1;
     memset(&a->cur, 0, sizeof a->cur);
     a->held_board = 0;
 }
@@ -502,7 +504,7 @@ int ad_join(BhAd *a, const char *gid) {
 static int64_t sj_sooner(int64_t t, int64_t u) { return t < 0 ? u : u < 0 ? t : t < u ? t : u; }
 
 void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_move) {
-    int64_t now = sb_ms(), due = sj_sooner(sj_sooner(a->sb.hb_due, a->rejoin_due), a->bump_due);
+    int64_t now = sb_ms(), due = sj_sooner(sj_sooner(sj_sooner(a->sb.hb_due, a->rejoin_due), a->bump_due), a->ready_due);
     int to = timeout_ms;
     if (due >= 0 && due - now < to) to = (int)(due > now ? due - now : 0);
     if (a->sb.ws) {
@@ -518,6 +520,7 @@ void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_m
     now = sb_ms();
     if (a->rejoin_due >= 0 && now >= a->rejoin_due) sj_channels_join(a);
     if (a->bump_due >= 0 && now >= a->bump_due) { a->bump_due = -1; if (a->gid[0]) sj_bump(a); }
+    if (a->ready_due >= 0 && now >= a->ready_due) { a->ready_due = -1; a->ready_sent = 0; }
     const SjView *v = &a->cur;
     if (a->have && a->joined && !a->ready_sent && strcmp(v->status, "waiting") == 0 && v->np >= 2) {
         a->ready_sent = 1;
@@ -530,7 +533,7 @@ void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_m
             snprintf(body, sizeof body, "{\"game_id\":\"%s\"}", a->gid);
             st = sj_fn(a, "start", body);
         }
-        if (st != 200) bh_note_err(a->sb.seat, "ask", st);
+        if (st != 200) { bh_note_err(a->sb.seat, "ask", st); a->ready_due = sb_ms() + SBJ_READY_RETRY_MS; }
     }
     *version = !a->have ? 0 : a->row->versioned ? (uint32_t)(v->version > 0 ? v->version : 0) : a->bver;
     if (!a->have) *status = BH_ST_NONE;
@@ -554,9 +557,7 @@ static void sj_answer(BhAd *a, int st) {
             bh_note_ack(a->sb.seat, 0, 1, 0, 0, 0);
             return;
         }
-        uint32_t after = a->row->versioned ? (uint32_t)(v.version > 0 ? v.version : 0)
-                                           : bh_hist_mark(a->hist, a->gid, a->sb.seat, v.fp, 1);
-        bh_note_ack(a->sb.seat, 1, 0, 0, 0, after);
+        bh_note_ack(a->sb.seat, 1, 0, 0, 0, bh_hist_mark(a->hist, a->gid, a->sb.seat, v.fp, 1));
         return;
     }
     if (st >= 500 || st == 0) bh_note_err(a->sb.seat, "http", st);
