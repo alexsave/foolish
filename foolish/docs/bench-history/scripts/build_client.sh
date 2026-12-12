@@ -27,6 +27,14 @@ REPO=$(git -C "$H" rev-parse --show-toplevel)
 FULL=$(git -C "$REPO" rev-parse "$C^{commit}")
 O=$BH_WORK/$C
 mkdir -p "$O/bin" "$O/obj"
+
+# No stray randomness in the harness: every draw goes through bh_rand.h (BH_SEED).
+# tc_ws_send draws its mask from cb_random_bytes, so the harness masks its own frames.
+banned='\b(rand|random|srand|srandom|drand48|arc4random[a-z_]*|cb_random_bytes|tc_ws_send|getrandom|getentropy)[[:space:]]*\(|time[[:space:]]*\([[:space:]]*(NULL|0)[[:space:]]*\)'
+if grep -nE "$banned" "$H"/*.c "$H"/*.h; then
+    echo "build_client: a stray random draw or time seed in the harness (above): route it through bh_rand.h"
+    exit 1
+fi
 if [ ! -f "$O/src/.complete" ]; then
     rm -rf "$O/src"
     mkdir -p "$O/src"
