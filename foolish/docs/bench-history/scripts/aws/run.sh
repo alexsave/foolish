@@ -15,10 +15,25 @@
 # BH_FROM=N skips the first N-1 runs and BH_ONLY=N stops after run N of the plan:
 # the trip runs in chunks under 15 minutes each.
 # DRY=1 prints the SSM calls instead of making them. BH_ONLY=N runs only the first N runs (a smoke test).
+#
+# THE LAMBDA TRIP (BH_STACK=lambda; lambda.sh). No nano: r1 goes to each
+# milestone's Function URL and stream host direct, r2 through its CloudFront.
+#   cold    per milestone: a new ColdNonce (new containers), then bh-cold's 20
+#           first requests at once from r1; the Init Duration and Duration of
+#           each from the REPORT lines; results/lambda1/cold-<M>.txt
+#   runs    the rounds in turn: round 1 (r1, then r2), the as-shipped arm
+#           (r1, hum96, ROUNDS runs a milestone, on the shipped table), then
+#           rounds 2 and 3. The sat shapes run at the client-side ceiling
+#           (BH_CEILING, 500 moves/s). Before each run, the spend so far from
+#           list prices must leave room for the run (lambda_cost_guard); after
+#           it, the function's REPORT lines, the throttles and the spend.
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+# shellcheck source=lambda.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lambda.sh"
 need_stack
+KIND=$(trip_kind) || exit 2
 if [ "${DRY:-0}" = 1 ] && [ ! -s "$STATE" ]; then STATE=$OUT/state.dry.env; fi
 [ -s "$STATE" ] || { echo "run: no $STATE: run up.sh first"; exit 1; }
 SRV=$(state_get SRV)
@@ -55,6 +70,22 @@ on() {
 
 plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
     local arm r L S
+    if [ "$KIND" = lambda ]; then
+        for r in $(seq 1 "$ROUNDS"); do
+            for arm in $ARMS; do
+                for S in $SHAPES; do
+                    for L in $ROWS; do echo "$arm $r $L $S $L-$S-$arm-$RUNSUF-$r"; done
+                done
+            done
+            # The as-shipped arm after round 1: every one of its runs, so a cap stop later still leaves it whole.
+            if [ "$r" = 1 ]; then
+                for k in $(seq 1 "$ROUNDS"); do
+                    for L in $ROWS; do echo "r1s $k $L hum96 $L-hum96-r1-shipped-$RUNSUF-$k"; done
+                done
+            fi
+        done
+        return 0
+    fi
     for arm in $ARMS; do
         for r in $(seq 1 "$ROUNDS"); do
             for S in $SHAPES; do
@@ -66,8 +97,59 @@ plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
     done
 }
 
+# The Lambda trip's run: no server to start; the table the arm needs, the cap, the run, the function's side.
+one_lambda() {   # one_lambda ARM LABEL SHAPE RUN
+    local arm=$1 L=$2 S=$3 RUN=$4 want box spent t0 t1 ceil r0 r1 cost kind games
+    case $arm in r1s) want=shipped box=r1 path=direct ;; r1) want=ondemand box=r1 path=direct ;; r2) want=ondemand box=r2 path=cf ;; esac
+    if [ "$(state_get "TABLE_$L")" != "$want" ]; then
+        lambda_stack_set "$L" "ActiveTable=$want"
+        state_set "TABLE_$L" "$want"
+    fi
+    spent=$(lambda_spend)
+    lambda_cost_guard "$spent" "$S" || exit 7
+    case $S in sat*) ceil=$LAMBDA_CEILING kind=sat ;; *) ceil=0 kind=hum ;; esac
+    games=${S#hum}; games=${games#sat}
+    log "run: $RUN start (table $want, ceiling ${ceil:-0})"
+    t0=$(date +%s)
+    on "$box" "bash /opt/bh/load.sh run $L $S $RUN $path - - $ceil $want" 600 || log "run: $RUN: the client reported a failure (kept, see its client.err)"
+    t1=$(date +%s)
+    # Seat-minutes, for the stream's connection-minute price.
+    [ "${DRY:-0}" = 1 ] || echo "$(( 2 * games * (t1 - t0 + 59) / 60 ))" >> "$OUT/run-seat-minutes"
+    sleep "${BH_LOG_SETTLE_S:-20}"   # the REPORT lines reach CloudWatch Logs
+    mkdir -p "$RAWROOT/$RUN"
+    lambda_report "$L" "$RUN" "$t0" "$((t1 + 5))" "$RAWROOT/$RUN/lambda.txt"
+    [ "${DRY:-0}" = 1 ] || sed -n 's/^insights_bytes_scanned //p' "$RAWROOT/$RUN/lambda.txt" >> "$OUT/lambda-scan-bytes"
+    r1=$(lambda_spend)
+    cost=$(awk -v a="$spent" -v b="$r1" 'BEGIN { printf "%.3f", b - a }')
+    [ "${DRY:-0}" = 1 ] || echo "$kind $cost $RUN" >> "$OUT/run-cost"
+    log "run: $RUN end; spend $r1 USD (this run about $cost USD, the metrics may still lag)"
+}
+
+lambda_cold() {   # lambda_cold LABEL: new containers, then 20 first requests at once
+    local L=$1 nonce t0 t1 f
+    f=$OUT/cold-$L.txt
+    nonce=$(date +%s)
+    lambda_stack_set "$L" "ColdNonce=$nonce"
+    sleep 5
+    t0=$(date +%s)
+    { echo "cold $L ColdNonce $nonce (a new environment: Lambda starts new containers)"; on r1 "bash /opt/bh/load.sh cold $L 20" 180; } > "$f.part" || log "run: cold $L: bh-cold reported a failure"
+    t1=$(date +%s)
+    sleep "${BH_LOG_SETTLE_S:-20}"
+    {
+        cat "$f.part"
+        echo "# the REPORT lines with an Init Duration in the probe's time (ms), one a new container:"
+        lambda_insights "$L" "$t0" "$((t1 + 5))" 'filter @type = "REPORT" and ispresent(@initDuration) | fields @timestamp, @initDuration, @duration, @billedDuration | sort @timestamp asc | limit 100'
+        echo "# their summary:"
+        lambda_insights "$L" "$t0" "$((t1 + 5))" 'filter @type = "REPORT" and ispresent(@initDuration) | stats count(*) as cold_starts, pct(@initDuration, 50) as init_p50_ms, max(@initDuration) as init_max_ms, pct(@duration, 50) as duration_p50_ms, max(@duration) as duration_max_ms'
+    } > "$f"
+    rm -f "$f.part"
+    [ "${DRY:-0}" = 1 ] || grep '^insights_bytes_scanned' "$f" | awk '{ print $2 }' >> "$OUT/lambda-scan-bytes"
+    log "run: cold $L done: $(grep -c '^cold [0-9]' "$f") requests; results in $f"
+}
+
 one() {   # one ARM LABEL SHAPE RUN
     local arm=$1 L=$2 S=$3 RUN=$4
+    if [ "$KIND" = lambda ]; then one_lambda "$@"; return; fi
     log "run: $RUN start"
     on srv "bash /opt/bh/srv.sh start $L $RUN" 120
     case $arm in
@@ -83,7 +165,7 @@ for st in "$@"; do
     case $st in
     check)
         log "run: stack $STACK check"
-        on srv "bash /opt/bh/srv.sh check"
+        [ "$KIND" = lambda ] || on srv "bash /opt/bh/srv.sh check"
         on r1 "bash /opt/bh/load.sh check"
         on r2 "bash /opt/bh/load.sh check"
         ;;
@@ -92,8 +174,12 @@ for st in "$@"; do
         # The raw size: about 190 bytes of records a move (M, R, P), measured on the local sat96 runs.
         echo "raw size: sat runs about $(( 12000 * (WARMUP_S + WINDOW_S + 5) * 190 / 1000000 )) MB of records each before xz (at 12000 moves/s), hum runs about $(( 200 * (WARMUP_S + WINDOW_S + 5) * 190 / 1000000 + 1 )) MB; they go to $RAWROOT, not git"
         ;;
+    cold)
+        [ "$KIND" = lambda ] || { echo "run: cold is for the Lambda trip"; exit 2; }
+        for L in $ROWS; do lambda_cold "$L"; done
+        ;;
     runs)
-        cost_guard
+        [ "$KIND" = lambda ] || cost_guard
         k=0
         while read -r arm _ L S RUN; do
             k=$((k + 1))
@@ -112,18 +198,20 @@ for st in "$@"; do
         [ -x "$SUMT" ] || { echo "run: pull: no $SUMT"; exit 1; }
         for d in "$RAWROOT"/*/; do
             RUN=$(basename "$d")
-            [ -f "$d/load/ev.bin.xz" ] && [ -f "$d/srv/cpu.log.xz" ] || continue
+            [ -f "$d/load/ev.bin.xz" ] || continue
+            [ "$KIND" = lambda ] || [ -f "$d/srv/cpu.log.xz" ] || continue
             [ -f "$d/summary.txt" ] && continue
             tmp=$(mktemp -d)
             xz -dc "$d/load/ev.bin.xz" > "$tmp/ev.bin"
-            xz -dc "$d/srv/cpu.log.xz" > "$tmp/cpu.log"
-            "$SUMT" "$tmp/ev.bin" --conf "$d/load/conf.txt" --warmup "$WARMUP_S" --window "$WINDOW_S" --cpu-linux "$tmp/cpu.log" > "$d/summary.txt.part"
+            CPUARG=()
+            if [ -f "$d/srv/cpu.log.xz" ]; then xz -dc "$d/srv/cpu.log.xz" > "$tmp/cpu.log"; CPUARG=(--cpu-linux "$tmp/cpu.log"); fi   # the Lambda trip has no server CPU to see
+            "$SUMT" "$tmp/ev.bin" --conf "$d/load/conf.txt" --warmup "$WARMUP_S" --window "$WINDOW_S" ${CPUARG[@]+"${CPUARG[@]}"} > "$d/summary.txt.part"
             mv "$d/summary.txt.part" "$d/summary.txt"
             rm -rf "$tmp"
             "$BH/scripts/keep_run.sh" "$d" "$RESROOT/$RUN"
         done
         log "run: stack $STACK pulled; $(find "$RESROOT" -name summary.txt | wc -l | tr -d ' ') summaries in $RESROOT"
         ;;
-    *) echo "usage: run.sh check|plan|runs|pull"; exit 2 ;;
+    *) echo "usage: run.sh check|plan|cold|runs|pull"; exit 2 ;;
     esac
 done

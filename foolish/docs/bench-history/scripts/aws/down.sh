@@ -13,6 +13,15 @@
 # It finds targets by the tag, not by state.env, so a lost state file still
 # cleans up. Each target's tag AND name prefix are checked again just before
 # its delete; a target without both is skipped and printed.
+#
+# THE LAMBDA TRIP (BH_STACK=lambda): first each foolish-bench-lambda-<M>
+# CloudFormation stack (tagged, by name), which deletes everything it made, then
+# M3's SSM parameters and any log group left under /aws/lambda/foolish-bench-lambda-,
+# then the steps above (boxes, role, bucket). Its proof also counts Lambda,
+# DynamoDB, API Gateway, IoT (authorizers, policies, rules), CloudFormation,
+# CloudFront (distributions, functions, policies), SSM, Secrets Manager, log
+# groups, alarms, SNS and schedules by name prefix, and EC2 in both regions.
+# Run it with BH_STACK=lambda only: without BH_STACK it deletes every stack.
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -29,6 +38,33 @@ ok_name() { case $1 in "$SPREFIX"*) return 0 ;; *) echo "SKIP $2 $1: the name la
 fake() { if [ "${BH_DRY_TARGETS:-0}" = 1 ]; then echo "$1"; fi; }
 FAKE_NAME=${BH_DRY_NAME:-${SPREFIX}dry}
 log "down: start stack=${STACK:-all} dry=${DRY:-0}"
+
+if [ "$STACK" = lambda ]; then
+    # ---- the CloudFormation stacks, by name and tag; each takes its resources with it ----
+    lpids=()
+    for st in $(ar "$R1" "$(fake "${SPREFIX}M9")" cloudformation describe-stacks --query "Stacks[?starts_with(StackName, '$SPREFIX')].StackName" --output text | words); do
+        ok_name "$st" stack || continue
+        t=$(ar "$R1" "$PROJECT" cloudformation describe-stacks --stack-name "$st" --query "Stacks[0].Tags[?Key=='$TAG_KEY'].Value" --output text)
+        [ "$t" = "$PROJECT" ] || { echo "SKIP stack $st: tag $t"; continue; }
+        aw "$R1" cloudformation delete-stack --stack-name "$st"
+        log "down: stack $st delete started (CloudFront takes 15 min or more)"
+        if [ "${DRY:-0}" != 1 ]; then
+            ( aws --region "$R1" cloudformation wait stack-delete-complete --stack-name "$st" && log "down: stack $st deleted" || log "down: stack $st did not delete: see its events" ) &
+            lpids+=($!)
+        fi
+    done
+    for p in ${lpids[@]+"${lpids[@]}"}; do wait "$p" || true; done
+    # ---- M3's SSM parameters (the template does not make them) ----
+    for n in $(ar "$R1" "$(fake "/${SPREFIX}dry/x")" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$SPREFIX" --query 'Parameters[].Name' --output text | words); do
+        case $n in "/$SPREFIX"*) ;; *) echo "SKIP parameter $n"; continue ;; esac
+        aw "$R1" ssm delete-parameter --name "$n" && log "down: parameter $n deleted"
+    done
+    # ---- log groups a function wrote after its stack's group went ----
+    for g in $(ar "$R1" "$(fake "/aws/lambda/${SPREFIX}dry")" logs describe-log-groups --log-group-name-prefix "/aws/lambda/$SPREFIX" --query 'logGroups[].logGroupName' --output text | words); do
+        case $g in "/aws/lambda/$SPREFIX"*) ;; *) echo "SKIP log group $g"; continue ;; esac
+        aw "$R1" logs delete-log-group --log-group-name "$g" && log "down: log group $g deleted"
+    done
+fi
 
 # ---- CloudFront (global): the tagged distributions only ----
 CF_ARNS=$(ar "$R1" "$(fake arn:aws:cloudfront::0:distribution/EDRY)" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" ${CF_STK[@]+"${CF_STK[@]}"} --query 'ResourceTagMappingList[].ResourceARN' --output text | words)
@@ -149,8 +185,44 @@ proof() {   # proof SCOPE FILTERS... (EC2 filters) with NAMEPFX and CFTAGS set b
     echo "$scope global s3_buckets $(ar "$R1" "" s3api list-buckets --query "Buckets[?starts_with(Name, '$NAMEPFX')].Name" --output text | cnt)"
     echo "$scope global cloudfront_distributions $(ar "$R1" "" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" ${CFTAGS[@]+"${CFTAGS[@]}"} --query 'ResourceTagMappingList[].ResourceARN' --output text | cnt)"
 }
+# The Lambda trip's proof: every service the trip touched, by the name prefix (and EC2 by the tag).
+lproof() {
+    local P=$SPREFIX region
+    for region in $R1 $R2; do
+        echo "lambda $region instances $(ar "$region" "" ec2 describe-instances --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=lambda" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
+        echo "lambda $region volumes $(ar "$region" "" ec2 describe-volumes --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=lambda" --query 'Volumes[].VolumeId' --output text | cnt)"
+        echo "lambda $region security_groups $(ar "$region" "" ec2 describe-security-groups --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=lambda" --query 'SecurityGroups[].GroupId' --output text | cnt)"
+        echo "lambda $region security_groups_by_name $(ar "$region" "" ec2 describe-security-groups --query "SecurityGroups[?starts_with(GroupName, '$P')].GroupId" --output text | cnt)"
+        echo "lambda $region instances_by_name $(ar "$region" "" ec2 describe-instances --filters "Name=tag:Name,Values=$P*" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
+    done
+    echo "lambda $R1 lambda_functions $(ar "$R1" "" lambda list-functions --query "Functions[?starts_with(FunctionName, '$P')].FunctionName" --output text | cnt)"
+    echo "lambda $R1 dynamodb_tables $(ar "$R1" "" dynamodb list-tables --query "TableNames[?starts_with(@, '$P')]" --output text | cnt)"
+    echo "lambda $R1 apigateway_rest $(ar "$R1" "" apigateway get-rest-apis --query "items[?starts_with(name, '$P')].id" --output text | cnt)"
+    echo "lambda $R1 apigateway_v2 $(ar "$R1" "" apigatewayv2 get-apis --query "Items[?starts_with(Name, '$P')].ApiId" --output text | cnt)"
+    echo "lambda $R1 iot_authorizers $(ar "$R1" "" iot list-authorizers --query "authorizers[?starts_with(authorizerName, '$P')].authorizerName" --output text | cnt)"
+    echo "lambda $R1 iot_policies $(ar "$R1" "" iot list-policies --query "policies[?starts_with(policyName, '$P')].policyName" --output text | cnt)"
+    echo "lambda $R1 iot_rules $(ar "$R1" "" iot list-topic-rules --query "rules[?starts_with(ruleName, 'foolish_bench')].ruleName" --output text | cnt)"
+    echo "lambda $R1 cloudformation_stacks $(ar "$R1" "" cloudformation list-stacks --query "StackSummaries[?starts_with(StackName, '$P') && StackStatus != 'DELETE_COMPLETE'].StackName" --output text | cnt)"
+    echo "lambda global cloudfront_distributions_tagged $(ar "$R1" "" resourcegroupstaggingapi get-resources --resource-type-filters cloudfront:distribution --tag-filters "Key=$TAG_KEY,Values=$PROJECT" "Key=$STACK_KEY,Values=lambda" --query 'ResourceTagMappingList[].ResourceARN' --output text | cnt)"
+    echo "lambda global cloudfront_distributions_by_comment $(ar "$R1" "" cloudfront list-distributions --query "DistributionList.Items[?contains(Comment, '$P')].Id" --output text | cnt)"
+    echo "lambda global cloudfront_functions $(ar "$R1" "" cloudfront list-functions --query "FunctionList.Items[?starts_with(Name, '$P')].Name" --output text | cnt)"
+    echo "lambda global cloudfront_cache_policies $(ar "$R1" "" cloudfront list-cache-policies --type custom --query "CachePolicyList.Items[?starts_with(CachePolicy.CachePolicyConfig.Name, '$P')].CachePolicy.Id" --output text | cnt)"
+    echo "lambda global cloudfront_response_policies $(ar "$R1" "" cloudfront list-response-headers-policies --type custom --query "ResponseHeadersPolicyList.Items[?starts_with(ResponseHeadersPolicy.ResponseHeadersPolicyConfig.Name, '$P')].ResponseHeadersPolicy.Id" --output text | cnt)"
+    echo "lambda global s3_buckets $(ar "$R1" "" s3api list-buckets --query "Buckets[?starts_with(Name, '$P')].Name" --output text | cnt)"
+    echo "lambda global iam_roles $(ar "$R1" "" iam list-roles --query "Roles[?starts_with(RoleName, '$P')].RoleName" --output text | cnt)"
+    echo "lambda global iam_instance_profiles $(ar "$R1" "" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$P')].InstanceProfileName" --output text | cnt)"
+    echo "lambda $R1 ssm_parameters $(ar "$R1" "" ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/$P" --query 'Parameters[].Name' --output text | cnt)"
+    echo "lambda $R1 secretsmanager_secrets $(ar "$R1" "" secretsmanager list-secrets --query "SecretList[?starts_with(Name, '$P')].Name" --output text | cnt)"
+    echo "lambda $R1 log_groups $(ar "$R1" "" logs describe-log-groups --log-group-name-prefix "/aws/lambda/$P" --query 'logGroups[].logGroupName' --output text | cnt)"
+    echo "lambda $R1 cloudwatch_alarms $(ar "$R1" "" cloudwatch describe-alarms --alarm-name-prefix "$P" --query 'MetricAlarms[].AlarmName' --output text | cnt)"
+    echo "lambda $R1 sns_topics $(ar "$R1" "" sns list-topics --query "Topics[?contains(TopicArn, ':$P')].TopicArn" --output text | cnt)"
+    # Every distribution of the account, the trip's or not: production's count before the trip was 5.
+    echo "info global cloudfront_distributions_all $(ar "$R1" "" cloudfront list-distributions --query 'DistributionList.Items[].Id' --output text | cnt)"
+    echo "lambda $R1 scheduler_schedules $(ar "$R1" "" scheduler list-schedules --name-prefix "$P" --query 'Schedules[].Name' --output text | cnt)"
+}
 {
     echo "teardown $(date -u +%Y-%m-%dT%H:%M:%SZ) tag $TAG_KEY=$PROJECT stack=${STACK:-all} dry=${DRY:-0}"
+    [ "$STACK" != lambda ] || lproof
     for k in $(seq 1 "$NSTACKS"); do
         NAMEPFX=${PREFIX}s$k-
         CFTAGS=("Key=$STACK_KEY,Values=$k")
@@ -162,7 +234,9 @@ proof() {   # proof SCOPE FILTERS... (EC2 filters) with NAMEPFX and CFTAGS set b
 } > "$TF"
 cat "$TF"
 # With BH_STACK the proof must be 0 for that stack (the others may still run); without it, for all.
-if awk -v s="${STACK:+s$STACK}" 'NR > 1 && ($1 == s || (s == "" && $1 == "all")) && $4 != 0 { bad = 1 } END { exit bad }' "$TF"; then
+SCOPE=${STACK:+s$STACK}
+[ "$STACK" != lambda ] || SCOPE=lambda
+if awk -v s="$SCOPE" 'NR > 1 && ($1 == s || (s == "" && $1 == "all")) && $4 != 0 { bad = 1 } END { exit bad }' "$TF"; then
     echo "TEARDOWN_OK" | tee -a "$TF"
     [ "${DRY:-0}" = 1 ] || rm -f "$STATE"
 else

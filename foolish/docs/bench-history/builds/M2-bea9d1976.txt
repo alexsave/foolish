@@ -1,0 +1,4 @@
+commit bea9d197689f68597a95df241b7339a30c7fd9cc
+script c_base/tools/build_bootstrap.sh (the commit's own)
+image alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+sha256 bootstrap.zip unpatched 9ec48ef8e2124e5b5813d6a2eec63506e1faf012462de2be6f50e4d73ba42f5c (equals milestones.txt LAMBDA_ZIP_SHA256)

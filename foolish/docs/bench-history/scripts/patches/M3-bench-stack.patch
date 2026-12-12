@@ -1,0 +1,162 @@
+M3-bench-stack: the bench copy of M3's own CloudFormation template (63d24ea39_base/ops/cbase.yaml), for the Lambda trip.
+scripts/aws/up.sh applies it to the template from git and makes the stack itself
+(the commit's deploy.sh never runs: its defaults are production's). Changes:
+- Table is on-demand (PAY_PER_REQUEST). ShippedTable is the table as shipped
+  (PROVISIONED 15/15 RCU/WCU, each index 5/5) for the as-shipped arm. The
+  parameter ActiveTable (ondemand or shipped) picks CBASE_TABLE.
+- Both tables are deleted with the stack (the shipped template retains its table).
+- CloudFront has no alias and its default *.cloudfront.net certificate: no ACM, no DNS.
+- ColdNonce sets BH_COLD_NONCE in the function's environment; a new value makes
+  Lambda start new containers (the cold-start probe).
+Every other resource and setting is the commit's, unchanged.
+
+--- a/c_base/ops/cbase.yaml
++++ b/c_base/ops/cbase.yaml
+@@ -1,4 +1,9 @@
+ AWSTemplateFormatVersion: "2010-09-09"
++# BENCH (bench-history, scripts/patches/M3-bench-stack.patch): an isolated bench
++# copy of this stack. The table is on-demand, and ShippedTable keeps the
++# shipped provisioned capacity for the as-shipped arm (ActiveTable picks one);
++# both are deleted with the stack. CloudFront has no alias and its default
++# certificate. ColdNonce changes the environment, so new containers start.
+ # c_base on AWS: everything the foolish backend runs on, in one stack.
+ #
+ # Upload this file in the CloudFormation console (Create stack > Upload a
+@@ -46,7 +51,7 @@
+       - Label: { default: "Alarms" }
+         Parameters: [AlarmEmail]
+       - Label: { default: "Domain" }
+-        Parameters: [DomainName, CertificateArn, AllowedOrigins]
++        Parameters: [DomainName, AllowedOrigins]
+       - Label: { default: "Names" }
+         Parameters: [FunctionName, TableName]
+       - Label: { default: "Edge cache" }
+@@ -105,11 +110,6 @@
+     Type: String
+     Default: api.foolish.cards
+     Description: The custom domain clients use. CBASE_PUBLIC_URL becomes https://<this>.
+-  CertificateArn:
+-    Type: String
+-    Description: The ACM certificate for DomainName. It MUST be in us-east-1 (N. Virginia) for CloudFront.
+-    AllowedPattern: "arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f-]+"
+-    ConstraintDescription: an ACM certificate ARN in us-east-1
+   AllowedOrigins:
+     Type: String
+     Default: "*"
+@@ -122,6 +122,16 @@
+     Type: String
+     Default: cbase
+     AllowedPattern: "[a-zA-Z0-9_.-]{3,255}"
++  ActiveTable:
++    Type: String
++    Default: ondemand
++    AllowedValues: [ondemand, shipped]
++    Description: BENCH. The table the function uses (CBASE_TABLE). ondemand is Table; shipped is ShippedTable, the shipped provisioned capacity.
++  ColdNonce:
++    Type: String
++    Default: "0"
++    AllowedPattern: "[0-9]{1,20}"
++    Description: BENCH. BH_COLD_NONCE in the function's environment. A new value makes Lambda start new containers (the cold-start probe).
+   DistributionId:
+     Type: String
+     Default: ""
+@@ -147,6 +157,7 @@
+       of that exists, and the backend has no realtime push.
+ 
+ Conditions:
++  UseShipped: !Equals [!Ref ActiveTable, shipped]
+   OriginChecked: !Equals [!Ref OriginEnforced, "yes"]
+   HasIot: !Not [!Equals [!Ref IotEndpoint, ""]]
+   HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+@@ -176,10 +187,45 @@
+   # failed, store_dynamo.c), never billed.
+   Table:
+     Type: AWS::DynamoDB::Table
+-    DeletionPolicy: Retain
+-    UpdateReplacePolicy: Retain
++    DeletionPolicy: Delete
++    UpdateReplacePolicy: Delete
+     Properties:
+       TableName: !Ref TableName
++      BillingMode: PAY_PER_REQUEST
++      AttributeDefinitions:
++        - { AttributeName: pk, AttributeType: S }
++        - { AttributeName: sk, AttributeType: S }
++        - { AttributeName: gsi1pk, AttributeType: S }
++        - { AttributeName: gsi1sk, AttributeType: S }
++        - { AttributeName: gsi2pk, AttributeType: S }
++        - { AttributeName: gsi2sk, AttributeType: S }
++      KeySchema:
++        - { AttributeName: pk, KeyType: HASH }
++        - { AttributeName: sk, KeyType: RANGE }
++      GlobalSecondaryIndexes:
++        - IndexName: gsi1
++          KeySchema:
++            - { AttributeName: gsi1pk, KeyType: HASH }
++            - { AttributeName: gsi1sk, KeyType: RANGE }
++          Projection: { ProjectionType: ALL }
++        - IndexName: gsi2
++          KeySchema:
++            - { AttributeName: gsi2pk, KeyType: HASH }
++            - { AttributeName: gsi2sk, KeyType: RANGE }
++          Projection: { ProjectionType: ALL }
++      PointInTimeRecoverySpecification:
++        PointInTimeRecoveryEnabled: true
++      TimeToLiveSpecification:
++        AttributeName: expires_at
++        Enabled: true
++
++  # BENCH: the table as shipped (PROVISIONED 15/15, indexes 5/5), for the as-shipped arm.
++  ShippedTable:
++    Type: AWS::DynamoDB::Table
++    DeletionPolicy: Delete
++    UpdateReplacePolicy: Delete
++    Properties:
++      TableName: !Sub "${TableName}-shipped"
+       BillingMode: PROVISIONED
+       ProvisionedThroughput: { ReadCapacityUnits: 15, WriteCapacityUnits: 15 }
+       AttributeDefinitions:
+@@ -256,6 +302,8 @@
+                 Resource:
+                   - !GetAtt Table.Arn
+                   - !Sub "${Table.Arn}/index/*"
++                  - !GetAtt ShippedTable.Arn
++                  - !Sub "${ShippedTable.Arn}/index/*"
+               # Realtime over IoT Core: publish under the stream's two prefixes
+               # (realtime.h: u/<user>/... and s/<game>), nothing else.
+               - !If
+@@ -330,7 +378,8 @@
+       Environment:
+         Variables:
+           CBASE_STORE: dynamo
+-          CBASE_TABLE: !Ref Table
++          CBASE_TABLE: !If [UseShipped, !Ref ShippedTable, !Ref Table]
++          BH_COLD_NONCE: !Ref ColdNonce
+           # The JWT secret and the admin token are read from SSM, not set here.
+           CBASE_SECRETS_SSM: !Ref SecretsPrefix
+           CBASE_ALLOWED_ORIGINS: !Ref AllowedOrigins
+@@ -510,14 +559,11 @@
+       DistributionConfig:
+         Comment: !Sub "c_base ${DomainName}"
+         Enabled: true
+-        Aliases: [!Ref DomainName]
+         HttpVersion: http2
+         IPV6Enabled: true
+         PriceClass: PriceClass_100
+         ViewerCertificate:
+-          AcmCertificateArn: !Ref CertificateArn
+-          SslSupportMethod: sni-only
+-          MinimumProtocolVersion: TLSv1.2_2021
++          CloudFrontDefaultCertificate: true
+         Origins:
+           - Id: function
+             # https://<id>.lambda-url.<region>.on.aws/ -> the host name.
+@@ -832,6 +878,8 @@
+     Value: !Ref Distribution
+   TableName:
+     Value: !Ref Table
++  ShippedTableName:
++    Value: !Ref ShippedTable
+   IotAuthorizerName:
+     Condition: HasIot
+     Description: The IoT Core custom authorizer the edge names on /mqtt.
