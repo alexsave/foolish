@@ -20,6 +20,8 @@
 #     per address) refuses the bench's sign-ups from one address.
 #   - the seed and migrations are applied by psql in the brief's order (seed,
 #     then migrations), so the CLI's own runner (migrations, then seed) is off.
+#     A row with sql_order=cli takes the CLI's order instead: M0's seed.sql drops
+#     and makes the whole schema and says it runs after the migrations.
 #   - the vault secret service_role_key, which seed.sql tells the operator to
 #     create for the heartbeat cron.
 #   - functions/.env: JWT_VERIFY_KEYS (M0 on: auth.ts refuses every request
@@ -101,6 +103,9 @@ set +a
 
 # The SQL, in the brief's order. A statement that fails is recorded, not hidden.
 KONG="http://supabase_kong_$PID:8000"
+# sql_order=cli in the row: migrations, then seed.sql, as `supabase start` applied them
+# (a seed that drops and makes the whole schema, written to run after the migrations).
+ORDER=$(awk -v l="$L" '$1 == l { for (i = 5; i <= NF; i++) if ($i ~ /^sql_order=/) { sub(/^sql_order=/, "", $i); print $i } }' "$D/milestones.txt")
 apply() {   # apply FILE NAME
     sed "s#https://wngpfwmwkltonwosqflx.supabase.co#$KONG#g" "$1" | psql "$DB" -q -v ON_ERROR_STOP=0 -f - > "$O/sql_$2.log" 2>&1
     local n
@@ -114,10 +119,12 @@ apply() {   # apply FILE NAME
     echo "config [inbucket] renamed [local_smtp] (CLI 3.1.0)"
     echo "config [auth.rate_limit] sign_in_sign_ups = 1000000"
     echo "config services excluded: studio logflare vector imgproxy storage-api mailpit postgres-meta supavisor"
-    echo "sql order seed.sql, migrations in name order, deviations; pg_cron URL -> $KONG"
+    if [ "$ORDER" = cli ]; then echo "sql order migrations in name order, seed.sql, deviations (the CLI's order: the row's sql_order=cli); pg_cron URL -> $KONG"
+    else echo "sql order seed.sql, migrations in name order, deviations; pg_cron URL -> $KONG"; fi
 } > "$O/conf.txt"
-apply "$O/sql/seed.sql" seed
-for f in $(find "$O/sql/migrations" -name '*.sql' | sort); do apply "$f" "$(basename "$f" .sql)"; done
+migrations() { for f in $(find "$O/sql/migrations" -name '*.sql' | sort); do apply "$f" "$(basename "$f" .sql)"; done; }
+if [ "$ORDER" = cli ]; then migrations; apply "$O/sql/seed.sql" seed
+else apply "$O/sql/seed.sql" seed; migrations; fi
 # shellcheck source=deviations.sh
 . "$D/deviations.sh"
 COMMIT=$(awk -v l="$L" '$1 == l { print $2 }' "$D/milestones.txt")

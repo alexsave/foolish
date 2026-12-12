@@ -51,6 +51,8 @@ if [ "$ADAPTER" = express ]; then
     for b in build_client_express build_server_express; do
         "$D/$b.sh" "$COMMIT" > "$BH_WORK/$b.log" 2>&1 || { cat "$BH_WORK/$b.log"; exit 1; }
     done
+elif [ $SBERA = 1 ] && [ "$ADAPTER" != sbphoenix ]; then
+    "$D/build_client_sb.sh" "$COMMIT" "$ADAPTER" > "$BH_WORK/build_client_sb_$L.log" 2>&1 || { cat "$BH_WORK/build_client_sb_$L.log"; exit 1; }
 else
     "$D/build_client.sh" "$COMMIT" "$ADAPTER"
 fi

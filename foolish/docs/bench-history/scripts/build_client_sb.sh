@@ -1,0 +1,86 @@
+#!/bin/bash
+# build_client_sb.sh COMMIT ADAPTER - builds the bench-history client of a
+# Supabase-era milestone before M1, whose tree has the kernel at c/ (the
+# foolish repository before the monorepo) and no c_base. ADAPTER picks the
+# harness file ad_<ADAPTER>.c.
+#
+#   BH_WORK=<scratch dir> scripts/build_client_sb.sh 2a2ec5974 sbm0
+#
+# The kernel is the commit's own: `git archive COMMIT c`, the sha256 of every
+# c/src file checked against `git show COMMIT:path`, and the commit's own make
+# builds its CORE_OBJ (the engine, legal moves, views, wires and client table)
+# with its own CFLAGS. The harness files are built with this tree's c_base
+# flags (-Werror included) and linked with those objects and the commit's
+# LDFLAGS. The server is the Supabase stack (sb_stack.sh), not built here.
+#
+# Writes $BH_WORK/<COMMIT>/bin/{bh-client,bh-merge,bh-summary,bh-cpu} and build_info.txt.
+set -euo pipefail
+C=${1:?usage: build_client_sb.sh COMMIT ADAPTER}
+AD=${2:?usage: build_client_sb.sh COMMIT ADAPTER}
+: "${BH_WORK:?set BH_WORK to a scratch directory}"
+D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+H=$(cd "$D/../harness" && pwd)
+[ -f "$H/ad_$AD.c" ] || { echo "build_client_sb: no harness/ad_$AD.c"; exit 2; }
+REPO=$(git -C "$H" rev-parse --show-toplevel)
+FULL=$(git -C "$REPO" rev-parse "$C^{commit}")
+O=$BH_WORK/$C
+mkdir -p "$O/bin" "$O/obj"
+"$D/harness_gates.sh" "$H"
+
+if [ ! -f "$O/src/.complete" ]; then
+    rm -rf "$O/src"
+    mkdir -p "$O/src"
+    git -C "$REPO" archive "$FULL" c | tar x -C "$O/src"
+    touch "$O/src/.complete"
+fi
+sha() { shasum -a 256 | cut -d' ' -f1; }
+checked=0
+while IFS= read -r p; do
+    [ "$(git -C "$REPO" show "$FULL:$p" | sha)" = "$(sha < "$O/src/$p")" ] || { echo "build_client_sb: $p differs from $C"; exit 1; }
+    checked=$((checked + 1))
+done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" -- c/src | grep -E '\.(c|h)$')
+echo "build_client_sb: $checked source files equal $C"
+
+K=$O/src/c
+kv=$(make -C "$K" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
+bh_vars: ; @printf 'KOBJ=%s\nKCF=%s\nKLD=%s\n' '$(CORE_OBJ)' '$(CFLAGS)' '$(LDFLAGS)'
+MK
+)
+read -r -a KOBJ <<< "$(printf '%s\n' "$kv" | sed -n 's/^KOBJ=//p')"
+read -r -a KLD <<< "$(printf '%s\n' "$kv" | sed -n 's/^KLD=//p')"
+make -C "$K" -s -j"${BH_JOBS:-6}" "${KOBJ[@]}" > "$O/kernel_build.log" 2>&1 || { echo "build_client_sb: the kernel of $C does not build:"; grep -m 20 -E 'error' "$O/kernel_build.log"; exit 1; }
+
+CB=$REPO/c_base
+vars=$(make -C "$CB" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
+bh_vars: ; @printf 'CBF=%s\nLD=%s\n' '$(CB_CFLAGS)' '$(LDLIBS)'
+MK
+)
+read -r -a CBF_A <<< "$(printf '%s\n' "$vars" | sed -n 's/^CBF=//p')"
+# The commit's kernel headers only: drop this tree's kernel include and the kernel
+# sizes c_base sets (-DMAX_*); the commit's make built its objects without them.
+f=()
+for x in "${CBF_A[@]}"; do case $x in -I../foolish/c/src|-I../shared/c|-DMAX_*) ;; *) f+=("$x") ;; esac; done
+CBF_A=("${f[@]}")
+read -r -a LD_A <<< "$(printf '%s\n' "$vars" | sed -n 's/^LD=//p')"
+objs=()
+for f in bh_core "ad_$AD" bh_net; do
+    (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -I"$K/src" -c "$H/$f.c" -o "$O/obj/$f.o")
+    objs+=("$O/obj/$f.o")
+done
+kobjs=()
+for x in "${KOBJ[@]}"; do kobjs+=("$K/$x"); done
+cc "${objs[@]}" "${kobjs[@]}" -o "$O/bin/bh-client" "${LD_A[@]}" "${KLD[@]}"
+for t in bh_merge bh_summary bh_cpu; do
+    cc -std=c11 -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -O2 -Wall -Wextra -Werror -o "$O/bin/${t/_/-}" "$H/$t.c"
+done
+{
+    echo "commit $FULL"
+    echo "harness_commit $(git -C "$REPO" rev-parse HEAD)$(git -C "$REPO" status --porcelain -- "$H" | grep -q . && echo -dirty)"
+    echo "era supabase $AD"
+    echo "seat_model process"
+    echo "source_files_equal_commit $checked"
+    echo "kernel the commit's c/Makefile CORE_OBJ, its CFLAGS and LDFLAGS"
+    echo "host $(uname -sm)"
+    echo "cc $(cc --version | head -1)"
+} > "$O/build_info.txt"
+cat "$O/build_info.txt"

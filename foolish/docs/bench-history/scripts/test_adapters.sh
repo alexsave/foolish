@@ -1,7 +1,7 @@
 #!/bin/bash
 # test_adapters.sh - builds and runs the unit tests of the adapters that link a
 # milestone's own kernel: test_phoenix.c (ad_phoenix.c, M2) and test_mqtt.c
-# (ad_mqtt.c, M3). Each links the objects build_client.sh made for its commit
+# (ad_mqtt.c, M3), and test_sbm0.c (ad_sbm0.c, M0). Each links the objects build_client.sh made for its commit
 # (run here first, so the sha gate holds for them too). It also runs
 # test_pace.c, the move ceiling (bh_pace.h), which needs no kernel.
 #   BH_WORK=<scratch dir> scripts/test_adapters.sh
@@ -29,4 +29,45 @@ MK
     (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=0 "$H/test_$AD.c" "$H/bh_net.c" "${lib_objs[@]}" -o "$T" "${LD_A[@]}")
     "$T" || rc=1
 done
+# M0 (build_client_sb.sh's kernel objects), and its ported TS encoders against
+# sdk/ts/wire/awire.ts of the commit, run by node on the same inputs.
+M0=2a2ec5974
+"$D/build_client_sb.sh" "$M0" sbm0 > "$BH_WORK/test_adapters_build_$M0.log" 2>&1 || { cat "$BH_WORK/test_adapters_build_$M0.log"; exit 1; }
+K=$BH_WORK/$M0/src/c
+kv=$(make -C "$K" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
+bh_vars: ; @printf 'KOBJ=%s\nKLD=%s\n' '$(CORE_OBJ)' '$(LDFLAGS)'
+MK
+)
+read -r -a KOBJ <<< "$(printf '%s\n' "$kv" | sed -n 's/^KOBJ=//p')"
+read -r -a KLD <<< "$(printf '%s\n' "$kv" | sed -n 's/^KLD=//p')"
+kobjs=()
+for x in "${KOBJ[@]}"; do kobjs+=("$K/$x"); done
+CB=$(git -C "$H" rev-parse --show-toplevel)/c_base
+vars=$(make -C "$CB" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'
+bh_vars: ; @printf 'CBF=%s\nLD=%s\n' '$(CB_CFLAGS)' '$(LDLIBS)'
+MK
+)
+read -r -a CBF_A <<< "$(printf '%s\n' "$vars" | sed -n 's/^CBF=//p')"
+# The commit's kernel headers only: drop this tree's kernel include and the kernel
+# sizes c_base sets (-DMAX_*); the commit's make built its objects without them.
+f=()
+for x in "${CBF_A[@]}"; do case $x in -I../foolish/c/src|-I../shared/c|-DMAX_*) ;; *) f+=("$x") ;; esac; done
+CBF_A=("${f[@]}")
+read -r -a LD_A <<< "$(printf '%s\n' "$vars" | sed -n 's/^LD=//p')"
+T=$BH_WORK/$M0/bin/test_sbm0
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -I"$K/src" "$H/test_sbm0.c" "$H/bh_net.c" "${kobjs[@]}" -o "$T" "${LD_A[@]}" "${KLD[@]}" 2> /dev/null)
+"$T" || rc=1
+TS=$BH_WORK/$M0/ts
+mkdir -p "$TS"
+git -C "$H" show "$M0:sdk/ts/wire/awire.ts" > "$TS/awire.ts"
+cat > "$TS/wire.mts" <<'JS'
+import { encodeActionRequest, decodeActionResponse } from './awire.ts';
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
+const req = [['5f3a9c', [0, 1, 12], 0], ['abcdef', [1, 1, 20, 7], 1], ['0123456789abcdef', [3, 0], 0x01020304], ['z', [2, 2, 5, 18], 0xffffffff]];
+for (const [g, w, v] of req) console.log('req ' + hex(encodeActionRequest(g, new Uint8Array(w), v)));
+const resp = [[1, 0, 0, 7, 0, 0, 0], [1, 1, 100, 0x10, 0x27, 0, 0], [1, 2, 0, 0xff, 0xff, 0xff, 0xff]];
+for (const r of resp) { const d = decodeActionResponse(new Uint8Array(r)); console.log(d ? `resp ${d.status} ${d.rejectCode} ${d.version}` : 'resp null'); }
+JS
+node "$TS/wire.mts" > "$TS/ts.txt"; [ -s "$TS/ts.txt" ] || { echo "FAIL test_sbm0: node gave no output"; rc=1; }
+if diff <("$T" --wire) "$TS/ts.txt"; then echo "test_sbm0: the ported encoders equal the TS output"; else echo "FAIL test_sbm0: the ported encoders differ from the TS output"; rc=1; fi
 exit $rc

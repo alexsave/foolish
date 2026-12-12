@@ -58,6 +58,7 @@ typedef struct {
     const char *client_info;   // the X-Client-Info value of the era's supabase-js
     char token[SB_TOKEN_MAX], uid[64];
     int browser, max_age_s;
+    int fn_max_age_s;          // the Access-Control-Max-Age of /functions/v1 (cors.ts), 0: max_age_s
     SbPre pre[SB_PREFLIGHT_MAX];
     int npre;
     int vsn2;                  // 1: Phoenix vsn 2.0.0 arrays; 0: vsn 1.0.0 objects
@@ -124,7 +125,9 @@ static inline int sb_raw(Sb *s, const char *method, const char *path, const char
 // The browser's preflight for PATH, when its cache entry has expired.
 static inline void sb_preflight(Sb *s, const char *method, const char *path, int has_body) {
     if (!s->browser) return;
-    int64_t now = sb_ms(), ttl = (int64_t)(s->max_age_s > 0 ? s->max_age_s : 5) * 1000;
+    int age = s->max_age_s > 0 ? s->max_age_s : 5;
+    if (s->fn_max_age_s > 0 && strncmp(path, "/functions/v1/", 14) == 0) age = s->fn_max_age_s;
+    int64_t now = sb_ms(), ttl = (int64_t)age * 1000;
     int slot = -1, oldest = 0;
     for (int i = 0; i < s->npre; i++) {
         if (strcmp(s->pre[i].path, path) == 0) { slot = i; break; }
@@ -176,6 +179,30 @@ static inline int sb_sign_up(Sb *s, const char *email, const char *username) {
         return -1;
     }
     return 0;
+}
+
+// Standard base64 (with or without padding) into OUT: its length, or -1.
+static inline int sb_b64_decode(const char *in, int n, uint8_t *out, int cap) {
+    uint32_t acc = 0;
+    int bits = 0, k = 0;
+    for (int i = 0; i < n; i++) {
+        int c = (unsigned char)in[i], v;
+        if (c >= 'A' && c <= 'Z') v = c - 'A';
+        else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+        else if (c >= '0' && c <= '9') v = c - '0' + 52;
+        else if (c == '+') v = 62;
+        else if (c == '/') v = 63;
+        else if (c == '=') break;
+        else return -1;
+        acc = acc << 6 | (uint32_t)v;
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            if (k >= cap) return -1;
+            out[k++] = (uint8_t)(acc >> bits);
+        }
+    }
+    return k;
 }
 
 // ---- the socket ----
