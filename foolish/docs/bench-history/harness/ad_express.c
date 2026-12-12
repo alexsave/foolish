@@ -292,7 +292,8 @@ struct BhAd {
     int have, started, over, lobby;
     uint32_t bver, held_idx;
     uint64_t held_board;
-    int64_t last_fetch;
+    int64_t last_fetch, changed;   // the last status fetch; the last change of the board
+    int dumped;
 };
 
 const char *ad_name(void) { return "express-http-ws-json"; }
@@ -394,7 +395,7 @@ static void adopt(BhAd *a, const View *v, uint32_t idx, int newest) {
         return;
     }
     if (!newest && a->have && idx < a->held_idx) return;
-    if (!a->have || v->board != a->held_board) a->bver++;
+    if (!a->have || v->board != a->held_board) { a->bver++; a->changed = bh_now_us(); a->dumped = 0; }
     a->have = 1;
     a->lobby = 0;
     a->cur = *v;
@@ -640,6 +641,15 @@ void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_m
     if (*status == BH_ST_PLAY) {
         Move mv[MOVES_MAX];
         *can_move = legal(a, mv) > 0;
+        // A board with no move for 30 s (the server's timer ends a round in 25 s at most): say so once, for the log.
+        if (!*can_move && !a->dumped && bh_now_us() - a->changed > 30000000) {
+            const View *v = &a->cur;
+            a->dumped = 1;
+            int cov = 0;
+            for (int i = 0; i < v->ntable; i++) cov += v->table[i].has_d;
+            fprintf(stderr, "ad_express: seat %d game %s: no move for 30 s: status %s first %d cur %d me %d hands %d/%d deck %d flipped %d table %d covered %d\n",
+                    a->seat, a->gid, v->status, v->first, v->cur, v->me, v->hl[0], v->hl[1], v->deck, v->has_flipped, v->ntable, cov);
+        }
     }
 }
 
