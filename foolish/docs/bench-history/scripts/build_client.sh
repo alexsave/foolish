@@ -1,13 +1,17 @@
 #!/bin/bash
-# build_client.sh COMMIT - builds one milestone's server for this machine and
-# the bench-history client linked against that milestone's own kernel client.
+# build_client.sh COMMIT [ADAPTER] - builds one milestone's server for this
+# machine and the bench-history client linked against that milestone's own
+# kernel client. ADAPTER (milestones.txt's column, default ws) picks the
+# harness file: ws ad_ws.c (#391 on), mqtt ad_mqtt.c (M3), phoenix
+# ad_phoenix.c (M2).
 #
 #   BH_WORK=<scratch dir> scripts/build_client.sh cef6bcb3b
+#   BH_WORK=<scratch dir> scripts/build_client.sh 63d24ea39 mqtt
 #
 # Writes $BH_WORK/<COMMIT>/:
 #   src/              the commit's c_base, foolish/c, foolish/server and shared (git archive)
 #   bin/cbase         the server for this machine (c_base's own make build/cbase)
-#   bin/bh-client     bh_core.c + ad_ws.c + bh_net.c + the commit's own objects
+#   bin/bh-client     bh_core.c + the adapter + bh_net.c + the commit's own objects
 #   build_info.txt    the commit, the era, the compiler, the libraries, the source check
 #
 # The server and the kernel client are the commit's files as they are: the
@@ -16,7 +20,9 @@
 # build, the script stops and prints the error: it never patches the server.
 # The Linux binary the nano runs comes from build_server_docker.sh.
 set -euo pipefail
-C=${1:?usage: build_client.sh COMMIT}
+C=${1:?usage: build_client.sh COMMIT [ADAPTER]}
+AD=${2:-ws}
+case $AD in ws|mqtt|phoenix) ;; *) echo "build_client: adapter $AD is not one of ws, mqtt, phoenix"; exit 2 ;; esac
 : "${BH_WORK:?set BH_WORK to a scratch directory}"
 H=$(cd "$(dirname "${BASH_SOURCE[0]}")/../harness" && pwd)
 REPO=$(git -C "$H" rev-parse --show-toplevel)
@@ -67,14 +73,19 @@ read -r -a LD_A <<< "$LD"
 
 DELTA=0
 grep -q "client_delta_attach" "$O/src/foolish/c/src/client_table.h" && DELTA=1
-echo "build_client: client $C (BH_DELTA=$DELTA)"
+case $AD in
+ws) ERA=$( [ $DELTA = 1 ] && echo ws-netwire-delta || echo ws-netwire) ;;
+mqtt) ERA=mqtt-netwire ;;
+phoenix) ERA=phoenix-supabase ;;
+esac
+echo "build_client: client $C (adapter $AD, BH_DELTA=$DELTA)"
 
 # The harness's own files: c_base's flags, -Werror included.
 objs=()
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/bh_core.c" -o "$O/obj/bh_core.o")
-(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/ad_ws.c" -o "$O/obj/ad_ws.o")
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/ad_$AD.c" -o "$O/obj/ad_$AD.o")
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -c "$H/bh_net.c" -o "$O/obj/bh_net.o")
-objs+=("$O/obj/bh_core.o" "$O/obj/ad_ws.o" "$O/obj/bh_net.o")
+objs+=("$O/obj/bh_core.o" "$O/obj/ad_$AD.o" "$O/obj/bh_net.o")
 
 # The commit's own objects, as its make built them for its server.
 lib_objs=()
@@ -89,7 +100,7 @@ done
 {
     echo "commit $FULL"
     echo "harness_commit $(git -C "$REPO" rev-parse HEAD)$(git -C "$REPO" status --porcelain -- "$H" | grep -q . && echo -dirty)"
-    echo "era $( [ $DELTA = 1 ] && echo ws-netwire-delta || echo ws-netwire) BH_DELTA=$DELTA"
+    echo "era $ERA BH_DELTA=$DELTA"
     echo "seat_model process"
     echo "source_files_equal_commit $checked"
     echo "host $(uname -sm)"

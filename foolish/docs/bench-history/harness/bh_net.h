@@ -50,7 +50,9 @@ int bn_request(BnConn *c, const BnTarget *t, const char *method, const char *pat
                size_t *out_len, int *close_after);
 
 // A WebSocket on PATH: the connection after a 101 with the right accept, or NULL.
-// Bytes the server sent behind the 101 stay in the connection.
-BnConn *bn_ws_open(const BnTarget *t, const char *path);
+// PROTO: the subprotocol to offer (Sec-WebSocket-Protocol), and the 101 must
+// name it; NULL offers none. Bytes the server sent behind the 101 stay in the
+// connection.
+BnConn *bn_ws_open(const BnTarget *t, const char *path, const char *proto);
 
 #endif

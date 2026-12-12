@@ -382,7 +382,7 @@ static void ws_text(BhAd *a, const char *s, int op) {
 }
 
 static int ws_open(BhAd *a) {
-    a->ws = bn_ws_open(&a->ws_t, "/");
+    a->ws = bn_ws_open(&a->ws_t, "/", NULL);
     a->wsn = 0;
     if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     char m[160];

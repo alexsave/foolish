@@ -12,6 +12,11 @@
 // client_delta_attach, #407/#408 on): a cast can be a delta, rebuilt on the
 // board the slot kept, so the seat attaches a ClientDelta and hands the kept
 // board to client_cast_open. Before it, client_cast_open takes no board.
+//
+// THE STREAM. The netclient names the stream's path (nc_req_stream) and owns
+// every byte on it; this file only frames them. BH_STREAM_PROTO is the
+// WebSocket subprotocol to offer: none for /ws (#391 on), "mqtt" for M3's
+// /mqtt, where the netclient's bytes are MQTT 3.1.1 packets (ad_mqtt.c).
 #include "bh.h"
 #include "bh_rand.h"
 
@@ -34,6 +39,11 @@
 #include <strings.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+#ifndef BH_STREAM_PROTO
+#define BH_STREAM_PROTO NULL
+#define BH_AD_NAME (BH_DELTA ? "ws-netwire-delta" : "ws-netwire")
+#endif
 
 #ifndef BH_DELTA
 #error "BH_DELTA must be 0 or 1 (scripts/build_client.sh sets it from the milestone's client_table.h)"
@@ -66,7 +76,7 @@ struct BhAd {
     int can_have, can;
 };
 
-const char *ad_name(void) { return BH_DELTA ? "ws-netwire-delta" : "ws-netwire"; }
+const char *ad_name(void) { return BH_AD_NAME; }
 
 // ---- HTTP: one kept-alive connection ----
 static int send_req(BhAd *a, const NcRequest *q) {
@@ -120,7 +130,7 @@ static int stream_open(BhAd *a) {
     char path[NC_PATH_MAX + 1];
     memcpy(path, q->path, q->path_len);
     path[q->path_len] = 0;
-    a->ws = bn_ws_open(&a->net, path);
+    a->ws = bn_ws_open(&a->net, path, BH_STREAM_PROTO);
     a->wsn = 0;
     if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     nc_stream_opened(cb_now_ms());
@@ -218,18 +228,10 @@ static void pump(BhAd *a) {
     stream_flush(a);
 }
 
-static void stream_read(BhAd *a) {
-    ssize_t r = bn_read(a->ws, a->wsin + a->wsn, WSIN_MAX - a->wsn);
-    if (r <= 0) {
-        if (r < 0 && (errno == EINTR || errno == EAGAIN)) return;
-        bh_note_err(a->seat, "stream_closed", r < 0 ? errno : 0);
-        bn_close(a->ws);
-        a->ws = NULL;
-        nc_stream_closed(cb_now_ms());
-        stream_open(a);
-        return;
-    }
-    a->wsn += (size_t)r;
+// Every whole frame in the seat's input, in order: a frame's payload goes to
+// the netclient whole, and the netclient joins what one frame carries to the
+// next (an MQTT packet may span messages, and one message may carry several).
+static void ws_frames(BhAd *a) {
     size_t off = 0;
     for (;;) {
         cb_ws_frame f;
@@ -247,6 +249,21 @@ static void stream_read(BhAd *a) {
     }
     memmove(a->wsin, a->wsin + off, a->wsn - off);
     a->wsn -= off;
+}
+
+static void stream_read(BhAd *a) {
+    ssize_t r = bn_read(a->ws, a->wsin + a->wsn, WSIN_MAX - a->wsn);
+    if (r <= 0) {
+        if (r < 0 && (errno == EINTR || errno == EAGAIN)) return;
+        bh_note_err(a->seat, "stream_closed", r < 0 ? errno : 0);
+        bn_close(a->ws);
+        a->ws = NULL;
+        nc_stream_closed(cb_now_ms());
+        stream_open(a);
+        return;
+    }
+    a->wsn += (size_t)r;
+    ws_frames(a);
 }
 
 static int submit(BhAd *a, int kind, const void *bytes, int n, int64_t intent) {

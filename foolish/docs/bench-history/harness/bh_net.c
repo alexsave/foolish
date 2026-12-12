@@ -294,15 +294,16 @@ int bn_request(BnConn *c, const BnTarget *t, const char *method, const char *pat
     return status;
 }
 
-BnConn *bn_ws_open(const BnTarget *t, const char *path) {
+BnConn *bn_ws_open(const BnTarget *t, const char *path, const char *proto) {
     BnConn *c = bn_open(t);
     if (!c) return NULL;
-    char req[HEAD_MAX], host[300];
+    char req[HEAD_MAX], host[300], offer[96] = "";
     host_hdr(t, host, sizeof host);
+    if (proto) snprintf(offer, sizeof offer, "Sec-WebSocket-Protocol: %s\r\n", proto);
     int n = snprintf(req, sizeof req,
                      "GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                     "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n%s\r\n",
-                     path, host, t->extra ? t->extra : "");
+                     "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n%s%s\r\n",
+                     path, host, offer, t->extra ? t->extra : "");
     if (n <= 0 || (size_t)n >= sizeof req || bn_write(c, req, (size_t)n)) { bn_close(c); return NULL; }
     // Byte by byte up to the blank line, so a frame right behind the 101 stays in the connection.
     char head[HEAD_MAX];
@@ -317,6 +318,12 @@ BnConn *bn_ws_open(const BnTarget *t, const char *path) {
     if (sscanf(head, "HTTP/1.1 %d", &status) != 1 || status != 101 ||
         !header(head, hl, "sec-websocket-accept", accept, sizeof accept) ||
         strcmp(accept, "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") != 0) {
+        bn_close(c);
+        return NULL;
+    }
+    // RFC 6455 4.1: a client that offered a subprotocol fails a 101 that does not name it.
+    char named[96];
+    if (proto && (!header(head, hl, "sec-websocket-protocol", named, sizeof named) || strcmp(named, proto) != 0)) {
         bn_close(c);
         return NULL;
     }
