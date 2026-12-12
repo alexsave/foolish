@@ -8,11 +8,25 @@
 #   CBASE_REQ_WORKERS  2 on a nano at #391/#399 (picked from the CPUs then), 1 from bde17c012
 #   CBASE_LOOP_CPU, CBASE_BG_CPU  from #425: auto (empty)
 #   CBASE_CAST_DELTA   from #408: 1
-# Later phases add the Supabase milestones (M1, M2: hum96 and a capped sat96
-# only, as the Free plan allows 200 Realtime connections) and M3 (/v1 + MQTT).
+# Later phases add the Supabase milestone M1 (hum96 and a capped sat96 only, as
+# the Free plan allows 200 Realtime connections).
+# M2 and M3 ran on Lambda in production: one request per container. Locally
+# `cbase serve` stands in for it with CBASE_REQ_WORKERS=1, which is also what
+# M2 needs to run at all: its replay codec keeps scratch in plain globals, two
+# games that end on two pool threads race in it, and at 4 workers the server
+# refused replay codes and then crashed (SIGSEGV) in a sat run. M3 made those
+# globals _Thread_local.
+# M2: the Supabase facade (GoTrue, /functions/v1, PostgREST, Phoenix on
+# /realtime/v1/websocket); run_local.sh sets CBASE_ANON_KEY and the client's BH_ANON_KEY.
+# M3: /v1 and MQTT on /mqtt. BLOCKED for hum96 and sat96 as the commit is: its
+# rate limits are compiled in (src/app/limits.c, no knob): 5 sign-ups per address
+# per hour, 60 per container per hour, 20 creates per account per 10 minutes.
+# One load box is one address, so 192 seats cannot sign up. hum2 is its functional check.
 # M-6: the Express + ws server of textVersion/network (HTTP JSON :3009, ws :3001), e4245f12e of 2025-06-26.
 # No CBASE knob; the server's node and npm are in the build record (build_server_express.sh).
 M-6 e4245f12e express hum192,sat192,hum96,sat96
+M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
+M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M5 439020093 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M6 9c5057b64 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU= CBASE_BG_CPU= CBASE_CAST_DELTA=1

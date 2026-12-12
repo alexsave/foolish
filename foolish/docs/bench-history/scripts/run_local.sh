@@ -9,6 +9,7 @@
 # THE SHAPES (the games count is part of each name, and so of each run's label):
 #   hum192  192 games, think 2 to 4 s        sat192  192 games, think 0
 #   hum96    96 games, think 2 to 4 s        sat96    96 games, think 0
+#   hum2      2 games, think 2 to 4 s        sat2      2 games, think 0   (functional checks)
 # With no SHAPE, the milestone's own list in milestones.txt runs.
 # BH_WARMUP (default 10) and BH_WINDOW (default 60) set the window; the client
 # plays for warmup + window + 5 s, then listens 3 s more.
@@ -36,7 +37,7 @@ RESROOT=$(cd "$D/.." && pwd)/results/local
 line=$(awk -v l="$L" '$1 == l' "$D/milestones.txt")
 [ -n "$line" ] || { echo "run_local: no milestone $L in milestones.txt"; exit 2; }
 read -r _ COMMIT ADAPTER SHAPELIST KNOBS <<< "$line"
-case $ADAPTER in ws|express) ;; *) echo "run_local: adapter $ADAPTER is not built yet (ws and express are)"; exit 2 ;; esac
+case $ADAPTER in ws|mqtt|phoenix|express) ;; *) echo "run_local: adapter $ADAPTER is not one of ws, mqtt, phoenix, express"; exit 2 ;; esac
 PORT=${BH_PORT:-$( [ "$ADAPTER" = express ] && echo 13009 || echo 18181)}   # express: the ws port is PORT - 8 (ad_express.c)
 if [ $# -gt 0 ]; then SHAPES=("$@"); else IFS=, read -r -a SHAPES <<< "$SHAPELIST"; fi
 
@@ -46,7 +47,7 @@ if [ "$ADAPTER" = express ]; then
         "$D/$b.sh" "$COMMIT" > "$BH_WORK/$b.log" 2>&1 || { cat "$BH_WORK/$b.log"; exit 1; }
     done
 else
-    "$D/build_client.sh" "$COMMIT"
+    "$D/build_client.sh" "$COMMIT" "$ADAPTER"
 fi
 B=$BH_WORK/$COMMIT/bin
 
@@ -56,6 +57,8 @@ shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US"
     sat192) echo "192 0 0" ;;
     hum96) echo "96 2000000 4000000" ;;
     sat96) echo "96 0 0" ;;
+    hum2) echo "2 2000000 4000000" ;;
+    sat2) echo "2 0 0" ;;
     *) echo "run_local: unknown shape $1" >&2; exit 2 ;;
     esac
 }
@@ -72,7 +75,9 @@ if [ "$TLS" = 1 ]; then
     sed -n '/BEGIN PRIVATE KEY/,/END PRIVATE KEY/p' "$LT" | sed -E 's/^[^"]*"//; s/\\n"[;]?$//' > "$CERTS/key.pem"
     chmod 600 "$CERTS/key.pem"
     printf 'foreground = yes\npid =\n[bh]\naccept = 0.0.0.0:%s\nconnect = host.docker.internal:%s\ncert = /c/cert.pem\nkey = /c/key.pem\n' "$TLS_PORT" "$PORT" > "$CERTS/stunnel.conf"
-    IMG=$(sed -n 's/^IMAGE="\(.*\)"$/\1/p' "$BH_WORK/$COMMIT/src/c_base/providers/aws/ops/build_bootstrap.sh")
+    BB=$BH_WORK/$COMMIT/src/c_base/providers/aws/ops/build_bootstrap.sh
+    [ -f "$BB" ] || BB=$BH_WORK/$COMMIT/src/c_base/tools/build_bootstrap.sh   # M2, M3
+    IMG=$(sed -n 's/^IMAGE="\(.*\)"$/\1/p' "$BB")
     FRONT=bh-tls-front-$$
     docker run -d --rm --name "$FRONT" --platform linux/arm64 -p "$TLS_PORT:$TLS_PORT" -v "$CERTS":/c:ro "$IMG" \
         sh -c 'apk add --no-cache stunnel > /dev/null && exec stunnel /c/stunnel.conf' > /dev/null
@@ -124,10 +129,19 @@ for S in "${SHAPES[@]}"; do
         [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
     else
         # The server's env: the campaign's (memtest/harness/grav/pkg/srv.sh) and the milestone's knobs.
-        envs=(PATH=/usr/bin:/bin HOME="$DB" CBASE_PUBLIC_URL=http://bench.local CBASE_STORE=sqlite CBASE_DB="$DB/cbase.sqlite"
+        # A setting the build does not read (its name in no C file of its server) is not set, and env.txt says so.
+        reads() { grep -rqs --include='*.c' --include='*.h' --exclude-dir=test --exclude-dir=fuzz --exclude-dir=bench "\"$1\"" "$BH_WORK/$COMMIT/src/c_base"; }
+        base=(CBASE_PUBLIC_URL=http://bench.local CBASE_STORE=sqlite CBASE_DB="$DB/cbase.sqlite"
               "CBASE_LISTEN=127.0.0.1:$PORT" CBASE_RATED_MIN_AGE=0 CBASE_MAX_CONNS=16384 CBASE_LISTEN_BACKLOG=4096
               CBASE_LIMIT_CREATE_USER=1000000 CBASE_LIMIT_BUMP_USER=1000000 CBASE_LIMIT_CHAT_USER=1000000
               CBASE_LIMIT_SIGNUP_ALL=1000000 CBASE_LIMIT_SIGNUP_IP=1000000)
+        # The Supabase facade (M2) checks an anon key on every route; it is public in production too.
+        reads CBASE_ANON_KEY && base+=(CBASE_ANON_KEY=bench-anon-key-0123456789)
+        envs=(PATH=/usr/bin:/bin HOME="$DB")
+        absent=()
+        for e in "${base[@]}"; do
+            if reads "${e%%=*}"; then envs+=("$e"); else absent+=("${e%%=*}"); fi
+        done
         {
             echo "milestone $L"
             echo "commit $COMMIT"
@@ -136,6 +150,7 @@ for S in "${SHAPES[@]}"; do
             echo "host $(uname -sm) rig-only"
             echo "path $( [ "$TLS" = 1 ] && echo "tls front (stunnel) :$TLS_PORT -> :$PORT" || echo "direct :$PORT")"
             for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
+            for k in ${absent[@]+"${absent[@]}"}; do echo "env $k absent (the build has no such setting)"; done
         } > "$R/env.txt"
         for kv in $KNOBS; do
             k=${kv%%=*}
@@ -157,6 +172,7 @@ for S in "${SHAPES[@]}"; do
         echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
         rc=0
         if [ "$TLS" = 1 ]; then NET=(-H localhost -p "$TLS_PORT" -S -C "$CERTS/cert.pem"); else NET=(-p "$PORT"); fi
+        for e in "${envs[@]}"; do case $e in CBASE_ANON_KEY=*) export BH_ANON_KEY=${e#*=} ;; esac; done
         "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
         kill "$SRV" 2>/dev/null || true
         n=0

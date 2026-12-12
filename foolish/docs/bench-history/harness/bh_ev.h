@@ -68,7 +68,7 @@ _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the record is written
 #define BH_ERR_KINDS(X) \
     X(ask) X(cast_refetch) X(connect) X(create) X(envelope) X(http) X(http_io) X(intent) X(intent_refused) \
     X(sign_up) X(stream_closed) X(stream_open) X(ws_frame) X(ws_send) X(stall) X(pair_pipe) X(move_not_sent) \
-    X(join) X(stray_ack) X(tls)
+    X(join) X(stray_ack) X(tls) X(phx_join) X(phx_frame)
 #define BH_ERR_ENUM(n) BH_ERR_##n,
 enum { BH_ERR_KINDS(BH_ERR_ENUM) BH_ERR_N };
 #undef BH_ERR_ENUM
