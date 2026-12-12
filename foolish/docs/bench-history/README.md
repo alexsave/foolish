@@ -34,13 +34,23 @@ $BH_WORK/b347e977e/bin/bh-summary --table foolish/docs/bench-history/results/loc
 - `harness/ad_ws.c` is the adapter of the VM milestones (#391 on): HTTP requests and the `/ws` stream with binary netwire frames.
   It links the kernel client of the milestone's own commit.
   `BH_DELTA` selects the era: from #407/#408 a cast can be a delta, rebuilt on the board the seat kept.
+- `harness/ad_mqtt.c` is the adapter of M3 (63d24ea39, #372): binary `/v1` requests and MQTT 3.1.1 over the WebSocket `/mqtt`.
+  M3's own netclient already speaks MQTT (CONNECT with the token, SUBSCRIBE to `u/<user>/c/<gid>`, PINGREQ, PUBLISH payloads that are netwire frames), so the file is ad_ws.c with the `mqtt` subprotocol.
+  The MQTT codec is the commit's own `shared/c/mqtt`, under the sha gate, and not a second copy.
+- `harness/ad_phoenix.c` is the adapter of M2 (bea9d1976, #286): c_base behind its Supabase facade.
+  It signs up through `/auth/v1/signup`, sends octet bodies to `/functions/v1/{create,meta,action}`, reads `/rest/v1/player_views`, and joins the private Phoenix channel `realtime:gu-<gid>-<uid>` (vsn 2.0.0) for the base64 casts.
+  It needs `BH_ANON_KEY`, the server's `CBASE_ANON_KEY`.
+  A commit with no events (most often a pickup declaration) sends no cast at M2, so the opponent holds that version only at the next commit: this is the slow tail of M2's push latency.
+- `harness/bh_json.h` is the small JSON reader that ad_express.c and ad_phoenix.c share, because those servers speak JSON on the wire.
+- `harness/test_phoenix.c` and `harness/test_mqtt.c` are the unit tests of those two adapters, on the kernel of their own commit (`harness/test_table.h` deals a real table and makes the envelopes and casts).
+  `scripts/test_adapters.sh` builds and runs them.
 - `harness/ad_express.c` is the adapter of M-6 (commit e4245f12e, June 2025): the old Express server with JSON over HTTP (port 3009) and pushes over a `ws` server (port 3001).
   JSON is read and written in this file only, because that server speaks nothing else.
   The server has no move counter, so the file header gives the matching rule: both seats of a game share a history file (`BH_HIST`) of public-view fingerprints, and a move's version is the place of its state in that file.
 - `scripts/build_client_express.sh COMMIT` builds `bh-client` for the Express era (no kernel client to link) and the run tools.
 - `scripts/build_server_express.sh COMMIT` archives the commit, checks its files against `git show`, runs `npm ci` in node:20.19.3-bookworm-slim (root with `--legacy-peer-deps` if npm gives ERESOLVE, then `textVersion/network`) and records node, npm and the lockfile sha256.
 - `scripts/harness_gates.sh` is the random gate and the error-kind gate that both client builds run.
-- `scripts/build_client.sh COMMIT` archives the commit, builds its server with the commit's own make, and links the client against the commit's own objects.
+- `scripts/build_client.sh COMMIT [ADAPTER]` (ADAPTER is `ws`, `mqtt` or `phoenix`; `ws` by default) archives the commit, builds its server with the commit's own make, and links the client against the commit's own objects.
   It checks that every kernel source file has the sha256 of `git show COMMIT:path`.
   It stops if a harness file calls a random source other than bh_rand.h.
   If the server does not build, the script stops and shows the error.
@@ -62,8 +72,11 @@ $BH_WORK/b347e977e/bin/bh-summary --table foolish/docs/bench-history/results/loc
 | sat192 | 192 | 0 |
 | hum96 | 96 | 2 to 4 s |
 | sat96 | 96 | 0 |
+| hum2 | 2 | 2 to 4 s |
+| sat2 | 2 | 0 |
 
 Each milestone in `milestones.txt` names the shapes it runs.
+hum2 and sat2 are functional checks, for a commit that cannot run more (M3, below).
 The run label is `<milestone>-<shape>`, so it carries the games count.
 
 ## The metrics
@@ -85,6 +98,14 @@ The run label is `<milestone>-<shape>`, so it carries the games count.
 `CBASE_LOOP_CPU` and `CBASE_BG_CPU` are set empty (auto) from #425.
 `CBASE_CAST_DELTA` is 1 from #408.
 A knob the build does not have is recorded as absent.
+The Lambda eras (M2, M3) run `cbase serve` with `CBASE_REQ_WORKERS=1`, as Lambda gives one request a container.
+At 4 workers M2's serve crashed: its replay codec keeps globals that M3 made `_Thread_local`.
+For M2, run_local.sh also sets `CBASE_ANON_KEY` to a fixed bench value and gives it to the client.
+
+M3 cannot run hum96 or sat96 as it was built.
+Its rate limits are compiled in (`src/app/limits.c`, no setting): 5 sign-ups an hour per address, 60 per process, and 20 creates per 10 minutes per account.
+Locally, 5 of 6 seats signed up.
+`scripts/aws/DEPLOY_NOTES.md` gives what a Lambda bench stack must change for M2 and M3.
 
 ## The AWS trip (scripts/aws)
 
