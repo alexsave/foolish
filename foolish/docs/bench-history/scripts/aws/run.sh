@@ -69,9 +69,9 @@ plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
 one() {   # one ARM LABEL SHAPE RUN
     local arm=$1 L=$2 S=$3 RUN=$4
     log "run: $RUN start"
-    on srv "bash /opt/bh/srv.sh start $L $RUN" 60
+    on srv "bash /opt/bh/srv.sh start $L $RUN" 120
     case $arm in
-    r1) target="direct $ORIGIN 8080" ;;
+    r1) if [ "$(adapter_of "$L")" = express ]; then target="direct $ORIGIN 3009"; else target="direct $ORIGIN 8080"; fi ;;
     r2) target="cf $CF_DOMAIN 443" ;;
     esac
     on "$arm" "bash /opt/bh/load.sh run $L $S $RUN $target" 400 || log "run: $RUN: the client reported a failure (kept, see its client.err)"

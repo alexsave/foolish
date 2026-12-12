@@ -41,7 +41,6 @@ PORT=${BH_PORT:-$( [ "$ADAPTER" = express ] && echo 13009 || echo 18181)}   # ex
 if [ $# -gt 0 ]; then SHAPES=("$@"); else IFS=, read -r -a SHAPES <<< "$SHAPELIST"; fi
 
 if [ "$ADAPTER" = express ]; then
-    [ "${BH_TLS:-0}" = 0 ] || { echo "run_local: the Express server speaks plain HTTP: BH_TLS is not for $L"; exit 2; }
     for b in build_client_express build_server_express; do
         "$D/$b.sh" "$COMMIT" > "$BH_WORK/$b.log" 2>&1 || { cat "$BH_WORK/$b.log"; exit 1; }
     done
@@ -72,9 +71,18 @@ if [ "$TLS" = 1 ]; then
     sed -n '/BEGIN PRIVATE KEY/,/END PRIVATE KEY/p' "$LT" | sed -E 's/^[^"]*"//; s/\\n"[;]?$//' > "$CERTS/key.pem"
     chmod 600 "$CERTS/key.pem"
     printf 'foreground = yes\npid =\n[bh]\naccept = 0.0.0.0:%s\nconnect = host.docker.internal:%s\ncert = /c/cert.pem\nkey = /c/key.pem\n' "$TLS_PORT" "$PORT" > "$CERTS/stunnel.conf"
-    IMG=$(sed -n 's/^IMAGE="\(.*\)"$/\1/p' "$BH_WORK/$COMMIT/src/c_base/providers/aws/ops/build_bootstrap.sh")
+    FRONT_PORTS=(-p "$TLS_PORT:$TLS_PORT")
+    if [ "$ADAPTER" = express ]; then
+        # M-6 has a second port (ws): TLS_PORT + 1 goes to it, as the AWS trip's CloudFront sends /ws to 3001.
+        printf '[bhws]\naccept = 0.0.0.0:%s\nconnect = host.docker.internal:%s\ncert = /c/cert.pem\nkey = /c/key.pem\n' "$((TLS_PORT + 1))" "$((PORT - 8))" >> "$CERTS/stunnel.conf"
+        FRONT_PORTS+=(-p "$((TLS_PORT + 1)):$((TLS_PORT + 1))")
+    fi
+    # The image the commit pins; M-6 has no c_base, so it takes this tree's.
+    BB=$BH_WORK/$COMMIT/src/c_base/providers/aws/ops/build_bootstrap.sh
+    [ -f "$BB" ] || BB=$(git -C "$D" rev-parse --show-toplevel)/c_base/providers/aws/ops/build_bootstrap.sh
+    IMG=$(sed -n 's/^IMAGE="\(.*\)"$/\1/p' "$BB")
     FRONT=bh-tls-front-$$
-    docker run -d --rm --name "$FRONT" --platform linux/arm64 -p "$TLS_PORT:$TLS_PORT" -v "$CERTS":/c:ro "$IMG" \
+    docker run -d --rm --name "$FRONT" --platform linux/arm64 "${FRONT_PORTS[@]}" -v "$CERTS":/c:ro "$IMG" \
         sh -c 'apk add --no-cache stunnel > /dev/null && exec stunnel /c/stunnel.conf' > /dev/null
     trap 'docker rm -f "$FRONT" > /dev/null 2>&1 || true' EXIT
     n=0
@@ -98,7 +106,8 @@ for S in "${SHAPES[@]}"; do
             echo "shape $S games $GAMES think_us $TMIN..$TMAX"
             echo "window warmup_s $WARM window_s $WIN"
             echo "host $(uname -sm) rig-only"
-            echo "path direct http :$PORT, ws :$((PORT - 8)) (container $CN, ports 3009 and 3001 inside)"
+            if [ "$TLS" = 1 ]; then echo "path tls front (stunnel) https :$TLS_PORT -> :$PORT, wss :$((TLS_PORT + 1)) path /ws -> :$((PORT - 8)) (container $CN)"
+            else echo "path direct http :$PORT, ws :$((PORT - 8)) (container $CN, ports 3009 and 3001 inside)"; fi
             sed 's/^/server /' "$BH_WORK/$COMMIT/express_build.txt"
             echo "server_cpu not sampled (the server runs in the Docker VM)"
         } > "$R/env.txt"
@@ -109,14 +118,21 @@ for S in "${SHAPES[@]}"; do
         docker rm -f "$CN" > /dev/null 2>&1 || true
         docker run -d --name "$CN" -p "127.0.0.1:$PORT:3009" -p "127.0.0.1:$((PORT - 8)):3001" -v "$BH_WORK/$COMMIT/src":/app \
             -w /app/textVersion/network node:20.19.3-bookworm-slim npm run start:server > /dev/null
-        trap 'docker rm -f "$CN" > /dev/null 2>&1 || true' EXIT
+        trap 'docker rm -f "$CN" > /dev/null 2>&1 || true; [ -z "$FRONT" ] || docker rm -f "$FRONT" > /dev/null 2>&1 || true' EXIT
         n=0
         until docker logs "$CN" 2>&1 | grep -q "Server is listening" || [ $n -gt 300 ]; do sleep 0.2; n=$((n+1)); done
         docker logs "$CN" 2>&1 | grep -q "Server is listening" || { echo "run_local: $RUN: the server did not start"; docker logs "$CN" 2>&1 | tail -8; exit 1; }
         DUR=$(python3 -c "print($WARM + $WIN + 5)")
         echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
         rc=0
-        "$B/bh-client" -p "$PORT" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        if [ "$TLS" = 1 ]; then
+            NET=(-H localhost -p "$TLS_PORT" -S -C "$CERTS/cert.pem")
+            export BH_WS_PORT=$((TLS_PORT + 1)) BH_WS_PATH=/ws
+        else
+            NET=(-p "$PORT")
+            unset BH_WS_PORT BH_WS_PATH
+        fi
+        "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
         docker logs "$CN" > "$R/server.log" 2>&1 || true
         docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "$CN" > "$R/server.state" 2>&1 || true
         docker rm -f "$CN" > /dev/null 2>&1 || true

@@ -123,6 +123,20 @@ WINDOW_S=60
 RUN_S=$(( ${BH_SIGNUP_S:-45} + WARMUP_S + WINDOW_S + 5 + 3 + ${BH_RUN_OVERHEAD_S:-30} ))
 
 n_words() { echo $#; }
+# adapter_of LABEL: the row's adapter from milestones.txt (ws: a cbase server on 8080;
+# express: M-6's node server, HTTP on 3009 and ws on 3001).
+adapter_of() { awk -v l="$1" '$1 == l { print $3 }' "$BH/scripts/milestones.txt"; }
+# The trip's server kind: every row must have the same one (one front door a stack).
+trip_kind() {
+    local k="" a L
+    for L in $ROWS; do
+        a=$(adapter_of "$L")
+        [ -n "$a" ] || { echo "no milestone $L" >&2; return 1; }
+        [ -z "$k" ] || [ "$k" = "$a" ] || { echo "rows mix adapters $k and $a: run them as two trips" >&2; return 1; }
+        k=$a
+    done
+    echo "$k"
+}
 plan_runs() {
     # shellcheck disable=SC2086
     echo $(( $(n_words $ROWS) * $(n_words $SHAPES) * ROUNDS * $(n_words $ARMS) ))
@@ -139,10 +153,10 @@ P_CF_10K_REQ=0.0075               # HTTP requests, North America
 P_CF_GB=0.105                     # 0.085 out to the viewer + 0.020 out to the origin, North America
 # HTTP requests a sat run makes through CloudFront: moves go on the socket, so it is about 8 requests a game
 # (sign-up, create, join, opens, refetch) x 300 games/s (above the 223 a local AL2023 container gave) x 73 s.
-CF_REQ_SAT=175000
-CF_REQ_HUM=20000
-CF_GB_SAT=0.6                     # 12000 moves/s x 73 s x 600 bytes (frame, ack, push), upper bound
-CF_GB_HUM=0.05
+CF_REQ_SAT=${BH_CF_REQ_SAT:-175000}
+CF_REQ_HUM=${BH_CF_REQ_HUM:-20000}
+CF_GB_SAT=${BH_CF_GB_SAT:-0.6}    # 12000 moves/s x 73 s x 600 bytes (frame, ack, push), upper bound
+CF_GB_HUM=${BH_CF_GB_HUM:-0.05}
 SETUP_H=0.75                      # up, the CloudFront deploy, the builds on the boxes, down
 
 # cost_estimate: prints the estimate of one stack, one item a line, then the
@@ -158,7 +172,7 @@ cost_estimate_stack() {
     # Only arm r2 goes through CloudFront.
     case " $ARMS " in *" r2 "*) ;; *) cf_runs_sat=0; cf_runs_hum=0 ;; esac
     awk -v runs="$runs" -v h="$hours" -v pn=$P_NANO_H -v pu=$P_UNLIMITED_VCPU_H -v pl=$P_LOAD_H -v pi=$P_IPV4_H -v pg=$P_GP3_GB_MONTH -v gb=$GP3_GB \
-        -v pr=$P_CF_10K_REQ -v pd=$P_CF_GB -v rs=$CF_REQ_SAT -v rh=$CF_REQ_HUM -v gs=$CF_GB_SAT -v gh=$CF_GB_HUM \
+        -v pr=$P_CF_10K_REQ -v pd=$P_CF_GB -v rs="$CF_REQ_SAT" -v rh="$CF_REQ_HUM" -v gs="$CF_GB_SAT" -v gh="$CF_GB_HUM" \
         -v ns="$cf_runs_sat" -v nh="$cf_runs_hum" -v run_s="$RUN_S" 'BEGIN {
         nano = h * pn + 2 * h * pu; load = 2 * h * pl; ipv4 = 3 * h * pi; gp3 = 3 * gb * pg * h / 730
         req = (ns * rs + nh * rh) / 10000 * pr; data = (ns * gs + nh * gh) * pd

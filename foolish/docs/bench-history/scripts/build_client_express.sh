@@ -34,6 +34,31 @@ done
 for t in bh_merge bh_summary bh_cpu; do
     cc -std=c11 -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -O2 -Wall -Wextra -Werror -o "$O/bin/${t/_/-}" "$H/$t.c"
 done
+# The Linux arm64 client and tools for the AWS load boxes: static on musl, in the image this
+# tree's build_bootstrap.sh pins, with the same flags (-Werror) and OpenSSL.
+IMAGE=$(sed -n 's/^IMAGE="\(.*\)"$/\1/p' "$CB/providers/aws/ops/build_bootstrap.sh")
+if docker info > /dev/null 2>&1; then
+    docker run --rm --platform linux/arm64 --cpus=2 -v "$H":/bh/foolish/docs/bench-history/harness:ro -v "$REPO/shared/c/rng.h":/bh/shared/c/rng.h:ro -v "$O/bin":/out "$IMAGE" sh -euc '
+        apk upgrade --no-cache > /dev/null
+        apk add --no-cache build-base openssl-dev openssl-libs-static linux-headers > /dev/null
+        HH=/bh/foolish/docs/bench-history/harness
+        F="-std=gnu11 -D_GNU_SOURCE -O2 -g -Wall -Wextra -Werror -Wno-unused-parameter -Wshadow -Wvla -pthread"
+        for f in bh_core ad_express bh_net; do cc $F -I$HH -c $HH/$f.c -o /tmp/$f.o; done
+        cc -static $F /tmp/bh_core.o /tmp/ad_express.o /tmp/bh_net.o -o /out/bh-client-linux-arm64 -lssl -lcrypto -lpthread -lm
+        strip /out/bh-client-linux-arm64
+        for t in bh_merge bh_summary bh_cpu; do
+            cc -static -std=c11 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /out/$(echo $t | tr _ -)-linux-arm64 $HH/$t.c
+            strip /out/$(echo $t | tr _ -)-linux-arm64
+        done
+    '
+    {
+        echo "image $IMAGE"
+        for t in bh-client bh-merge bh-summary bh-cpu; do echo "sha256 $t-linux-arm64 $(shasum -a 256 "$O/bin/$t-linux-arm64" | cut -d' ' -f1)"; done
+    } > "$O/client_linux.txt"
+    cat "$O/client_linux.txt"
+else
+    echo "build_client_express: Docker is not running: no Linux client"
+fi
 {
     echo "commit $FULL"
     echo "harness_commit $(git -C "$REPO" rev-parse HEAD)$(git -C "$REPO" status --porcelain -- "$H" | grep -q . && echo -dirty)"

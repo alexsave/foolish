@@ -33,7 +33,9 @@ check)
     uname -r
     nproc
     grep -E 'MemTotal|MemAvailable' /proc/meminfo
-    sha256sum "$O"/bin/cbase-* 2>/dev/null || true
+    sha256sum "$O"/bin/cbase-* "$O"/bin/m6-src-* 2>/dev/null || true
+    [ -x "$O/node/bin/node" ] && echo "node $("$O/node/bin/node" -v)"
+    find "$O/m6" -mindepth 1 -maxdepth 1 -printf 'm6 tree %f\n' 2>/dev/null || true
     bash "$O/irq.sh" show || true
     test -f "$O/READY" && echo READY
     ;;
@@ -43,7 +45,47 @@ start)
     R=$V/$RUN
     line=$(awk -v l="$L" '$1 == l' "$O/milestones.txt")
     [ -n "$line" ] || { echo "srv: no milestone $L"; exit 2; }
-    read -r _ COMMIT _ _ KNOBS <<< "$line"
+    read -r _ COMMIT ADAPTER _ KNOBS <<< "$line"
+    if [ "$ADAPTER" = express ]; then
+        # M-6: the commit's tree as it is (unpacked from the checked tarball at boot), run with its
+        # own start script under node 20.19.3. The CPU sampler follows the node process of
+        # ts-node (the server); npm, its parent, only waits.
+        W=$O/m6/$COMMIT/textVersion/network
+        [ -f "$W/server.ts" ] && [ -x "$O/node/bin/node" ] || { echo "srv: REFUSED: no M-6 tree or node on the box"; exit 1; }
+        pgrep -f "bin/[t]s-node server.ts" > /dev/null && { echo "srv: REFUSED: a server is already running"; exit 1; }
+        rearm
+        rm -rf "$R" "$V/db" "$V/server.pid" "$V/server_cpu.pid"
+        mkdir -p "$R" "$V/db"
+        chmod 700 "$V/db"
+        bash "$O/irq.sh" split "$R/irq_mode.txt" > "$R/irq.txt" || { cat "$R/irq.txt"; exit 1; }
+        {
+            echo "milestone $L"
+            echo "stack $(cat "$O/stack" 2>/dev/null || echo none) region us-east-1"
+            echo "commit $COMMIT"
+            echo "server textVersion/network: npm run start:server (ts-node server.ts), node $("$O/node/bin/node" -v), ports 3009 (HTTP) and 3001 (ws)"
+            sed 's/^/build /' "$O/express_build-$COMMIT.txt"
+            echo "host $(uname -srm) $(nproc) vcpu $(curl -s -m 2 -H "X-aws-ec2-metadata-token: $(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')" http://169.254.169.254/latest/meta-data/instance-type 2>/dev/null || echo unknown)"
+            grep -E 'MemTotal|MemAvailable' /proc/meminfo | sed 's/^/mem /'
+        } > "$R/env.txt"
+        {
+            echo "ulimit -n 65536"
+            echo "cd $(printf %q "$W")"
+            echo "echo \$\$ > $(printf %q "$V/server.pid")"
+            printf 'exec env -i PATH=%q HOME=%q npm_config_update_notifier=false npm run start:server > %q 2>&1\n' "$O/node/bin:/usr/bin:/bin" "$V/db" "$R/server.log"
+        } > "$V/launch.sh"
+        cat /proc/interrupts > "$R/interrupts_before.txt"
+        bg "bh-srv-$RUN" "bash $V/launch.sh"
+        n=0
+        until grep -q "Server is listening" "$R/server.log" 2>/dev/null || [ $n -gt 600 ]; do sleep 0.1; n=$((n+1)); done
+        SRV=$(pgrep -f "bin/[t]s-node server.ts" | head -1 || true)
+        grep -q "Server is listening" "$R/server.log" && [ -n "$SRV" ] || { echo "srv: the server did not start"; tail -5 "$R/server.log"; kill "$(cat "$V/server.pid")" 2>/dev/null; exit 1; }
+        echo "$SRV" > "$V/server_cpu.pid"
+        echo "start_s $(awk -v n=$n 'BEGIN { print n / 10 }')" >> "$R/env.txt"
+        bg "bh-cpu-$RUN" "$O/bin/bh-cpu $SRV $R/cpu.log"
+        echo "srv: $RUN: $L node pid $SRV listening on 3009 and 3001"
+        cat "$R/irq.txt"
+        exit 0
+    fi
     BIN=$O/bin/cbase-$COMMIT
     want=$(awk -v l="$L" '$1 == "NANO_SHA256" && $2 == l { print $3 }' "$O/milestones.txt")
     have=$(sha256sum "$BIN" | cut -d' ' -f1)
@@ -109,14 +151,22 @@ stop)
     RUN=${2:?run}
     R=$V/$RUN
     SRV=$(cat "$V/server.pid")
+    # M-6: the sampled process is the node server under npm; stop it first, then npm.
+    CPUPID=$SRV
+    if [ -s "$V/server_cpu.pid" ]; then
+        CPUPID=$(cat "$V/server_cpu.pid")
+        mem=$(awk '/^(VmHWM|VmRSS):/ { printf "%s %s kB ", $1, $2 }' "/proc/$CPUPID/status" 2>/dev/null || true)
+        echo "server_mem ${mem:-unknown (the server had ended)}" >> "$R/env.txt"
+        kill "$CPUPID" 2>/dev/null || true
+    fi
     kill "$SRV" 2>/dev/null || true
     n=0
-    while kill -0 "$SRV" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
-    kill -9 "$SRV" 2>/dev/null || true
+    while { kill -0 "$SRV" 2>/dev/null || kill -0 "$CPUPID" 2>/dev/null; } && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
+    kill -9 "$SRV" "$CPUPID" 2>/dev/null || true
     cat /proc/interrupts > "$R/interrupts_after.txt"
     n=0
-    while pgrep -f "bh-cpu $SRV " > /dev/null && [ $n -lt 20 ]; do sleep 0.2; n=$((n+1)); done   # the sampler ends with the server
-    rm -rf "$V/db" "$V/server.pid"
+    while pgrep -f "bh-cpu $CPUPID " > /dev/null && [ $n -lt 20 ]; do sleep 0.2; n=$((n+1)); done   # the sampler ends with the server
+    rm -rf "$V/db" "$V/server.pid" "$V/server_cpu.pid"
     xz -9 "$R/cpu.log"
     if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/$RUN/srv/" --endpoint-url $E; fi
     echo "srv: $RUN: stopped; $(du -sh "$R" | cut -f1) uploaded"

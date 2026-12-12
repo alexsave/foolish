@@ -50,6 +50,7 @@ run)
     esac
     COMMIT=$(awk -v l="$L" '$1 == l { print $2 }' "$O/milestones.txt")
     [ -n "$COMMIT" ] || { echo "load: no milestone $L"; exit 2; }
+    ADAPTER=$(awk -v l="$L" '$1 == l { print $3 }' "$O/milestones.txt")
     BIN=$O/bin/bh-client-$COMMIT
     (cd "$O/bin" && grep " bh-client-$COMMIT\$" SHA256SUMS | sha256sum -c --quiet) || { echo "load: REFUSED: $BIN does not match SHA256SUMS"; exit 1; }
     shutdown -c 2>/dev/null || true
@@ -68,11 +69,21 @@ run)
         echo "client $(sha256sum "$BIN")"
         echo "host $(uname -srm) $(nproc) vcpu"
     } > "$R/env.txt"
+    if [ "$ADAPTER" = express ]; then
+        # M-6: the adapter keeps a history file a seat (BH_HIST, dropped after the run). The ws
+        # server is the API port - 8 direct, and 443 path /ws through CloudFront.
+        export BH_HIST=$V/hist-$RUN
+        rm -rf "$BH_HIST"
+        mkdir -p "$BH_HIST"
+        if [ "$NETPATH" = cf ]; then export BH_WS_PORT=443 BH_WS_PATH=/ws; echo "ws $HOST:443 path /ws (WSS)" >> "$R/env.txt"
+        else echo "ws $HOST:$((PORT - 8)) path / (WS)" >> "$R/env.txt"; fi
+    fi
     rc=0
     "$BIN" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$((WARM + WIN + 5))" -n bh -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
     "$O/bin/bh-merge" "$R" > "$R/merge.txt" 2>&1 || rc=$((rc + 100))
     "$O/bin/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" > "$R/summary.txt" 2>&1 || true
     find "$R" \( -name 'ev.[0-9]*' -o -name 'gid.[0-9]*' \) -delete
+    rm -rf "$V/hist-$RUN"
     xz -6 -T0 "$R/ev.bin"
     if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/$RUN/load/" --endpoint-url $E; fi
     echo "load: $RUN rc=$rc $(grep -E '^(moves_per_s|move_p99_ms|push_p99_ms|push_lost|errors_in_window)=' "$R/summary.txt" | tr '\n' ' ')"

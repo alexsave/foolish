@@ -38,9 +38,25 @@ M=$BH/scripts/milestones.txt
 PKG=$(mktemp -d)
 trap 'rm -rf "$PKG"' EXIT
 mkdir -p "$PKG/bin"
+KIND=$(trip_kind) || exit 2
 for L in $ROWS; do
     C=$(awk -v l="$L" '$1 == l { print $2 }' "$M")
     [ -n "$C" ] || { echo "up: no milestone $L"; exit 2; }
+    if [ "$KIND" = express ]; then
+        # M-6: the commit's tree with its node_modules, and node's own Linux build (build_server_express.sh).
+        EB=$BH_WORK/$C/express_build.txt
+        T=$BH_WORK/$C/m6-src.tar.xz
+        N=$BH_WORK/node/node-v20.19.3-linux-arm64.tar.xz
+        K=$BH_WORK/$C/bin/bh-client-linux-arm64
+        [ -f "$EB" ] && [ -f "$T" ] && [ -f "$N" ] && [ -f "$K" ] || { echo "up: run build_server_express.sh and build_client_express.sh $C"; exit 1; }
+        grep -q "^sha256 m6-src.tar.xz $(shasum -a 256 "$T" | cut -d' ' -f1)\$" "$EB" || { echo "up: $T is not the one express_build.txt records"; exit 1; }
+        grep -q "^sha256 node-v20.19.3-linux-arm64.tar.xz $(shasum -a 256 "$N" | cut -d' ' -f1) " "$EB" || { echo "up: $N is not the one express_build.txt records"; exit 1; }
+        cp "$T" "$PKG/bin/m6-src-$C.tar.xz"
+        cp "$N" "$PKG/bin/node-v20.19.3-linux-arm64.tar.xz"
+        cp "$EB" "$PKG/express_build-$C.txt"
+        cp "$K" "$PKG/bin/bh-client-$C"
+        continue
+    fi
     S=$BH_WORK/$C/bin/cbase-serve-linux-arm64
     K=$BH_WORK/$C/bin/bh-client-linux-arm64
     want=$(awk -v l="$L" '$1 == "NANO_SHA256" && $2 == l { print $3 }' "$M")
@@ -107,8 +123,14 @@ state_set SG_LOAD2 "$SGL2"
 
 SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --description "foolish-bench server: 8080 from CloudFront and the r1 load box" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_SRV")" --query GroupId --output text)
 state_set SG_SRV "$SGS"
-# 8080 from CloudFront (arm r2's path) and from the us-east-1 load box (arm r1 goes direct, as the origin sees CloudFront).
-aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "IpProtocol=tcp,FromPort=8080,ToPort=8080,PrefixListIds=[{PrefixListId=$PL}]" "IpProtocol=tcp,FromPort=8080,ToPort=8080,UserIdGroupPairs=[{GroupId=$SGL1}]" > /dev/null
+# The server's ports (8080 for cbase; 3009 and 3001 for M-6) from CloudFront (arm r2's path)
+# and from the us-east-1 load box (arm r1 goes direct, as the origin sees CloudFront).
+if [ "$KIND" = express ]; then SPORTS="3009 3001"; else SPORTS=8080; fi
+perms=()
+for p in $SPORTS; do
+    perms+=("IpProtocol=tcp,FromPort=$p,ToPort=$p,PrefixListIds=[{PrefixListId=$PL}]" "IpProtocol=tcp,FromPort=$p,ToPort=$p,UserIdGroupPairs=[{GroupId=$SGL1}]")
+done
+aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "${perms[@]}" > /dev/null
 # ---- the boxes ----
 launch() {   # launch REGION ROLE ARM AMI SUBNET SG TYPE NAME
     local region=$1 role=$2 arm=$3 ami=$4 sub=$5 sg=$6 type=$7 name=$8 ud extra id
@@ -125,7 +147,13 @@ E=https://s3.dualstack.us-east-1.amazonaws.com
 aws s3 cp --quiet --recursive s3://$BUCKET/pkg/ /opt/bh/ --endpoint-url \$E
 if [ $role = srv ] || [ $arm = r1 ]; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
 chmod +x /opt/bh/*.sh /opt/bh/bin/*
-(cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) && touch /opt/bh/READY
+(cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) || exit 1
+# M-6 rows: node and the commit's tree, unpacked on the nano only (after the sha256 check).
+if [ $role = srv ]; then
+    for t in /opt/bh/bin/node-*-linux-arm64.tar.xz; do [ -f "\$t" ] || continue; mkdir -p /opt/bh/node; tar xJf "\$t" -C /opt/bh/node --strip-components=1; done
+    for t in /opt/bh/bin/m6-src-*.tar.xz; do [ -f "\$t" ] || continue; c=\${t##*/m6-src-}; c=\${c%.tar.xz}; mkdir -p /opt/bh/m6/\$c; tar xJf "\$t" -C /opt/bh/m6/\$c; done
+fi
+touch /opt/bh/READY
 UDE
     if [ "$role" = srv ]; then extra=(--credit-specification CpuCredits=unlimited); else extra=(--monitoring Enabled=false); fi
     id=$(awv "$region" "i-DRY$arm" ec2 run-instances --image-id "$ami" --instance-type "$type" --subnet-id "$sub" --security-group-ids "$sg" \
@@ -152,14 +180,24 @@ state_set ORIGIN "$ORIGIN"
 
 # ---- the front door ----
 CFG=$(umask 077 && mktemp)
+# origin ID PORT: one origin of the nano. behavior: the fields every cache behavior shares
+# (nothing cached, every viewer header but Host forwarded, viewers HTTPS only).
+origin() { echo "{\"Id\":\"$1\",\"DomainName\":\"$ORIGIN\",\"CustomHeaders\":{\"Quantity\":1,\"Items\":[{\"HeaderName\":\"X-Cbase-Origin\",\"HeaderValue\":\"$(cat "$OSEC")\"}]},\"CustomOriginConfig\":{\"HTTPPort\":$2,\"HTTPSPort\":443,\"OriginProtocolPolicy\":\"http-only\",\"OriginReadTimeout\":60,\"OriginKeepaliveTimeout\":60}}"; }
+BEHAVIOR='"ViewerProtocolPolicy":"https-only","Compress":true,"AllowedMethods":{"Quantity":7,"Items":["GET","HEAD","OPTIONS","PUT","PATCH","POST","DELETE"],"CachedMethods":{"Quantity":2,"Items":["GET","HEAD"]}},"CachePolicyId":"4135ea2d-6df8-44a3-9df3-4b5a84be39ad","OriginRequestPolicyId":"b689b0a8-53d0-40ab-baf2-68738e2966ac"'
+if [ "$KIND" = express ]; then
+    # M-6 has two ports: the API (3009) takes every path but /ws*, which goes to the ws server (3001, any path).
+    ORIGINS="{\"Quantity\":2,\"Items\":[$(origin api 3009),$(origin ws 3001)]}"
+    DEFAULT="{\"TargetOriginId\":\"api\",$BEHAVIOR}"
+    EXTRA=",\"CacheBehaviors\":{\"Quantity\":1,\"Items\":[{\"PathPattern\":\"/ws*\",\"TargetOriginId\":\"ws\",$BEHAVIOR}]}"
+else
+    ORIGINS="{\"Quantity\":1,\"Items\":[$(origin nano 8080)]}"
+    DEFAULT="{\"TargetOriginId\":\"nano\",$BEHAVIOR}"
+    EXTRA=
+fi
 cat > "$CFG" << CFE
 {"DistributionConfig":{"CallerReference":"$CF_NAME","Comment":"$CF_NAME","Enabled":true,"HttpVersion":"http2","IsIPV6Enabled":true,"PriceClass":"PriceClass_100",
- "Origins":{"Quantity":1,"Items":[{"Id":"nano","DomainName":"$ORIGIN",
-   "CustomHeaders":{"Quantity":1,"Items":[{"HeaderName":"X-Cbase-Origin","HeaderValue":"$(cat "$OSEC")"}]},
-   "CustomOriginConfig":{"HTTPPort":8080,"HTTPSPort":443,"OriginProtocolPolicy":"http-only","OriginReadTimeout":60,"OriginKeepaliveTimeout":60}}]},
- "DefaultCacheBehavior":{"TargetOriginId":"nano","ViewerProtocolPolicy":"https-only","Compress":true,
-   "AllowedMethods":{"Quantity":7,"Items":["GET","HEAD","OPTIONS","PUT","PATCH","POST","DELETE"],"CachedMethods":{"Quantity":2,"Items":["GET","HEAD"]}},
-   "CachePolicyId":"4135ea2d-6df8-44a3-9df3-4b5a84be39ad","OriginRequestPolicyId":"b689b0a8-53d0-40ab-baf2-68738e2966ac"}},
+ "Origins":$ORIGINS,
+ "DefaultCacheBehavior":$DEFAULT$EXTRA},
  "Tags":{"Items":[{"Key":"$TAG_KEY","Value":"$PROJECT"},{"Key":"$STACK_KEY","Value":"$STACK"},{"Key":"Name","Value":"$CF_NAME"}]}}
 CFE
 [ "${DRY:-0}" = 1 ] && python3 -c 'import json, sys; json.load(open(sys.argv[1])); print("DRY the distribution config parses")' "$CFG" >&2
@@ -169,7 +207,7 @@ read -r CF_ID CF_DOMAIN <<< "$CF"
 CF_DOMAIN=${CF_DOMAIN:-dDRY.cloudfront.net}
 state_set CF_ID "$CF_ID"
 state_set CF_DOMAIN "$CF_DOMAIN"
-log "up: CloudFront $CF_ID $CF_DOMAIN -> http://$ORIGIN:8080 (waits for Deployed)"
+log "up: CloudFront $CF_ID $CF_DOMAIN -> http://$ORIGIN ports $SPORTS (waits for Deployed)"
 [ "${DRY:-0}" = 1 ] || aws cloudfront wait distribution-deployed --id "$CF_ID"
 log "up: done; state in $STATE"
 cat "$STATE"

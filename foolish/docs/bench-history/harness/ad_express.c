@@ -61,6 +61,9 @@
 // error text, see refusal_code). A connection failure or a 5xx is an ERROR
 // (bh_note_err, ad_move returns -1). Ports: the server's two ports are 8 apart
 // (3009 and 3001); BH_WS_PORT overrides the ws port.
+// Through a front door (the AWS trip's CloudFront arm) both go to one host on 443
+// with TLS (-S): BH_WS_PORT=443, and BH_WS_PATH (for example /ws) is the path the
+// front door sends to the ws origin. The ws server takes any path; the default is "/".
 #include "bh.h"
 #include "bh_net.h"
 #include "bh_rand.h"
@@ -295,7 +298,7 @@ struct BhAd {
     uint8_t *body, *wsin;
     size_t wsn;
     Tok *tk;
-    char pid[24], gid[BH_GID_MAX + 1], hist[512];
+    char pid[24], gid[BH_GID_MAX + 1], hist[512], ws_path[64];
     View cur;
     int have, started, over, lobby;
     uint32_t bver, held_idx;
@@ -382,7 +385,7 @@ static void ws_text(BhAd *a, const char *s, int op) {
 }
 
 static int ws_open(BhAd *a) {
-    a->ws = bn_ws_open(&a->ws_t, "/");
+    a->ws = bn_ws_open(&a->ws_t, a->ws_path);
     a->wsn = 0;
     if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     char m[160];
@@ -565,17 +568,23 @@ static int refusal_code(const char *err) {
 // ---- the adapter ----
 BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     const char *hist = getenv("BH_HIST");
-    if (!hist || !*hist || net->tls) {
-        fprintf(stderr, "ad_express: set BH_HIST to a directory (the history files); the server speaks plain HTTP only\n");
+    const char *wpath = getenv("BH_WS_PATH");
+    if (!hist || !*hist) {
+        fprintf(stderr, "ad_express: set BH_HIST to a directory (the history files)\n");
+        return NULL;
+    }
+    if (wpath && *wpath && (wpath[0] != '/' || strlen(wpath) >= 64)) {
+        fprintf(stderr, "ad_express: BH_WS_PATH must start with / and be under 64 bytes\n");
         return NULL;
     }
     BhAd *a = calloc(1, sizeof *a);
     if (!a) return NULL;
     snprintf(a->hist, sizeof a->hist, "%s", hist);
+    snprintf(a->ws_path, sizeof a->ws_path, "%s", wpath && *wpath ? wpath : "/");
     a->seat = seat;
     a->rng = rng;
     const char *wp = getenv("BH_WS_PORT");
-    a->http_t = (BnTarget){ .host = net->host ? net->host : "127.0.0.1", .port = net->port, .extra = "", .seat = seat };
+    a->http_t = (BnTarget){ .host = net->host ? net->host : "127.0.0.1", .port = net->port, .tls = net->tls, .ca_file = net->ca_file, .extra = "", .seat = seat };
     a->ws_t = a->http_t;
     a->ws_t.port = wp && *wp ? atoi(wp) : net->port - 8;
     a->body = malloc(BODY_MAX);
