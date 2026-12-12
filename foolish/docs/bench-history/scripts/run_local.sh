@@ -28,7 +28,6 @@ shift
 D=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WARM=${BH_WARMUP:-10}
 WIN=${BH_WINDOW:-60}
-PORT=${BH_PORT:-18181}
 TLS=${BH_TLS:-0}
 TLS_PORT=${BH_TLS_PORT:-18443}
 RAWROOT=${BH_RAW:-/Users/alex/Dev/foolish-bench-history-raw}
@@ -37,10 +36,17 @@ RESROOT=$(cd "$D/.." && pwd)/results/local
 line=$(awk -v l="$L" '$1 == l' "$D/milestones.txt")
 [ -n "$line" ] || { echo "run_local: no milestone $L in milestones.txt"; exit 2; }
 read -r _ COMMIT ADAPTER SHAPELIST KNOBS <<< "$line"
-[ "$ADAPTER" = ws ] || { echo "run_local: adapter $ADAPTER is not built yet (phase 1 has ws)"; exit 2; }
+case $ADAPTER in ws|express) ;; *) echo "run_local: adapter $ADAPTER is not built yet (ws and express are)"; exit 2 ;; esac
+PORT=${BH_PORT:-$( [ "$ADAPTER" = express ] && echo 13009 || echo 18181)}   # express: the ws port is PORT - 8 (ad_express.c)
 if [ $# -gt 0 ]; then SHAPES=("$@"); else IFS=, read -r -a SHAPES <<< "$SHAPELIST"; fi
 
-"$D/build_client.sh" "$COMMIT"
+if [ "$ADAPTER" = express ]; then
+    [ "${BH_TLS:-0}" = 0 ] || { echo "run_local: the Express server speaks plain HTTP: BH_TLS is not for $L"; exit 2; }
+    "$D/build_client_express.sh" "$COMMIT" > /dev/null
+    "$D/build_server_express.sh" "$COMMIT" > /dev/null
+else
+    "$D/build_client.sh" "$COMMIT"
+fi
 B=$BH_WORK/$COMMIT/bin
 
 shape() {   # shape NAME -> "GAMES THINK_MIN_US THINK_MAX_US"
@@ -82,50 +88,85 @@ for S in "${SHAPES[@]}"; do
     rm -rf "$R" "$DB"
     mkdir -p "$R" "$DB"
     chmod 700 "$DB"
-    # The server's env: the campaign's (memtest/harness/grav/pkg/srv.sh) and the milestone's knobs.
-    envs=(PATH=/usr/bin:/bin HOME="$DB" CBASE_PUBLIC_URL=http://bench.local CBASE_STORE=sqlite CBASE_DB="$DB/cbase.sqlite"
-          "CBASE_LISTEN=127.0.0.1:$PORT" CBASE_RATED_MIN_AGE=0 CBASE_MAX_CONNS=16384 CBASE_LISTEN_BACKLOG=4096
-          CBASE_LIMIT_CREATE_USER=1000000 CBASE_LIMIT_BUMP_USER=1000000 CBASE_LIMIT_CHAT_USER=1000000
-          CBASE_LIMIT_SIGNUP_ALL=1000000 CBASE_LIMIT_SIGNUP_IP=1000000)
-    {
-        echo "milestone $L"
-        echo "commit $COMMIT"
-        echo "shape $S games $GAMES think_us $TMIN..$TMAX"
-        echo "window warmup_s $WARM window_s $WIN"
-        echo "host $(uname -sm) rig-only"
-        echo "path $( [ "$TLS" = 1 ] && echo "tls front (stunnel) :$TLS_PORT -> :$PORT" || echo "direct :$PORT")"
-        for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
-    } > "$R/env.txt"
-    for kv in $KNOBS; do
-        k=${kv%%=*}
-        v=${kv#*=}
-        if [ "$v" = - ]; then echo "env $k absent (the build has no such knob)" >> "$R/env.txt"
-        else envs+=("$k=$v"); echo "env $k=$v$( [ -z "$v" ] && echo ' (empty: auto)')" >> "$R/env.txt"; fi
-    done
-    secrets=(CBASE_JWT_SECRET="$(openssl rand -hex 32)" CBASE_ADMIN_TOKEN="$(openssl rand -hex 32)")
-    (cd "$DB" && exec env -i "${envs[@]}" "${secrets[@]}" "$B/cbase" serve > "$R/server.log" 2>&1) &
-    SRV=$!
-    n=0
-    until grep -q "listening on" "$R/server.log" 2>/dev/null || [ $n -gt 100 ]; do sleep 0.1; n=$((n+1)); done
-    if ! grep -q "listening on" "$R/server.log"; then echo "run_local: $RUN: the server did not start"; tail -5 "$R/server.log"; kill "$SRV" 2>/dev/null || true; exit 1; fi
-    # The server's own PID (the subshell execs it, so $SRV is the server).
-    "$B/bh-cpu" "$SRV" "$R/cpu.log" &
-    if [ "$(uname)" = Darwin ]; then CPUARG=(--cpu-mac "$R/cpu.log"); else CPUARG=(--cpu-linux "$R/cpu.log"); fi
-    SAMP=$!
-    DUR=$(python3 -c "print($WARM + $WIN + 5)")
-    echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
-    rc=0
-    if [ "$TLS" = 1 ]; then NET=(-H localhost -p "$TLS_PORT" -S -C "$CERTS/cert.pem"); else NET=(-p "$PORT"); fi
-    "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
-    kill "$SRV" 2>/dev/null || true
-    n=0
-    while kill -0 "$SRV" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
-    kill -9 "$SRV" 2>/dev/null || true
-    wait "$SAMP" 2>/dev/null || true
-    rm -rf "$DB"
-    [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
+    if [ "$ADAPTER" = express ]; then
+        # M-6: the old Express + ws server, as the commit has it, in node:20.19.3-bookworm-slim (no CBASE env).
+        CN=m6-bench-$$-$S
+        {
+            echo "milestone $L"
+            echo "commit $COMMIT"
+            echo "shape $S games $GAMES think_us $TMIN..$TMAX"
+            echo "window warmup_s $WARM window_s $WIN"
+            echo "host $(uname -sm) rig-only"
+            echo "path direct http :$PORT, ws :$((PORT - 8)) (container $CN, ports 3009 and 3001 inside)"
+            sed 's/^/server /' "$BH_WORK/$COMMIT/express_build.txt"
+            echo "server_cpu not sampled (the server runs in the Docker VM)"
+        } > "$R/env.txt"
+        mkdir -p "$BH_WORK/hist"
+        export BH_HIST=$BH_WORK/hist/$RUN
+        rm -rf "$BH_HIST"
+        mkdir -p "$BH_HIST"
+        docker rm -f "$CN" > /dev/null 2>&1 || true
+        docker run -d --name "$CN" -p "127.0.0.1:$PORT:3009" -p "127.0.0.1:$((PORT - 8)):3001" -v "$BH_WORK/$COMMIT/src":/app \
+            -w /app/textVersion/network node:20.19.3-bookworm-slim npm run start:server > /dev/null
+        trap 'docker rm -f "$CN" > /dev/null 2>&1 || true' EXIT
+        n=0
+        until docker logs "$CN" 2>&1 | grep -q "Server is listening" || [ $n -gt 300 ]; do sleep 0.2; n=$((n+1)); done
+        docker logs "$CN" 2>&1 | grep -q "Server is listening" || { echo "run_local: $RUN: the server did not start"; docker logs "$CN" 2>&1 | tail -8; exit 1; }
+        DUR=$(python3 -c "print($WARM + $WIN + 5)")
+        echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
+        rc=0
+        "$B/bh-client" -p "$PORT" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        docker logs "$CN" > "$R/server.log" 2>&1 || true
+        docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "$CN" > "$R/server.state" 2>&1 || true
+        docker rm -f "$CN" > /dev/null 2>&1 || true
+        CPUARG=()
+        [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
+    else
+        # The server's env: the campaign's (memtest/harness/grav/pkg/srv.sh) and the milestone's knobs.
+        envs=(PATH=/usr/bin:/bin HOME="$DB" CBASE_PUBLIC_URL=http://bench.local CBASE_STORE=sqlite CBASE_DB="$DB/cbase.sqlite"
+              "CBASE_LISTEN=127.0.0.1:$PORT" CBASE_RATED_MIN_AGE=0 CBASE_MAX_CONNS=16384 CBASE_LISTEN_BACKLOG=4096
+              CBASE_LIMIT_CREATE_USER=1000000 CBASE_LIMIT_BUMP_USER=1000000 CBASE_LIMIT_CHAT_USER=1000000
+              CBASE_LIMIT_SIGNUP_ALL=1000000 CBASE_LIMIT_SIGNUP_IP=1000000)
+        {
+            echo "milestone $L"
+            echo "commit $COMMIT"
+            echo "shape $S games $GAMES think_us $TMIN..$TMAX"
+            echo "window warmup_s $WARM window_s $WIN"
+            echo "host $(uname -sm) rig-only"
+            echo "path $( [ "$TLS" = 1 ] && echo "tls front (stunnel) :$TLS_PORT -> :$PORT" || echo "direct :$PORT")"
+            for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
+        } > "$R/env.txt"
+        for kv in $KNOBS; do
+            k=${kv%%=*}
+            v=${kv#*=}
+            if [ "$v" = - ]; then echo "env $k absent (the build has no such knob)" >> "$R/env.txt"
+            else envs+=("$k=$v"); echo "env $k=$v$( [ -z "$v" ] && echo ' (empty: auto)')" >> "$R/env.txt"; fi
+        done
+        secrets=(CBASE_JWT_SECRET="$(openssl rand -hex 32)" CBASE_ADMIN_TOKEN="$(openssl rand -hex 32)")
+        (cd "$DB" && exec env -i "${envs[@]}" "${secrets[@]}" "$B/cbase" serve > "$R/server.log" 2>&1) &
+        SRV=$!
+        n=0
+        until grep -q "listening on" "$R/server.log" 2>/dev/null || [ $n -gt 100 ]; do sleep 0.1; n=$((n+1)); done
+        if ! grep -q "listening on" "$R/server.log"; then echo "run_local: $RUN: the server did not start"; tail -5 "$R/server.log"; kill "$SRV" 2>/dev/null || true; exit 1; fi
+        # The server's own PID (the subshell execs it, so $SRV is the server).
+        "$B/bh-cpu" "$SRV" "$R/cpu.log" &
+        if [ "$(uname)" = Darwin ]; then CPUARG=(--cpu-mac "$R/cpu.log"); else CPUARG=(--cpu-linux "$R/cpu.log"); fi
+        SAMP=$!
+        DUR=$(python3 -c "print($WARM + $WIN + 5)")
+        echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
+        rc=0
+        if [ "$TLS" = 1 ]; then NET=(-H localhost -p "$TLS_PORT" -S -C "$CERTS/cert.pem"); else NET=(-p "$PORT"); fi
+        "$B/bh-client" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+        kill "$SRV" 2>/dev/null || true
+        n=0
+        while kill -0 "$SRV" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
+        kill -9 "$SRV" 2>/dev/null || true
+        wait "$SAMP" 2>/dev/null || true
+        rm -rf "$DB"
+        [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
+    fi
     "$B/bh-merge" "$R" > "$R/merge.txt"
-    "$B/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" "${CPUARG[@]}" > "$R/summary.txt"
+    "$B/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" ${CPUARG[@]+"${CPUARG[@]}"} > "$R/summary.txt"
     "$D/keep_run.sh" "$R" "$RESROOT/$RUN"
     grep -E "^(moves_per_s|move_p50_ms|move_p99_ms|push_p50_ms|push_p99_ms|push_lost|refused|errors_in_window|server_cpu_us_per_move)=" "$R/summary.txt" | tr '\n' ' '
     echo

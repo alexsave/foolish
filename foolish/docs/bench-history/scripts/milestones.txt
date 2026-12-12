@@ -10,6 +10,9 @@
 #   CBASE_CAST_DELTA   from #408: 1
 # Later phases add the Supabase milestones (M1, M2: hum96 and a capped sat96
 # only, as the Free plan allows 200 Realtime connections) and M3 (/v1 + MQTT).
+# M-6: the Express + ws server of textVersion/network (HTTP JSON :3009, ws :3001), e4245f12e of 2025-06-26.
+# No CBASE knob; the server's node and npm are in the build record (build_server_express.sh).
+M-6 e4245f12e express hum192,sat192,hum96,sat96
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M5 439020093 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M6 9c5057b64 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU= CBASE_BG_CPU= CBASE_CAST_DELTA=1
