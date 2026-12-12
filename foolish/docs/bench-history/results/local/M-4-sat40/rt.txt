@@ -1,0 +1,8 @@
+rt_seats_reported 80
+rt_recv 2412
+rt_sent 3729 (kong broadcast POSTs 3729 x 1)
+moves_applied_run 1162
+rt_sent_per_move 3.209
+rt_recv_per_move 2.076
+rt_per_move 5.285
+moves_per_s_per_game 0.4575
