@@ -270,12 +270,15 @@ lambda_report() {
         echo "run $run function $fn table ${tbl:-ondemand} window_epoch_s $t0 $t1 (the whole run: sign-up, play and tail)"
         echo "note the function's CPU time cannot be seen; duration is wall time inside the function"
         lambda_insights "$L" "$t0" "$t1" 'filter @type = "REPORT" | stats count(*) as requests, sum(@billedDuration) as billed_ms, sum(@duration) as duration_ms, pct(@duration, 50) as duration_p50_ms, pct(@duration, 95) as duration_p95_ms, pct(@duration, 99) as duration_p99_ms, max(@duration) as duration_max_ms, count(@initDuration) as cold_starts, pct(@initDuration, 50) as init_p50_ms, max(@initDuration) as init_max_ms, max(@maxMemoryUsed) as max_memory_bytes'
-        echo "lambda_throttles $(cw_sum "$t0" "$t1" "{AWS/Lambda,FunctionName} MetricName=\"Throttles\" FunctionName=\"$fn\"")"
-        echo "lambda_errors $(cw_sum "$t0" "$t1" "{AWS/Lambda,FunctionName} MetricName=\"Errors\" FunctionName=\"$fn\"")"
+        # Each expression goes into a variable first: an expression with braces
+        # written inside "$(...)" inside an echo's quotes came out doubled.
+        local e
+        e="{AWS/Lambda,FunctionName} MetricName=\"Throttles\" FunctionName=\"$fn\""; printf 'lambda_throttles %s\n' "$(cw_sum "$t0" "$t1" "$e")"
+        e="{AWS/Lambda,FunctionName} MetricName=\"Errors\" FunctionName=\"$fn\""; printf 'lambda_errors %s\n' "$(cw_sum "$t0" "$t1" "$e")"
         for t in "$fn-table" "$fn-table-shipped"; do
-            echo "ddb $t write_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\"")"
-            echo "ddb $t read_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName} MetricName=\"ReadThrottleEvents\" TableName=\"$t\"")"
-            echo "ddb $t index_write_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName,GlobalSecondaryIndexName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\"")"
+            e="{AWS/DynamoDB,TableName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\""; printf 'ddb %s write_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
+            e="{AWS/DynamoDB,TableName} MetricName=\"ReadThrottleEvents\" TableName=\"$t\""; printf 'ddb %s read_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
+            e="{AWS/DynamoDB,TableName,GlobalSecondaryIndexName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\""; printf 'ddb %s index_write_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
         done
     } > "$f"
 }
