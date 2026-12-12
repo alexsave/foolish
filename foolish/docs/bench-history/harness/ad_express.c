@@ -34,12 +34,12 @@
 // 64 of the PUBLIC view (status, deck_length, flipped, firstAttacker,
 // currentlyAttacked, the table, each player's hand_length and status; every
 // state of the end is one fp, "over"). Both seats of a game share the file:
-//   - a seat's move, when answered, takes the view of the answer: if the last line
-//     is that fp, its number; else the fp is appended (flock) and its number is
-//     the line count. That number is v_after of the move (bh_note_ack).
-//   - a ws push that carries a view takes the LATEST line with that fp (so a stale
-//     push cannot move the history back); an fp not in the file (a state that the
-//     server's timer made, or the answer not yet written by the mover) is appended.
+//   - a seat's move, when answered, takes the view of the answer: if one of the last
+//     two lines is that fp, its number; else the fp is appended (flock) and its number
+//     is the line count. That number is v_after of the move (bh_note_ack).
+//   - a ws push that carries a view takes the LATEST line with that fp; an fp not in
+//     the file (a state that the server's timer made, or the answer not yet written by
+//     the mover) is appended.
 //     bh_note_recv(seat, number) then records the receipt (R). The mover's own answer
 //     and a /status fetch are not receipts: only ws pushes are.
 // bh-merge then takes, for each applied move, the first receipt of the other seat
@@ -47,8 +47,15 @@
 // move's state or a later one (the server sends the state at the tick, so a push
 // can carry two moves). The seat's board version for the core (ad_poll) is its own
 // counter, up from one when the held public view or the seat's hand changes.
-// One limit: a state that comes back (a cycle in the end game) has the fp of an
-// earlier line; a push of it is read as the latest line with that fp.
+// Two limits. A state that comes back (a cycle in the end game) has the fp of an
+// earlier line; a push of it is read as the latest line with that fp. A mover whose
+// append comes late (the CPUs are full) takes a line after the opponent's later state,
+// so its push can be matched one push late.
+// The seat's own board is taken by another rule: a push of the public view that the
+// seat's last move was made on is older than the answer it holds, and is not taken.
+// A lobby view ("waiting") is the end of the game only after a personal push of the
+// game: the server can send a lobby view before the deal that the joiner reads after
+// it has fetched its hand.
 //
 // Counting. A 400 answer is a REFUSAL (bh_note_ack applied 0, why 1, code from the
 // error text, see refusal_code). A connection failure or a 5xx is an ERROR
@@ -75,6 +82,7 @@
 #define HIST_LINE 17
 #define HIST_READ (HIST_LINE * 4096)
 #define DECK_FULL_MIN 1
+#define MOVER_LINES 2
 #define FNV0 0xcbf29ce484222325ull
 
 // ---- JSON: tokens over the text ----
@@ -294,6 +302,10 @@ struct BhAd {
     uint64_t held_board;
     int64_t last_fetch, changed;   // the last status fetch; the last change of the board
     int dumped;
+    uint32_t push_idx;   // the history place of the last push (for the log)
+    int views;           // boards taken in this game
+    int push_full;       // a personal view came by the ws in this game: a lobby view after it is the end
+    uint64_t prev_fp;    // the public view the seat's last move was made on
 };
 
 const char *ad_name(void) { return "express-http-ws-json"; }
@@ -315,10 +327,12 @@ static uint32_t hist_mark(BhAd *a, uint64_t fp, int mover) {
         uint32_t rd = n > HIST_READ / HIST_LINE ? HIST_READ / HIST_LINE : n;
         char *buf = malloc(HIST_READ);
         if (buf && rd && pread(fd, buf, (size_t)rd * HIST_LINE, (off_t)(n - rd) * HIST_LINE) == (ssize_t)rd * HIST_LINE) {
-            for (uint32_t i = rd; i > 0; i--) {
+            // A push takes the latest line of its fp. A mover takes it among the last MOVER_LINES lines only: a state
+            // that comes back is a line of its own, and the line of the mover's own state may be there already (a seat's
+            // push appended it) or have a later state behind it (the mover's append came late).
+            uint32_t from = mover && rd > MOVER_LINES ? rd - MOVER_LINES : 0;
+            for (uint32_t i = rd; i > from; i--)
                 if (memcmp(buf + (size_t)(i - 1) * HIST_LINE, want, HIST_LINE) == 0) { idx = n - rd + i; break; }
-                if (mover) break;   // only the last line counts
-            }
         }
         free(buf);
     }
@@ -382,6 +396,9 @@ static void reset_game(BhAd *a) {
     a->have = a->started = a->over = a->lobby = 0;
     a->held_idx = 0;
     a->held_board = 0;
+    a->views = 0;
+    a->push_full = 0;
+    a->prev_fp = 0;
     a->last_fetch = bh_now_us();
     memset(&a->cur, 0, sizeof a->cur);
 }
@@ -389,12 +406,18 @@ static void reset_game(BhAd *a) {
 // A view the seat takes (a push, an answer or a fetch). IDX: its place in the history.
 // A push older than the held board is not taken.
 static void adopt(BhAd *a, const View *v, uint32_t idx, int newest) {
+    a->views++;
+    if ((!v->full ? a->push_full : v->over) && a->views <= 4)
+        fprintf(stderr, "ad_express: seat %d game %s: over after %d boards: full %d status %s hands %d/%d deck %d started %d\n",
+                a->seat, a->gid, a->views, v->full, v->status, v->hl[0], v->hl[1], v->deck, a->started);
     if (!v->full) {
-        if (a->started && !a->over) { a->over = 1; a->bver++; }   // a lobby view after the deal: the game ended
+        if (a->push_full && !a->over) { a->over = 1; a->bver++; }   // a lobby view after the deal: the game ended
         else if (!a->started) { a->have = 1; a->lobby = 1; }
         return;
     }
-    if (!newest && a->have && idx < a->held_idx) return;
+    // A push of the board that the seat's last move was made on is older than the answer it holds.
+    if (!newest && a->have && v->fp == a->prev_fp && v->fp != a->cur.fp) return;
+    if (newest) a->prev_fp = a->have ? a->cur.fp : 0;
     if (!a->have || v->board != a->held_board) { a->bver++; a->changed = bh_now_us(); a->dumped = 0; }
     a->have = 1;
     a->lobby = 0;
@@ -416,9 +439,13 @@ static void on_message(BhAd *a, const char *js, int len) {
     } else if (jkey(js, a->tk, 0, "user_id") < 0) return;   // bare: ignored
     View v;
     if (!view_read(js, a->tk, jkey(js, a->tk, msg, "game"), &v)) return;
-    if (!v.full && a->started) { v.fp = over_fp(); }   // a lobby view after the deal: the game ended
+    // A lobby view that the server sent before the deal can be read after it (the joiner has fetched its
+    // hand already): only a lobby view that follows a personal push of the game is the end.
+    if (!v.full && a->push_full) { v.fp = over_fp(); }
     else if (!v.full) { adopt(a, &v, 0, 0); return; }
+    if (v.full) a->push_full = 1;
     uint32_t idx = hist_mark(a, v.fp, 0);
+    a->push_idx = idx;
     bh_note_recv(a->seat, idx);
     adopt(a, &v, idx, 0);
 }
@@ -642,13 +669,13 @@ void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_m
         Move mv[MOVES_MAX];
         *can_move = legal(a, mv) > 0;
         // A board with no move for 30 s (the server's timer ends a round in 25 s at most): say so once, for the log.
-        if (!*can_move && !a->dumped && bh_now_us() - a->changed > 30000000) {
+        if (!a->dumped && bh_now_us() - a->changed > 30000000) {
             const View *v = &a->cur;
             a->dumped = 1;
             int cov = 0;
             for (int i = 0; i < v->ntable; i++) cov += v->table[i].has_d;
-            fprintf(stderr, "ad_express: seat %d game %s: no move for 30 s: status %s first %d cur %d me %d hands %d/%d deck %d flipped %d table %d covered %d\n",
-                    a->seat, a->gid, v->status, v->first, v->cur, v->me, v->hl[0], v->hl[1], v->deck, v->has_flipped, v->ntable, cov);
+            fprintf(stderr, "ad_express: seat %d game %s: no move for 30 s (can %d, held %u, pushed %u): status %s first %d cur %d me %d hands %d/%d deck %d flipped %d table %d covered %d\n",
+                    a->seat, a->gid, *can_move, a->held_idx, a->push_idx, v->status, v->first, v->cur, v->me, v->hl[0], v->hl[1], v->deck, v->has_flipped, v->ntable, cov);
         }
     }
 }

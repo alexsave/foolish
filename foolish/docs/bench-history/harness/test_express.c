@@ -52,6 +52,9 @@ int main(void) {
     CHECK(hist_mark(&a, 33, 1) == 3);   // then the mover's own answer for it is that line
     CHECK(hist_mark(&a, 11, 1) == 4);   // a state that comes back is a new line for its mover
     CHECK(hist_mark(&a, 11, 0) == 4);   // and a push of it is read as the latest
+    CHECK(hist_mark(&a, 44, 0) == 5);   // a push wrote a state that the mover answers late
+    CHECK(hist_mark(&a, 55, 1) == 6);   // another state came behind it
+    CHECK(hist_mark(&a, 44, 1) == 5);   // the mover takes the line the push wrote: a window of two lines
     char cmd[300];
     snprintf(cmd, sizeof cmd, "rm -rf %s", dir);
     CHECK(system(cmd) == 0);
