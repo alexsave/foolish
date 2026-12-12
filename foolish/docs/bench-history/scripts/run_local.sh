@@ -42,8 +42,9 @@ if [ $# -gt 0 ]; then SHAPES=("$@"); else IFS=, read -r -a SHAPES <<< "$SHAPELIS
 
 if [ "$ADAPTER" = express ]; then
     [ "${BH_TLS:-0}" = 0 ] || { echo "run_local: the Express server speaks plain HTTP: BH_TLS is not for $L"; exit 2; }
-    "$D/build_client_express.sh" "$COMMIT" > /dev/null
-    "$D/build_server_express.sh" "$COMMIT" > /dev/null
+    for b in build_client_express build_server_express; do
+        "$D/$b.sh" "$COMMIT" > "$BH_WORK/$b.log" 2>&1 || { cat "$BH_WORK/$b.log"; exit 1; }
+    done
 else
     "$D/build_client.sh" "$COMMIT"
 fi

@@ -34,6 +34,12 @@ $BH_WORK/b347e977e/bin/bh-summary --table foolish/docs/bench-history/results/loc
 - `harness/ad_ws.c` is the adapter of the VM milestones (#391 on): HTTP requests and the `/ws` stream with binary netwire frames.
   It links the kernel client of the milestone's own commit.
   `BH_DELTA` selects the era: from #407/#408 a cast can be a delta, rebuilt on the board the seat kept.
+- `harness/ad_express.c` is the adapter of M-6 (commit e4245f12e, June 2025): the old Express server with JSON over HTTP (port 3009) and pushes over a `ws` server (port 3001).
+  JSON is read and written in this file only, because that server speaks nothing else.
+  The server has no move counter, so the file header gives the matching rule: both seats of a game share a history file (`BH_HIST`) of public-view fingerprints, and a move's version is the place of its state in that file.
+- `scripts/build_client_express.sh COMMIT` builds `bh-client` for the Express era (no kernel client to link) and the run tools.
+- `scripts/build_server_express.sh COMMIT` archives the commit, checks its files against `git show`, runs `npm ci` in node:20.19.3-bookworm-slim (root with `--legacy-peer-deps` if npm gives ERESOLVE, then `textVersion/network`) and records node, npm and the lockfile sha256.
+- `scripts/harness_gates.sh` is the random gate and the error-kind gate that both client builds run.
 - `scripts/build_client.sh COMMIT` archives the commit, builds its server with the commit's own make, and links the client against the commit's own objects.
   It checks that every kernel source file has the sha256 of `git show COMMIT:path`.
   It stops if a harness file calls a random source other than bh_rand.h.

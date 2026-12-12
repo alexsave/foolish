@@ -40,7 +40,7 @@ while IFS= read -r p; do
 done < <(git -C "$REPO" ls-tree -r --name-only "$FULL" | grep -vE '^(public|src)/')
 echo "build_server_express: $checked server-side files equal $C"
 # The tree has no files the commit lacks (node_modules aside).
-extra=$(cd "$O/src" && find . -type f -not -path '*/node_modules/*' -not -name .complete | sed 's|^\./||' | sort | comm -13 <(git -C "$REPO" ls-tree -r --name-only "$FULL" | sort) -)
+extra=$(cd "$O/src" && find . -type f -not -path '*/node_modules/*' -not -name .complete -not -name .root_ci_flags | sed 's|^\./||' | sort | comm -13 <(git -C "$REPO" ls-tree -r --name-only "$FULL" | sort) -)
 [ -z "$extra" ] || { echo "build_server_express: files that $C does not have:"; echo "$extra"; exit 1; }
 
 if [ ! -d "$O/src/node_modules" ] || [ ! -d "$O/src/textVersion/network/node_modules" ]; then

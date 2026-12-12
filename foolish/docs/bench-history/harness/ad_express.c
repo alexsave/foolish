@@ -24,8 +24,8 @@
 // the deal from the game_started push. A move comes from the seat's view: the
 // legal moves are listed (attack, cover, pass, pickup, good) and the seat's
 // stream picks one (bh_rand.h). /good is a legal move only for a seat that holds
-// a card that can still be added; when nobody can add, the server's own timer
-// (5 to 25 s) ends the round. The game is over when both hand_length are 0 and the
+// a card that can still be added (and the flipped card still exists: the server's /good
+// throws without it); when nobody can add, the server's own timer (5 to 25 s) ends the round. The game is over when both hand_length are 0 and the
 // deck is back at 36 (check_win), or when a lobby view comes after the deal.
 //
 // THE MATCHING RULE (what a move's push is). The server has no move counter.
@@ -513,7 +513,9 @@ static int legal(const BhAd *a, Move *mv) {
                     if (v->table[t].a.value == v->hand[i].value || (v->table[t].has_d && v->table[t].d.value == v->hand[i].value)) on = 1;
                 if (on) { mv[n++] = (Move){ MV_ATTACK, v->hand[i], { 0, 0 } }; any = 1; }
             }
-            if (wait && any && n < MOVES_MAX) mv[n++] = (Move){ MV_GOOD, { 0, 0 }, { 0, 0 } };   // nobody-can-add: no /good
+            // /good only for a seat that can still add (when nobody can, the server's timer ends the round), and
+            // only while the flipped card exists: the server reads game.flipped!.value in /good and throws without it.
+            if (wait && any && v->has_flipped && n < MOVES_MAX) mv[n++] = (Move){ MV_GOOD, { 0, 0 }, { 0, 0 } };
         }
     }
     return n;
