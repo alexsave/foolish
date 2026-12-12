@@ -1,0 +1,100 @@
+runs sat 24 hum 24 shipped 6, 3.54 box hours (2 load boxes, no nano)
+sat runs 19.20 (bound 0.80 each)
+hum runs 4.80 (bound 0.20 each)
+shipped runs 1.20
+boxes 2.08
+shipped tables 0.14
+total_usd=27.42
+[2026-12-12T21:17:40Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 22 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-12T21:17:44Z] preflight: us-east-1 has no IoT authorizer, topic rule, function, table or API but the trip's; unreserved concurrency 1000
+[2026-12-12T21:17:44Z] up: stack lambda start suffix=59dd39 dry=0
+[2026-12-12T21:17:45Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-12T21:17:52Z] lambda: stack foolish-bench-lambda-M2 create started
+[2026-12-12T21:17:53Z] lambda: ssm /foolish-bench-lambda-M3/jwt-secret written (SecureString)
+[2026-12-12T21:17:54Z] lambda: ssm /foolish-bench-lambda-M3/admin-token written (SecureString)
+runs sat 24 hum 24 shipped 6, 3.54 box hours (2 load boxes, no nano)
+sat runs 19.20 (bound 0.80 each)
+hum runs 4.80 (bound 0.20 each)
+shipped runs 1.20
+boxes 2.08
+shipped tables 0.14
+total_usd=27.42
+[2026-12-12T21:21:03Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 22 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-12T21:21:07Z] preflight: us-east-1 has no IoT authorizer, topic rule, function, table or API but the trip's; unreserved concurrency 1000
+[2026-12-12T21:21:07Z] up: stack lambda start suffix=59dd39 dry=0
+[2026-12-12T21:21:09Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-12T21:21:19Z] lambda: stack foolish-bench-lambda-M2 exists (a resumed up.sh): waiting for it
+[2026-12-12T21:21:21Z] lambda: ssm /foolish-bench-lambda-m3/jwt-secret written (SecureString)
+[2026-12-12T21:21:21Z] lambda: ssm /foolish-bench-lambda-m3/admin-token written (SecureString)
+[2026-12-12T21:21:23Z] lambda: stack foolish-bench-lambda-M3 create started
+[2026-12-12T21:22:50Z] lambda: stack foolish-bench-lambda-M2 created
+[2026-12-12T21:25:55Z] lambda: stack foolish-bench-lambda-M3 created
+[2026-12-12T21:26:00Z] up: M2 function 6z656fciyhzaxd2qhnpvnfd3di0iwtuo.lambda-url.us-east-1.on.aws, CloudFront d21x9qmes9eyhl.cloudfront.net, stream direct g4lymc8n69.execute-api.us-east-1.amazonaws.com/prod
+[2026-12-12T21:26:10Z] up: M3 function gzjrldfqotgig5cxsptzi3wxd40gavrr.lambda-url.us-east-1.on.aws, CloudFront d34pxpdyqsrrsh.cloudfront.net, stream direct a21kfcuxzsuu5t-ats.iot.us-east-1.amazonaws.com/mqtt?x-amz-customauthorizer-name=foolish-bench-lambda-M3-stream
+[2026-12-12T21:26:39Z] up: stack lambda boxes start srv=none (t4g.nano us-east-1) load1=i-0795b86fa72fbef88 (c7g.2xlarge us-east-1) load2=i-0a4b5f3f4985b9291 (c7g.2xlarge us-west-2)
+[2026-12-12T21:26:56Z] up: done (the Lambda trip has no nano and no bench distribution of its own); state in /Users/alex/Dev/foolish-wt-bench-lambda/foolish/docs/bench-history/results/lambda1/state.env
+[2026-12-12T21:27:01Z] run: stack lambda check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack lambda
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack lambda
+clients match SHA256SUMS
+READY
+	
+[2026-12-12T21:27:47Z] lambda: stack foolish-bench-lambda-M2 set ColdNonce=1797110834
+cold_target 6z656fciyhzaxd2qhnpvnfd3di0iwtuo.lambda-url.us-east-1.on.aws:443 path /health n 20 epoch_ms 1797110873483
+cold 4 200 16.321 26.735
+cold 3 200 29.571 36.289
+cold 14 200 37.459 25.367
+cold 7 200 56.003 36.230
+cold 2 200 77.436 24.843
+cold 16 200 95.437 34.620
+cold 6 200 111.419 26.660
+cold 8 200 129.994 25.883
+cold 18 200 150.754 28.317
+cold 15 200 156.190 27.212
+cold 12 200 158.080 27.580
+cold 11 200 160.136 25.659
+cold 13 200 160.642 27.090
+cold 10 200 163.406 27.460
+cold 0 200 164.699 27.134
+cold 17 200 165.037 33.577
+cold 9 200 165.098 28.323
+cold 1 200 165.262 26.575
+cold 19 200 167.720 25.667
+cold 5 200 168.486 37.178
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-12T21:28:29Z] run: cold M2 done: 20 requests; results in /Users/alex/Dev/foolish-wt-bench-lambda/foolish/docs/bench-history/results/lambda1/cold-M2.txt
+[2026-12-12T21:29:03Z] lambda: stack foolish-bench-lambda-M3 set ColdNonce=1797110909
+cold_target gzjrldfqotgig5cxsptzi3wxd40gavrr.lambda-url.us-east-1.on.aws:443 path /health n 20 epoch_ms 1797110950520
+cold 15 200 287.309 37.041
+cold 8 200 293.844 24.451
+cold 18 200 295.791 31.299
+cold 10 200 298.953 26.243
+cold 6 200 302.065 28.647
+cold 19 200 308.858 29.102
+cold 1 200 313.199 28.855
+cold 16 200 313.700 29.440
+cold 14 200 314.844 27.637
+cold 3 200 316.084 32.710
+cold 5 200 316.455 25.687
+cold 17 200 317.253 37.711
+cold 4 200 320.634 32.370
+cold 9 200 330.058 37.671
+cold 0 200 331.057 26.577
+cold 12 200 331.266 33.206
+cold 11 200 331.902 26.978
+cold 2 200 336.184 23.900
+cold 13 200 337.891 29.117
+cold 7 200 413.114 24.607
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-12T21:30:01Z] run: cold M3 done: 20 requests; results in /Users/alex/Dev/foolish-wt-bench-lambda/foolish/docs/bench-history/results/lambda1/cold-M3.txt

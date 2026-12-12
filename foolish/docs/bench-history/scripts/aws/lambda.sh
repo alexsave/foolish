@@ -234,7 +234,7 @@ lambda_insights() {   # lambda_insights L T0 T1 QUERY
         case $st in Complete|Failed|Cancelled|Timeout) break ;; esac
         n=$((n + 1)); [ $n -lt 90 ] || break
     done
-    aws --region "$R1" logs get-query-results --query-id "$id" --query 'results[].[*].[field,value][]' --output text
+    aws --region "$R1" logs get-query-results --query-id "$id" --query 'results[][].[field,value]' --output text
     aws --region "$R1" logs get-query-results --query-id "$id" --query 'statistics.bytesScanned' --output text | awk '{ print "insights_bytes_scanned", $1 }'
 }
 
