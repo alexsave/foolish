@@ -3,8 +3,8 @@
 // The core owns the game flow, the think time, the clocks, the rendezvous of
 // the two seats of a game, the push matching and the event file. An adapter
 // owns one protocol era: its transport and the kernel client of its own
-// commit. Every adapter function runs on the thread of the seat it is given,
-// and the adapter reports back through the bh_note_* calls on that thread.
+// commit. Each seat is its own process: the adapter holds one seat, and
+// reports back through the bh_note_* calls in that process.
 #ifndef BH_H
 #define BH_H
 

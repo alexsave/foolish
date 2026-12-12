@@ -1,48 +1,54 @@
 // bh_core.c - the bench-history driver core: one load client for every era of
-// foolish's backend. It plays GAMES two-player games at once, two seats per game,
-// every seat a thread of this one process, so the mover's send and the
-// opponent's receipt are stamped on one CLOCK_MONOTONIC. An adapter (bh.h)
-// speaks one era's protocol; this file is the same for all of them.
+// foolish's backend. It plays GAMES two-player games at once, two seats per
+// game, every seat its own process (as p3load3 did), so each seat links the
+// milestone's kernel client as it is. CLOCK_MONOTONIC is one clock for every
+// process of the box, so the mover's send and the opponent's receipt compare.
+// An adapter (bh.h) speaks one era's protocol; this file is the same for all.
 //
-//   bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o EVFILE
+//   bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
 //
-// Each seat signs up, then waits for the go. From the go, each pair plays games
-// back to back (the two seats take turns to create) until SECONDS have passed,
-// then listens for 3 s more so that late answers and pushes are still counted.
+// The launcher forks 2 x GAMES seat processes before it touches the network.
+// Each seat signs up and reports on the ready pipe. When all have reported, the
+// launcher stamps the go, writes RUNDIR/go and closes the go pipe: every seat
+// sees the end of the pipe at once. From the go, each pair plays games back to
+// back (the two seats take turns to create; the creator hands the game id to
+// the other seat on a pipe) until SECONDS have passed, then listens 3 s more.
 //
-// THE EVENT FILE (plain text, one event a line, times in CLOCK_MONOTONIC
-// microseconds unless named epoch):
-//   C key value                                   the run's settings
+// THE EVENT FILES (plain text, one event a line, times in CLOCK_MONOTONIC
+// microseconds unless named epoch). The launcher writes RUNDIR/ev.head, each
+// seat RUNDIR/ev.<seat>; bh_merge.py joins them into RUNDIR/ev.txt and adds the
+// P and L lines.
+//   C key value                                   the run's settings (launcher)
+//   O t_go epoch_s                                the go (launcher)
+//   Q t_stop                                      the deadline: no move is sent after it (launcher)
+//   D t_done epoch_s                              the end of the run (launcher)
 //   U seat t_start t_end ok                       a sign-up (before the go: outside every window)
-//   O t_go epoch_s                                the go
 //   G seat k gid t_start t_end end                a game of a seat: end is over, stall or deadline
 //   M seat k gid play_v t_send t_ack v_after applied why status code
 //                                                 a move: send to answer; refused when applied is 0
 //                                                 (k and gid: the game the move was made in)
+//   R seat k gid v t_recv                         the seat now holds a board of version v
+//   E seat t kind code                            an error (kept apart from refused moves)
+// Added by bh_merge.py:
 //   P seat k gid v t_send t_ack t_recv            a push: SEAT (the mover's opponent) first held a board
 //                                                 of version >= v (the move's v_after) at t_recv
 //   L seat k gid v t_send t_ack                   a lost push: SEAT never held version v of that game
-//   E seat t kind code                            an error (kept apart from refused moves)
-//   Q t_stop                                      the deadline: no move is sent after it
-//   D t_done epoch_s                              the end of the run
-// bh_summary.py reads it.
 #include "bh.h"
 #include "bh_rand.h"
 
-#include <pthread.h>
+#include <errno.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
-#define RING 64        // the receipts kept per seat for push matching
-#define PEND 64        // moves per seat whose push the opponent has not had yet
 #define STALL_US 60000000
 #define GRACE_US 3000000
-#define STACK_BYTES (4 << 20)
 
 static int64_t mono_us(void) {
     struct timespec ts;
@@ -55,7 +61,7 @@ static double epoch_s(void) {
     return (double)ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
-// ---- the event file: stdio locks the stream for each call, so a line is never torn ----
+// ---- the event file of this process ----
 static FILE *g_ev;
 static void ev(const char *fmt, ...) {
     va_list ap;
@@ -64,28 +70,12 @@ static void ev(const char *fmt, ...) {
     va_end(ap);
 }
 
-typedef struct { int k; uint32_t v; int64_t t; } Recv;
-typedef struct { int k; uint32_t v; int64_t t_send, t_ack; char gid[BH_GID_MAX + 1]; } Pend;
-
-// One game table: its two seats, the game id the creator hands over, and the
-// receipts and outstanding pushes of each side.
+// ---- the seat of this process ----
 typedef struct {
-    pthread_mutex_t mu;
-    pthread_cond_t cv;
-    int k_pub;                        // the last game index whose gid is published, -1 none
-    char gid[BH_GID_MAX + 1];
-    int dead;                         // a seat of the pair has quit
-    Recv ring[2][RING];
-    int ring_n[2];                    // receipts written, ever (the ring keeps the last RING)
-    Pend pend[2][PEND];               // pend[s]: pushes seat side s still waits for
-    int npend[2];
-} Pair;
-
-typedef struct {
-    int id, side;                     // seat id; side 0 or 1 of its pair
-    Pair *pair;
+    int id;
     BhAd *ad;
     uint64_t rng;
+    int to_peer, from_peer;           // the pipes of the pair: game ids out, game ids in
     int k;                            // the game index being played
     char gid[BH_GID_MAX + 1];
     int pending;                      // a move is out, not yet answered
@@ -94,20 +84,14 @@ typedef struct {
     int64_t t_send;
     uint32_t play_v;
     uint32_t refused_v;               // the board the last refused move was made on
-    int signed_up;
 } Seat;
 
-static Seat *g_seats;
-static Pair *g_pairs;
+static Seat g_seat;
 static int g_games;
 static uint64_t g_think_min, g_think_max;
-static int64_t g_t_go, g_deadline;
+static int64_t g_deadline;
 static const char *g_prefix = "bh";
 static BhNet g_net;
-
-static pthread_mutex_t g_go_mu = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t g_go_cv = PTHREAD_COND_INITIALIZER;
-static int g_n_signed, g_go;
 
 // ---- what the adapter reports ----
 void bh_note_err(int seat, const char *kind, int code) {
@@ -115,78 +99,45 @@ void bh_note_err(int seat, const char *kind, int code) {
 }
 
 void bh_note_recv(int seat, uint32_t version) {
-    int64_t t = mono_us();
-    Seat *s = &g_seats[seat];
-    Pair *p = s->pair;
-    pthread_mutex_lock(&p->mu);
-    Recv *r = &p->ring[s->side][p->ring_n[s->side]++ % RING];
-    r->k = s->k; r->v = version; r->t = t;
-    // Every push this seat waited for that this board answers.
-    for (int i = 0; i < p->npend[s->side];) {
-        Pend *q = &p->pend[s->side][i];
-        if (q->k == s->k && q->v <= version) {
-            ev("P %d %d %s %u %lld %lld %lld\n", seat, q->k, q->gid, q->v, (long long)q->t_send, (long long)q->t_ack, (long long)t);
-            *q = p->pend[s->side][--p->npend[s->side]];
-        } else i++;
-    }
-    pthread_mutex_unlock(&p->mu);
+    Seat *s = &g_seat;
+    if (!s->gid[0]) return;   // the creator's own first board, before the core holds the game id: no move waits on it
+    ev("R %d %d %s %u %lld\n", seat, s->k, s->gid, version, (long long)mono_us());
 }
 
 void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t version_after) {
     int64_t t = mono_us();
-    Seat *s = &g_seats[seat];
+    Seat *s = &g_seat;
     if (!s->pending) { bh_note_err(seat, "stray_ack", why); return; }
     s->pending = 0;
     int ok = why == 0 && applied;
-    ev("M %d %d %s %u %lld %lld %u %d %d %d %d\n", seat, s->mv_k, s->mv_gid, s->play_v, (long long)s->t_send, (long long)t, version_after, ok, why, status, code);
-    if (!ok) { s->refused_v = s->play_v; return; }
-    // The opponent may hold the new board already (it can come before the answer).
-    Pair *p = s->pair;
-    int o = s->side ^ 1, oseat = seat ^ 1;
-    pthread_mutex_lock(&p->mu);
-    int n = p->ring_n[o], first = n > RING ? n - RING : 0;
-    for (int i = first; i < n; i++) {
-        Recv *r = &p->ring[o][i % RING];
-        if (r->k == s->mv_k && r->v >= version_after && r->t >= s->t_send) {
-            ev("P %d %d %s %u %lld %lld %lld\n", oseat, s->mv_k, s->mv_gid, version_after, (long long)s->t_send, (long long)t, (long long)r->t);
-            pthread_mutex_unlock(&p->mu);
-            return;
-        }
-    }
-    if (p->npend[o] == PEND) {   // full: the oldest is reported lost
-        Pend *q = &p->pend[o][0];
-        ev("L %d %d %s %u %lld %lld\n", oseat, q->k, q->gid, q->v, (long long)q->t_send, (long long)q->t_ack);
-        *q = p->pend[o][--p->npend[o]];
-    }
-    Pend *q = &p->pend[o][p->npend[o]++];
-    q->k = s->mv_k; q->v = version_after; q->t_send = s->t_send; q->t_ack = t;
-    snprintf(q->gid, sizeof q->gid, "%s", s->mv_gid);
-    pthread_mutex_unlock(&p->mu);
+    ev("M %d %d %s %u %lld %lld %u %d %d %d %d\n", seat, s->mv_k, s->mv_gid, s->play_v, (long long)s->t_send, (long long)t,
+       version_after, ok, why, status, code);
+    if (!ok) s->refused_v = s->play_v;
 }
 
-// ---- one seat ----
-static void quit_pair(Seat *s) {
-    pthread_mutex_lock(&s->pair->mu);
-    s->pair->dead = 1;
-    pthread_cond_broadcast(&s->pair->cv);
-    pthread_mutex_unlock(&s->pair->mu);
-}
-
-// The joiner's wait for game K's id. 0 ok, -1 the pair is gone or the time is up.
-static int wait_gid(Seat *s, int k) {
-    Pair *p = s->pair;
-    int rc = -1;
-    pthread_mutex_lock(&p->mu);
-    while (!p->dead && p->k_pub < k && mono_us() < g_deadline) {
-        struct timespec ts;
-        clock_gettime(CLOCK_REALTIME, &ts);
-        ts.tv_nsec += 100 * 1000000;
-        if (ts.tv_nsec >= 1000000000) { ts.tv_sec++; ts.tv_nsec -= 1000000000; }
-        pthread_cond_timedwait(&p->cv, &p->mu, &ts);
+// ---- the pair's pipe: one game id a line ----
+// Reads the next game id from the other seat. 0 ok, -1 the other seat is gone or the time is up.
+static int read_gid(Seat *s) {
+    int n = 0;
+    for (;;) {
+        int64_t left = g_deadline - mono_us();
+        if (left <= 0) return -1;
+        struct pollfd p = { s->from_peer, POLLIN, 0 };
+        int r = poll(&p, 1, (int)(left / 1000 + 1));
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) continue;
+        char c;
+        ssize_t got = read(s->from_peer, &c, 1);
+        if (got < 0 && errno == EINTR) continue;
+        if (got <= 0) return -1;
+        if (c == '\n') { s->gid[n] = 0; return n > 0 ? 0 : -1; }
+        if (n < BH_GID_MAX) s->gid[n++] = c;
     }
-    if (p->k_pub >= k) { snprintf(s->gid, sizeof s->gid, "%s", p->gid); rc = 0; }
-    pthread_mutex_unlock(&p->mu);
-    return rc;
+}
+static void write_gid(Seat *s) {
+    char line[BH_GID_MAX + 2];
+    int n = snprintf(line, sizeof line, "%s\n", s->gid);
+    if (write(s->to_peer, line, (size_t)n) != n) bh_note_err(s->id, "pair_pipe", errno);   // one write under PIPE_BUF: whole or not at all
 }
 
 // Plays game K to its end, the deadline or a stall. Returns "over", "stall" or "deadline".
@@ -228,42 +179,50 @@ static const char *play_game(Seat *s) {
     }
 }
 
-static void *seat_main(void *arg) {
-    Seat *s = arg;
+// The life of one seat process. Returns its exit status.
+static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
+    char path[1024];
+    snprintf(path, sizeof path, "%s/ev.%d", rundir, s->id);
+    g_ev = fopen(path, "w");
+    if (!g_ev) { perror(path); return 1; }
+    setvbuf(g_ev, NULL, _IOFBF, 1 << 18);
     s->ad = ad_new(&g_net, s->id, &s->rng);
     char name[64];
     snprintf(name, sizeof name, "%s%05d", g_prefix, s->id);
     int64_t t0 = mono_us();
-    int ok = s->ad && ad_sign_up(s->ad, name) == 0;
+    char ok = s->ad && ad_sign_up(s->ad, name) == 0;
     ev("U %d %lld %lld %d\n", s->id, (long long)t0, (long long)mono_us(), ok);
-    s->signed_up = ok;
-    pthread_mutex_lock(&g_go_mu);
-    g_n_signed++;
-    pthread_cond_broadcast(&g_go_cv);
-    while (!g_go) pthread_cond_wait(&g_go_cv, &g_go_mu);
-    pthread_mutex_unlock(&g_go_mu);
-    if (!ok) { quit_pair(s); return NULL; }
+    if (write(ready_fd, &ok, 1) != 1) return 1;
+    close(ready_fd);
+    char c;
+    while (read(go_fd, &c, 1) < 0 && errno == EINTR) {}   // the launcher closes the pipe: the go
+    close(go_fd);
+    snprintf(path, sizeof path, "%s/go", rundir);
+    FILE *g = fopen(path, "r");
+    long long t_go = 0, dl = 0;
+    if (!g || fscanf(g, "%lld %lld", &t_go, &dl) != 2) { fprintf(stderr, "seat %d: no go file\n", s->id); return 1; }
+    fclose(g);
+    g_deadline = dl;
+    if (!ok) { fclose(g_ev); return 1; }
 
     for (s->k = 0; mono_us() < g_deadline; s->k++) {
-        int creator = s->side ^ (s->k & 1);   // the two take turns to create (a create limit per account)
+        int creator = (s->id & 1) ^ (s->k & 1);   // the two take turns to create (a create limit per account)
         int64_t tg = mono_us();
         if (creator) {
-            if (ad_create(s->ad, s->gid, sizeof s->gid) != 0) { bh_note_err(s->id, "create", s->k); quit_pair(s); break; }
-            pthread_mutex_lock(&s->pair->mu);
-            snprintf(s->pair->gid, sizeof s->pair->gid, "%s", s->gid);
-            s->pair->k_pub = s->k;
-            pthread_cond_broadcast(&s->pair->cv);
-            pthread_mutex_unlock(&s->pair->mu);
+            if (ad_create(s->ad, s->gid, sizeof s->gid) != 0) { bh_note_err(s->id, "create", s->k); break; }
+            write_gid(s);
         } else {
-            if (wait_gid(s, s->k) != 0) break;
-            if (ad_join(s->ad, s->gid) != 0) { bh_note_err(s->id, "join", s->k); quit_pair(s); break; }
+            if (read_gid(s) != 0) break;
+            if (ad_join(s->ad, s->gid) != 0) { bh_note_err(s->id, "join", s->k); break; }
         }
         const char *end = play_game(s);
         ev("G %d %d %s %lld %lld %s\n", s->id, s->k, s->gid, (long long)tg, (long long)mono_us(), end);
         if (strcmp(end, "deadline") == 0) break;   // keep the game: its last answers and pushes still count
         ad_leave(s->ad);
+        s->gid[0] = 0;
         if (strcmp(end, "over") != 0) break;
     }
+    close(s->to_peer);   // the other seat sees the end of the pipe if it still waits for a game
     // Listen on, without moving, so answers and pushes of the last moves still land.
     int64_t until = g_deadline + GRACE_US;
     for (int64_t now; (now = mono_us()) < until;) {
@@ -271,16 +230,18 @@ static void *seat_main(void *arg) {
         uint32_t v;
         ad_poll(s->ad, (int)((until - now) / 1000 < 200 ? (until - now) / 1000 : 200), &st, &v, &can);
     }
-    return NULL;
+    fclose(g_ev);
+    ad_free(s->ad);
+    return 0;
 }
 
 static void usage(void) {
-    fprintf(stderr, "usage: bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o EVFILE\n");
+    fprintf(stderr, "usage: bh-client -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
     exit(2);
 }
 
 int main(int argc, char **argv) {
-    const char *out = NULL, *label = "";
+    const char *rundir = NULL, *label = "";
     double dur = 75;
     int c;
     g_think_max = UINT64_MAX;
@@ -294,61 +255,89 @@ int main(int argc, char **argv) {
         case 'd': dur = atof(optarg); break;
         case 'n': g_prefix = optarg; break;
         case 'l': label = optarg; break;
-        case 'o': out = optarg; break;
+        case 'o': rundir = optarg; break;
         default: usage();
         }
     }
-    if (!g_net.port || g_games <= 0 || !out || g_think_max == UINT64_MAX || g_think_max < g_think_min) usage();
+    if (!g_net.port || g_games <= 0 || !rundir || g_think_max == UINT64_MAX || g_think_max < g_think_min) usage();
     signal(SIGPIPE, SIG_IGN);
-    g_ev = fopen(out, "w");
-    if (!g_ev) { perror(out); return 1; }
-    setvbuf(g_ev, NULL, _IOFBF, 1 << 20);
-    ev("C format bh-ev-1\nC adapter %s\nC label %s\nC games %d\nC seats %d\nC think_min_us %llu\nC think_max_us %llu\n"
-       "C seed 0x%016llx\nC duration_s %.3f\nC grace_s %.3f\n",
-       ad_name(), label, g_games, 2 * g_games, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
+    int n = 2 * g_games;
+
+    // The pipes: ready (seats to launcher), go (closed by the launcher), and two a pair.
+    int ready[2], go[2];
+    if (pipe(ready) || pipe(go)) { perror("pipe"); return 1; }
+    int (*pp)[2][2] = calloc((size_t)g_games, sizeof *pp);   // pp[pair][d]: seat 2p+d writes [1], the other reads [0]
+    for (int i = 0; i < g_games; i++)
+        if (pipe(pp[i][0]) || pipe(pp[i][1])) { perror("pipe (raise ulimit -n)"); return 1; }
+    pid_t *pid = calloc((size_t)n, sizeof *pid);
+    fflush(NULL);
+    for (int i = 0; i < n; i++) {
+        pid[i] = fork();
+        if (pid[i] < 0) { perror("fork (raise ulimit -u)"); return 1; }
+        if (pid[i] == 0) {
+            Seat *s = &g_seat;
+            s->id = i;
+            s->rng = bh_seat_state(BH_SEED, i);
+            int p = i / 2, d = i & 1;
+            s->to_peer = pp[p][d][1];
+            s->from_peer = pp[p][d ^ 1][0];
+            for (int j = 0; j < g_games; j++)
+                for (int e = 0; e < 2; e++)
+                    for (int f = 0; f < 2; f++) {
+                        int fd = pp[j][e][f];
+                        if (fd != s->to_peer && fd != s->from_peer) close(fd);
+                    }
+            close(ready[0]);
+            close(go[1]);
+            _exit(seat_main(s, rundir, ready[1], go[0]));
+        }
+    }
+    close(ready[1]);
+    close(go[0]);
+    for (int j = 0; j < g_games; j++)
+        for (int e = 0; e < 2; e++)
+            for (int f = 0; f < 2; f++) close(pp[j][e][f]);
+
+    char path[1024];
+    snprintf(path, sizeof path, "%s/ev.head", rundir);
+    g_ev = fopen(path, "w");
+    if (!g_ev) { perror(path); return 1; }
+    ev("C format bh-ev-2\nC adapter %s\nC label %s\nC games %d\nC seats %d\nC think_min_us %llu\nC think_max_us %llu\n"
+       "C seed 0x%016llx\nC duration_s %.3f\nC grace_s %.3f\nC seat_model process\n",
+       ad_name(), label, g_games, n, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
        (unsigned long long)BH_SEED, dur, GRACE_US / 1e6);
 
-    int n = 2 * g_games;
-    g_seats = calloc((size_t)n, sizeof *g_seats);
-    g_pairs = calloc((size_t)g_games, sizeof *g_pairs);
-    pthread_t *th = calloc((size_t)n, sizeof *th);
-    for (int i = 0; i < g_games; i++) {
-        pthread_mutex_init(&g_pairs[i].mu, NULL);
-        pthread_cond_init(&g_pairs[i].cv, NULL);
-        g_pairs[i].k_pub = -1;
+    int got = 0, signed_ok = 0;
+    while (got < n) {
+        char b[256];
+        ssize_t r = read(ready[0], b, sizeof b);
+        if (r < 0 && errno == EINTR) continue;
+        if (r <= 0) break;   // every seat gone
+        for (ssize_t i = 0; i < r; i++) signed_ok += b[i] == 1;
+        got += (int)r;
     }
-    pthread_attr_t at;
-    pthread_attr_init(&at);
-    pthread_attr_setstacksize(&at, STACK_BYTES);
-    g_deadline = INT64_MAX;
-    for (int i = 0; i < n; i++) {
-        Seat *s = &g_seats[i];
-        s->id = i; s->side = i & 1; s->pair = &g_pairs[i / 2];
-        s->rng = bh_seat_state(BH_SEED, i);
-        if (pthread_create(&th[i], &at, seat_main, s) != 0) { perror("pthread_create"); return 1; }
-    }
-    pthread_mutex_lock(&g_go_mu);
-    while (g_n_signed < n) pthread_cond_wait(&g_go_cv, &g_go_mu);
-    int signed_ok = 0;
-    for (int i = 0; i < n; i++) signed_ok += g_seats[i].signed_up;
-    g_t_go = mono_us();
-    g_deadline = g_t_go + (int64_t)(dur * 1e6);
-    ev("O %lld %.6f\n", (long long)g_t_go, epoch_s());
+    int64_t t_go = mono_us();
+    int64_t dl = t_go + (int64_t)(dur * 1e6);
+    char tmp[1100];
+    snprintf(path, sizeof path, "%s/go", rundir);
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *g = fopen(tmp, "w");
+    if (!g) { perror(tmp); return 1; }
+    fprintf(g, "%lld %lld\n", (long long)t_go, (long long)dl);
+    fclose(g);
+    rename(tmp, path);
+    ev("O %lld %.6f\n", (long long)t_go, epoch_s());
     fprintf(stderr, "bh-client: %d of %d seats signed up; go\n", signed_ok, n);
-    g_go = 1;
-    pthread_cond_broadcast(&g_go_cv);
-    pthread_mutex_unlock(&g_go_mu);
-    for (int i = 0; i < n; i++) pthread_join(th[i], NULL);
-    ev("Q %lld\n", (long long)g_deadline);
-    // What no seat ever received.
-    for (int i = 0; i < g_games; i++)
-        for (int side = 0; side < 2; side++)
-            for (int j = 0; j < g_pairs[i].npend[side]; j++) {
-                Pend *q = &g_pairs[i].pend[side][j];
-                ev("L %d %d %s %u %lld %lld\n", 2 * i + side, q->k, q->gid, q->v, (long long)q->t_send, (long long)q->t_ack);
-            }
+    close(go[1]);   // the go
+    int failed = 0;
+    for (int i = 0; i < n; i++) {
+        int st;
+        while (waitpid(pid[i], &st, 0) < 0 && errno == EINTR) {}
+        if (!WIFEXITED(st) || WEXITSTATUS(st) != 0) failed++;
+    }
+    ev("Q %lld\n", (long long)dl);
+    ev("C seats_failed %d\n", failed);
     ev("D %lld %.6f\n", (long long)mono_us(), epoch_s());
     fclose(g_ev);
-    for (int i = 0; i < n; i++) if (g_seats[i].ad) ad_free(g_seats[i].ad);
     return 0;
 }

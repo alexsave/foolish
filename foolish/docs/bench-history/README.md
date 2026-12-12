@@ -14,9 +14,10 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
 ## The parts
 
 - `harness/bh_core.c` is the driver core, the same for every era.
-  It plays GAMES two-player games at once, one thread a seat, in one process.
-  So the mover's send and the opponent's receipt use one CLOCK_MONOTONIC.
-  Its header comment gives the event file's line format.
+  It plays GAMES two-player games at once, one process a seat, as p3load3 did.
+  CLOCK_MONOTONIC is one clock for every process of the box, so the mover's send and the opponent's receipt compare.
+  The launcher forks the seats, holds them at a go barrier (a pipe), and each seat writes its own event file.
+  Its header comment gives the event line format.
 - `harness/bh.h` is the line between the core and an adapter.
 - `harness/bh_rand.h` holds `BH_SEED` and the think-time draw.
   Every random draw of the client comes from it: the think time, the legal move, the WebSocket mask.
@@ -25,11 +26,12 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
 - `harness/ad_ws.c` is the adapter of the VM milestones (#391 on): HTTP requests and the `/ws` stream with binary netwire frames.
   It links the kernel client of the milestone's own commit.
   `BH_DELTA` selects the era: from #407/#408 a cast can be a delta, rebuilt on the board the seat kept.
-- `harness/tls_statics.py` makes each mutable static of the client's kernel files `_Thread_local`.
-  netclient.c keeps one client in file-scope statics, and the client runs one seat a thread.
-- `scripts/build_client.sh COMMIT` archives the commit, builds its server with the commit's own make, and links the client against the commit's kernel client.
-  `BH_TSAN=1` also builds `bh-client-tsan`, to prove that no seat shares state with another.
+- `scripts/build_client.sh COMMIT` archives the commit, builds its server with the commit's own make, and links the client against the commit's own objects.
+  It checks that every kernel and lib_client source file has the sha256 of `git show COMMIT:path`.
+  It stops if a harness file calls a random source other than bh_rand.h.
   If the server does not build, the script stops and shows the error.
+- `scripts/build_server_docker.sh COMMIT` builds the Linux arm64 server with the commit's own `build_bootstrap.sh serve` and records `apk info -v`.
+- `scripts/bh_merge.py RUNDIR` joins the seat files into `ev.txt` and adds the P and L lines, with the rule of the campaign's pushlat.py.
 - `scripts/milestones.txt` lists the milestones, their adapter, their shapes and their server knobs.
 - `scripts/run_local.sh LABEL [SHAPE...]` runs the shapes of one milestone on this machine.
   Each shape gets a fresh server on a fresh database, and a CPU sampler on the server.
@@ -72,6 +74,6 @@ A knob the build does not have is recorded as absent.
 
 ## Limits
 
-- On macOS the server is built with the commit's own make and Homebrew openssl and sqlite.
-  The release build is `c_base/providers/aws/ops/build_bootstrap.sh serve` (Alpine, static); it is for the Linux phase.
+- On macOS, run_local.sh runs the server built with the commit's own make and Homebrew openssl and sqlite.
+  The nano runs the Alpine static binary from build_server_docker.sh; its sha256 is in milestones.txt.
 - Every number from a laptop is rig-only: the server and the client share the CPUs.

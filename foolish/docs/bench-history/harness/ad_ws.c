@@ -2,13 +2,11 @@
 // requests and the GET /ws stream with binary netwire frames, through the
 // kernel client of the milestone's own commit (netclient, client_table, awire,
 // ask) and core/test/lib_client. It is p3load3.c's transport loop (c_base/bench/
-// nano), one seat a thread.
+// nano), one seat a process.
 //
-// netclient.c keeps its state in file-scope statics: one client a process. The
-// build (scripts/build_client.sh) compiles it, and the few other kernel files a
-// client reaches that keep statics, from copies where tls_statics.py made each
-// such static _Thread_local. So every seat thread holds its own client, and the
-// code that runs is the milestone's own.
+// netclient.c keeps its state in file-scope statics: one client a process.
+// bh_core.c runs each seat in its own process, so the milestone's kernel client
+// is linked as it is (build_client.sh checks each file against the commit).
 //
 // THE ERAS. BH_DELTA (set by the build when the milestone's client_table.h has
 // client_delta_attach, #407/#408 on): a cast can be a delta, rebuilt on the
@@ -311,7 +309,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     a->body = malloc(BODY_MAX);
     a->wsin = malloc(WSIN_MAX);
     if (!a->body || !a->wsin) { free(a->body); free(a->wsin); free(a); return NULL; }
-    nc_reset();          // this thread's own client
+    nc_reset();          // this process's one client
     nc_set_boards(0);    // the web model: casts applied by the client table
     return a;
 }

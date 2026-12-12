@@ -90,7 +90,7 @@ for S in "${SHAPES[@]}"; do
     DUR=$(python3 -c "print($WARM + $WIN + 5)")
     echo "run_local: $RUN: $GAMES games, think $TMIN..$TMAX us, $DUR s"
     rc=0
-    "$B/bh-client" -p "$PORT" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R/ev.txt" 2> "$R/client.err" || rc=$?
+    "$B/bh-client" -p "$PORT" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$DUR" -n "bh" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
     kill "$SRV" 2>/dev/null || true
     n=0
     while kill -0 "$SRV" 2>/dev/null && [ $n -lt 50 ]; do sleep 0.2; n=$((n+1)); done
@@ -98,6 +98,7 @@ for S in "${SHAPES[@]}"; do
     wait "$SAMP" 2>/dev/null || true
     rm -rf "$R/db"
     [ $rc = 0 ] || { echo "run_local: $RUN: the client failed ($rc)"; tail -5 "$R/client.err"; exit 1; }
+    python3 "$D/bh_merge.py" "$R" > "$R/merge.txt"
     python3 "$D/bh_summary.py" "$R/ev.txt" --warmup "$WARM" --window "$WIN" "${CPUARG[@]}" > "$R/summary.txt"
     grep -E "^(moves_per_s|move_p50_ms|move_p99_ms|push_p50_ms|push_p99_ms|push_lost|refused|errors_in_window|server_cpu_us_per_move)=" "$R/summary.txt" | tr '\n' ' '
     echo
