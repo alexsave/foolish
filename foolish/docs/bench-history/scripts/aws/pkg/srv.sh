@@ -1,7 +1,7 @@
 #!/bin/bash
 # srv.sh STEP ... - on the nano, run by run.sh through SSM. Files are in
 # /opt/bh (user data put them there from the trip bucket); run output is in
-# /var/tmp/bh/RUN and goes to s3://BUCKET/res/srv/RUN/.
+# /var/tmp/bh/RUN and goes to s3://BUCKET/res/RUN/srv/.
 #   srv.sh start LABEL RUN   re-arms the halt, pins the IRQs, checks the
 #                            binary, starts a fresh server and the CPU sampler
 #   srv.sh stop RUN          stops both, records /proc/interrupts, uploads
@@ -100,7 +100,7 @@ start)
     n=0
     until grep -q "listening on" "$R/server.log" 2>/dev/null || [ $n -gt 100 ]; do sleep 0.1; n=$((n+1)); done
     grep -q "listening on" "$R/server.log" || { echo "srv: the server did not start"; tail -5 "$R/server.log"; kill "$SRV"; exit 1; }
-    bg "bh-cpu-$RUN" "bash $O/cpu_linux.sh $SRV $R/cpu.log"
+    bg "bh-cpu-$RUN" "$O/bin/bh-cpu $SRV $R/cpu.log"
     echo "srv: $RUN: $L pid $SRV listening on $PORT"
     cat "$R/irq.txt"
     ;;
@@ -114,10 +114,10 @@ stop)
     kill -9 "$SRV" 2>/dev/null || true
     cat /proc/interrupts > "$R/interrupts_after.txt"
     n=0
-    while pgrep -f "cpu_linux.sh $SRV " > /dev/null && [ $n -lt 20 ]; do sleep 0.2; n=$((n+1)); done   # the sampler ends with the server
+    while pgrep -f "bh-cpu $SRV " > /dev/null && [ $n -lt 20 ]; do sleep 0.2; n=$((n+1)); done   # the sampler ends with the server
     rm -rf "$V/db" "$V/server.pid"
     xz -9 "$R/cpu.log"
-    if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/srv/$RUN/" --endpoint-url $E; fi
+    if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/$RUN/srv/" --endpoint-url $E; fi
     echo "srv: $RUN: stopped; $(du -sh "$R" | cut -f1) uploaded"
     ;;
 *) echo "usage: srv.sh start LABEL RUN | stop RUN | check"; exit 2 ;;

@@ -17,7 +17,8 @@ S=$(cd "$A/.." && pwd)
 C=$(awk -v l="$L" '$1 == l { print $2 }' "$S/milestones.txt")
 T=$(mktemp -d "$BH_WORK/boxtest.XXXX")
 mkdir -p "$T/opt/bin"
-cp "$A/pkg/"*.sh "$S/cpu_linux.sh" "$S/bh_merge.py" "$S/bh_summary.py" "$S/milestones.txt" "$T/opt/"
+cp "$A/pkg/"*.sh "$S/milestones.txt" "$T/opt/"
+for t in bh-merge bh-summary bh-cpu; do cp "$BH_WORK/$C/bin/$t-linux-arm64" "$T/opt/bin/$t"; done
 cp "$BH_WORK/$C/bin/cbase-serve-linux-arm64" "$T/opt/bin/cbase-$C"
 cp "$BH_WORK/$C/bin/bh-client-linux-arm64" "$T/opt/bin/bh-client-$C"
 (cd "$T/opt/bin" && shasum -a 256 -- * > SHA256SUMS)
@@ -55,7 +56,7 @@ docker run --rm --platform linux/arm64 --cpus=2 -e L="$L" -e C="$C" -v "$T/opt":
     echo "== 3 one run"
     bash /opt/bh/srv.sh start $L t1
     # The load side keeps its own directory, as on its own box.
-    BH_VAR=/var/tmp/bhload BH_WARMUP=2 BH_WINDOW=5 bash /opt/bh/load.sh run $L sat96 t1 127.0.0.1 8080
+    BH_VAR=/var/tmp/bhload BH_WARMUP=2 BH_WINDOW=5 bash /opt/bh/load.sh run $L sat96 t1 direct 127.0.0.1 8080
     bash /opt/bh/srv.sh stop t1
     R=/var/tmp/bh/t1
     Q=/var/tmp/bhload/t1
@@ -64,10 +65,13 @@ docker run --rm --platform linux/arm64 --cpus=2 -e L="$L" -e C="$C" -v "$T/opt":
     for f in env.txt server.log cpu.log.xz irq.txt; do [ -s $R/$f ] || fail "no server $f"; done
     # Docker Desktop shows an empty /proc/interrupts: the files must exist; on the nano irq.sh split refuses an empty one.
     for f in interrupts_before.txt interrupts_after.txt; do [ -e $R/$f ] || fail "no server $f"; done
-    for f in env.txt ev.txt.xz summary.txt merge.txt; do [ -s $Q/$f ] || fail "no load $f"; done
-    if ls $Q | grep -q "^ev\.[0-9]"; then fail "per-seat files left"; fi
+    for f in env.txt conf.txt ev.bin.xz gids.txt summary.txt merge.txt; do [ -s $Q/$f ] || fail "no load $f"; done
+    if ls $Q | grep -qE "^(ev|gid)\.[0-9]"; then fail "per-seat files left"; fi
     xz -dc $R/cpu.log.xz | grep -c "^T " | sed "s/^/cpu.log thread samples: /"
-    python3 /opt/bh/bh_summary.py <(xz -dc $Q/ev.txt.xz) --warmup 2 --window 5 --cpu-linux <(xz -dc $R/cpu.log.xz) | grep -E "^(moves_per_s|server_cpu_us_per_move)="
+    xz -dc $Q/ev.bin.xz > /tmp/ev.bin
+    xz -dc $R/cpu.log.xz > /tmp/cpu.log
+    grep -c "^W " /tmp/cpu.log | sed "s/^/schedstat samples: /"
+    /opt/bh/bin/bh-summary /tmp/ev.bin --conf $Q/conf.txt --warmup 2 --window 5 --cpu-linux /tmp/cpu.log | grep -E "^(moves_per_s|server_cpu_us_per_move|thread_.*_runq_wait_ms)=" | head -4
     m=$(sed -n "s/^moves_per_s=//p" $Q/summary.txt)
     awk -v m="$m" "BEGIN { exit !(m > 100) }" || fail "moves_per_s $m"
     echo "moves_per_s $m"

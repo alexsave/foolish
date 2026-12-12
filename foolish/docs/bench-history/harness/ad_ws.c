@@ -47,7 +47,7 @@ struct BhAd {
     BnTarget net;
     char extra[160];
     uint64_t *rng;
-    int http, ws;
+    BnConn *http, *ws;
     uint8_t *body;
     int body_len;
     uint8_t *wsin;
@@ -79,15 +79,15 @@ static int send_req(BhAd *a, const NcRequest *q) {
     if (q->method == NC_POST) h += snprintf(headers + h, sizeof headers - (size_t)h, "Content-Type: application/octet-stream\r\n");
     snprintf(headers + h, sizeof headers - (size_t)h, "Connection: keep-alive\r\n");
     for (int attempt = 0; attempt < 2; attempt++) {
-        if (a->http < 0) a->http = bn_connect(&a->net);
-        if (a->http < 0) { bh_note_err(a->seat, "connect", errno); return 0; }
+        if (!a->http) a->http = bn_open(&a->net);
+        if (!a->http) { bh_note_err(a->seat, "connect", errno); return 0; }
         size_t n = 0;
         int close_after = 0;
         int st = bn_request(a->http, &a->net, q->method == NC_GET ? "GET" : "POST", path, headers, q->body, q->body_len,
                             120000, a->body, BODY_MAX, &n, &close_after);
-        if (st < 0) { close(a->http); a->http = -1; continue; }
+        if (st < 0) { bn_close(a->http); a->http = NULL; continue; }
         if (st >= 400 && st != 409) bh_note_err(a->seat, "http", st);
-        if (close_after) { close(a->http); a->http = -1; }
+        if (close_after) { bn_close(a->http); a->http = NULL; }
         a->body_len = (int)n;
         return st;
     }
@@ -98,7 +98,7 @@ static int send_req(BhAd *a, const NcRequest *q) {
 // ---- the stream ----
 // A masked client frame, the mask from the seat's stream (bh_rand.h).
 static void ws_send(BhAd *a, int op, const void *p, size_t n) {
-    if (a->ws < 0) return;
+    if (!a->ws) return;
     uint8_t mask[4];
     uint32_t m = rng_u32(a->rng);
     memcpy(mask, &m, 4);
@@ -109,11 +109,7 @@ static void ws_send(BhAd *a, int op, const void *p, size_t n) {
     memcpy(f, hdr, hn);
     memcpy(f + hn, p, n);
     cb_ws_unmask(f + hn, n, mask);
-    for (size_t off = 0; off < hn + n;) {
-        ssize_t w = send(a->ws, f + off, hn + n - off, 0);
-        if (w < 0) { if (errno == EINTR) continue; bh_note_err(a->seat, "ws_send", errno); break; }
-        off += (size_t)w;
-    }
+    if (bn_write(a->ws, f, hn + n) != 0) bh_note_err(a->seat, "ws_send", errno);
     free(f);
 }
 static void stream_flush(BhAd *a) {
@@ -126,7 +122,7 @@ static int stream_open(BhAd *a) {
     path[q->path_len] = 0;
     a->ws = bn_ws_open(&a->net, path);
     a->wsn = 0;
-    if (a->ws < 0) { bh_note_err(a->seat, "stream_open", 0); return -1; }
+    if (!a->ws) { bh_note_err(a->seat, "stream_open", 0); return -1; }
     nc_stream_opened(cb_now_ms());
     stream_flush(a);
     return 0;
@@ -223,12 +219,12 @@ static void pump(BhAd *a) {
 }
 
 static void stream_read(BhAd *a) {
-    ssize_t r = recv(a->ws, a->wsin + a->wsn, WSIN_MAX - a->wsn, 0);
+    ssize_t r = bn_read(a->ws, a->wsin + a->wsn, WSIN_MAX - a->wsn);
     if (r <= 0) {
-        if (r < 0 && errno == EINTR) return;
+        if (r < 0 && (errno == EINTR || errno == EAGAIN)) return;
         bh_note_err(a->seat, "stream_closed", r < 0 ? errno : 0);
-        close(a->ws);
-        a->ws = -1;
+        bn_close(a->ws);
+        a->ws = NULL;
         nc_stream_closed(cb_now_ms());
         stream_open(a);
         return;
@@ -304,6 +300,9 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
     a->seat = seat;
     a->net.host = net->host;
     a->net.port = net->port;
+    a->net.tls = net->tls;
+    a->net.ca_file = net->ca_file;
+    a->net.seat = seat;
     // Production's origin refuses a request without CloudFront's secret header.
     // Through CloudFront the edge adds it; a box that goes direct sends it itself.
     a->net.extra = "";
@@ -312,7 +311,7 @@ BhAd *ad_new(const BhNet *net, int seat, uint64_t *rng) {
         a->net.extra = a->extra;
     }
     a->rng = rng;
-    a->http = a->ws = -1;
+    a->http = a->ws = NULL;
     a->body = malloc(BODY_MAX);
     a->wsin = malloc(WSIN_MAX);
     if (!a->body || !a->wsin) { free(a->body); free(a->wsin); free(a); return NULL; }
@@ -378,9 +377,10 @@ void ad_poll(BhAd *a, int timeout_ms, int *status, uint32_t *version, int *can_m
     int to = timeout_ms;
     if (due >= 0 && due < to) to = due;
     if (to < 0) to = 0;
-    if (a->ws >= 0) {
-        struct pollfd p = { a->ws, POLLIN, 0 };
-        if (poll(&p, 1, to) > 0) stream_read(a);
+    if (a->ws) {
+        // TLS may hold decrypted bytes that poll() cannot see.
+        struct pollfd p = { bn_fd(a->ws), POLLIN, 0 };
+        if (bn_pending(a->ws) > 0 || poll(&p, 1, to) > 0) stream_read(a);
     } else if (to > 0) {
         poll(NULL, 0, to);
         stream_open(a);
@@ -425,8 +425,8 @@ void ad_leave(BhAd *a) {
 }
 
 void ad_free(BhAd *a) {
-    if (a->http >= 0) close(a->http);
-    if (a->ws >= 0) close(a->ws);
+    bn_close(a->http);
+    bn_close(a->ws);
     free(a->body);
     free(a->wsin);
     free(a);

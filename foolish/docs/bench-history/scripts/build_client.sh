@@ -32,6 +32,11 @@ if grep -nE "$banned" "$H"/*.c "$H"/*.h; then
     exit 1
 fi
 
+# Every error kind the harness reports has a row in bh_ev.h (the client stops on an unknown one).
+while IFS= read -r k; do
+    grep -qE "X\($k\)" "$H/bh_ev.h" || { echo "build_client: error kind $k is not in bh_ev.h's BH_ERR_KINDS"; exit 1; }
+done < <(grep -ohE 'bh_note_err\([^,]+, *"[a-z_0-9]+"' "$H"/*.c | sed -E 's/.*"([a-z_0-9]+)"/\1/' | sort -u)
+
 if [ ! -f "$O/src/.complete" ]; then
     rm -rf "$O/src"
     mkdir -p "$O/src"
@@ -85,6 +90,11 @@ objs+=("$O/obj/bh_core.o" "$O/obj/ad_ws.o" "$O/obj/bh_net.o")
 lib_objs=()
 while IFS= read -r x; do lib_objs+=("$x"); done < <(cd "$CB" && find build/obj/cbase build/obj/kernel -name "*.o" ! -name "main_*.o" ! -path "*/test/*" ! -path "*/tools/*" ! -path "*/bench/*" ! -path "*/migrate/*" | sort)
 (cd "$CB" && cc "${CBF_A[@]}" "${objs[@]}" "${lib_objs[@]}" -o "$O/bin/bh-client" "${LD_A[@]}")
+
+# The run tools (the same source for every era): merge, summary, CPU sampler.
+for t in bh_merge bh_summary bh_cpu; do
+    cc -std=c11 -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -O2 -Wall -Wextra -Werror -o "$O/bin/${t/_/-}" "$H/$t.c"
+done
 
 {
     echo "commit $FULL"

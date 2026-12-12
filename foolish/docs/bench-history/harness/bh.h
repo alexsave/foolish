@@ -24,6 +24,8 @@ typedef struct {
     int         port;
     const char *host;           // a name or an address; NULL: loopback
     const char *origin_secret;  // the server's CBASE_ORIGIN_SECRET when the seat goes direct; NULL or "": none
+    int         tls;            // 1: HTTPS and WSS
+    const char *ca_file;        // a PEM bundle to verify the server with; NULL: the default search (bh_net.c)
 } BhNet;
 
 // ---- the adapter: one implementation per protocol era ----
@@ -46,7 +48,11 @@ void bh_note_recv(int seat, uint32_t version);
 // The seat's last move was answered. APPLIED 1: the table took it. Else WHY
 // (the protocol's refusal), STATUS (the table's verdict) and CODE say why not.
 void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t version_after);
-// Anything that went wrong: KIND one word (http, stream, intent, cast, ...), CODE its number.
+// Anything that went wrong: KIND one of bh_ev.h's BH_ERR_KINDS, CODE its number.
 void bh_note_err(int seat, const char *kind, int code);
+// A connection was set up: TCP done at t_tcp, TLS (when tls is 1) done at t_done.
+void bh_note_conn(int seat, int64_t t_start, int64_t t_tcp, int64_t t_done, int tls);
+// The core's clock (CLOCK_MONOTONIC microseconds).
+int64_t bh_now_us(void);
 
 #endif

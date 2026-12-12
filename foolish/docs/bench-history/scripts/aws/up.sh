@@ -7,14 +7,14 @@
 # Makes, all named foolish-bench-* and tagged Project=foolish-bench:
 #   a bucket (us-east-1) with the box scripts, the 4 servers and the 4 Linux clients
 #   a role and instance profile (SSM, and that bucket only)
-#   us-east-1: the server SG (8080 from CloudFront's origin-facing prefix list only),
+#   us-east-1: the server SG (8080 from CloudFront's origin-facing prefix list and the r1 load SG),
 #              a load SG (no ingress), the t4g.nano (CpuCredits=unlimited) and a c7g.2xlarge
 #   us-east-2: a load SG (no ingress) and a c7g.2xlarge
 #   a CloudFront distribution (*.cloudfront.net): origin the nano's public DNS name,
 #              port 8080, HTTP, header X-Cbase-Origin, nothing cached, every viewer
-#              header but Host forwarded (production's vm.yaml at M4..M7)
+#              header but Host forwarded, viewers HTTPS only (production's vm.yaml at M4..M7)
 # Every box halts itself after 150 min (shutdown -h +150, re-armed before each
-# run) and terminates on halt. Writes ids to raw/trip1/state.env and times to raw/trip1/trip.log.
+# run) and terminates on halt. Writes ids to results/trip1/state.env and times to results/trip1/trip.log.
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -47,8 +47,13 @@ for L in $ROWS; do
     cp "$S" "$PKG/bin/cbase-$C"
     cp "$K" "$PKG/bin/bh-client-$C"
 done
+# The run tools (bh_merge.c, bh_summary.c, bh_cpu.c: one source for every era), from the newest row's build.
+for t in bh-merge bh-summary bh-cpu; do
+    [ -f "$BH_WORK/$C/bin/$t-linux-arm64" ] || { echo "up: $BH_WORK/$C/bin/$t-linux-arm64 is missing: run build_client_linux.sh $C"; exit 1; }
+    cp "$BH_WORK/$C/bin/$t-linux-arm64" "$PKG/bin/$t"
+done
 (cd "$PKG/bin" && shasum -a 256 -- * > SHA256SUMS)
-cp "$A/pkg/srv.sh" "$A/pkg/load.sh" "$A/pkg/irq.sh" "$BH/scripts/cpu_linux.sh" "$BH/scripts/bh_merge.py" "$BH/scripts/bh_summary.py" "$M" "$PKG/"
+cp "$A/pkg/srv.sh" "$A/pkg/load.sh" "$A/pkg/irq.sh" "$M" "$PKG/"
 cost_guard
 
 # The origin secret: CloudFront sends it, the nano checks it. It lives outside every worktree.
@@ -92,14 +97,15 @@ VPC2=$(ar "$R2" vpc-DRY2 ec2 describe-vpcs --filters Name=is-default,Values=true
 SUB1=$(ar "$R1" subnet-DRY1 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC1" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-1a --query 'Subnets[0].SubnetId' --output text)
 SUB2=$(ar "$R2" subnet-DRY2 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC2" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-2a --query 'Subnets[0].SubnetId' --output text)
 PL=$(ar "$R1" pl-DRYCF ec2 describe-managed-prefix-lists --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing --query 'PrefixLists[0].PrefixListId' --output text)
-SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --description "foolish-bench server: 8080 from CloudFront only" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_SRV")" --query GroupId --output text)
-state_set SG_SRV "$SGS"
-aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "IpProtocol=tcp,FromPort=8080,ToPort=8080,PrefixListIds=[{PrefixListId=$PL}]" > /dev/null
 SGL1=$(awv "$R1" sg-DRYL1 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
 state_set SG_LOAD1 "$SGL1"
 SGL2=$(awv "$R2" sg-DRYL2 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC2" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
 state_set SG_LOAD2 "$SGL2"
 
+SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --description "foolish-bench server: 8080 from CloudFront and the r1 load box" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_SRV")" --query GroupId --output text)
+state_set SG_SRV "$SGS"
+# 8080 from CloudFront (arm r2's path) and from the us-east-1 load box (arm r1 goes direct, as the origin sees CloudFront).
+aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "IpProtocol=tcp,FromPort=8080,ToPort=8080,PrefixListIds=[{PrefixListId=$PL}]" "IpProtocol=tcp,FromPort=8080,ToPort=8080,UserIdGroupPairs=[{GroupId=$SGL1}]" > /dev/null
 # ---- the boxes ----
 launch() {   # launch REGION ROLE ARM AMI SUBNET SG TYPE NAME
     local region=$1 role=$2 arm=$3 ami=$4 sub=$5 sg=$6 type=$7 name=$8 ud extra id
@@ -113,7 +119,7 @@ echo $BUCKET > /opt/bh/bucket
 echo $arm > /opt/bh/arm
 E=https://s3.dualstack.us-east-1.amazonaws.com
 aws s3 cp --quiet --recursive s3://$BUCKET/pkg/ /opt/bh/ --endpoint-url \$E
-if [ $role = srv ]; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
+if [ $role = srv ] || [ $arm = r1 ]; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
 chmod +x /opt/bh/*.sh /opt/bh/bin/*
 (cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) && touch /opt/bh/READY
 UDE
@@ -147,7 +153,7 @@ cat > "$CFG" << CFE
  "Origins":{"Quantity":1,"Items":[{"Id":"nano","DomainName":"$ORIGIN",
    "CustomHeaders":{"Quantity":1,"Items":[{"HeaderName":"X-Cbase-Origin","HeaderValue":"$(cat "$OSEC")"}]},
    "CustomOriginConfig":{"HTTPPort":8080,"HTTPSPort":443,"OriginProtocolPolicy":"http-only","OriginReadTimeout":60,"OriginKeepaliveTimeout":60}}]},
- "DefaultCacheBehavior":{"TargetOriginId":"nano","ViewerProtocolPolicy":"allow-all","Compress":true,
+ "DefaultCacheBehavior":{"TargetOriginId":"nano","ViewerProtocolPolicy":"https-only","Compress":true,
    "AllowedMethods":{"Quantity":7,"Items":["GET","HEAD","OPTIONS","PUT","PATCH","POST","DELETE"],"CachedMethods":{"Quantity":2,"Items":["GET","HEAD"]}},
    "CachePolicyId":"4135ea2d-6df8-44a3-9df3-4b5a84be39ad","OriginRequestPolicyId":"b689b0a8-53d0-40ab-baf2-68738e2966ac"}},
  "Tags":{"Items":[{"Key":"$TAG_KEY","Value":"$PROJECT"},{"Key":"Name","Value":"$CF_NAME"}]}}

@@ -5,11 +5,14 @@
 // process of the box, so the mover's send and the opponent's receipt compare.
 // An adapter (bh.h) speaks one era's protocol; this file is the same for all.
 //
-//   bh-client [-H HOST] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
+//   bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR
 //
 // HOST: the server's name or address (default loopback). SECRETFILE: a file that
 // holds the server's CBASE_ORIGIN_SECRET, for a seat that goes to the origin
 // direct (CloudFront adds it otherwise). The secret is never written anywhere.
+// -S: HTTPS and WSS (TLS 1.2 or newer, the server's certificate verified);
+// CAFILE: the PEM bundle to verify it with (default: bh_net.c's search). Each
+// seat sets its connections up before the go; an H record times each one.
 //
 // The launcher forks 2 x GAMES seat processes before it touches the network.
 // Each seat signs up and reports on the ready pipe. When all have reported, the
@@ -18,32 +21,17 @@
 // back (the two seats take turns to create; the creator hands the game id to
 // the other seat on a pipe) until SECONDS have passed, then listens 3 s more.
 //
-// THE EVENT FILES (plain text, one event a line, times in CLOCK_MONOTONIC
-// microseconds unless named epoch). The launcher writes RUNDIR/ev.head, each
-// seat RUNDIR/ev.<seat>; bh_merge.py joins them into RUNDIR/ev.txt and adds the
-// P and L lines.
-//   C key value                                   the run's settings (launcher)
-//   O t_go epoch_s                                the go (launcher)
-//   Q t_stop                                      the deadline: no move is sent after it (launcher)
-//   D t_done epoch_s                              the end of the run (launcher)
-//   U seat t_start t_end ok                       a sign-up (before the go: outside every window)
-//   G seat k gid t_start t_end end                a game of a seat: end is over, stall or deadline
-//   M seat k gid play_v t_send t_ack v_after applied why status code
-//                                                 a move: send to answer; refused when applied is 0
-//                                                 (k and gid: the game the move was made in)
-//   R seat k gid v t_recv                         the seat now holds a board of version v
-//   E seat t kind code                            an error (kept apart from refused moves)
-// Added by bh_merge.py:
-//   P seat k gid v t_send t_ack t_recv            a push: SEAT (the mover's opponent) first held a board
-//                                                 of version >= v (the move's v_after) at t_recv
-//   L seat k gid v t_send t_ack                   a lost push: SEAT never held version v of that game
+// THE EVENT FILES: bh_ev.h gives the record and the files of a run. The
+// launcher writes RUNDIR/conf.txt and RUNDIR/ev.head, each seat RUNDIR/ev.<seat>
+// and RUNDIR/gid.<seat>; bh-merge joins them into RUNDIR/ev.bin and adds the
+// P and L records.
 #include "bh.h"
+#include "bh_ev.h"
 #include "bh_rand.h"
 
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -66,12 +54,14 @@ static double epoch_s(void) {
 }
 
 // ---- the event file of this process ----
-static FILE *g_ev;
-static void ev(const char *fmt, ...) {
-    va_list ap;
-    va_start(ap, fmt);
-    vfprintf(g_ev, fmt, ap);
-    va_end(ap);
+static FILE *g_ev, *g_gid;
+static void rec(const BhRec *r) {
+    if (fwrite(r, sizeof *r, 1, g_ev) != 1) { perror("event file"); _exit(1); }
+}
+// A time as a difference from the record's main time, in its 32 bits.
+static int32_t dt(int64_t later, int64_t t) {
+    int64_t d = later - t;
+    return d > INT32_MAX ? INT32_MAX : d < INT32_MIN ? INT32_MIN : (int32_t)d;
 }
 
 // ---- the seat of this process ----
@@ -99,13 +89,25 @@ static BhNet g_net;
 
 // ---- what the adapter reports ----
 void bh_note_err(int seat, const char *kind, int code) {
-    ev("E %d %lld %s %d\n", seat, (long long)mono_us(), kind, code);
+    int id = bh_err_id(kind);
+    if (id < 0) { fprintf(stderr, "bh-client: error kind %s is not in bh_ev.h\n", kind); _exit(1); }
+    BhRec r = { .kind = 'E', .flag = (uint8_t)id, .seat = (uint16_t)seat, .t = mono_us(), .a = code };
+    rec(&r);
 }
+
+void bh_note_conn(int seat, int64_t t_start, int64_t t_tcp, int64_t t_done, int tls) {
+    BhRec r = { .kind = 'H', .flag = (uint8_t)(tls != 0), .seat = (uint16_t)seat, .t = t_start,
+                .d1 = dt(t_tcp, t_start), .d2 = dt(t_done, t_start) };
+    rec(&r);
+}
+
+int64_t bh_now_us(void) { return mono_us(); }
 
 void bh_note_recv(int seat, uint32_t version) {
     Seat *s = &g_seat;
     if (!s->gid[0]) return;   // the creator's own first board, before the core holds the game id: no move waits on it
-    ev("R %d %d %s %u %lld\n", seat, s->k, s->gid, version, (long long)mono_us());
+    BhRec r = { .kind = 'R', .seat = (uint16_t)seat, .k = (uint32_t)s->k, .t = mono_us(), .x = bh_gid_hash(s->gid), .v = version };
+    rec(&r);
 }
 
 void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t version_after) {
@@ -114,8 +116,10 @@ void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t 
     if (!s->pending) { bh_note_err(seat, "stray_ack", why); return; }
     s->pending = 0;
     int ok = why == 0 && applied;
-    ev("M %d %d %s %u %lld %lld %u %d %d %d %d\n", seat, s->mv_k, s->mv_gid, s->play_v, (long long)s->t_send, (long long)t,
-       version_after, ok, why, status, code);
+    BhRec r = { .kind = 'M', .flag = (uint8_t)ok, .seat = (uint16_t)seat, .k = (uint32_t)s->mv_k, .t = s->t_send,
+                .d1 = dt(t, s->t_send), .x = bh_gid_hash(s->mv_gid), .v = s->play_v, .v2 = version_after,
+                .a = why, .b = status, .c = code };
+    rec(&r);
     if (!ok) s->refused_v = s->play_v;
 }
 
@@ -187,15 +191,19 @@ static const char *play_game(Seat *s) {
 static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
     char path[1024];
     snprintf(path, sizeof path, "%s/ev.%d", rundir, s->id);
-    g_ev = fopen(path, "w");
+    g_ev = fopen(path, "wb");
     if (!g_ev) { perror(path); return 1; }
     setvbuf(g_ev, NULL, _IOFBF, 1 << 18);
+    snprintf(path, sizeof path, "%s/gid.%d", rundir, s->id);
+    g_gid = fopen(path, "w");
+    if (!g_gid) { perror(path); return 1; }
     s->ad = ad_new(&g_net, s->id, &s->rng);
     char name[64];
     snprintf(name, sizeof name, "%s%05d", g_prefix, s->id);
     int64_t t0 = mono_us();
     char ok = s->ad && ad_sign_up(s->ad, name) == 0;
-    ev("U %d %lld %lld %d\n", s->id, (long long)t0, (long long)mono_us(), ok);
+    BhRec u = { .kind = 'U', .flag = (uint8_t)ok, .seat = (uint16_t)s->id, .t = t0, .d1 = dt(mono_us(), t0) };
+    rec(&u);
     if (write(ready_fd, &ok, 1) != 1) return 1;
     close(ready_fd);
     char c;
@@ -207,7 +215,7 @@ static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
     if (!g || fscanf(g, "%lld %lld", &t_go, &dl) != 2) { fprintf(stderr, "seat %d: no go file\n", s->id); return 1; }
     fclose(g);
     g_deadline = dl;
-    if (!ok) { fclose(g_ev); return 1; }
+    if (!ok) { fclose(g_ev); fclose(g_gid); return 1; }
 
     for (s->k = 0; mono_us() < g_deadline; s->k++) {
         int creator = (s->id & 1) ^ (s->k & 1);   // the two take turns to create (a create limit per account)
@@ -220,7 +228,10 @@ static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
             if (ad_join(s->ad, s->gid) != 0) { bh_note_err(s->id, "join", s->k); break; }
         }
         const char *end = play_game(s);
-        ev("G %d %d %s %lld %lld %s\n", s->id, s->k, s->gid, (long long)tg, (long long)mono_us(), end);
+        BhRec gr = { .kind = 'G', .seat = (uint16_t)s->id, .k = (uint32_t)s->k, .t = tg, .d1 = dt(mono_us(), tg), .x = bh_gid_hash(s->gid),
+                     .flag = strcmp(end, "over") == 0 ? BH_G_OVER : strcmp(end, "stall") == 0 ? BH_G_STALL : BH_G_DEADLINE };
+        rec(&gr);
+        fprintf(g_gid, "%d %s\n", s->k, s->gid);
         if (strcmp(end, "deadline") == 0) break;   // keep the game: its last answers and pushes still count
         ad_leave(s->ad);
         s->gid[0] = 0;
@@ -235,12 +246,13 @@ static int seat_main(Seat *s, const char *rundir, int ready_fd, int go_fd) {
         ad_poll(s->ad, (int)((until - now) / 1000 < 200 ? (until - now) / 1000 : 200), &st, &v, &can);
     }
     fclose(g_ev);
+    fclose(g_gid);
     ad_free(s->ad);
     return 0;
 }
 
 static void usage(void) {
-    fprintf(stderr, "usage: bh-client [-H HOST] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
+    fprintf(stderr, "usage: bh-client [-H HOST] [-S] [-C CAFILE] [-O SECRETFILE] -p PORT -g GAMES -t THINK_MIN_US -T THINK_MAX_US -d SECONDS -n NAMEPREFIX -l LABEL -o RUNDIR\n");
     exit(2);
 }
 
@@ -251,11 +263,13 @@ int main(int argc, char **argv) {
     g_think_max = UINT64_MAX;
     static char secret[256];
     const char *secret_file = NULL;
-    while ((c = getopt(argc, argv, "p:H:O:g:t:T:d:n:l:o:")) != -1) {
+    while ((c = getopt(argc, argv, "p:H:SC:O:g:t:T:d:n:l:o:")) != -1) {
         switch (c) {
         case 'p': g_net.port = atoi(optarg); break;
         case 'H': g_net.host = optarg; break;
         case 'O': secret_file = optarg; break;
+        case 'S': g_net.tls = 1; break;
+        case 'C': g_net.ca_file = optarg; break;
         case 'g': g_games = atoi(optarg); break;
         case 't': g_think_min = strtoull(optarg, NULL, 10); break;
         case 'T': g_think_max = strtoull(optarg, NULL, 10); break;
@@ -313,14 +327,17 @@ int main(int argc, char **argv) {
             for (int f = 0; f < 2; f++) close(pp[j][e][f]);
 
     char path[1024];
+    snprintf(path, sizeof path, "%s/conf.txt", rundir);
+    FILE *conf = fopen(path, "w");
+    if (!conf) { perror(path); return 1; }
+    fprintf(conf, "format bh-ev-3\nadapter %s\nlabel %s\ngames %d\nseats %d\nthink_min_us %llu\nthink_max_us %llu\n"
+            "seed 0x%016llx\nduration_s %.3f\ngrace_s %.3f\nseat_model process\nhost %s\nport %d\ntls %s\norigin_header %s\n",
+            ad_name(), label, g_games, n, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
+            (unsigned long long)BH_SEED, dur, GRACE_US / 1e6, g_net.host ? g_net.host : "loopback", g_net.port,
+            g_net.tls ? "on" : "off", g_net.origin_secret ? "sent" : "none");
     snprintf(path, sizeof path, "%s/ev.head", rundir);
-    g_ev = fopen(path, "w");
+    g_ev = fopen(path, "wb");
     if (!g_ev) { perror(path); return 1; }
-    ev("C format bh-ev-2\nC adapter %s\nC label %s\nC games %d\nC seats %d\nC think_min_us %llu\nC think_max_us %llu\n"
-       "C seed 0x%016llx\nC duration_s %.3f\nC grace_s %.3f\nC seat_model process\nC host %s\nC port %d\nC origin_header %s\n",
-       ad_name(), label, g_games, n, (unsigned long long)g_think_min, (unsigned long long)g_think_max,
-       (unsigned long long)BH_SEED, dur, GRACE_US / 1e6, g_net.host ? g_net.host : "loopback", g_net.port,
-       g_net.origin_secret ? "sent" : "none");
 
     int got = 0, signed_ok = 0;
     while (got < n) {
@@ -341,7 +358,8 @@ int main(int argc, char **argv) {
     fprintf(g, "%lld %lld\n", (long long)t_go, (long long)dl);
     fclose(g);
     rename(tmp, path);
-    ev("O %lld %.6f\n", (long long)t_go, epoch_s());
+    BhRec o = { .kind = 'O', .t = t_go, .x = bh_dbl_bits(epoch_s()) };
+    rec(&o);
     fprintf(stderr, "bh-client: %d of %d seats signed up; go\n", signed_ok, n);
     close(go[1]);   // the go
     int failed = 0;
@@ -350,9 +368,12 @@ int main(int argc, char **argv) {
         while (waitpid(pid[i], &st, 0) < 0 && errno == EINTR) {}
         if (!WIFEXITED(st) || WEXITSTATUS(st) != 0) failed++;
     }
-    ev("Q %lld\n", (long long)dl);
-    ev("C seats_failed %d\n", failed);
-    ev("D %lld %.6f\n", (long long)mono_us(), epoch_s());
+    BhRec q = { .kind = 'Q', .t = dl };
+    rec(&q);
+    BhRec d = { .kind = 'D', .t = mono_us(), .x = bh_dbl_bits(epoch_s()) };
+    rec(&d);
     fclose(g_ev);
+    fprintf(conf, "seats_failed %d\n", failed);
+    fclose(conf);
     return 0;
 }

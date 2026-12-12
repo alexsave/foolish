@@ -37,7 +37,14 @@ EOF
     objs=$(find build/obj/cbase build/obj/kernel -name "*.o" ! -name "main_*.o" ! -path "*/test/*" ! -path "*/tools/*" ! -path "*/bench/*" ! -path "*/migrate/*" | sort)
     cc -static $CBF /tmp/bh_core.o /tmp/ad_ws.o /tmp/bh_net.o $objs -o /out/bh-client-linux-arm64 -lsqlite3 -lssl -lcrypto -lpthread -lm
     strip /out/bh-client-linux-arm64
+    for t in bh_merge bh_summary bh_cpu; do
+        cc -static -std=c11 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /out/$(echo $t | tr _ -)-linux-arm64 $HH/$t.c
+        strip /out/$(echo $t | tr _ -)-linux-arm64
+    done
 '
 sum=$(shasum -a 256 "$O/bin/bh-client-linux-arm64" | cut -d' ' -f1)
-printf 'commit %s\nimage %s\nBH_DELTA %s\nsha256 bh-client-linux-arm64 %s\n' "$C" "$IMAGE" "$DELTA" "$sum" > "$O/client_linux.txt"
+{
+    printf 'commit %s\nimage %s\nBH_DELTA %s\nsha256 bh-client-linux-arm64 %s\n' "$C" "$IMAGE" "$DELTA" "$sum"
+    for t in bh-merge bh-summary bh-cpu; do echo "sha256 $t-linux-arm64 $(shasum -a 256 "$O/bin/$t-linux-arm64" | cut -d' ' -f1)"; done
+} > "$O/client_linux.txt"
 cat "$O/client_linux.txt"

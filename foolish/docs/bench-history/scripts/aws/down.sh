@@ -1,6 +1,6 @@
 #!/bin/bash
 # down.sh - deletes every resource tagged Project=foolish-bench, and only those,
-# then proves it: raw/trip1/teardown.txt counts what is left, per region and
+# then proves it: results/trip1/teardown.txt counts what is left, per region and
 # for the global services, and every count must be 0. Adapted from
 # memtest/nano-2026-11/grav/down.sh.
 #

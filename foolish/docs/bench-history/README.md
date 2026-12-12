@@ -7,8 +7,8 @@ One load client that benchmarks foolish's backend across its history with the sa
 ```
 export BH_WORK=/path/to/scratch
 foolish/docs/bench-history/scripts/run_local.sh M7
-BH_WARMUP=5 BH_WINDOW=20 foolish/docs/bench-history/scripts/run_local.sh M4 hum96 sat96
-python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*/summary.txt
+BH_WARMUP=5 BH_WINDOW=20 BH_TLS=1 foolish/docs/bench-history/scripts/run_local.sh M7 hum96 sat96
+$BH_WORK/b347e977e/bin/bh-summary --table foolish/docs/bench-history/results/local/*/summary.txt
 ```
 
 ## The parts
@@ -23,8 +23,14 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
   Every random draw of the client comes from it: the think time, the legal move, the WebSocket mask.
   The think time is `MIN + r % (SPAN + 1)`, so "0 0" is 0 and "2000000 4000000" is 2 to 4 s.
 - `harness/test_think.c` is the unit test of the draw.
-- `harness/bh_net.c` is the client's transport: HTTP/1.1 and the WebSocket opening, by host name, with the real Host header.
-  `bh-client -H HOST` targets another box or a CloudFront name; `-O SECRETFILE` sends `X-Cbase-Origin` when a box goes to the origin direct.
+- `harness/bh_net.c` is the client's transport: HTTP/1.1 and WebSocket, plain or TLS (OpenSSL, with the rules of c_base's https.c), by host name, with the real Host header.
+  `bh-client -H HOST` targets another box or a CloudFront name; `-S` turns on HTTPS and WSS (`-C CAFILE` names the bundle); `-O SECRETFILE` sends `X-Cbase-Origin` when a box goes to the origin direct.
+  Each connection gives an H record: its TCP and TLS times, apart from the move numbers.
+- `harness/bh_ev.h` is the event record: one fixed 56-byte record an event, written by the core and read by the tools.
+- `harness/bh_merge.c` (bh-merge) joins the seat files into `ev.bin` and adds the P and L records, with the rule of the campaign's pushlat.py.
+- `harness/bh_summary.c` (bh-summary) gives p50, p95, p99 and max, moves/s, lost pushes, refusals, errors, connection times and the server CPU per thread in the window; `--table` makes one Markdown row a run.
+  On the 22 local runs it gave the same lines, to the last digit, as the Python tools it replaced.
+- `harness/bh_cpu.c` (bh-cpu) samples the server every 0.2 s: on Linux each thread's stat and schedstat from /proc, on macOS the process total (rig-only).
 - `harness/ad_ws.c` is the adapter of the VM milestones (#391 on): HTTP requests and the `/ws` stream with binary netwire frames.
   It links the kernel client of the milestone's own commit.
   `BH_DELTA` selects the era: from #407/#408 a cast can be a delta, rebuilt on the board the seat kept.
@@ -34,17 +40,13 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
   If the server does not build, the script stops and shows the error.
 - `scripts/build_client_linux.sh COMMIT` builds a static Linux arm64 client for a load box, in the image of the commit's own `build_bootstrap.sh`, from the archive build_client.sh checked.
 - `scripts/build_server_docker.sh COMMIT` builds the Linux arm64 server with the commit's own `build_bootstrap.sh serve` and records `apk info -v`.
-- `scripts/run_al2023.sh LABEL SHAPE` runs one shape against the milestone's Linux server in an arm64 amazonlinux:2023 container, with `cpu_linux.sh` inside it.
-  It checks the binary's sha256 against milestones.txt first.
 - `builds/` holds the record of each Docker build: the image, the sha256 and `apk info -v`.
-- `scripts/bh_merge.py RUNDIR` joins the seat files into `ev.txt` and adds the P and L lines, with the rule of the campaign's pushlat.py.
 - `scripts/milestones.txt` lists the milestones, their adapter, their shapes and their server knobs.
 - `scripts/run_local.sh LABEL [SHAPE...]` runs the shapes of one milestone on this machine.
   Each shape gets a fresh server on a fresh database, and a CPU sampler on the server.
-- `scripts/cpu_linux.sh` samples each server thread from /proc (adapted from the campaign's cpu.sh).
-- `scripts/cpu_mac.py` samples the server's total CPU with ps.
-  Its numbers are rig-only.
-- `scripts/bh_summary.py` gives p50, p95, p99 and max, moves/s, lost pushes, refusals and errors in the window.
+- `scripts/keep_run.sh RAWDIR RESDIR` keeps a run in git: summary, env, conf and a MANIFEST (sha256 and size of each raw file).
+  Raw files live under `$BH_RAW` (default `/Users/alex/Dev/foolish-bench-history-raw`), outside every worktree.
+- `scripts/test_no_raw.sh` fails if a raw run file (ev records, CPU samples, logs) is staged.
 
 ## The shapes
 
@@ -87,12 +89,15 @@ Credentials come only from the caller's environment.
 
 - `up.sh` checks the binaries against milestones.txt, prints the cost estimate, and stops above 20 USD.
   Then it makes the bucket, the role, the security groups, the boxes and the CloudFront distribution.
-- `run.sh check|plan|runs|pull` drives the boxes through SSM and pulls the results to `raw/trip1/`.
-- `down.sh` finds its targets by the tag, deletes them, and writes `raw/trip1/teardown.txt`, where every count must be 0.
+- `run.sh check|plan|runs|pull` drives the boxes through SSM and pulls the results to `results/trip1/`.
+- `down.sh` finds its targets by the tag, deletes them, and writes `results/trip1/teardown.txt`, where every count must be 0.
 - `pkg/srv.sh`, `pkg/load.sh` and `pkg/irq.sh` run on the boxes; `test_box.sh LABEL` runs them in an arm64 amazonlinux:2023 container.
 
-The front door is production's vm.yaml at M4..M7, with three differences that the trip log records:
-the viewer side is HTTP (the client has no TLS), the origin is the EC2 public DNS name over IPv4 (production used an AAAA name), and port 8080 is open only to CloudFront's IPv4 origin-facing prefix list.
+The two load boxes take different paths.
+Arm r1 (us-east-1) goes direct to the nano on 8080 with `X-Cbase-Origin`: it measures the server.
+Arm r2 (us-east-2) goes through the bench CloudFront distribution over HTTPS and WSS: it measures what a user sees.
+The front door is production's vm.yaml at M4..M7, with two differences that the trip log records:
+the origin is the EC2 public DNS name over IPv4 (production used an AAAA name), and port 8080 is open to CloudFront's IPv4 origin-facing prefix list and the r1 load box only.
 
 ## Limits
 

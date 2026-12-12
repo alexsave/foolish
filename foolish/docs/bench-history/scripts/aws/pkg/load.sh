@@ -1,17 +1,22 @@
 #!/bin/bash
 # load.sh STEP ... - on a load box, run by run.sh through SSM.
-#   load.sh run LABEL SHAPE RUN HOST PORT   one run of the milestone's client
+#   load.sh run LABEL SHAPE RUN PATH HOST PORT   one run of the milestone's client
+#       PATH direct: plain HTTP to the origin, with X-Cbase-Origin from
+#                    /opt/bh/origin_secret when the box has it (it measures the server)
+#       PATH cf:     HTTPS and WSS through the bench CloudFront distribution
+#                    (it measures what a user sees)
 #   load.sh check                           prints the box (no change)
 # The client is /opt/bh/bin/bh-client-<COMMIT> (checked against SHA256SUMS
-# from the bucket). Output: /var/tmp/bh/RUN, then s3://BUCKET/res/<ARM>/RUN/
-# with ev.txt compressed and the per-seat files dropped (ev.txt holds them all).
+# from the bucket), as are bh-merge and bh-summary. Output: /var/tmp/bh/RUN, then
+# s3://BUCKET/res/RUN/load/ with ev.bin compressed and the per-seat files
+# dropped (ev.bin holds every record; bh_ev.h gives the layout).
 set -euo pipefail
 O=${BH_OPT:-/opt/bh}
 V=${BH_VAR:-/var/tmp/bh}
 SHUTDOWN_MIN=150
 WARM=${BH_WARMUP:-10}   # the trip uses 10 and 60; the container test uses less
 WIN=${BH_WINDOW:-60}
-step=${1:?usage: load.sh run LABEL SHAPE RUN HOST PORT | check}
+step=${1:?usage: load.sh run LABEL SHAPE RUN PATH HOST PORT | check}
 B=$(cat "$O/bucket" 2>/dev/null || echo none)
 ARM=$(cat "$O/arm" 2>/dev/null || echo none)
 E=https://s3.dualstack.us-east-1.amazonaws.com
@@ -27,8 +32,14 @@ run)
     L=${2:?label}
     S=${3:?shape}
     RUN=${4:?run}
-    HOST=${5:?host}
-    PORT=${6:?port}
+    NETPATH=${5:?path}
+    HOST=${6:?host}
+    PORT=${7:?port}
+    case $NETPATH in
+    direct) NET=(-H "$HOST" -p "$PORT"); [ -s "$O/origin_secret" ] && NET+=(-O "$O/origin_secret") ;;
+    cf) NET=(-H "$HOST" -p "$PORT" -S) ;;
+    *) echo "load: path is direct or cf, not $NETPATH"; exit 2 ;;
+    esac
     case $S in
     hum192) GAMES=192 TMIN=2000000 TMAX=4000000 ;;
     sat192) GAMES=192 TMIN=0 TMAX=0 ;;
@@ -51,19 +62,19 @@ run)
         echo "commit $COMMIT"
         echo "shape $S games $GAMES think_us $TMIN..$TMAX"
         echo "window warmup_s $WARM window_s $WIN"
-        echo "arm $ARM target $HOST:$PORT"
+        echo "arm $ARM path $NETPATH target $HOST:$PORT$( [ "$NETPATH" = cf ] && echo ' (HTTPS, WSS)' || echo ' (HTTP, WS)')$( [ "$NETPATH" = direct ] && [ -s "$O/origin_secret" ] && echo ' X-Cbase-Origin sent')"
         echo "client $(sha256sum "$BIN")"
         echo "host $(uname -srm) $(nproc) vcpu"
     } > "$R/env.txt"
     rc=0
-    "$BIN" -H "$HOST" -p "$PORT" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$((WARM + WIN + 5))" -n bh -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
-    python3 "$O/bh_merge.py" "$R" > "$R/merge.txt" 2>&1 || rc=$((rc + 100))
-    python3 "$O/bh_summary.py" "$R/ev.txt" --warmup "$WARM" --window "$WIN" > "$R/summary.txt" 2>&1 || true
-    find "$R" -name 'ev.[0-9]*' -delete
-    xz -9 "$R/ev.txt"
-    if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/$ARM/$RUN/" --endpoint-url $E; fi
+    "$BIN" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$((WARM + WIN + 5))" -n bh -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+    "$O/bin/bh-merge" "$R" > "$R/merge.txt" 2>&1 || rc=$((rc + 100))
+    "$O/bin/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" > "$R/summary.txt" 2>&1 || true
+    find "$R" \( -name 'ev.[0-9]*' -o -name 'gid.[0-9]*' \) -delete
+    xz -6 -T0 "$R/ev.bin"
+    if [ "$B" != none ]; then aws s3 cp --quiet --recursive "$R" "s3://$B/res/$RUN/load/" --endpoint-url $E; fi
     echo "load: $RUN rc=$rc $(grep -E '^(moves_per_s|move_p99_ms|push_p99_ms|push_lost|errors_in_window)=' "$R/summary.txt" | tr '\n' ' ')"
     exit $rc
     ;;
-*) echo "usage: load.sh run LABEL SHAPE RUN HOST PORT | check"; exit 2 ;;
+*) echo "usage: load.sh run LABEL SHAPE RUN PATH HOST PORT | check"; exit 2 ;;
 esac

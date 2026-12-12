@@ -24,7 +24,7 @@ SHUTDOWN_MIN=150                  # each box halts itself this long after its la
 COST_CAP_USD=${BH_COST_CAP_USD:-20}
 BH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)        # foolish/docs/bench-history
 TRIP=${BH_TRIP:-trip1}
-OUT=$BH/raw/$TRIP                 # the trip's raw output (no binaries, no secrets)
+OUT=$BH/results/$TRIP             # the trip's state, log and teardown proof (ids and times only; raw files go to $BH_RAW)
 STATE=$OUT/state.env              # resource ids only
 LOG=$OUT/trip.log
 SECRET_DIR=${BH_SECRET_DIR:-$HOME/.config/foolish-bench}   # outside every worktree, mode 0700
@@ -98,7 +98,7 @@ state_get() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE" | tail -1; }
 ROWS=${BH_ROWS:-"M4 M5 M6 M7"}
 SHAPES=${BH_SHAPES:-"hum192 sat192 hum96 sat96"}
 ROUNDS=${BH_ROUNDS:-3}
-ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, r2: the us-east-2 load box; both through CloudFront
+ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, direct to the nano; r2: the us-east-2 load box, through CloudFront
 WARMUP_S=10
 WINDOW_S=60
 
@@ -137,11 +137,8 @@ cost_estimate() {
     cf_runs_sat=$(( $(echo $SHAPES | tr ' ' '\n' | grep -c '^sat') * $(n_words $ROWS) * ROUNDS ))
     # shellcheck disable=SC2086
     cf_runs_hum=$(( $(echo $SHAPES | tr ' ' '\n' | grep -c '^hum') * $(n_words $ROWS) * ROUNDS ))
-    # Every arm goes through CloudFront.
-    # shellcheck disable=SC2086
-    cf_runs_sat=$(( cf_runs_sat * $(n_words $ARMS) ))
-    # shellcheck disable=SC2086
-    cf_runs_hum=$(( cf_runs_hum * $(n_words $ARMS) ))
+    # Only arm r2 goes through CloudFront.
+    case " $ARMS " in *" r2 "*) ;; *) cf_runs_sat=0; cf_runs_hum=0 ;; esac
     awk -v runs="$runs" -v h="$hours" -v pn=$P_NANO_H -v pu=$P_UNLIMITED_VCPU_H -v pl=$P_LOAD_H -v pi=$P_IPV4_H -v pg=$P_GP3_GB_MONTH -v gb=$GP3_GB \
         -v pr=$P_CF_10K_REQ -v pd=$P_CF_GB -v rs=$CF_REQ_SAT -v rh=$CF_REQ_HUM -v gs=$CF_GB_SAT -v gh=$CF_GB_HUM \
         -v ns="$cf_runs_sat" -v nh="$cf_runs_hum" -v run_s="$RUN_S" 'BEGIN {
