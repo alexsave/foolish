@@ -42,8 +42,9 @@ void  ad_free(BhAd *a);
 // ---- the core: what an adapter reports ----
 // A board of the seat's current game arrived (a push or a view): stamped now.
 void bh_note_recv(int seat, uint32_t version);
-// The seat's last move was answered: why 0 and applied 1 is an applied move.
-void bh_note_ack(int seat, int why, int applied, int code, uint32_t version_after);
+// The seat's last move was answered. APPLIED 1: the table took it. Else WHY
+// (the protocol's refusal), STATUS (the table's verdict) and CODE say why not.
+void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t version_after);
 // Anything that went wrong: KIND one word (http, stream, intent, cast, ...), CODE its number.
 void bh_note_err(int seat, const char *kind, int code);
 

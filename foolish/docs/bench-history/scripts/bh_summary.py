@@ -87,7 +87,7 @@ def summarize(a):
         elif k == 'U':
             U.append((int(p[2]), int(p[3]), int(p[4])))
         elif k == 'M':
-            M.append(dict(t_send=int(p[5]), t_ack=int(p[6]), why=int(p[8]), applied=int(p[9]), code=int(p[10])))
+            M.append(dict(t_send=int(p[5]), t_ack=int(p[6]), applied=int(p[8]), why=int(p[9]), status=int(p[10]), code=int(p[11])))
         elif k == 'P':
             P.append((int(p[5]), int(p[6]), int(p[7])))
         elif k == 'L':
@@ -103,8 +103,8 @@ def summarize(a):
     inw = lambda t: w0 <= t < w1
     mw = [m for m in M if inw(m['t_ack'])]
     rtt = sorted((m['t_ack'] - m['t_send']) / 1000 for m in mw)
-    applied = [m for m in mw if m['why'] == 0 and m['applied']]
-    refused = collections.Counter(f"why{m['why']}_applied{m['applied']}_code{m['code']}" for m in mw if not (m['why'] == 0 and m['applied']))
+    applied = [m for m in mw if m['applied']]
+    refused = collections.Counter(f"why{m['why']}_status{m['status']}_code{m['code']}" for m in mw if not m['applied'])
     push = sorted((r - s) / 1000 for s, ack, r in P if inw(ack))
     lost = sum(1 for s, ack in L if inw(ack))
     errs_w = collections.Counter(kind for t, kind, code in E if inw(t))

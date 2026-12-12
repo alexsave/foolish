@@ -202,7 +202,7 @@ static void on_done(BhAd *a, const NcDone *d, const uint8_t *body) {
         if (d->why) bh_note_err(a->seat, "ask", d->why);
         break;
     case NC_DO_PLAY:
-        bh_note_ack(a->seat, d->why, d->action_status == TABLE_STATUS_APPLIED, d->code, d->version);
+        bh_note_ack(a->seat, d->why == 0 && d->action_status == TABLE_STATUS_APPLIED, d->why, d->action_status, d->code, d->version);
         break;
     default:
         if (d->why) { bh_note_err(a->seat, "intent", d->kind * 1000 + d->why); a->failed = 1; }
@@ -324,8 +324,13 @@ int ad_sign_up(BhAd *a, const char *name) {
     memcpy(in.name, name, in.name_len);
     in.password_len = 14;
     memcpy(in.password, "bh-pass-123456", 14);
-    nc_do(&in, cb_now_ms());
-    pump(a);
+    // A burst of sign-ups can overflow a small listen backlog (macOS caps it
+    // at kern.ipc.somaxconn): a sign-up that did not connect tries again.
+    for (int tries = 0; tries < 5 && !nc_session_info()->signed_in; tries++) {
+        if (tries) poll(NULL, 0, 200 * tries);
+        nc_do(&in, cb_now_ms());
+        pump(a);
+    }
     if (!nc_session_info()->signed_in) {
         bh_note_err(a->seat, "sign_up", nc_error()->why * 1000 + nc_error()->status);
         return -1;

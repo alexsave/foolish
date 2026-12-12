@@ -16,8 +16,9 @@
 //   U seat t_start t_end ok                       a sign-up (before the go: outside every window)
 //   O t_go epoch_s                                the go
 //   G seat k gid t_start t_end end                a game of a seat: end is over, stall or deadline
-//   M seat k gid play_v t_send t_ack v_after why applied code
+//   M seat k gid play_v t_send t_ack v_after applied why status code
 //                                                 a move: send to answer; refused when applied is 0
+//                                                 (k and gid: the game the move was made in)
 //   P seat k gid v t_send t_ack t_recv            a push: SEAT (the mover's opponent) first held a board
 //                                                 of version >= v (the move's v_after) at t_recv
 //   L seat k gid v t_send t_ack                   a lost push: SEAT never held version v of that game
@@ -88,6 +89,8 @@ typedef struct {
     int k;                            // the game index being played
     char gid[BH_GID_MAX + 1];
     int pending;                      // a move is out, not yet answered
+    int mv_k;                         // the game of the move that is out (its answer can land in the next game)
+    char mv_gid[BH_GID_MAX + 1];
     int64_t t_send;
     uint32_t play_v;
     uint32_t refused_v;               // the board the last refused move was made on
@@ -129,13 +132,13 @@ void bh_note_recv(int seat, uint32_t version) {
     pthread_mutex_unlock(&p->mu);
 }
 
-void bh_note_ack(int seat, int why, int applied, int code, uint32_t version_after) {
+void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t version_after) {
     int64_t t = mono_us();
     Seat *s = &g_seats[seat];
     if (!s->pending) { bh_note_err(seat, "stray_ack", why); return; }
     s->pending = 0;
     int ok = why == 0 && applied;
-    ev("M %d %d %s %u %lld %lld %u %d %d %d\n", seat, s->k, s->gid, s->play_v, (long long)s->t_send, (long long)t, version_after, why, applied, code);
+    ev("M %d %d %s %u %lld %lld %u %d %d %d %d\n", seat, s->mv_k, s->mv_gid, s->play_v, (long long)s->t_send, (long long)t, version_after, ok, why, status, code);
     if (!ok) { s->refused_v = s->play_v; return; }
     // The opponent may hold the new board already (it can come before the answer).
     Pair *p = s->pair;
@@ -144,8 +147,8 @@ void bh_note_ack(int seat, int why, int applied, int code, uint32_t version_afte
     int n = p->ring_n[o], first = n > RING ? n - RING : 0;
     for (int i = first; i < n; i++) {
         Recv *r = &p->ring[o][i % RING];
-        if (r->k == s->k && r->v >= version_after && r->t >= s->t_send) {
-            ev("P %d %d %s %u %lld %lld %lld\n", oseat, s->k, s->gid, version_after, (long long)s->t_send, (long long)t, (long long)r->t);
+        if (r->k == s->mv_k && r->v >= version_after && r->t >= s->t_send) {
+            ev("P %d %d %s %u %lld %lld %lld\n", oseat, s->mv_k, s->mv_gid, version_after, (long long)s->t_send, (long long)t, (long long)r->t);
             pthread_mutex_unlock(&p->mu);
             return;
         }
@@ -156,8 +159,8 @@ void bh_note_ack(int seat, int why, int applied, int code, uint32_t version_afte
         *q = p->pend[o][--p->npend[o]];
     }
     Pend *q = &p->pend[o][p->npend[o]++];
-    q->k = s->k; q->v = version_after; q->t_send = s->t_send; q->t_ack = t;
-    snprintf(q->gid, sizeof q->gid, "%s", s->gid);
+    q->k = s->mv_k; q->v = version_after; q->t_send = s->t_send; q->t_ack = t;
+    snprintf(q->gid, sizeof q->gid, "%s", s->mv_gid);
     pthread_mutex_unlock(&p->mu);
 }
 
@@ -211,6 +214,8 @@ static const char *play_game(Seat *s) {
             think_due = -1;
             if (!can || v <= played_v) continue;   // the board moved on under the think: think again
             s->pending = 1;
+            s->mv_k = s->k;
+            snprintf(s->mv_gid, sizeof s->mv_gid, "%s", s->gid);
             s->play_v = v;
             played_v = v;
             s->t_send = mono_us();
