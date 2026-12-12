@@ -10,7 +10,12 @@
 #     `npm ci` in the root (the server takes @types/express from the root node_modules; if npm
 #     refuses with ERESOLVE, the same with --legacy-peer-deps, and the flag is recorded), then
 #     `npm ci` in textVersion/network,
-#  3. writes $BH_WORK/<COMMIT>/express_build.txt: node, npm, the flags, the sha256 of both lockfiles.
+#  3. packs the tree for a Linux arm64 box: $BH_WORK/<COMMIT>/m6-src.tar.xz (the commit's files and
+#     both node_modules; public/ and src/, the web app, stay out) and fetches node's own Linux arm64
+#     build of the image's node to $BH_WORK/node/ (checked against the pinned sha256 below; its
+#     bin/node equals the image's),
+#  4. writes $BH_WORK/<COMMIT>/express_build.txt: node, npm, the flags, the sha256 of both lockfiles
+#     and of both tarballs.
 # The server starts with `npm run start:server` in textVersion/network (ts-node server.ts); ports
 # 3009 (HTTP) and 3001 (ws). run_local.sh runs it in the same image.
 set -euo pipefail
@@ -56,6 +61,26 @@ if [ ! -d "$O/src/node_modules" ] || [ ! -d "$O/src/textVersion/network/node_mod
         npm ci > /tmp/ci3.log 2>&1 || { tail -20 /tmp/ci3.log; exit 1; }
     '
 fi
+# The box package: the tree and node.
+NODE_TGZ=node-v20.19.3-linux-arm64.tar.xz
+NODE_SHA=72a3036618fb47d8aaa3050477d9577747a9e550c39be46b53202a3b3e797e83   # nodejs.org/dist/v20.19.3/SHASUMS256.txt
+mkdir -p "$BH_WORK/node"
+if [ ! -f "$BH_WORK/node/$NODE_TGZ" ] || [ "$(sha < "$BH_WORK/node/$NODE_TGZ")" != "$NODE_SHA" ]; then
+    curl -sSf -o "$BH_WORK/node/$NODE_TGZ.part" "https://nodejs.org/dist/v20.19.3/$NODE_TGZ"
+    [ "$(sha < "$BH_WORK/node/$NODE_TGZ.part")" = "$NODE_SHA" ] || { echo "build_server_express: $NODE_TGZ is not sha256 $NODE_SHA"; rm -f "$BH_WORK/node/$NODE_TGZ.part"; exit 1; }
+    mv "$BH_WORK/node/$NODE_TGZ.part" "$BH_WORK/node/$NODE_TGZ"
+fi
+node_bin=$(tar xJOf "$BH_WORK/node/$NODE_TGZ" node-v20.19.3-linux-arm64/bin/node | sha)
+image_bin=$(docker run --rm "$IMAGE" sh -c 'sha256sum "$(command -v node)"' | cut -d' ' -f1)
+[ "$node_bin" = "$image_bin" ] || { echo "build_server_express: the tarball's node ($node_bin) is not the image's ($image_bin)"; exit 1; }
+if [ ! -f "$O/m6-src.tar.xz" ]; then
+    # Top-level names only: an --exclude pattern would also drop every node_modules/*/src.
+    # No macOS metadata (xattrs, ._ files): the box's GNU tar warns on each.
+    top=()
+    while IFS= read -r n; do top+=("$n"); done < <(cd "$O/src" && find . -mindepth 1 -maxdepth 1 ! -name public ! -name src ! -name .complete | sort)
+    (cd "$O/src" && COPYFILE_DISABLE=1 tar --no-xattrs --no-mac-metadata -cf - "${top[@]}") | xz -T0 -6 > "$O/m6-src.tar.xz.part"
+    mv "$O/m6-src.tar.xz.part" "$O/m6-src.tar.xz"
+fi
 {
     echo "commit $FULL"
     echo "image $IMAGE"
@@ -66,6 +91,8 @@ fi
     echo "sha256 package-lock.json $(sha < "$O/src/package-lock.json")"
     echo "sha256 textVersion/network/package-lock.json $(sha < "$O/src/textVersion/network/package-lock.json")"
     echo "start cd textVersion/network && npm run start:server"
+    echo "sha256 $NODE_TGZ $NODE_SHA (bin/node $node_bin, equal to the image's)"
+    echo "sha256 m6-src.tar.xz $(sha < "$O/m6-src.tar.xz")"
     echo "source_files_equal_commit $checked"
 } > "$O/express_build.txt"
 cat "$O/express_build.txt"

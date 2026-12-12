@@ -19,6 +19,54 @@ T=$(mktemp -d "$BH_WORK/boxtest.XXXX")
 mkdir -p "$T/opt/bin"
 cp "$A/pkg/"*.sh "$S/milestones.txt" "$T/opt/"
 for t in bh-merge bh-summary bh-cpu; do cp "$BH_WORK/$C/bin/$t-linux-arm64" "$T/opt/bin/$t"; done
+if [ "$(awk -v l="$L" '$1 == l { print $3 }' "$S/milestones.txt")" = express ]; then
+    # M-6: the node server. The box unpacks node and the tree as up.sh's user data does, then
+    # one run (sat96, 2 s + 5 s) direct on 3009/3001; the sampler must follow the node process.
+    cp "$BH_WORK/$C/m6-src.tar.xz" "$T/opt/bin/m6-src-$C.tar.xz"
+    cp "$BH_WORK/node/node-v20.19.3-linux-arm64.tar.xz" "$T/opt/bin/"
+    cp "$BH_WORK/$C/express_build.txt" "$T/opt/express_build-$C.txt"
+    cp "$BH_WORK/$C/bin/bh-client-linux-arm64" "$T/opt/bin/bh-client-$C"
+    (cd "$T/opt/bin" && shasum -a 256 -- * > SHA256SUMS)
+    echo test > "$T/opt/arm"
+    docker run --rm --platform linux/arm64 --cpus=2 --memory=420m -e L="$L" -e C="$C" -v "$T/opt":/opt/bh amazonlinux:2023 bash -euc '
+        dnf -q -y install procps-ng xz openssl findutils tar > /dev/null 2>&1
+        fail() { echo "FAIL: $*"; exit 1; }
+        (cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) || fail "SHA256SUMS"
+        mkdir -p /opt/bh/node /opt/bh/m6/$C
+        tar xJf /opt/bh/bin/node-v20.19.3-linux-arm64.tar.xz -C /opt/bh/node --strip-components=1
+        tar xJf /opt/bh/bin/m6-src-$C.tar.xz -C /opt/bh/m6/$C
+        F=/tmp/fake
+        mkdir -p $F
+        printf "processor\t: 0\nprocessor\t: 1\n" > $F/cpuinfo
+        { echo "           CPU0       CPU1"
+          echo " 27:        10          0  ITS-MSI 8388608 Edge      ena-mgmnt@pci:0000:00:05.0"
+          echo " 28:       500        100  ITS-MSI 8388609 Edge      ens5-Tx-Rx-0"
+          echo " 29:       300        200  ITS-MSI 8388610 Edge      ens5-Tx-Rx-1"; } > $F/interrupts
+        for i in 27 28 29; do mkdir -p $F/irq/$i; echo 0-1 > $F/irq/$i/smp_affinity_list; done
+        export BH_PROC=$F
+        bash /opt/bh/srv.sh check | grep -E "node|m6 tree"
+        bash /opt/bh/srv.sh start $L t1 || { cat /var/tmp/bh/t1/server.log; fail "start"; }
+        BH_VAR=/var/tmp/bhload BH_WARMUP=2 BH_WINDOW=5 bash /opt/bh/load.sh run $L sat96 t1 direct 127.0.0.1 3009 || true
+        bash /opt/bh/srv.sh stop t1
+        R=/var/tmp/bh/t1
+        Q=/var/tmp/bhload/t1
+        for f in env.txt server.log cpu.log.xz irq.txt; do [ -s $R/$f ] || fail "no server $f"; done
+        for f in env.txt conf.txt ev.bin.xz gids.txt summary.txt merge.txt; do [ -s $Q/$f ] || fail "no load $f"; done
+        [ -d /var/tmp/bhload/hist-t1 ] && fail "the history files are left"
+        grep -E "^(server |start_s|server_mem)" $R/env.txt
+        grep "^ws " $Q/env.txt
+        xz -dc $R/cpu.log.xz | grep -m1 "^T " | sed "s/^/first thread sample: /"
+        m=$(sed -n "s/^moves_per_s=//p" $Q/summary.txt)
+        awk -v m="$m" "BEGIN { exit !(m > 10) }" || fail "moves_per_s $m"
+        echo "moves_per_s $m"
+        pgrep -f "bin/[t]s-node server.ts" > /dev/null && fail "the server still runs"
+        tail -4 $R/env.txt
+        grep -q "had ended" $R/env.txt && { echo "SERVER ENDED:"; grep -v "^Received\|^New client\|^Client disc" $R/server.log | tail -15; }
+        echo BOX_TEST_OK
+    '
+    rm -rf "$T"
+    exit 0
+fi
 cp "$BH_WORK/$C/bin/cbase-serve-linux-arm64" "$T/opt/bin/cbase-$C"
 cp "$BH_WORK/$C/bin/bh-client-linux-arm64" "$T/opt/bin/bh-client-$C"
 (cd "$T/opt/bin" && shasum -a 256 -- * > SHA256SUMS)
