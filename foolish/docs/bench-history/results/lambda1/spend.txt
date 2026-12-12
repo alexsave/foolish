@@ -1,0 +1,10 @@
+2026-12-12T21:32:04Z total 0.14 boxes 0.135 lambda 0.000 (req 59, ms 4800) dynamodb 0.009 (wru 0, rru 20) cloudfront 0.000 (req 0) stream 0.000 (apigw msg 0, iot msg 0) logs 0.000
+2026-12-12T21:34:58Z total 0.19 boxes 0.163 lambda 0.003 (req 3890, ms 751077) dynamodb 0.022 (wru 16749, rru 8300) cloudfront 0.000 (req 0) stream 0.005 (apigw msg 4345, iot msg 0) logs 0.001
+2026-12-12T21:37:13Z total 0.22 boxes 0.188 lambda 0.003 (req 3899, ms 751217) dynamodb 0.024 (wru 16749, rru 8304) cloudfront 0.000 (req 0) stream 0.006 (apigw msg 5451, iot msg 0) logs 0.001
+2026-12-12T21:39:38Z total 0.25 boxes 0.212 lambda 0.004 (req 4308, ms 841350) dynamodb 0.027 (wru 18601, rru 8645) cloudfront 0.000 (req 0) stream 0.006 (apigw msg 5451, iot msg 220) logs 0.001
+2026-12-12T21:39:59Z total 0.25 boxes 0.215 lambda 0.004 (req 4309, ms 841378) dynamodb 0.027 (wru 18601, rru 8645) cloudfront 0.000 (req 0) stream 0.006 (apigw msg 5451, iot msg 220) logs 0.001
+2026-12-12T21:41:12Z total 0.27 boxes 0.227 lambda 0.004 (req 4311, ms 841446) dynamodb 0.028 (wru 18601, rru 8647) cloudfront 0.000 (req 0) stream 0.006 (apigw msg 5451, iot msg 220) logs 0.001
+2026-12-12T21:41:31Z total 0.27 boxes 0.231 lambda 0.004 (req 4505, ms 973700) dynamodb 0.029 (wru 19753, rru 8649) cloudfront 0.000 (req 0) stream 0.006 (apigw msg 5451, iot msg 220) logs 0.001
+2026-12-12T21:44:07Z total 0.30 boxes 0.256 lambda 0.005 (req 4862, ms 1083671) dynamodb 0.031 (wru 21335, rru 8747) cloudfront 0.000 (req 0) stream 0.008 (apigw msg 5451, iot msg 1300) logs 0.001
+2026-12-12T21:44:28Z total 0.30 boxes 0.259 lambda 0.005 (req 4864, ms 1083707) dynamodb 0.032 (wru 21335, rru 8749) cloudfront 0.000 (req 0) stream 0.008 (apigw msg 5451, iot msg 1300) logs 0.001
+2026-12-12T21:45:28Z total 0.32 boxes 0.270 lambda 0.005 (req 5173, ms 1331043) dynamodb 0.033 (wru 23273, rru 8751) cloudfront 0.000 (req 0) stream 0.008 (apigw msg 5451, iot msg 1300) logs 0.001

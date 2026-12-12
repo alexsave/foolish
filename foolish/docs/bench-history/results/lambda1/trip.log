@@ -98,3 +98,34 @@ cold 7 200 413.114 24.607
 bh-cold: 0 of 20 requests failed
 
 [2026-12-12T21:30:01Z] run: cold M3 done: 20 requests; results in /Users/alex/Dev/foolish-wt-bench-lambda/foolish/docs/bench-history/results/lambda1/cold-M3.txt
+[2026-12-12T21:32:04Z] cost: spent 0.14 USD; next hum192 run bound 0.200 USD; cap 20 USD
+[2026-12-12T21:32:04Z] run: M2-hum192-r1-L-1 start (table ondemand, ceiling 0)
+load: M2-hum192-r1-L-1 rc=0 moves_per_s=0.3 move_p99_ms=99.10 push_p99_ms=1218.71 push_lost=7 errors_in_window=375 
+	
+[2026-12-12T21:34:58Z] run: M2-hum192-r1-L-1 end; spend 0.19 USD (this run about 0.050 USD, the metrics may still lag)
+[2026-12-12T21:37:13Z] cost: spent 0.22 USD; next hum192 run bound 0.200 USD; cap 20 USD
+[2026-12-12T21:37:13Z] run: M3-hum192-r1-L-1 start (table ondemand, ceiling 0)
+load: M3-hum192-r1-L-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=49 
+	
+[2026-12-12T21:39:38Z] run: M3-hum192-r1-L-1 end; spend 0.25 USD (this run about 0.030 USD, the metrics may still lag)
+[2026-12-12T21:39:59Z] cost: spent 0.25 USD; next hum96 run bound 0.200 USD; cap 20 USD
+[2026-12-12T21:39:59Z] run: M2-hum96-r1-L-1 start (table ondemand, ceiling 0)
+load: M2-hum96-r1-L-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=0 
+	
+[2026-12-12T21:41:12Z] run: M2-hum96-r1-L-1 end; spend 0.27 USD (this run about 0.020 USD, the metrics may still lag)
+[2026-12-12T21:41:31Z] cost: spent 0.27 USD; next hum96 run bound 0.200 USD; cap 20 USD
+[2026-12-12T21:41:31Z] run: M3-hum96-r1-L-1 start (table ondemand, ceiling 0)
+load: M3-hum96-r1-L-1 rc=0 moves_per_s=1.4 move_p99_ms=33.47 push_p99_ms=77.10 push_lost=0 errors_in_window=3 
+	
+[2026-12-12T21:44:07Z] run: M3-hum96-r1-L-1 end; spend 0.30 USD (this run about 0.030 USD, the metrics may still lag)
+[2026-12-12T21:44:28Z] cost: spent 0.30 USD; next sat192 run bound 0.800 USD; cap 20 USD
+[2026-12-12T21:44:28Z] run: M2-sat192-r1-L-1 start (table ondemand, ceiling 500)
+load: M2-sat192-r1-L-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=0 
+	
+[2026-12-12T21:45:28Z] run: M2-sat192-r1-L-1 end; spend 0.32 USD (this run about 0.020 USD, the metrics may still lag)
+[2026-12-12T21:45:48Z] run: push load.sh
+f27dd6ddf7eced48ee17bc098d6b6b3bf29b4c1ed1931bae26d0a2bee94ffe4b  /opt/bh/load.sh
+	
+f27dd6ddf7eced48ee17bc098d6b6b3bf29b4c1ed1931bae26d0a2bee94ffe4b  /opt/bh/load.sh
+	
+[2026-12-12T21:46:29Z] lambda: stack foolish-bench-lambda-M3 set ActiveTable=ondemand

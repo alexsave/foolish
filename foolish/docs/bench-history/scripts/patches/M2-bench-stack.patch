@@ -1,4 +1,4 @@
-M2-bench-stack: the bench copy of M2's own CloudFormation template (bea9d1976_base/ops/cbase.yaml), for the Lambda trip.
+M2-bench-stack: the bench copy of M2's own CloudFormation template (bea9d1976:c_base/ops/cbase.yaml), for the Lambda trip.
 scripts/aws/up.sh applies it to the template from git and makes the stack itself
 (the commit's deploy.sh never runs: its defaults are production's). Changes:
 - Table is on-demand (PAY_PER_REQUEST). ShippedTable is the table as shipped

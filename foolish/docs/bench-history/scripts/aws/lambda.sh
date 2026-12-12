@@ -203,12 +203,20 @@ lambda_output() {   # lambda_output L KEY
 }
 
 # lambda_stack_set L KEY=VALUE...: an update on the previous template, every other parameter kept.
+# lambda_stack_set L KEY=VALUE...: changes parameters on the stack's template.
+# BH_RETEMPLATE=1 also sends the template that the bench-stack patch makes now
+# (after a change to the patch); the parameters not named keep their values.
 lambda_stack_set() {
-    local L=$1 stack keys k kv tmp
+    local L=$1 stack keys k kv tmp tpl=(--use-previous-template) tdir=""
     shift
     stack=$(lstack "$L")
     guard_name "$stack"
-    if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 cloudformation update-stack --stack-name $stack --use-previous-template --parameters $* (the rest UsePreviousValue); wait stack-update-complete" >&2; return 0; fi
+    if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 cloudformation update-stack --stack-name $stack ${BH_RETEMPLATE:+(the patched template) }--parameters $* (the rest UsePreviousValue); wait stack-update-complete" >&2; return 0; fi
+    if [ "${BH_RETEMPLATE:-0}" = 1 ]; then
+        tdir=$(mktemp -d)
+        lambda_template "$L" "$tdir" || return 1
+        tpl=(--template-body "file://$tdir/cbase.yaml")
+    fi
     keys=$(aws --region "$R1" cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].Parameters[].ParameterKey' --output text)
     tmp=$(umask 077 && mktemp)
     python3 - "$keys" "$tmp" "$@" << 'PY'
@@ -217,8 +225,9 @@ keys, out, sets = sys.argv[1].split(), sys.argv[2], dict(a.split("=", 1) for a i
 ps = [{"ParameterKey": k, "ParameterValue": sets[k]} if k in sets else {"ParameterKey": k, "UsePreviousValue": True} for k in keys]
 json.dump(ps, open(out, "w"))
 PY
-    aws --region "$R1" cloudformation update-stack --stack-name "$stack" --use-previous-template --capabilities CAPABILITY_IAM --parameters "file://$tmp" > /dev/null
+    aws --region "$R1" cloudformation update-stack --stack-name "$stack" "${tpl[@]}" --capabilities CAPABILITY_IAM --parameters "file://$tmp" > /dev/null
     rm -f "$tmp"
+    [ -z "$tdir" ] || rm -rf "$tdir"
     aws --region "$R1" cloudformation wait stack-update-complete --stack-name "$stack" || { log "lambda: update of $stack ($*) did not complete"; return 1; }
     log "lambda: stack $stack set $*"
 }
