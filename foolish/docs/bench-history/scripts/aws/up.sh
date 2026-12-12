@@ -1,0 +1,165 @@
+#!/bin/bash
+# up.sh - trip 1's boxes and front door, adapted from memtest/nano-2026-11/grav/up.sh.
+#
+#   BH_WORK=<scratch dir with the builds> DRY=1 scripts/aws/up.sh   prints every call, changes nothing
+#   BH_WORK=<scratch dir with the builds> scripts/aws/up.sh         makes the trip (after the go)
+#
+# Makes, all named foolish-bench-* and tagged Project=foolish-bench:
+#   a bucket (us-east-1) with the box scripts, the 4 servers and the 4 Linux clients
+#   a role and instance profile (SSM, and that bucket only)
+#   us-east-1: the server SG (8080 from CloudFront's origin-facing prefix list only),
+#              a load SG (no ingress), the t4g.nano (CpuCredits=unlimited) and a c7g.2xlarge
+#   us-east-2: a load SG (no ingress) and a c7g.2xlarge
+#   a CloudFront distribution (*.cloudfront.net): origin the nano's public DNS name,
+#              port 8080, HTTP, header X-Cbase-Origin, nothing cached, every viewer
+#              header but Host forwarded (production's vm.yaml at M4..M7)
+# Every box halts itself after 150 min (shutdown -h +150, re-armed before each
+# run) and terminates on halt. Writes ids to raw/trip1/state.env and times to raw/trip1/trip.log.
+set -euo pipefail
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+A=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+: "${BH_WORK:?set BH_WORK to the scratch directory that holds the builds}"
+
+if [ "${DRY:-0}" != 1 ] && [ -s "$STATE" ]; then echo "up: $STATE exists: run down.sh first"; exit 1; fi
+[ "${DRY:-0}" = 1 ] && STATE=$OUT/state.dry.env && rm -f "$STATE"
+SUF=$(openssl rand -hex 3)
+BUCKET=${PREFIX}$SUF
+ROLE=${PREFIX}role-$SUF
+SG_SRV=${PREFIX}srv-$SUF
+SG_LOAD=${PREFIX}load-$SUF
+CF_NAME=${PREFIX}cf-$SUF
+for n in "$BUCKET" "$ROLE" "$SG_SRV" "$SG_LOAD" "$CF_NAME" "${PREFIX}srv" "${PREFIX}load-r1" "${PREFIX}load-r2"; do guard_name "$n"; done
+
+# ---- before any write: the inputs, the cost, the secret ----
+M=$BH/scripts/milestones.txt
+PKG=$(mktemp -d)
+trap 'rm -rf "$PKG"' EXIT
+mkdir -p "$PKG/bin"
+for L in $ROWS; do
+    C=$(awk -v l="$L" '$1 == l { print $2 }' "$M")
+    [ -n "$C" ] || { echo "up: no milestone $L"; exit 2; }
+    S=$BH_WORK/$C/bin/cbase-serve-linux-arm64
+    K=$BH_WORK/$C/bin/bh-client-linux-arm64
+    want=$(awk -v l="$L" '$1 == "NANO_SHA256" && $2 == l { print $3 }' "$M")
+    [ -f "$S" ] && [ "$(shasum -a 256 "$S" | cut -d' ' -f1)" = "$want" ] || { echo "up: $S is missing or not milestones.txt's $want"; exit 1; }
+    [ -f "$K" ] || { echo "up: $K is missing: run build_client.sh and build_client_linux.sh $C"; exit 1; }
+    cp "$S" "$PKG/bin/cbase-$C"
+    cp "$K" "$PKG/bin/bh-client-$C"
+done
+(cd "$PKG/bin" && shasum -a 256 -- * > SHA256SUMS)
+cp "$A/pkg/srv.sh" "$A/pkg/load.sh" "$A/pkg/irq.sh" "$BH/scripts/cpu_linux.sh" "$BH/scripts/bh_merge.py" "$BH/scripts/bh_summary.py" "$M" "$PKG/"
+cost_guard
+
+# The origin secret: CloudFront sends it, the nano checks it. It lives outside every worktree.
+if [ "${DRY:-0}" = 1 ]; then OSEC=$PKG/origin_secret_dry; else mkdir -p "$SECRET_DIR" && chmod 700 "$SECRET_DIR"; OSEC=$SECRET_DIR/origin_secret_$SUF; fi
+(umask 077 && openssl rand -hex 32 > "$OSEC")
+
+log "up: start suffix=$SUF dry=${DRY:-0}"
+state_set SUF "$SUF"
+
+# ---- the AMIs, resolved once and kept by id ----
+AMI1=$(ar "$R1" ami-DRY1 ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text)
+AMI2=$(ar "$R2" ami-DRY2 ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text)
+state_set AMI1 "$AMI1"
+state_set AMI2 "$AMI2"
+log "up: AL2023 arm64 AMI $R1=$AMI1 $R2=$AMI2"
+
+# ---- the bucket ----
+aw "$R1" s3api create-bucket --bucket "$BUCKET" > /dev/null
+state_set BUCKET "$BUCKET"
+aw "$R1" s3api put-bucket-tagging --bucket "$BUCKET" --tagging "TagSet=[{Key=$TAG_KEY,Value=$PROJECT}]"
+aw "$R1" s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aw "$R1" s3 cp --only-show-errors --recursive "$PKG" "s3://$BUCKET/pkg/"
+aw "$R1" s3 cp --only-show-errors "$OSEC" "s3://$BUCKET/secret/origin_secret"
+
+# ---- the role ----
+POL=$(mktemp)
+echo '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}' > "$POL"
+aw "$R1" iam create-role --role-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" --assume-role-policy-document "file://$POL" > /dev/null
+state_set ROLE "$ROLE"
+aw "$R1" iam attach-role-policy --role-name "$ROLE" --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+echo "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\",\"s3:ListBucket\"],\"Resource\":[\"arn:aws:s3:::$BUCKET\",\"arn:aws:s3:::$BUCKET/*\"]}]}" > "$POL"
+aw "$R1" iam put-role-policy --role-name "$ROLE" --policy-name "${PREFIX}s3" --policy-document "file://$POL"
+rm -f "$POL"
+aw "$R1" iam create-instance-profile --instance-profile-name "$ROLE" --tags "Key=$TAG_KEY,Value=$PROJECT" > /dev/null
+aw "$R1" iam add-role-to-instance-profile --instance-profile-name "$ROLE" --role-name "$ROLE"
+[ "${DRY:-0}" = 1 ] || sleep 10   # the profile reaches EC2
+
+# ---- the security groups (default VPCs) ----
+VPC1=$(ar "$R1" vpc-DRY1 ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+VPC2=$(ar "$R2" vpc-DRY2 ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+SUB1=$(ar "$R1" subnet-DRY1 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC1" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-1a --query 'Subnets[0].SubnetId' --output text)
+SUB2=$(ar "$R2" subnet-DRY2 ec2 describe-subnets --filters Name=vpc-id,Values="$VPC2" Name=default-for-az,Values=true Name=availability-zone,Values=us-east-2a --query 'Subnets[0].SubnetId' --output text)
+PL=$(ar "$R1" pl-DRYCF ec2 describe-managed-prefix-lists --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing --query 'PrefixLists[0].PrefixListId' --output text)
+SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --description "foolish-bench server: 8080 from CloudFront only" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_SRV")" --query GroupId --output text)
+state_set SG_SRV "$SGS"
+aw "$R1" ec2 authorize-security-group-ingress --group-id "$SGS" --ip-permissions "IpProtocol=tcp,FromPort=8080,ToPort=8080,PrefixListIds=[{PrefixListId=$PL}]" > /dev/null
+SGL1=$(awv "$R1" sg-DRYL1 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
+state_set SG_LOAD1 "$SGL1"
+SGL2=$(awv "$R2" sg-DRYL2 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC2" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
+state_set SG_LOAD2 "$SGL2"
+
+# ---- the boxes ----
+launch() {   # launch REGION ROLE ARM AMI SUBNET SG TYPE NAME
+    local region=$1 role=$2 arm=$3 ami=$4 sub=$5 sg=$6 type=$7 name=$8 ud extra id
+    guard_name "$name"
+    ud=$(mktemp)
+    cat > "$ud" << UDE
+#!/bin/bash
+shutdown -h +$SHUTDOWN_MIN
+mkdir -p /opt/bh/bin
+echo $BUCKET > /opt/bh/bucket
+echo $arm > /opt/bh/arm
+E=https://s3.dualstack.us-east-1.amazonaws.com
+aws s3 cp --quiet --recursive s3://$BUCKET/pkg/ /opt/bh/ --endpoint-url \$E
+if [ $role = srv ]; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
+chmod +x /opt/bh/*.sh /opt/bh/bin/*
+(cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) && touch /opt/bh/READY
+UDE
+    if [ "$role" = srv ]; then extra=(--credit-specification CpuCredits=unlimited); else extra=(--monitoring Enabled=false); fi
+    id=$(awv "$region" "i-DRY$arm" ec2 run-instances --image-id "$ami" --instance-type "$type" --subnet-id "$sub" --security-group-ids "$sg" \
+        --iam-instance-profile "Name=$ROLE" --instance-initiated-shutdown-behavior terminate "${extra[@]}" \
+        --associate-public-ip-address \
+        --block-device-mappings 'DeviceName=/dev/xvda,Ebs={VolumeSize=8,VolumeType=gp3,DeleteOnTermination=true}' \
+        --metadata-options HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=1 \
+        --tag-specifications "$(tagspec instance "$name")" "$(tagspec volume "$name")" "$(tagspec network-interface "$name")" \
+        --user-data "file://$ud" --query 'Instances[0].InstanceId' --output text)
+    rm -f "$ud"
+    echo "$id"
+}
+SRV=$(launch $R1 srv srv "$AMI1" "$SUB1" "$SGS" $SRV_TYPE "${PREFIX}srv")
+state_set SRV "$SRV"
+LOAD1=$(launch $R1 load r1 "$AMI1" "$SUB1" "$SGL1" $LOAD_TYPE "${PREFIX}load-r1")
+state_set LOAD1 "$LOAD1"
+LOAD2=$(launch $R2 load r2 "$AMI2" "$SUB2" "$SGL2" $LOAD_TYPE "${PREFIX}load-r2")
+state_set LOAD2 "$LOAD2"
+log "up: boxes start srv=$SRV ($SRV_TYPE $R1) load1=$LOAD1 ($LOAD_TYPE $R1) load2=$LOAD2 ($LOAD_TYPE $R2)"
+[ "${DRY:-0}" = 1 ] || aws --region "$R1" ec2 wait instance-running --instance-ids "$SRV" "$LOAD1"
+[ "${DRY:-0}" = 1 ] || aws --region "$R2" ec2 wait instance-running --instance-ids "$LOAD2"
+ORIGIN=$(ar "$R1" ec2-DRY.compute-1.amazonaws.com ec2 describe-instances --instance-ids "$SRV" --query 'Reservations[0].Instances[0].PublicDnsName' --output text)
+state_set ORIGIN "$ORIGIN"
+
+# ---- the front door ----
+CFG=$(umask 077 && mktemp)
+cat > "$CFG" << CFE
+{"DistributionConfig":{"CallerReference":"$CF_NAME","Comment":"$CF_NAME","Enabled":true,"HttpVersion":"http2","IsIPV6Enabled":true,"PriceClass":"PriceClass_100",
+ "Origins":{"Quantity":1,"Items":[{"Id":"nano","DomainName":"$ORIGIN",
+   "CustomHeaders":{"Quantity":1,"Items":[{"HeaderName":"X-Cbase-Origin","HeaderValue":"$(cat "$OSEC")"}]},
+   "CustomOriginConfig":{"HTTPPort":8080,"HTTPSPort":443,"OriginProtocolPolicy":"http-only","OriginReadTimeout":60,"OriginKeepaliveTimeout":60}}]},
+ "DefaultCacheBehavior":{"TargetOriginId":"nano","ViewerProtocolPolicy":"allow-all","Compress":true,
+   "AllowedMethods":{"Quantity":7,"Items":["GET","HEAD","OPTIONS","PUT","PATCH","POST","DELETE"],"CachedMethods":{"Quantity":2,"Items":["GET","HEAD"]}},
+   "CachePolicyId":"4135ea2d-6df8-44a3-9df3-4b5a84be39ad","OriginRequestPolicyId":"b689b0a8-53d0-40ab-baf2-68738e2966ac"}},
+ "Tags":{"Items":[{"Key":"$TAG_KEY","Value":"$PROJECT"},{"Key":"Name","Value":"$CF_NAME"}]}}
+CFE
+[ "${DRY:-0}" = 1 ] && python3 -c 'import json, sys; json.load(open(sys.argv[1])); print("DRY the distribution config parses")' "$CFG" >&2
+CF=$(awv "$R1" EDRYCF cloudfront create-distribution-with-tags --distribution-config-with-tags "file://$CFG" --query 'Distribution.[Id,DomainName]' --output text)
+rm -f "$CFG"
+read -r CF_ID CF_DOMAIN <<< "$CF"
+CF_DOMAIN=${CF_DOMAIN:-dDRY.cloudfront.net}
+state_set CF_ID "$CF_ID"
+state_set CF_DOMAIN "$CF_DOMAIN"
+log "up: CloudFront $CF_ID $CF_DOMAIN -> http://$ORIGIN:8080 (waits for Deployed)"
+[ "${DRY:-0}" = 1 ] || aws cloudfront wait distribution-deployed --id "$CF_ID"
+log "up: done; state in $STATE"
+cat "$STATE"

@@ -1,0 +1,92 @@
+#!/bin/bash
+# test_box.sh LABEL - runs the box-side scripts (pkg/) in an arm64
+# amazonlinux:2023 container, the trip's OS, with no AWS:
+#   1. irq.sh split on a fake /proc (2 vCPUs, ena-mgmnt and 2 queues) must give
+#      Tx-Rx-0 on 1, Tx-Rx-1 on 0, mgmt on 1, and IRQ_OK
+#   2. srv.sh refuses a server whose sha256 is not milestones.txt's
+#   3. srv.sh start, load.sh run (sat96, 2 s + 5 s), srv.sh stop: the server
+#      plays, the outputs exist, and no secret is in any output file
+#   4. with an origin secret the server refuses a request without the header (403)
+#
+#   BH_WORK=<scratch dir with the builds> scripts/aws/test_box.sh M7
+set -euo pipefail
+L=${1:?usage: test_box.sh LABEL}
+: "${BH_WORK:?set BH_WORK}"
+A=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+S=$(cd "$A/.." && pwd)
+C=$(awk -v l="$L" '$1 == l { print $2 }' "$S/milestones.txt")
+T=$(mktemp -d "$BH_WORK/boxtest.XXXX")
+mkdir -p "$T/opt/bin"
+cp "$A/pkg/"*.sh "$S/cpu_linux.sh" "$S/bh_merge.py" "$S/bh_summary.py" "$S/milestones.txt" "$T/opt/"
+cp "$BH_WORK/$C/bin/cbase-serve-linux-arm64" "$T/opt/bin/cbase-$C"
+cp "$BH_WORK/$C/bin/bh-client-linux-arm64" "$T/opt/bin/bh-client-$C"
+(cd "$T/opt/bin" && shasum -a 256 -- * > SHA256SUMS)
+echo test > "$T/opt/arm"
+docker run --rm --platform linux/arm64 --cpus=2 -e L="$L" -e C="$C" -v "$T/opt":/opt/bh amazonlinux:2023 bash -euc '
+    dnf -q -y install procps-ng xz python3 openssl findutils > /dev/null 2>&1
+    fail() { echo "FAIL: $*"; exit 1; }
+    echo "== 1 irq.sh on a fake /proc"
+    F=/tmp/fake
+    mkdir -p $F
+    printf "processor\t: 0\nprocessor\t: 1\n" > $F/cpuinfo
+    { echo "           CPU0       CPU1"
+      echo " 27:        10          0  ITS-MSI 8388608 Edge      ena-mgmnt@pci:0000:00:05.0"
+      echo " 28:       500        100  ITS-MSI 8388609 Edge      ens5-Tx-Rx-0"
+      echo " 29:       300        200  ITS-MSI 8388610 Edge      ens5-Tx-Rx-1"; } > $F/interrupts
+    for i in 27 28 29; do mkdir -p $F/irq/$i; echo 0-1 > $F/irq/$i/smp_affinity_list; done
+    out=$(BH_PROC=$F bash /opt/bh/irq.sh split /tmp/irq_line.txt) || fail "irq.sh split: $out"
+    echo "$out"
+    [ "$(cat $F/irq/28/smp_affinity_list)" = 1 ] || fail "Tx-Rx-0 is not on vCPU 1"
+    [ "$(cat $F/irq/29/smp_affinity_list)" = 0 ] || fail "Tx-Rx-1 is not on vCPU 0"
+    [ "$(cat $F/irq/27/smp_affinity_list)" = 1 ] || fail "ena-mgmnt is not on vCPU 1"
+    echo 0 > $F/irq/28/effective_affinity_list
+    out=$(BH_PROC=$F bash /opt/bh/irq.sh split) && fail "split passed with an effective affinity that differs" || echo "split refuses a differing effective affinity: ok"
+    rm $F/irq/28/effective_affinity_list
+    export BH_PROC=$F
+
+    echo "== 2 sha256 refusal"
+    cp /opt/bh/bin/cbase-$C /tmp/keep
+    printf x >> /opt/bh/bin/cbase-$C
+    out=$(bash /opt/bh/srv.sh start $L t0 2>&1) && fail "srv.sh started a changed binary" || true
+    echo "$out" | grep -q REFUSED || fail "no REFUSED line: $out"
+    cp /tmp/keep /opt/bh/bin/cbase-$C
+    echo "refused a changed binary: ok"
+
+    echo "== 3 one run"
+    bash /opt/bh/srv.sh start $L t1
+    # The load side keeps its own directory, as on its own box.
+    BH_VAR=/var/tmp/bhload BH_WARMUP=2 BH_WINDOW=5 bash /opt/bh/load.sh run $L sat96 t1 127.0.0.1 8080
+    bash /opt/bh/srv.sh stop t1
+    R=/var/tmp/bh/t1
+    Q=/var/tmp/bhload/t1
+    echo "server side: $(ls $R | tr "\n" " ")"
+    echo "load side: $(ls $Q | tr "\n" " ")"
+    for f in env.txt server.log cpu.log.xz irq.txt; do [ -s $R/$f ] || fail "no server $f"; done
+    # Docker Desktop shows an empty /proc/interrupts: the files must exist; on the nano irq.sh split refuses an empty one.
+    for f in interrupts_before.txt interrupts_after.txt; do [ -e $R/$f ] || fail "no server $f"; done
+    for f in env.txt ev.txt.xz summary.txt merge.txt; do [ -s $Q/$f ] || fail "no load $f"; done
+    if ls $Q | grep -q "^ev\.[0-9]"; then fail "per-seat files left"; fi
+    xz -dc $R/cpu.log.xz | grep -c "^T " | sed "s/^/cpu.log thread samples: /"
+    python3 /opt/bh/bh_summary.py <(xz -dc $Q/ev.txt.xz) --warmup 2 --window 5 --cpu-linux <(xz -dc $R/cpu.log.xz) | grep -E "^(moves_per_s|server_cpu_us_per_move)="
+    m=$(sed -n "s/^moves_per_s=//p" $Q/summary.txt)
+    awk -v m="$m" "BEGIN { exit !(m > 100) }" || fail "moves_per_s $m"
+    echo "moves_per_s $m"
+    if grep -q "CBASE_JWT_SECRET\|CBASE_ADMIN_TOKEN" $R/env.txt; then fail "a secret name in env.txt"; fi
+    [ -e /var/tmp/bh/launch.sh ] && fail "the launcher with the secrets is still on disk"
+    if pgrep -f "serve$" > /dev/null; then fail "the server still runs"; fi
+
+    echo "== 4 origin secret"
+    (umask 077 && openssl rand -hex 32 > /opt/bh/origin_secret)
+    bash /opt/bh/srv.sh start $L t2 > /dev/null
+    code=$(python3 -c "import urllib.request,urllib.error
+try: print(urllib.request.urlopen(\"http://127.0.0.1:8080/v1/bots\").status)
+except urllib.error.HTTPError as e: print(e.code)")
+    bash /opt/bh/srv.sh stop t2 > /dev/null
+    [ "$code" = 403 ] || fail "a request without the header got $code, not 403"
+    grep -q "CBASE_ORIGIN_SECRET (set)" /var/tmp/bh/t2/env.txt || fail "env.txt does not say the origin secret is set"
+    if grep -rqF "$(cat /opt/bh/origin_secret)" /var/tmp/bh; then fail "the origin secret is in an output file"; fi
+    rm -f /opt/bh/origin_secret
+    echo "without the header: 403, and the secret is in no output file: ok"
+    echo BOX_TEST_OK
+'
+rm -rf "$T"

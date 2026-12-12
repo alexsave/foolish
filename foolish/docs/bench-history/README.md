@@ -23,13 +23,16 @@ python3 foolish/docs/bench-history/scripts/bh_summary.py --table $BH_WORK/runs/*
   Every random draw of the client comes from it: the think time, the legal move, the WebSocket mask.
   The think time is `MIN + r % (SPAN + 1)`, so "0 0" is 0 and "2000000 4000000" is 2 to 4 s.
 - `harness/test_think.c` is the unit test of the draw.
+- `harness/bh_net.c` is the client's transport: HTTP/1.1 and the WebSocket opening, by host name, with the real Host header.
+  `bh-client -H HOST` targets another box or a CloudFront name; `-O SECRETFILE` sends `X-Cbase-Origin` when a box goes to the origin direct.
 - `harness/ad_ws.c` is the adapter of the VM milestones (#391 on): HTTP requests and the `/ws` stream with binary netwire frames.
   It links the kernel client of the milestone's own commit.
   `BH_DELTA` selects the era: from #407/#408 a cast can be a delta, rebuilt on the board the seat kept.
 - `scripts/build_client.sh COMMIT` archives the commit, builds its server with the commit's own make, and links the client against the commit's own objects.
-  It checks that every kernel and lib_client source file has the sha256 of `git show COMMIT:path`.
+  It checks that every kernel source file has the sha256 of `git show COMMIT:path`.
   It stops if a harness file calls a random source other than bh_rand.h.
   If the server does not build, the script stops and shows the error.
+- `scripts/build_client_linux.sh COMMIT` builds a static Linux arm64 client for a load box, in the image of the commit's own `build_bootstrap.sh`, from the archive build_client.sh checked.
 - `scripts/build_server_docker.sh COMMIT` builds the Linux arm64 server with the commit's own `build_bootstrap.sh serve` and records `apk info -v`.
 - `scripts/run_al2023.sh LABEL SHAPE` runs one shape against the milestone's Linux server in an arm64 amazonlinux:2023 container, with `cpu_linux.sh` inside it.
   It checks the binary's sha256 against milestones.txt first.
@@ -74,6 +77,22 @@ The run label is `<milestone>-<shape>`, so it carries the games count.
 `CBASE_LOOP_CPU` and `CBASE_BG_CPU` are set empty (auto) from #425.
 `CBASE_CAST_DELTA` is 1 from #408.
 A knob the build does not have is recorded as absent.
+
+## The AWS trip (scripts/aws)
+
+The scripts make no AWS call until the coordinator gives the go.
+Every resource is named `foolish-bench-*` and tagged `Project=foolish-bench`, and `guard_name` refuses any other name.
+Credentials come only from the caller's environment.
+`DRY=1` prints each call and changes nothing.
+
+- `up.sh` checks the binaries against milestones.txt, prints the cost estimate, and stops above 20 USD.
+  Then it makes the bucket, the role, the security groups, the boxes and the CloudFront distribution.
+- `run.sh check|plan|runs|pull` drives the boxes through SSM and pulls the results to `raw/trip1/`.
+- `down.sh` finds its targets by the tag, deletes them, and writes `raw/trip1/teardown.txt`, where every count must be 0.
+- `pkg/srv.sh`, `pkg/load.sh` and `pkg/irq.sh` run on the boxes; `test_box.sh LABEL` runs them in an arm64 amazonlinux:2023 container.
+
+The front door is production's vm.yaml at M4..M7, with three differences that the trip log records:
+the viewer side is HTTP (the client has no TLS), the origin is the EC2 public DNS name over IPv4 (production used an AAAA name), and port 8080 is open only to CloudFront's IPv4 origin-facing prefix list.
 
 ## Limits
 

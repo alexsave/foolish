@@ -1,0 +1,167 @@
+#!/bin/bash
+# common.sh - sourced by up.sh, run.sh and down.sh: the trip's names, tags,
+# regions and guards, the dry-run wrapper and the cost estimate.
+#
+# ISOLATION. Every resource is named foolish-bench-* and tagged
+# Project=foolish-bench. guard_name refuses any other name, so these scripts
+# cannot write to or delete foolish.cards, the cbase-* stacks, the production
+# VM, the cbase-code bucket, an untagged CloudFront distribution or DNS: those
+# have other names and no such tag. Credentials come only from the caller's
+# environment (the AWS CLI's own chain); no script prints a secret.
+#
+# DRY=1: every AWS call is printed (secrets masked) instead of run, and reads
+# give placeholder values, so a dry run needs no credentials and changes nothing.
+
+# shellcheck disable=SC2034   # the names are read by the scripts that source this file
+PROJECT=foolish-bench
+PREFIX=foolish-bench-
+TAG_KEY=Project
+R1=us-east-1                      # the nano and the in-region load box
+R2=us-east-2                      # the out-of-region load box
+SRV_TYPE=t4g.nano
+LOAD_TYPE=c7g.2xlarge
+SHUTDOWN_MIN=150                  # each box halts itself this long after its last re-arm
+COST_CAP_USD=${BH_COST_CAP_USD:-20}
+BH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)        # foolish/docs/bench-history
+TRIP=${BH_TRIP:-trip1}
+OUT=$BH/raw/$TRIP                 # the trip's raw output (no binaries, no secrets)
+STATE=$OUT/state.env              # resource ids only
+LOG=$OUT/trip.log
+SECRET_DIR=${BH_SECRET_DIR:-$HOME/.config/foolish-bench}   # outside every worktree, mode 0700
+export AWS_PAGER=""
+
+mkdir -p "$OUT"
+
+log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$LOG"; }
+
+# The tag, in the forms the CLI calls want.
+TAGS_KV="Key=$TAG_KEY,Value=$PROJECT"
+tagspec() { echo "ResourceType=$1,Tags=[{Key=$TAG_KEY,Value=$PROJECT},{Key=Name,Value=$2}]"; }
+
+# guard_name NAME: refuses a name without the prefix (exit 3).
+guard_name() {
+    case $1 in
+    "$PREFIX"*) ;;
+    *) echo "REFUSED: '$1' does not start with $PREFIX" >&2; exit 3 ;;
+    esac
+}
+
+# mask: hides the value of anything that looks like a secret in a printed call.
+mask() { sed -E 's/(X-Cbase-Origin[^,}]*(Value|value)=)[^,}]*/\1****/g; s/(HeaderValue["=:]+)[^",}]*/\1****/g; s/[0-9a-f]{48,}/****/g'; }
+
+# aw REGION ARGS...: an AWS call that changes something. DRY prints it.
+aw() {
+    local region=$1
+    shift
+    if [ "${DRY:-0}" = 1 ]; then
+        echo "DRY aws --region $region $*" | mask >&2
+        return 0
+    fi
+    aws --region "$region" "$@"
+}
+
+# awv REGION DEFAULT ARGS...: an AWS call that changes something and gives a value (an id). DRY prints it and gives DEFAULT.
+awv() {
+    local region=$1 def=$2
+    shift 2
+    if [ "${DRY:-0}" = 1 ]; then
+        echo "DRY aws --region $region $*" | mask >&2
+        echo "$def"
+        return 0
+    fi
+    aws --region "$region" "$@"
+}
+
+# ar REGION DEFAULT ARGS...: an AWS call that only reads. DRY prints it and gives DEFAULT.
+ar() {
+    local region=$1 def=$2
+    shift 2
+    if [ "${DRY:-0}" = 1 ]; then
+        echo "DRY-READ aws --region $region $*" | mask >&2
+        echo "$def"
+        return 0
+    fi
+    aws --region "$region" "$@"
+}
+
+# state_set KEY VALUE / state_get KEY: the resource ids of the trip.
+state_set() {
+    touch "$STATE"
+    grep -v "^$1=" "$STATE" > "$STATE.tmp" || true
+    echo "$1=$2" >> "$STATE.tmp"
+    mv "$STATE.tmp" "$STATE"
+}
+state_get() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE" | tail -1; }
+
+# ---- the plan and its cost ----
+# The rows of the trip (milestones.txt labels) and its shapes, rounds and arms.
+ROWS=${BH_ROWS:-"M4 M5 M6 M7"}
+SHAPES=${BH_SHAPES:-"hum192 sat192 hum96 sat96"}
+ROUNDS=${BH_ROUNDS:-3}
+ARMS=${BH_ARMS:-"r1 r2"}          # r1: the us-east-1 load box, r2: the us-east-2 load box; both through CloudFront
+WARMUP_S=10
+WINDOW_S=60
+
+# Seconds one run holds the boxes: sign-up (upper bound), warmup + window + tail + grace, and the setup around it.
+RUN_S=$(( ${BH_SIGNUP_S:-45} + WARMUP_S + WINDOW_S + 5 + 3 + ${BH_RUN_OVERHEAD_S:-30} ))
+
+n_words() { echo $#; }
+plan_runs() {
+    # shellcheck disable=SC2086
+    echo $(( $(n_words $ROWS) * $(n_words $SHAPES) * ROUNDS * $(n_words $ARMS) ))
+}
+
+# The list prices (USD, us-east-1 and us-east-2, on-demand, 2026-12). Upper bounds for traffic.
+P_NANO_H=0.0042
+P_UNLIMITED_VCPU_H=0.04          # t4g surplus credits: upper bound with both vCPUs busy for the whole trip
+P_LOAD_H=0.2890
+P_IPV4_H=0.005
+P_GP3_GB_MONTH=0.08
+GP3_GB=8
+P_CF_10K_REQ=0.0075               # HTTP requests, North America
+P_CF_GB=0.105                     # 0.085 out to the viewer + 0.020 out to the origin, North America
+# HTTP requests a sat run makes through CloudFront: moves go on the socket, so it is about 8 requests a game
+# (sign-up, create, join, opens, refetch) x 300 games/s (above the 223 a local AL2023 container gave) x 73 s.
+CF_REQ_SAT=175000
+CF_REQ_HUM=20000
+CF_GB_SAT=0.6                     # 12000 moves/s x 73 s x 600 bytes (frame, ack, push), upper bound
+CF_GB_HUM=0.05
+SETUP_H=0.75                      # up, the CloudFront deploy, the builds on the boxes, down
+
+# cost_estimate: prints the estimate, one item a line, and the total last as "total_usd=X".
+cost_estimate() {
+    local runs hours cf_runs_sat cf_runs_hum
+    runs=$(plan_runs)
+    hours=$(awk -v r="$runs" -v s="$RUN_S" -v u="$SETUP_H" 'BEGIN { printf "%.2f", r * s / 3600 + u }')
+    # shellcheck disable=SC2086
+    cf_runs_sat=$(( $(echo $SHAPES | tr ' ' '\n' | grep -c '^sat') * $(n_words $ROWS) * ROUNDS ))
+    # shellcheck disable=SC2086
+    cf_runs_hum=$(( $(echo $SHAPES | tr ' ' '\n' | grep -c '^hum') * $(n_words $ROWS) * ROUNDS ))
+    # Every arm goes through CloudFront.
+    # shellcheck disable=SC2086
+    cf_runs_sat=$(( cf_runs_sat * $(n_words $ARMS) ))
+    # shellcheck disable=SC2086
+    cf_runs_hum=$(( cf_runs_hum * $(n_words $ARMS) ))
+    awk -v runs="$runs" -v h="$hours" -v pn=$P_NANO_H -v pu=$P_UNLIMITED_VCPU_H -v pl=$P_LOAD_H -v pi=$P_IPV4_H -v pg=$P_GP3_GB_MONTH -v gb=$GP3_GB \
+        -v pr=$P_CF_10K_REQ -v pd=$P_CF_GB -v rs=$CF_REQ_SAT -v rh=$CF_REQ_HUM -v gs=$CF_GB_SAT -v gh=$CF_GB_HUM \
+        -v ns="$cf_runs_sat" -v nh="$cf_runs_hum" -v run_s="$RUN_S" 'BEGIN {
+        nano = h * pn + 2 * h * pu; load = 2 * h * pl; ipv4 = 3 * h * pi; gp3 = 3 * gb * pg * h / 730
+        req = (ns * rs + nh * rh) / 10000 * pr; data = (ns * gs + nh * gh) * pd
+        printf "runs=%d run_s=%d box_hours=%.2f (every box up for the whole trip)\n", runs, run_s, h
+        printf "t4g.nano + unlimited credits %.3f\n2x c7g.2xlarge %.3f\npublic IPv4 x3 %.3f\ngp3 3x%dGiB  %.3f\n", nano, load, ipv4, gb, gp3
+        printf "cloudfront requests %.3f (%d sat runs, %d hum runs through it)\ncloudfront data %.3f\n", req, ns, nh, data
+        printf "total_usd=%.2f\n", nano + load + ipv4 + gp3 + req + data }'
+}
+
+# cost_guard: prints the estimate and stops the trip if it passes the cap.
+cost_guard() {
+    local est total
+    est=$(cost_estimate)
+    echo "$est" | tee -a "$LOG"
+    total=$(echo "$est" | sed -n 's/^total_usd=//p')
+    if awk -v t="$total" -v c="$COST_CAP_USD" 'BEGIN { exit !(t > c) }'; then
+        log "REFUSED: the estimate $total USD passes the cap $COST_CAP_USD USD"
+        exit 4
+    fi
+    log "cost guard: $total USD <= $COST_CAP_USD USD"
+}
