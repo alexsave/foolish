@@ -18,15 +18,20 @@
 # globals _Thread_local.
 # M2: the Supabase facade (GoTrue, /functions/v1, PostgREST, Phoenix on
 # /realtime/v1/websocket); run_local.sh sets CBASE_ANON_KEY and the client's BH_ANON_KEY.
-# M3: /v1 and MQTT on /mqtt. BLOCKED for hum96 and sat96 as the commit is: its
-# rate limits are compiled in (src/app/limits.c, no knob): 5 sign-ups per address
-# per hour, 60 per container per hour, 20 creates per account per 10 minutes.
-# One load box is one address, so 192 seats cannot sign up. hum2 is its functional check.
+# M3: /v1 and MQTT on /mqtt. Its rate limits are compiled in (src/app/limits.c,
+# no knob), and five of them refuse the bench load from one address. Alex chose to
+# raise them: the row's deviations= field names scripts/patches/M3-limits.patch,
+# which raises the burst of signup per address and per container, signin per
+# address and per account, and create per account to 1000000, and changes nothing
+# else. The builds apply it (deviations.sh) and record it.
+#
+# DEVIATIONS: a row field "deviations=NAME[,NAME]"; each NAME is scripts/patches/NAME.patch,
+# whose header says what it changes and why. RESULTS.md quotes the field.
 # M-6: the Express + ws server of textVersion/network (HTTP JSON :3009, ws :3001), e4245f12e of 2025-06-26.
 # No CBASE knob; the server's node and npm are in the build record (build_server_express.sh).
 M-6 e4245f12e express hum192,sat192,hum96,sat96
 M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
-M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
+M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=- deviations=M3-limits
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M5 439020093 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M6 9c5057b64 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU= CBASE_BG_CPU= CBASE_CAST_DELTA=1
@@ -39,3 +44,9 @@ NANO_SHA256 M4 3eefcd21fdd96cb310fc9b7bc646924378b3e6871dcd7d5703716d1b60c111d7 
 NANO_SHA256 M5 d81e91af4af88ba5b45633f28a8ae702a793537eaaa54074c3d50a24672820fd builds/M5-439020093.txt
 NANO_SHA256 M6 ceaf5f1fcc8f01674a4c03bc2e6b956ed5df7fc4c440ec62e493edbf35516b92 builds/M6-9c5057b64.txt
 NANO_SHA256 M7 b23d02e2ca3f25e5cc907338939aaf13715a6c928139ea6af87f071ffd420338 builds/M7-b347e977e.txt
+
+# The Lambda zip of each Lambda-era milestone as its commit builds it (c_base/tools/build_bootstrap.sh,
+# unpatched): the oracle build_lambda_zip.sh checks before it applies a deviation.
+#   LAMBDA_ZIP_SHA256 LABEL SHA256
+LAMBDA_ZIP_SHA256 M2 9ec48ef8e2124e5b5813d6a2eec63506e1faf012462de2be6f50e4d73ba42f5c
+LAMBDA_ZIP_SHA256 M3 89131d32975fd58dc8728525bf3e4823ca1342a2b8a065c3afdaf8c2a6d5c10c

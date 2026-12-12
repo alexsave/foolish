@@ -96,6 +96,9 @@ So the bench makes the stack itself, with the template changes below and the `fo
 
 ## M3 cannot run hum96 or sat96 as it was built
 
+Alex chose option 2 below: `scripts/patches/M3-limits.patch` raises the five blocking bursts to 1000000, and `scripts/build_lambda_zip.sh M3` builds the deviated zip (`builds/M3-63d24ea39.txt` has both sha256s).
+Deploy the deviated zip, not the unpatched one.
+
 The rate limits are compiled in (`src/app/limits.c`), with no setting.
 They are token buckets in memory, one set per Lambda container:
 

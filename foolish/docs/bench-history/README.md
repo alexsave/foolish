@@ -104,7 +104,9 @@ For M2, run_local.sh also sets `CBASE_ANON_KEY` to a fixed bench value and gives
 
 M3 cannot run hum96 or sat96 as it was built.
 Its rate limits are compiled in (`src/app/limits.c`, no setting): 5 sign-ups an hour per address, 60 per process, and 20 creates per 10 minutes per account.
-Locally, 5 of 6 seats signed up.
+Alex chose to raise them, so M3 runs with one deviation, `scripts/patches/M3-limits.patch`.
+A row's `deviations=` field in milestones.txt names its patches; `scripts/deviations.sh` applies them after the checkout and before the build, and build_info.txt and env.txt record them.
+`scripts/build_lambda_zip.sh LABEL` builds the Lambda zip unpatched, checks it against the `LAMBDA_ZIP_SHA256` row, then builds it with the deviations and writes `builds/<LABEL>-<COMMIT>.txt`.
 `scripts/aws/DEPLOY_NOTES.md` gives what a Lambda bench stack must change for M2 and M3.
 
 ## The AWS trip (scripts/aws)

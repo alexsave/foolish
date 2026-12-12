@@ -67,6 +67,7 @@ start)
         for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
     } > "$R/env.txt"
     for kv in $KNOBS; do
+        case $kv in deviations=*) continue ;; esac   # a build fact (deviations.sh), not a server setting
         k=${kv%%=*}
         v=${kv#*=}
         if [ "$v" = - ]; then echo "env $k absent (the build has no such knob)" >> "$R/env.txt"

@@ -151,8 +151,10 @@ for S in "${SHAPES[@]}"; do
             echo "path $( [ "$TLS" = 1 ] && echo "tls front (stunnel) :$TLS_PORT -> :$PORT" || echo "direct :$PORT")"
             for e in "${envs[@]}"; do case $e in PATH=*|HOME=*) ;; *) echo "env $e" ;; esac; done
             for k in ${absent[@]+"${absent[@]}"}; do echo "env $k absent (the build has no such setting)"; done
+            if [ -s "$BH_WORK/$COMMIT/src/.deviations" ]; then sed 's/^/deviation /' "$BH_WORK/$COMMIT/src/.deviations"; else echo "deviation none"; fi
         } > "$R/env.txt"
         for kv in $KNOBS; do
+            case $kv in deviations=*) continue ;; esac   # a build fact (deviations.sh), not a server setting
             k=${kv%%=*}
             v=${kv#*=}
             if [ "$v" = - ]; then echo "env $k absent (the build has no such knob)" >> "$R/env.txt"

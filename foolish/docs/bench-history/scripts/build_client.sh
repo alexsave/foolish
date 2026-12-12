@@ -17,7 +17,9 @@
 # The server and the kernel client are the commit's files as they are: the
 # script checks the sha256 of every kernel file against
 # `git show COMMIT:path` and stops on a difference. If the server does not
-# build, the script stops and prints the error: it never patches the server.
+# build, the script stops and prints the error. The one change to a tree is a
+# deviation that milestones.txt names for the commit (deviations.sh): its
+# patch is applied after the archive and recorded in build_info.txt.
 # The Linux binary the nano runs comes from build_server_docker.sh.
 set -euo pipefail
 C=${1:?usage: build_client.sh COMMIT [ADAPTER]}
@@ -33,10 +35,15 @@ mkdir -p "$O/bin" "$O/obj"
 # The harness gates: no stray randomness (bh_rand.h only), every error kind has a row in bh_ev.h.
 "$(dirname "${BASH_SOURCE[0]}")/harness_gates.sh" "$H"
 
-if [ ! -f "$O/src/.complete" ]; then
+# shellcheck source=deviations.sh
+. "$(dirname "${BASH_SOURCE[0]}")/deviations.sh"
+DEV=$(bh_deviations "$C")
+# A tree made with other deviations (or none) is made again.
+if [ ! -f "$O/src/.complete" ] || [ "$(awk '{ print $1 }' "$O/src/.deviations" 2>/dev/null | paste -sd, -)" != "$DEV" ]; then
     rm -rf "$O/src"
     mkdir -p "$O/src"
     git -C "$REPO" archive "$FULL" c_base foolish/c foolish/server shared | tar x -C "$O/src"
+    bh_apply_deviations "$C" "$O/src"
     touch "$O/src/.complete"
 fi
 CB=$O/src/c_base
@@ -103,6 +110,7 @@ done
     echo "era $ERA BH_DELTA=$DELTA"
     echo "seat_model process"
     echo "source_files_equal_commit $checked"
+    if [ -s "$O/src/.deviations" ]; then sed 's/^/deviation /' "$O/src/.deviations"; else echo "deviation none"; fi
     echo "host $(uname -sm)"
     echo "cc $(cc --version | head -1)"
     if [ "$(uname)" = Darwin ]; then
