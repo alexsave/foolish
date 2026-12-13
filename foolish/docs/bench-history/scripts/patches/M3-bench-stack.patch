@@ -1,4 +1,4 @@
-M3-bench-stack: the bench copy of M3's own CloudFormation template (63d24ea39_base/ops/cbase.yaml), for the Lambda trip.
+M3-bench-stack: the bench copy of M3's own CloudFormation template (63d24ea39:c_base/ops/cbase.yaml), for the Lambda trip.
 scripts/aws/up.sh applies it to the template from git and makes the stack itself
 (the commit's deploy.sh never runs: its defaults are production's). Changes:
 - Table is on-demand (PAY_PER_REQUEST). ShippedTable is the table as shipped
@@ -6,6 +6,9 @@ scripts/aws/up.sh applies it to the template from git and makes the stack itself
   parameter ActiveTable (ondemand or shipped) picks CBASE_TABLE.
 - Both tables are deleted with the stack (the shipped template retains its table).
 - CloudFront has no alias and its default *.cloudfront.net certificate: no ACM, no DNS.
+- The function reserves its 30 concurrent executions in the as-shipped arm
+  only (ActiveTable=shipped). The other arms use the account's unreserved
+  pool, as M2 (which reserves none) does.
 - ColdNonce sets BH_COLD_NONCE in the function's environment; a new value makes
   Lambda start new containers (the cold-start probe).
 Every other resource and setting is the commit's, unchanged.
@@ -125,7 +128,17 @@ Every other resource and setting is the commit's, unchanged.
                # Realtime over IoT Core: publish under the stream's two prefixes
                # (realtime.h: u/<user>/... and s/<game>), nothing else.
                - !If
-@@ -330,7 +378,8 @@
+@@ -319,7 +367,8 @@
+       # ConcurrentExecutions, 2026-10-03..17); a bot drive and a request's
+       # pushes each hold one slot. A request past it is throttled (429), and
+       # the Throttles alarm below says so.
+-      ReservedConcurrentExecutions: 30
++      # BENCH: 30 in the as-shipped arm only (ActiveTable=shipped); the other arms use the unreserved pool.
++      ReservedConcurrentExecutions: !If [UseShipped, 30, !Ref AWS::NoValue]
+       Role: !GetAtt FunctionRole.Arn
+       Code:
+         S3Bucket: !Ref CodeBucket
+@@ -330,7 +379,8 @@
        Environment:
          Variables:
            CBASE_STORE: dynamo
@@ -135,7 +148,7 @@ Every other resource and setting is the commit's, unchanged.
            # The JWT secret and the admin token are read from SSM, not set here.
            CBASE_SECRETS_SSM: !Ref SecretsPrefix
            CBASE_ALLOWED_ORIGINS: !Ref AllowedOrigins
-@@ -510,14 +559,11 @@
+@@ -510,14 +560,11 @@
        DistributionConfig:
          Comment: !Sub "c_base ${DomainName}"
          Enabled: true
@@ -151,7 +164,7 @@ Every other resource and setting is the commit's, unchanged.
          Origins:
            - Id: function
              # https://<id>.lambda-url.<region>.on.aws/ -> the host name.
-@@ -832,6 +878,8 @@
+@@ -832,6 +879,8 @@
      Value: !Ref Distribution
    TableName:
      Value: !Ref Table

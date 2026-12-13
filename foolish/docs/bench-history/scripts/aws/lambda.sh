@@ -203,12 +203,20 @@ lambda_output() {   # lambda_output L KEY
 }
 
 # lambda_stack_set L KEY=VALUE...: an update on the previous template, every other parameter kept.
+# lambda_stack_set L KEY=VALUE...: changes parameters on the stack's template.
+# BH_RETEMPLATE=1 also sends the template that the bench-stack patch makes now
+# (after a change to the patch); the parameters not named keep their values.
 lambda_stack_set() {
-    local L=$1 stack keys k kv tmp
+    local L=$1 stack keys k kv tmp tpl=(--use-previous-template) tdir=""
     shift
     stack=$(lstack "$L")
     guard_name "$stack"
-    if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 cloudformation update-stack --stack-name $stack --use-previous-template --parameters $* (the rest UsePreviousValue); wait stack-update-complete" >&2; return 0; fi
+    if [ "${DRY:-0}" = 1 ]; then echo "DRY aws --region $R1 cloudformation update-stack --stack-name $stack ${BH_RETEMPLATE:+(the patched template) }--parameters $* (the rest UsePreviousValue); wait stack-update-complete" >&2; return 0; fi
+    if [ "${BH_RETEMPLATE:-0}" = 1 ]; then
+        tdir=$(mktemp -d)
+        lambda_template "$L" "$tdir" || return 1
+        tpl=(--template-body "file://$tdir/cbase.yaml")
+    fi
     keys=$(aws --region "$R1" cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].Parameters[].ParameterKey' --output text)
     tmp=$(umask 077 && mktemp)
     python3 - "$keys" "$tmp" "$@" << 'PY'
@@ -217,8 +225,9 @@ keys, out, sets = sys.argv[1].split(), sys.argv[2], dict(a.split("=", 1) for a i
 ps = [{"ParameterKey": k, "ParameterValue": sets[k]} if k in sets else {"ParameterKey": k, "UsePreviousValue": True} for k in keys]
 json.dump(ps, open(out, "w"))
 PY
-    aws --region "$R1" cloudformation update-stack --stack-name "$stack" --use-previous-template --capabilities CAPABILITY_IAM --parameters "file://$tmp" > /dev/null
+    aws --region "$R1" cloudformation update-stack --stack-name "$stack" "${tpl[@]}" --capabilities CAPABILITY_IAM --parameters "file://$tmp" > /dev/null
     rm -f "$tmp"
+    [ -z "$tdir" ] || rm -rf "$tdir"
     aws --region "$R1" cloudformation wait stack-update-complete --stack-name "$stack" || { log "lambda: update of $stack ($*) did not complete"; return 1; }
     log "lambda: stack $stack set $*"
 }
@@ -234,7 +243,7 @@ lambda_insights() {   # lambda_insights L T0 T1 QUERY
         case $st in Complete|Failed|Cancelled|Timeout) break ;; esac
         n=$((n + 1)); [ $n -lt 90 ] || break
     done
-    aws --region "$R1" logs get-query-results --query-id "$id" --query 'results[].[*].[field,value][]' --output text
+    aws --region "$R1" logs get-query-results --query-id "$id" --query 'results[][].[field,value]' --output text
     aws --region "$R1" logs get-query-results --query-id "$id" --query 'statistics.bytesScanned' --output text | awk '{ print "insights_bytes_scanned", $1 }'
 }
 
@@ -261,12 +270,15 @@ lambda_report() {
         echo "run $run function $fn table ${tbl:-ondemand} window_epoch_s $t0 $t1 (the whole run: sign-up, play and tail)"
         echo "note the function's CPU time cannot be seen; duration is wall time inside the function"
         lambda_insights "$L" "$t0" "$t1" 'filter @type = "REPORT" | stats count(*) as requests, sum(@billedDuration) as billed_ms, sum(@duration) as duration_ms, pct(@duration, 50) as duration_p50_ms, pct(@duration, 95) as duration_p95_ms, pct(@duration, 99) as duration_p99_ms, max(@duration) as duration_max_ms, count(@initDuration) as cold_starts, pct(@initDuration, 50) as init_p50_ms, max(@initDuration) as init_max_ms, max(@maxMemoryUsed) as max_memory_bytes'
-        echo "lambda_throttles $(cw_sum "$t0" "$t1" "{AWS/Lambda,FunctionName} MetricName=\"Throttles\" FunctionName=\"$fn\"")"
-        echo "lambda_errors $(cw_sum "$t0" "$t1" "{AWS/Lambda,FunctionName} MetricName=\"Errors\" FunctionName=\"$fn\"")"
+        # Each expression goes into a variable first: an expression with braces
+        # written inside "$(...)" inside an echo's quotes came out doubled.
+        local e
+        e="{AWS/Lambda,FunctionName} MetricName=\"Throttles\" FunctionName=\"$fn\""; printf 'lambda_throttles %s\n' "$(cw_sum "$t0" "$t1" "$e")"
+        e="{AWS/Lambda,FunctionName} MetricName=\"Errors\" FunctionName=\"$fn\""; printf 'lambda_errors %s\n' "$(cw_sum "$t0" "$t1" "$e")"
         for t in "$fn-table" "$fn-table-shipped"; do
-            echo "ddb $t write_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\"")"
-            echo "ddb $t read_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName} MetricName=\"ReadThrottleEvents\" TableName=\"$t\"")"
-            echo "ddb $t index_write_throttle_events $(cw_sum "$t0" "$t1" "{AWS/DynamoDB,TableName,GlobalSecondaryIndexName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\"")"
+            e="{AWS/DynamoDB,TableName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\""; printf 'ddb %s write_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
+            e="{AWS/DynamoDB,TableName} MetricName=\"ReadThrottleEvents\" TableName=\"$t\""; printf 'ddb %s read_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
+            e="{AWS/DynamoDB,TableName,GlobalSecondaryIndexName} MetricName=\"WriteThrottleEvents\" TableName=\"$t\""; printf 'ddb %s index_write_throttle_events %s\n' "$t" "$(cw_sum "$t0" "$t1" "$e")"
         done
     } > "$f"
 }

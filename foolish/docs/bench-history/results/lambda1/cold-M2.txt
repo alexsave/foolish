@@ -1,0 +1,94 @@
+cold M2 ColdNonce 1797110834 (a new environment: Lambda starts new containers)
+cold_target 6z656fciyhzaxd2qhnpvnfd3di0iwtuo.lambda-url.us-east-1.on.aws:443 path /health n 20 epoch_ms 1797110873483
+cold 4 200 16.321 26.735
+cold 3 200 29.571 36.289
+cold 14 200 37.459 25.367
+cold 7 200 56.003 36.230
+cold 2 200 77.436 24.843
+cold 16 200 95.437 34.620
+cold 6 200 111.419 26.660
+cold 8 200 129.994 25.883
+cold 18 200 150.754 28.317
+cold 15 200 156.190 27.212
+cold 12 200 158.080 27.580
+cold 11 200 160.136 25.659
+cold 13 200 160.642 27.090
+cold 10 200 163.406 27.460
+cold 0 200 164.699 27.134
+cold 17 200 165.037 33.577
+cold 9 200 165.098 28.323
+cold 1 200 165.262 26.575
+cold 19 200 167.720 25.667
+cold 5 200 168.486 37.178
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+# the REPORT lines with an Init Duration in the probe time (ms), one a new container:
+@timestamp	2026-12-12 21:27:53.671
+@initDuration	22.76
+@duration	1.52
+@billedDuration	25
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBrF9EUgAAAAAwa1cIgAGsdvCIAAABYIgASi/+57hpjQw8fye4aY0OCRAgSRIvCBQiBYgAhAGGAE=
+@timestamp	2026-12-12 21:27:53.676
+@initDuration	22.95
+@duration	1.5
+@billedDuration	25
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq8lJWUAAAAAoCZzpQAGsdu/oAAABlIgASiTnZ7hpjQw1fye4aY0OA9A5BBIvBtQiREgAhAJGAE=
+@timestamp	2026-12-12 21:27:53.679
+@initDuration	27.1
+@duration	2.06
+@billedDuration	30
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq9OOf4AAAAAKF4SXwAGsdvEoAAAAuIgASit/J7hpjQw3vye4aY0OAxA5Q1I1RpQohAgAhALGAE=
+@timestamp	2026-12-12 21:27:53.681
+@initDuration	23.13
+@duration	1.7
+@billedDuration	25
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBrBwxyYAAAAAuwShCwAGsdvDwAAAAWIgASi0/J7hpjQw3vye4aY0OAxA5Q1I1RpQohAgAhAEGAE=
+@timestamp	2026-12-12 21:27:53.682
+@initDuration	26.37
+@duration	1.71
+@billedDuration	29
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBqslz6oAAAABdFg5qQAGsdvA8AAAB6IgASix/J7hpjQw0vye4aY0OAVAywVI4hdQsQ0gAhAEGAE=
+@timestamp	2026-12-12 21:27:53.684
+@initDuration	26.9
+@duration	1.77
+@billedDuration	29
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq6MlTEAAAAAQwyUpQAGsdvDkAAABhIgASiz/J7hpjQw5Pye4aY0OAdAmghI3BhQqg4gAhAGGAE=
+@timestamp	2026-12-12 21:27:53.685
+@initDuration	25.05
+@duration	1.44
+@billedDuration	27
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq8lJWUAAAAAoCZzpQAGsdu/oAAABlIgASiTnZ7hpjQw1fye4aY0OA9A5BBIvBtQiREgAhAOGAE=
+@timestamp	2026-12-12 21:27:53.685
+@initDuration	28.05
+@duration	1.8
+@billedDuration	30
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq9OOf4AAAAAKF4SXwAGsdvEoAAAAuIgASit/J7hpjQw3vye4aY0OAxA5Q1I1RpQohAgAhAEGAE=
+@timestamp	2026-12-12 21:27:53.686
+@initDuration	26.41
+@duration	1.64
+@billedDuration	29
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq74ZYgAAAAAsaO9ogAGsdvDcAAAAoIgASiz/J7hpjQwufOh4aY0OA1A/Q1IrRtQ+hAgAhAJGAE=
+@timestamp	2026-12-12 21:27:53.686
+@initDuration	28.55
+@duration	2.04
+@billedDuration	31
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBq74ZYgAAAAAsaO9ogAGsdvDcAAAAoIgASiz/J7hpjQwufOh4aY0OA1A/Q1IrRtQ+hAgAhAEGAE=
+@timestamp	2026-12-12 21:27:53.688
+@initDuration	26.76
+@duration	1.87
+@billedDuration	29
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBrBwxyYAAAAAuwShCwAGsdvDwAAAAWIgASi0/J7hpjQw3vye4aY0OAxA5Q1I1RpQohAgAhAJGAE=
+@timestamp	2026-12-12 21:27:53.689
+@initDuration	27.23
+@duration	1.92
+@billedDuration	30
+@ptr	CrUBCnoKMDQ4NzMzNzIxMDA2NTovYXdzL2xhbWJkYS9mb29saXNoLWJlbmNoLWxhbWJkYS1NMhAAGiRkMTExZDY3My0yMzhhLTRhN2UtYjU2MC1lYWYzNTBlN2FkNzEiDgiYqZ7hpjQQ79Oi4aY0OLT7/4ydNED34vrgpjRIABI1GhgCBrF9EUgAAAAAwa1cIgAGsdvCIAAABYIgASi/+57hpjQw8fye4aY0OCRAgSRIvCBQiBYgAhALGAE=
+insights_bytes_scanned 14083.0
+# their summary:
+cold_starts	12
+init_p50_ms	26.41
+init_max_ms	28.55
+duration_p50_ms	1.71
+duration_max_ms	2.06
+insights_bytes_scanned 14083.0

@@ -4,6 +4,7 @@
 # results/trip1/sK/state.env (from up.sh), and each run name ends in -sK.
 #   check   both kinds of box: READY, binaries, IRQ state
 #   plan    prints the run order (changes nothing)
+#   push    copies a changed pkg/load.sh to both load boxes
 #   runs    every run of the plan: all r1 runs, then all r2 runs; in each arm,
 #           ROUNDS rounds, and in each round every shape of every row, rows round robin
 #             r1: the us-east-1 load box, direct to the nano (HTTP on 8080 with
@@ -168,6 +169,13 @@ for st in "$@"; do
         [ "$KIND" = lambda ] || on srv "bash /opt/bh/srv.sh check"
         on r1 "bash /opt/bh/load.sh check"
         on r2 "bash /opt/bh/load.sh check"
+        ;;
+    push)
+        # A changed load.sh reaches both load boxes (they copied pkg/ at boot).
+        log "run: push load.sh"
+        if [ "${DRY:-0}" = 1 ]; then echo "DRY aws s3 cp $BH/scripts/aws/pkg/load.sh s3://$BUCKET/pkg/load.sh"; else
+            aws --region "$R1" s3 cp --only-show-errors "$BH/scripts/aws/pkg/load.sh" "s3://$BUCKET/pkg/load.sh"; fi
+        for b in r1 r2; do on "$b" "aws s3 cp --quiet s3://$BUCKET/pkg/load.sh /opt/bh/load.sh --endpoint-url https://s3.dualstack.us-east-1.amazonaws.com && sha256sum /opt/bh/load.sh"; done
         ;;
     plan)
         plan

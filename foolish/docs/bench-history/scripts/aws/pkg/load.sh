@@ -59,10 +59,12 @@ run)
     CEIL=${8:-0}
     TABLE=${9:-}
     LE=$O/lambda-$L.env
+    STACKRUN=""
     unset BH_STREAM_HOST BH_STREAM_PATH BH_ANON_KEY
     STREAM="the HTTP host"
     if [ "$HOST" = - ] && [ -f "$LE" ]; then
         # The Lambda trip: the targets from up.sh.
+        STACKRUN=lambda
         case $NETPATH in
         direct)
             NET=(-H "$(sed -n 's/^FN_HOST=//p' "$LE")" -p 443 -S)
@@ -103,6 +105,11 @@ run)
     rm -rf "$R"
     mkdir -p "$R"
     ulimit -n 65536
+    # The seat names. A Lambda stack keeps its table across runs, so each run
+    # signs up its own names: "b" and 7 hex digits of the run label's CRC
+    # (cksum), then the seat number. A server that starts fresh keeps "bh".
+    NPFX=bh
+    [ "$STACKRUN" != lambda ] || NPFX=$(printf %s "$RUN" | cksum | awk '{ printf "b%07x", $1 % 268435456 }')
     {
         echo "milestone $L"
         echo "commit $COMMIT"
@@ -112,6 +119,7 @@ run)
         if [ -f "$LE" ]; then
             echo "arm $ARM path $NETPATH target $HOST:$PORT (HTTPS, WSS) stream $STREAM$( [ "$NETPATH" = direct ] && [ -s "$O/secret/origin-$L" ] && echo ' X-Cbase-Origin sent')"
             echo "table ${TABLE:-ondemand}"
+            echo "seat_names ${NPFX}NNNNN (each Lambda run signs up its own names: the table is kept across runs)"
         else
             echo "arm $ARM path $NETPATH target $HOST:$PORT$( [ "$NETPATH" = cf ] && echo ' (HTTPS, WSS)' || echo ' (HTTP, WS)')$( [ "$NETPATH" = direct ] && [ -s "$O/origin_secret" ] && echo ' X-Cbase-Origin sent')"
         fi
@@ -130,7 +138,7 @@ run)
     fi
     rc=0
     [ "$CEIL" = 0 ] || NET+=(-r "$CEIL")   # a client built before the ceiling has no -r
-    "$BIN" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$((WARM + WIN + 5))" -n bh -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
+    "$BIN" "${NET[@]}" -g "$GAMES" -t "$TMIN" -T "$TMAX" -d "$((WARM + WIN + 5))" -n "$NPFX" -l "$RUN" -o "$R" 2> "$R/client.err" || rc=$?
     "$O/bin/bh-merge" "$R" > "$R/merge.txt" 2>&1 || rc=$((rc + 100))
     "$O/bin/bh-summary" "$R/ev.bin" --warmup "$WARM" --window "$WIN" > "$R/summary.txt" 2>&1 || true
     find "$R" \( -name 'ev.[0-9]*' -o -name 'gid.[0-9]*' \) -delete
