@@ -1,0 +1,1268 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>foolish backend history</title>
+<style>
+    html, body { margin: 0; background: #000; }
+    canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// Explainer movie: the history of the foolish backend, one chapter per benchmark row.
+// Every frame is a pure function of the frame number: renderFrame(n) draws frame n.
+// There is no clock and no Math.random. All animation times are in seconds.
+
+const W = 1920, H = 1080, FPS = 60;
+const cv = document.getElementById("c");
+cv.width = W;
+cv.height = H;
+const g = cv.getContext("2d");
+
+// ---------------------------------------------------------------- seeded jitter
+const SEED = 20261213;
+function mulberry32(a) {
+    return function () {
+        a |= 0;
+        a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+const jit = (key, i) => mulberry32(SEED + key * 7919 + i * 104729)();
+
+// ---------------------------------------------------------------- data
+// Keys match RESULTS.md. Times in ms. hum = moves/s at human pace (96 games, about 48 moves/s offered).
+// sat = saturation moves/s. srv = server time per move in ms.
+const DATA = {
+    offered: 48,
+    rows: {
+        "M-6":    { commit: "e4245f12e", date: "2025-06-26", hum: 25.2, humSub: "96 games, line = 48 offered", p50: 1.14, p99: 993, sat: 55.5, satSub: "96 games", srv: 1.68, what: "CPU per move" },
+        "M-5":    { commit: "956918be2", date: "2025-08-07", hum: 0, humText: "<1/60", humSub: "no move in 60 s", p50: null, p99: null, sat: 5.3, satSub: "40 games (Realtime limit)", srv: 555, what: "function wall time" },
+        "M-5fix": { commit: "956918be2", date: "2025-08-07", hum: 1.3, humSub: "runs from <1/60 to 4.0", p50: 1178, p99: 9300, sat: 13.1, satSub: "40 games; 2 fresh runs 26.2, 22.6", srv: 846, what: "function wall time p50" },
+        "M-4":    { commit: "30a38591b", date: "2026-01-11", hum: 8.9, humSub: "96 games, line = 48 offered", p50: 474, p99: 15300, sat: 7.2, satSub: "40 games (Realtime limit)", srv: 260, what: "function wall time" },
+        "M-3":    { commit: "8ca788b16", date: "2026-06-22", hum: 28.5, humSub: "96 games, line = 48 offered", p50: 149, p99: 11600, sat: 26.5, satSub: "40 games (Realtime limit)", srv: 90, what: "function wall time" },
+        "M-2":    { commit: "53955c78e", date: "2026-06-22", hum: 31.2, humSub: "96 games, line = 48 offered", p50: 138, p99: 8300, sat: 39.0, satSub: "40 games (Realtime limit)", srv: 90, what: "function wall time" },
+        "M-1":    { commit: "9270d6361", date: "2026-07-09", hum: 21.0, humSub: "96 games, line = 48 offered", p50: 532, p99: 6400, sat: 27.7, satSub: "40 games (Realtime limit)", srv: 91, what: "function wall time" },
+        "M0":     { commit: "2a2ec5974", date: "2026-09-18", hum: 38.2, humSub: "96 games, line = 48 offered", p50: 80, p99: 4500, sat: 154.6, satSub: "40 games (Realtime limit)", srv: 84, what: "function wall time" },
+        "M1":     { commit: "6dca797e6", date: "2026-10-14", hum: 36.8, humSub: "96 games, line = 48 offered", p50: 60, p99: 3100, sat: 151.5, satSub: "40 games (Realtime limit)", srv: 49, what: "function wall time" },
+        "M2":     { commit: "bea9d1976", date: "2026-10-14", hum: 12.4, humSub: "96 games, line = 48 offered", p50: 67, p99: 2900, sat: 0, satText: "<1/60", satSub: "96 games, games stalled", srv: 46, what: "Lambda duration" },
+        "M2fix":  { commit: "bea9d1976", date: "2026-10-14", hum: 46.8, humSub: "96 games, line = 48 offered", p50: 68, p99: 2400, sat: 333.5, satSub: "96 games", srv: 53, what: "Lambda duration" },
+        "M3":     { commit: "63d24ea39", date: "2026-10-18", hum: 47.3, humSub: "96 games, line = 48 offered", p50: 19.1, p99: 116, sat: 393.6, satSub: "96 games, client limit 500/s", srv: 27, what: "Lambda duration" },
+        "M4":     { commit: "cef6bcb3b", date: "2026-10-19", hum: 48.2, humSub: "96 games, line = 48 offered", p50: 0.37, p99: 1.28, sat: 9753, satSub: "96 games", srv: 0.201, what: "CPU per move" },
+        "M5":     { commit: "439020093", date: "2026-10-20", hum: 48.6, humSub: "96 games, line = 48 offered", p50: 0.21, p99: 0.32, sat: 18637, satSub: "96 games", srv: 0.063, what: "CPU per move" },
+        "M6":     { commit: "9c5057b64", date: "2026-11-11", hum: 48.3, humSub: "96 games, line = 48 offered", p50: 0.23, p99: 0.34, sat: 33609, satSub: "96 games", srv: 0.070, what: "CPU per move" },
+        "M7":     { commit: "b347e977e", date: "2026-11-14", hum: 48.5, humSub: "96 games, line = 48 offered", p50: 0.21, p99: 0.32, sat: 52672, satSub: "96 games", srv: 0.061, what: "CPU per move" },
+    },
+};
+// On-screen names. DATA keeps the names of RESULTS.md.
+const SHOW = {
+    "M-6": "M0", "M-5": "M1", "M-5fix": "M1fix", "M-4": "M2", "M-3": "M3", "M-2": "M4", "M-1": "M5",
+    "M0": "M6", "M1": "M7", "M2": "M8", "M2fix": "M8fix", "M3": "M9", "M4": "M10", "M5": "M11", "M6": "M12", "M7": "M13",
+};
+const S = k => SHOW[k];
+const D = k => DATA.rows[k];
+
+// ---------------------------------------------------------------- formats
+const fmtLat = ms => ms >= 2000 ? (ms / 1000).toFixed(1) + " s"
+    : ms >= 100 ? Math.round(ms) + " ms"
+    : ms >= 10 ? +ms.toFixed(1) + " ms"
+    : ms >= 1 ? +ms.toFixed(2) + " ms"
+    : ms.toFixed(2) + " ms";
+const fmtSrv = ms => ms < 1 ? Math.round(ms * 1000) + " us" : fmtLat(ms);
+const commas = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const fmtRate = v => v >= 1000 ? commas(v) : v.toFixed(1);
+
+// ---------------------------------------------------------------- style
+const COL = {
+    bg: "#0e0f13", panel: "#181a21", panel2: "#20232c", text: "#ecebe8", dim: "#a3a9ba", dim2: "#7d8293",
+    yellow: "#ffd166", cyan: "#4cc9f0", pink: "#ff5d8f", green: "#7ee081", orange: "#f4a261", red: "#ff5d5d",
+    grey: "#8a90a6", edge: "#4b5163",
+};
+const EXP = "#ffd166", SB = "#3ecf8e", LAM = "#f4a261", VM = "#4cc9f0";
+const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const MONO = "Menlo, Monaco, monospace";
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const fade = (t, a, b, f = .4) => Math.min(seg(t, a, a + f), 1 - seg(t, b - f, b));
+const hexRGB = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+function lerpCol(a, b, u) {
+    if (a === b) return a;
+    const pa = hexRGB(a), pb = hexRGB(b);
+    return `rgb(${pa.map((v, i) => Math.round(lerp(v, pb[i], u))).join(",")})`;
+}
+
+// ---------------------------------------------------------------- drawing helpers
+function txt(s, x, y, o = {}) {
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.font = `${o.weight ?? 500} ${o.size ?? 28}px ${o.font ?? SANS}`;
+    g.fillStyle = o.color ?? COL.text;
+    g.textAlign = o.align ?? "left";
+    g.textBaseline = o.base ?? "alphabetic";
+    g.fillText(s, x, y);
+    const w = g.measureText(s).width;
+    g.restore();
+    return w;
+}
+function rrect(x, y, w, h, r) {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+}
+function background() {
+    g.fillStyle = COL.bg;
+    g.fillRect(0, 0, W, H);
+}
+// Crossfade helper: draws `to` with k and `from` with 1-k. Equal strings are drawn once.
+function xf(from, to, k, draw) {
+    if (from === undefined || from === to || k >= 1) { if (to !== undefined) draw(to, 1); return; }
+    if (from !== undefined) draw(from, 1 - k);
+    if (to !== undefined) draw(to, k);
+}
+
+// ---------------------------------------------------------------- geometry
+const bez = (G, u) => {
+    const v = 1 - u, [p0, c1, c2, p3] = G;
+    const a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+    return [a * p0[0] + b * c1[0] + c * c2[0] + d * p3[0], a * p0[1] + b * c1[1] + c * c2[1] + d * p3[1]];
+};
+function edgeGeom(a, b) {
+    const dx = b.cx - a.cx, dy = b.cy - a.cy;
+    let p0, p3, c1, c2;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+        const s = dx >= 0 ? 1 : -1;
+        p0 = [s > 0 ? a.x + a.w : a.x, a.cy];
+        p3 = [s > 0 ? b.x : b.x + b.w, b.cy];
+        const k = Math.abs(p3[0] - p0[0]) * .4;
+        c1 = [p0[0] + s * k, p0[1]];
+        c2 = [p3[0] - s * k, p3[1]];
+    } else {
+        const s = dy >= 0 ? 1 : -1;
+        p0 = [a.cx, s > 0 ? a.y + a.h : a.y];
+        p3 = [b.cx, s > 0 ? b.y : b.y + b.h];
+        const k = Math.abs(p3[1] - p0[1]) * .4;
+        c1 = [p0[0], p0[1] + s * k];
+        c2 = [p3[0], p3[1] - s * k];
+    }
+    return [p0, c1, c2, p3];
+}
+function strokeEdge(G, o = {}) {
+    const [p0, c1, c2, p3] = G;
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.strokeStyle = o.color ?? COL.edge;
+    g.fillStyle = o.color ?? COL.edge;
+    g.lineWidth = o.lw ?? 4;
+    g.lineCap = "round";
+    if (o.dash) g.setLineDash([10, 9]);
+    g.beginPath();
+    g.moveTo(p0[0], p0[1]);
+    g.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], p3[0], p3[1]);
+    g.stroke();
+    g.setLineDash([]);
+    const ang = Math.atan2(p3[1] - c2[1], p3[0] - c2[0]), hs = 16;
+    g.beginPath();
+    g.moveTo(p3[0], p3[1]);
+    g.lineTo(p3[0] - Math.cos(ang - .45) * hs, p3[1] - Math.sin(ang - .45) * hs);
+    g.lineTo(p3[0] - Math.cos(ang + .45) * hs, p3[1] - Math.sin(ang + .45) * hs);
+    g.closePath();
+    g.fill();
+    g.restore();
+}
+
+// ---------------------------------------------------------------- node factories
+const X0 = 410, DX = 380, CW = 290;
+const ROWY = { top: 235, aux: 410, bot: 530 }, ROWH = { top: 140, aux: 85, bot: 140 };
+const box = (id, c, row, title, subs, o = {}) => ({
+    id, kind: "box", x: X0 + c * DX, y: ROWY[row], w: CW, h: o.h ?? ROWH[row], title, subs, ...o,
+});
+const awsFrame = () => ({ id: "aws", kind: "frame", x: 335, y: 140, w: 1560, h: 560, title: "AWS us-east-1", col: COL.grey, dash: true, corner: "tl" });
+const platFrame = (title, col) => ({ id: "plat", kind: "frame", x: 380, y: 190, w: 1482, h: 500, title, col, tint: true, corner: "tr" });
+const phoneA = () => ({ id: "A", kind: "phone", x: 50, y: 225, w: 150, h: 160, title: "seat A", col: COL.grey });
+const phoneB = () => ({ id: "B", kind: "phone", x: 50, y: 520, w: 150, h: 160, title: "seat B", col: COL.grey });
+const hostN = (title, sub, col) => ({ id: "host", kind: "box", x: 25, y: 405, w: 200, h: 95, title, subs: [sub], col, dash: true });
+const clockN = (cx, cy) => ({ id: "clock", kind: "clock", x: cx - 75, y: cy - 75, w: 150, h: 150, title: "1 s timer" });
+const HOSTEDGES = [["host", "A", true], ["host", "B", true]];
+
+// ---------------------------------------------------------------- chapters
+const CHAPTERS = [];
+function chapter(o) { CHAPTERS.push(o); }
+
+const LEG = .8, DWELL = .12, SPUR_DWELL = .7;
+const SB_PATH = ["A", "srv", "db", "rt", "B"];
+const sbBase = (nodes, o) => ({
+    col: SB, fam: "Supabase",
+    nodes: [awsFrame(), platFrame("Supabase Free", SB), phoneA(), phoneB(), hostN("Vercel", "static site", "#e8e8e8"), ...nodes],
+    path: SB_PATH, extra: [["srv", "auth", true], ["bot", "db", false], ...HOSTEDGES], spurs: [{ from: "srv", to: "auth" }],
+    ...o,
+});
+const sbNodes = (srvSubs, authT, authS, dbSubs, botSubs, rtSubs) => [
+    box("srv", 0, "top", "Edge functions", srvSubs),
+    box("auth", 0, "aux", authT, authS),
+    box("db", 1, "top", "Postgres", dbSubs, { h: dbSubs.length > 3 ? 230 : 190, cy: 305 }),
+    box("bot", 2, "top", "Bot loop", botSubs),
+    box("rt", 1, "bot", "Realtime", rtSubs),
+];
+
+// M-6: Express prototype
+chapter({
+    id: "M-6", name: "Express prototype", D: 13,
+    plat: "Express + ws on a t4g.nano, node 20, game state in memory", change: null,
+    col: EXP,
+    nodes: [awsFrame(), platFrame("t4g.nano", EXP), phoneA(), phoneB(),
+        box("srv", 0, "top", "Express + ws", ["node 20, 1 process"]),
+        box("store", 2, "top", "Game state", ["in memory"]),
+        box("q", 2, "bot", "Push queue", ["held for the timer"]),
+        clockN(935, 600)],
+    path: ["A", "srv", "store", "q", "clock", "B"], extra: [], spurs: [],
+    runs: [{ t0: 3.2, key: "M-6", hold: { node: "q", t: 7.0 }, batch: 3, tag: "in region" }],
+    phases: [{ t0: 9.0, key: "M-6" }],
+    caps: [
+        [.4, 3.0, "One Express process keeps every game in memory."],
+        [3.4, 6.2, () => `A move reaches the game state in ${fmtLat(D("M-6").p50)}.`],
+        [6.4, 9.0, "A timer fires once a second and sends the queued pushes."],
+        [9.4, 12.8, () => `Push p99 is ${fmtLat(D("M-6").p99)}, so human pace is ${D("M-6").hum} moves/s.`],
+    ],
+});
+
+// M-5: first Supabase port, then the start-push fix
+chapter({
+    id: "M-5", name: "Supabase port", D: 20,
+    plat: "Supabase Free: edge function per action, JSON game row, lock tables",
+    change: "Game moves to Supabase: edge function per action, JSON row, lock tables",
+    ...sbBase(sbNodes(["Deno, per action", "~10 REST calls"], "GoTrue", ["checks each token"],
+        ["games: JSON row", "game_locks", "bot_locks"], ["saves the game", "again after 3.5 s"], ["channel per seat", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "JSON" },
+    runs: [
+        { t0: 3.2, key: "M-5", lose: { leg: 2, f: .6, text: "lost" }, lobby: true, fail: "no move in 60 s", tag: "as shipped" },
+        { t0: 12.2, key: "M-5fix", tag: "with the fix" },
+    ],
+    mid: { t: 11.0, tag: "M-5fix", nodes: { srv: { subs: ["Deno, per action", "reads start first"] } } },
+    patch: { t0: 10.4, t1: 12.0, lines: ["Fix: read the start events", "before the first await (7 lines)"] },
+    phases: [{ t0: 8.3, t1: 10.4, key: "M-5", tag: "as shipped" }, { t0: 17.0, key: "M-5fix", tag: "with the fix" }],
+    caps: [
+        [.4, 3.0, "Supabase: an edge function per action, a JSON row, lock tables."],
+        [3.4, 6.8, "The bot loop clears a shared event list. The start push is lost."],
+        [7.0, 10.2, "Both seats stay in the lobby. No move lands in 60 s."],
+        [10.6, 12.0, "The fix reads the start events before the first await."],
+        [12.4, 16.6, () => `With the fix a move takes ${fmtLat(D("M-5fix").p50)}. Push p99 is ${fmtLat(D("M-5fix").p99)}.`],
+        [17.2, 19.6, () => `${S("M-5fix")} server time is ${fmtLat(D("M-5fix").srv)} per move.`],
+    ],
+});
+
+// M-4
+chapter({
+    id: "M-4", name: "Game logs and faster copy", D: 12,
+    plat: "Supabase Free: M-5 plus game_logs",
+    change: "30a38591b: game_logs, a faster JSON copy, a faster create",
+    ...sbBase(sbNodes(["Deno, per action", "faster JSON copy"], "GoTrue", ["checks each token"],
+        ["games: JSON row", "game_locks", "bot_locks", "game_logs"], ["saves the game", "again after 3.5 s"], ["channel per seat", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "JSON" },
+    runs: [{ t0: 3.2, key: "M-4", tag: "in region" }],
+    phases: [{ t0: 8.2, key: "M-4" }],
+    caps: [
+        [.4, 3.0, () => `${S("M-4")} adds game_logs, a faster JSON copy and a faster create.`],
+        [3.4, 7.6, () => `The locks and the bot loop stay. A move takes ${fmtLat(D("M-4").p50)}.`],
+        [8.4, 11.6, () => `Human pace is ${D("M-4").hum} moves/s at ${fmtLat(D("M-4").srv)} per call.`],
+    ],
+});
+
+// M-3
+chapter({
+    id: "M-3", name: "Version CAS", D: 14,
+    plat: "Supabase Free: version CAS in place of the lock tables",
+    change: "5ebe11c8c CAS and bot lease; #13 meta function, create_game RPC, getClaims",
+    ...sbBase(sbNodes(["Deno, per action", "one meta function"], "GoTrue", ["getClaims check"],
+        ["games: JSON row", "version CAS", "bot lease", "game_logs"], ["pg_cron heartbeat", "deadlock fixed"], ["channel per seat", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "JSON" },
+    runs: [{ t0: 3.2, key: "M-3", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M-3" }],
+    caps: [
+        [.4, 3.2, "A version compare-and-swap replaces the lock tables."],
+        [3.4, 5.8, "A bot lease replaces the bot lock. pg_cron sends the heartbeat."],
+        [6.0, 8.2, "Join, rearrange and rename are one meta function."],
+        [8.8, 13.4, () => `Human pace rises from ${D("M-4").hum} to ${D("M-3").hum} moves/s.`],
+    ],
+});
+
+// M-2
+chapter({
+    id: "M-2", name: "Faster move path", D: 12,
+    plat: "Supabase Free: the three broadcasts of a commit in one POST",
+    change: "53955c78e: faster move to opponent; 3 broadcasts of a commit in 1 POST",
+    ...sbBase(sbNodes(["Deno, per action", "faster move path"], "GoTrue", ["getClaims check"],
+        ["games: JSON row", "version CAS", "bot lease", "game_logs"], ["pg_cron heartbeat", "deadlock fixed"], ["3 pushes, 1 POST", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "JSON" },
+    runs: [{ t0: 3.2, key: "M-2", tag: "in region" }],
+    phases: [{ t0: 8.2, key: "M-2" }],
+    caps: [
+        [.4, 3.0, "The three broadcasts of a commit go out in one POST."],
+        [3.4, 7.6, () => `A move to the opponent takes ${fmtLat(D("M-2").p50)}.`],
+        [8.4, 11.6, () => `Saturation rises from ${D("M-3").sat} to ${D("M-2").sat} moves/s.`],
+    ],
+});
+
+// M-1
+chapter({
+    id: "M-1", name: "Packed wire", D: 12,
+    plat: "Supabase Free: the packed wire (cnitro kernel)",
+    change: "9270d6361: packed wire and cnitro kernel, batched reads, local JWT verify",
+    ...sbBase(sbNodes(["cnitro kernel", "packed wire"], "JWT check", ["verified locally"],
+        ["games: JSON row", "version CAS", "bot lease", "game_logs"], ["pg_cron heartbeat", "deadlock fixed"], ["3 pushes, 1 POST", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "packed" },
+    runs: [{ t0: 3.2, key: "M-1", tag: "in region" }],
+    phases: [{ t0: 8.2, key: "M-1" }],
+    caps: [
+        [.4, 3.0, "The packed wire and the cnitro kernel replace JSON."],
+        [3.4, 7.6, "Reads are batched and the JWT is verified locally."],
+        [8.4, 11.6, () => `More Realtime messages per move: human pace is ${D("M-1").hum}.`],
+    ],
+});
+
+// M0
+chapter({
+    id: "M0", name: "C game shape", D: 12,
+    plat: "Supabase Free: C game shape, BYTEA",
+    change: "2a2ec5974: C game shape, BYTEA in Postgres, C kernel as WASM in functions",
+    ...sbBase(sbNodes(["C kernel as WASM", "C game shape"], "JWT check", ["verified locally"],
+        ["games: BYTEA", "version CAS", "bot lease", "game_logs"], ["pg_cron heartbeat", "deadlock fixed"], ["3 pushes, 1 POST", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "packed" },
+    runs: [{ t0: 3.2, key: "M0", tag: "in region" }],
+    phases: [{ t0: 8.2, key: "M0" }],
+    caps: [
+        [.4, 3.0, () => `${S("M0")}: the game gets a C shape and is stored as BYTEA.`],
+        [3.4, 7.6, "The C kernel runs as WASM inside the functions."],
+        [8.4, 11.6, () => `Saturation reaches ${D("M0").sat} moves/s on 40 games.`],
+    ],
+});
+
+// M1
+chapter({
+    id: "M1", name: "Last Supabase commit", D: 11,
+    plat: "Supabase Free: last Supabase commit",
+    change: "6dca797e6: the last Supabase commit",
+    ...sbBase(sbNodes(["C kernel as WASM", "C game shape"], "JWT check", ["verified locally"],
+        ["games: BYTEA", "version CAS", "bot lease", "game_logs"], ["pg_cron heartbeat", "deadlock fixed"], ["3 pushes, 1 POST", "100 msg/s on Free"]), {}),
+    labels: { "A>srv": "packed" },
+    runs: [{ t0: 3.2, key: "M1", tag: "in region" }],
+    phases: [{ t0: 8.2, key: "M1" }],
+    caps: [
+        [.4, 3.0, () => `${S("M1")} is the last Supabase commit.`],
+        [3.4, 7.6, () => `A move takes ${fmtLat(D("M1").p50)}. Push p99 is ${fmtLat(D("M1").p99)}.`],
+        [8.4, 10.6, "Realtime allows 100 messages a second, so sat runs 40 games."],
+    ],
+});
+
+// M2: c_base on Lambda
+const lamBase = (srvSubs, storeSubs, pushT, pushSubs, limNode, o) => ({
+    col: LAM,
+    nodes: [awsFrame(), platFrame("Lambda + DynamoDB", LAM), phoneA(), phoneB(), hostN("CloudFront", "static site", "#e8e8e8"),
+        box("srv", 0, "top", "Lambda", srvSubs),
+        box("store", 1, "top", "DynamoDB", storeSubs),
+        box("push", 1, "bot", pushT, pushSubs), ...limNode],
+    ...o,
+});
+chapter({
+    id: "M2", name: "c_base on Lambda", D: 20,
+    plat: "c_base on Lambda + DynamoDB, API Gateway WebSocket pushes",
+    change: "bea9d1976 (#286): Supabase out, c_base in: Lambda, DynamoDB, WebSocket pushes",
+    ...lamBase(["one C binary", "Supabase facade"], ["on-demand table", "TransactWriteItems"], "API Gateway", ["@connections", "2 POSTs per move"],
+        [box("lim", 1, "aux", "Stage throttle", ["burst 200, 100/s"], { col: COL.red })], {}),
+    path: ["A", "srv", "store", "lim", "push", "B"], extra: [...HOSTEDGES], spurs: [],
+    runs: [
+        { t0: 3.4, key: "M2", lose: { leg: 2, f: .95, text: "429" }, fail: "push dropped: 429", tag: "as shipped" },
+        { t0: 12.6, key: "M2fix", tag: "with the fix" },
+    ],
+    mid: { t: 11.2, tag: "M2fix", nodes: { lim: { subs: ["5000 / 10000"], col: COL.green } } },
+    patch: { t0: 10.6, t1: 12.2, lines: ["Fix: stage throttle 5000 / 10000", "Same binary"] },
+    phases: [{ t0: 8.6, t1: 10.6, key: "M2", tag: "as shipped" }, { t0: 17.2, key: "M2fix", tag: "with the fix" }],
+    caps: [
+        [.4, 3.0, "Supabase leaves. One C binary on Lambda stores games in DynamoDB."],
+        [3.4, 6.0, "Each move costs 2 @connections POSTs. Heartbeats add 7.7 a second."],
+        [6.2, 8.4, "The stage throttle is burst 200, rate 100. It answers 429."],
+        [8.8, 10.4, "A lost push stalls a game."],
+        [10.6, 12.2, "The fix raises the stage throttle to 5000 / 10000."],
+        [13.2, 16.8, () => `With the fix, human pace is ${D("M2fix").hum} and saturation ${D("M2fix").sat} moves/s.`],
+        [17.6, 19.6, () => `Lambda duration is ${fmtLat(D("M2fix").srv)} per move.`],
+    ],
+});
+
+// M3
+chapter({
+    id: "M3", name: "IoT MQTT pushes", D: 13,
+    plat: "Lambda + DynamoDB after #365 and #372, IoT MQTT pushes",
+    change: "#365 trims the function. #372: one conditional UpdateItem, IoT MQTT pushes",
+    ...lamBase(["one C binary", "trimmed (#365)"], ["1 conditional", "UpdateItem (#372)"], "IoT Core", ["MQTT stream", "1 lane per user"],
+        [box("rl", 0, "aux", "Rate limits", ["raised for the bench"], { col: COL.red })], {}),
+    path: ["A", "srv", "store", "push", "B"], extra: [["srv", "rl", true], ...HOSTEDGES], spurs: [{ from: "srv", to: "rl" }],
+    runs: [{ t0: 3.2, key: "M3", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M3" }],
+    caps: [
+        [.4, 3.0, "#365 trims the function. #372 commits with one UpdateItem."],
+        [3.4, 5.6, "The binary has rate limits. The bench raises them."],
+        [5.8, 8.2, "Pushes go out at once over MQTT on IoT Core."],
+        [8.8, 12.6, () => `Push p99 falls from ${fmtLat(D("M2fix").p99)} to ${fmtLat(D("M3").p99)}.`],
+    ],
+});
+
+// VM rows
+const vmBase = (nodes, o) => ({
+    col: VM,
+    nodes: [awsFrame(), platFrame("cbase serve on a t4g.nano", VM), phoneA(), phoneB(), hostN("CloudFront", "static site", "#e8e8e8"), ...nodes],
+    ...o,
+});
+chapter({
+    id: "M4", name: "One VM", D: 13,
+    plat: "cbase serve on a t4g.nano, SQLite group commit (#391)",
+    change: "#391: off Lambda. One cbase serve on a t4g.nano, SQLite on local disk",
+    ...vmBase([box("srv", 0, "top", "HTTP API", ["one process", "runs the game"]),
+        box("store", 2, "top", "SQLite", ["local disk", "group commit"]),
+        box("push", 2, "bot", "/ws stream", ["same process", "pushes the view"])],
+        { path: ["A", "srv", "store", "push", "B"], extra: [...HOSTEDGES], spurs: [] }),
+    runs: [{ t0: 3.2, key: "M4", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M4" }],
+    caps: [
+        [.4, 3.0, "#391 moves the game off Lambda to one process on a t4g.nano."],
+        [3.4, 7.2, "SQLite sits on local disk with group commit. /ws is in the same process."],
+        [8.8, 12.6, () => `A move takes ${fmtLat(D("M4").p50)}, down from ${fmtLat(D("M3").p50)}.`],
+    ],
+});
+const vmNodes = (srvSubs, storeSubs, pushSubs) => [
+    box("srv", 0, "top", "HTTP API", srvSubs),
+    box("store", 1, "top", "Move journal", storeSubs),
+    box("sql", 2, "top", "SQLite", ["written at", "game end"]),
+    box("push", 1, "bot", "/ws stream", pushSubs),
+];
+const vmJ = (nodes) => ({ path: ["A", "srv", "store", "push", "B"], extra: [["store", "sql", true], ...HOSTEDGES], spurs: [] });
+chapter({
+    id: "M5", name: "Move journal", D: 13,
+    plat: "VM: the move journal and the move on the loop (#395 to #399)",
+    change: "#395 move journal, #396 quick wins, #397 one state owner, #399 move on loop",
+    ...vmBase(vmNodes(["loop thread", "one state owner"], ["append-only log", "1 record per move"], ["same process", "pushes the view"]), vmJ()),
+    runs: [{ t0: 3.2, key: "M5", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M5" }],
+    caps: [
+        [.4, 3.0, "#395 to #399: a move journal, one state owner, the move on the loop."],
+        [3.4, 7.6, "The journal is an append-only log. SQLite is written at game end."],
+        [8.8, 12.6, () => `Saturation rises from ${commas(D("M4").sat)} to ${commas(D("M5").sat)} moves/s.`],
+    ],
+});
+chapter({
+    id: "M6", name: "Delta casts and pinning", D: 13,
+    plat: "VM: delta casts, one worker, CPU pinning (#402 to #425)",
+    change: "#402 to #425: delta casts, CRC-32C journal record, one worker, CPU pinning",
+    ...vmBase(vmNodes(["1 request worker", "CPU pinned"], ["fixed record", "CRC-32C"], ["delta casts", "written once"]), vmJ()),
+    runs: [{ t0: 3.2, key: "M6", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M6" }],
+    caps: [
+        [.4, 3.0, "#402 to #425: delta casts and a fixed journal record with CRC-32C."],
+        [3.4, 5.6, "One request worker. A move's outputs are written once."],
+        [5.8, 8.0, "CPU pinning is on by default."],
+        [8.8, 12.6, () => `Saturation rises to ${commas(D("M6").sat)} moves/s.`],
+    ],
+});
+chapter({
+    id: "M7", name: "Views on demand", D: 12,
+    plat: "VM: views and CPU clock reads cut from the plain move (#509)",
+    change: "#509: views built on demand, no CPU clock reads on the quick path",
+    ...vmBase(vmNodes(["1 request worker", "no clock reads"], ["fixed record", "CRC-32C"], ["view built when a", "connection takes it"]), vmJ()),
+    runs: [{ t0: 3.2, key: "M7", tag: "in region" }],
+    phases: [{ t0: 8.4, key: "M7" }],
+    caps: [
+        [.4, 3.0, "#509: a seat's view is built only when a connection takes it."],
+        [3.4, 7.6, "The quick path reads no CPU clock."],
+        [8.8, 11.6, () => `Saturation reaches ${commas(D("M7").sat)} moves/s at ${fmtSrv(D("M7").srv)} per move.`],
+    ],
+});
+
+// prepare nodes
+for (const ch of CHAPTERS) {
+    ch.fm = new Map();
+    for (const n of ch.nodes) {
+        n.col ??= ch.col;
+        n.cx ??= n.x + n.w / 2;
+        n.cy ??= n.y + n.h / 2;
+    }
+    ch.final = ch.nodes.map(n => {
+        const o = ch.mid?.nodes[n.id];
+        return o ? { ...n, title: o.title ?? n.title, subs: o.subs ?? n.subs, col: o.col ?? n.col } : n;
+    });
+    for (const n of ch.final) ch.fm.set(n.id, n);
+    ch.edges = [];
+    for (let i = 0; i < ch.path.length - 1; i++) {
+        ch.edges.push({ a: ch.path[i], b: ch.path[i + 1], label: ch.labels?.[ch.path[i] + ">" + ch.path[i + 1]] });
+    }
+    for (const [a, b, dash] of ch.extra) ch.edges.push({ a, b, dash });
+    ch.legs = [];
+    for (let i = 0; i < ch.path.length - 1; i++) ch.legs.push(edgeGeom(ch.fm.get(ch.path[i]), ch.fm.get(ch.path[i + 1])));
+    ch.sched = ch.runs.map(r => {
+        const dep = [], arr = [];
+        let t = r.t0;
+        for (let i = 0; i < ch.path.length - 1; i++) {
+            if (r.hold && ch.path[i] === r.hold.node) t = Math.max(t, r.hold.t);
+            dep[i] = t;
+            arr[i] = t + LEG;
+            t = arr[i] + (ch.spurs.some(s => s.from === ch.path[i + 1]) ? SPUR_DWELL : DWELL);
+        }
+        return { dep, arr };
+    });
+}
+
+// ---------------------------------------------------------------- scene blending
+const TR0 = .2, TR1 = 2.8;
+function sceneNodes(ci, t) {
+    const ch = CHAPTERS[ci], prev = ci > 0 ? CHAPTERS[ci - 1] : null;
+    const u = ease(seg(t, TR0, TR1));
+    const out = [], seen = new Set();
+    for (const n of ch.nodes) {
+        seen.add(n.id);
+        const p = prev ? prev.fm.get(n.id) : null;
+        const o = ch.mid && t >= ch.mid.t ? ch.mid.nodes[n.id] : null;
+        const mu = o ? ease(seg(t, ch.mid.t, ch.mid.t + .6)) : 0;
+        const base = [n.title, ...(n.subs ?? [])];
+        const r = { id: n.id, kind: n.kind, corner: n.corner, dash: n.dash, tint: n.tint, a: 1 };
+        let from, to = base, k = 1;
+        if (p) {
+            from = [p.title, ...(p.subs ?? [])];
+            k = u;
+            for (const f of ["x", "y", "w", "h", "cx", "cy"]) r[f] = lerp(p[f], n[f], u);
+            r.col = lerpCol(p.col, n.col, u);
+        } else {
+            Object.assign(r, { x: n.x, y: n.y, w: n.w, h: n.h, cx: n.cx, cy: n.cy, col: n.col });
+            if (ci >= 0) {
+                const dy = (1 - u) * 70;
+                r.a = u;
+                r.y += dy;
+                r.cy += dy;
+            }
+        }
+        if (o) {
+            from = base;
+            to = [o.title ?? n.title, ...(o.subs ?? n.subs ?? [])];
+            k = mu;
+            if (o.col) r.col = lerpCol(n.col, o.col, mu);
+        }
+        r.from = from;
+        r.to = to;
+        r.k = k;
+        const changed = n.kind === "box" && prev && (!p || p.title !== n.title || (p.subs ?? []).join("|") !== (n.subs ?? []).join("|") || p.col !== n.col);
+        let pu = changed ? fade(t, 1.0, 4.6, .5) : 0;
+        if (ch.mid && ch.mid.nodes[n.id]) pu = Math.max(pu, fade(t, ch.mid.t, ch.mid.t + 2.6, .4));
+        r.pulse = pu * (.55 + .45 * Math.sin(2 * Math.PI * (t - 1) / 1.6));
+        out.push(r);
+    }
+    if (prev && u < 1) {
+        for (const p of prev.final) {
+            if (seen.has(p.id)) continue;
+            const dy = -u * 70;
+            out.push({ id: p.id, kind: p.kind, corner: p.corner, dash: p.dash, tint: p.tint, a: 1 - u, x: p.x, y: p.y + dy, w: p.w, h: p.h, cx: p.cx, cy: p.cy + dy, col: p.col, from: undefined, to: [p.title, ...(p.subs ?? [])], k: 1, pulse: 0 });
+        }
+    }
+    return out;
+}
+
+function phoneState(ch, t, id) {
+    const runs = ch.runs;
+    let ri = -1;
+    for (let i = 0; i < runs.length; i++) if (t >= runs[i].t0 - .4) ri = i;
+    const r0 = runs[0];
+    if (ri < 0) return r0.lobby ? ["lobby", false] : id === "A" ? ["play", false] : ["wait", false];
+    const r = runs[ri], s = ch.sched[ri];
+    if (r.lobby) return ["lobby", false];
+    if (id === "A") return t >= s.dep[0] ? ["sent", false] : ["play", false];
+    const done = !r.lose && t >= s.arr[s.arr.length - 1];
+    return done ? ["turn", true] : ["wait", false];
+}
+
+function drawNode(n, ch, t) {
+    g.save();
+    g.globalAlpha = n.a;
+    if (n.kind === "frame") {
+        rrect(n.x, n.y, n.w, n.h, 26);
+        if (n.tint) {
+            g.globalAlpha = n.a * .07;
+            g.fillStyle = n.col;
+            g.fill();
+            g.globalAlpha = n.a;
+        }
+        g.strokeStyle = n.col;
+        g.lineWidth = n.tint ? 3 : 2.5;
+        if (n.dash) g.setLineDash([14, 10]);
+        g.stroke();
+        g.setLineDash([]);
+        const right = n.corner === "tr";
+        xf(n.from?.[0], n.to[0], n.k, (s, al) => txt(s, right ? n.x + n.w - 24 : n.x + 24, n.y + 34, { size: 28, weight: 700, color: n.col, alpha: al, align: right ? "right" : "left" }));
+    } else if (n.kind === "phone") {
+        rrect(n.x, n.y, n.w, n.h, 26);
+        g.fillStyle = COL.panel2;
+        g.fill();
+        g.strokeStyle = n.col;
+        g.lineWidth = 3;
+        g.stroke();
+        txt(n.to[0], n.cx, n.y + 50, { size: 28, weight: 700, align: "center" });
+        const [st, hl] = phoneState(ch, t, n.id);
+        rrect(n.x + 20, n.y + 84, n.w - 40, 46, 14);
+        g.fillStyle = hl ? COL.green : COL.bg;
+        g.fill();
+        txt(st, n.cx, n.y + 117, { size: 28, weight: 600, align: "center", color: hl ? "#0e0f13" : COL.dim });
+    } else if (n.kind === "clock") {
+        const r = 70, cx = n.cx, cy = n.cy;
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+        g.fillStyle = COL.panel;
+        g.fill();
+        const ph = t - Math.floor(t);
+        const flash = 1 - seg(ph, 0, .3);
+        g.strokeStyle = lerpCol(n.col, "#ffffff", flash);
+        g.lineWidth = 3 + 3 * flash;
+        g.stroke();
+        g.strokeStyle = COL.dim2;
+        g.lineWidth = 3;
+        for (let i = 0; i < 12; i++) {
+            const a = i * Math.PI / 6;
+            g.beginPath();
+            g.moveTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14));
+            g.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6));
+            g.stroke();
+        }
+        const ang = -Math.PI / 2 + 2 * Math.PI * ph;
+        g.strokeStyle = COL.text;
+        g.lineWidth = 5;
+        g.lineCap = "round";
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(ang) * (r - 16), cy + Math.sin(ang) * (r - 16));
+        g.stroke();
+        g.beginPath();
+        g.arc(cx, cy, 6, 0, Math.PI * 2);
+        g.fillStyle = COL.text;
+        g.fill();
+        txt(n.to[0], cx, n.y - 12, { size: 28, weight: 700, align: "center", color: n.col });
+    } else {
+        rrect(n.x, n.y, n.w, n.h, 18);
+        g.fillStyle = COL.panel;
+        g.fill();
+        g.strokeStyle = n.col;
+        g.lineWidth = 3;
+        if (n.dash) g.setLineDash([10, 8]);
+        g.stroke();
+        g.setLineDash([]);
+        if (n.pulse > 0) {
+            rrect(n.x - 5, n.y - 5, n.w + 10, n.h + 10, 22);
+            g.strokeStyle = COL.pink;
+            g.lineWidth = 5;
+            g.globalAlpha = n.a * n.pulse;
+            g.stroke();
+            g.globalAlpha = n.a;
+        }
+        const cnt = n.to.length, blockH = 30 + 34 * (cnt - 1);
+        const top = n.y + (n.h - blockH) / 2;
+        const lines = Math.max(cnt, n.from?.length ?? 0);
+        for (let i = 0; i < lines; i++) {
+            const y = top + 26 + 34 * i;
+            xf(n.from?.[i], n.to[i], n.k, (s, al) => txt(s, n.x + 20, y, { size: i === 0 ? 30 : 28, weight: i === 0 ? 700 : 500, color: i === 0 ? COL.text : COL.dim, alpha: al }));
+        }
+    }
+    g.restore();
+}
+
+function drawEdges(ci, t, nm) {
+    const ch = CHAPTERS[ci], prev = ci > 0 ? CHAPTERS[ci - 1] : null;
+    const u = ease(seg(t, TR0, TR1));
+    const key = e => e.a + ">" + e.b;
+    const pm = new Map(prev ? prev.edges.map(e => [key(e), e]) : []);
+    const cm = new Map(ch.edges.map(e => [key(e), e]));
+    const list = [];
+    for (const e of ch.edges) list.push({ e, a: pm.has(key(e)) ? 1 : u, from: pm.get(key(e))?.label });
+    if (prev && u < 1) for (const e of prev.edges) if (!cm.has(key(e))) list.push({ e, a: 1 - u, from: e.label, gone: true });
+    for (const it of list) {
+        const A = nm.get(it.e.a), B = nm.get(it.e.b);
+        if (!A || !B) continue;
+        const G = edgeGeom(A, B);
+        strokeEdge(G, { alpha: it.a * Math.min(A.a, B.a), dash: it.e.dash });
+        const lab = it.gone ? undefined : it.e.label;
+        if (lab !== undefined || it.from !== undefined) {
+            const m = bez(G, .5);
+            g.save();
+            g.globalAlpha = it.a;
+            xf(it.from, lab, u, (s, al) => txt(s, m[0] - (it.e.a === "A" ? 35 : 0), m[1] - 14, { size: 28, color: COL.dim, align: "center", alpha: al }));
+            g.restore();
+        }
+        if (it.e.a === "host" && it.e.b === "A") {
+            const h = nm.get("host");
+            txt("loads app", h.x + h.w + 14, h.cy + 10, { size: 28, color: COL.dim, alpha: it.a });
+        }
+    }
+}
+
+// ---------------------------------------------------------------- packets
+function dot(x, y, a, col, r = 11) {
+    if (a <= 0) return;
+    g.save();
+    g.globalAlpha *= a;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r * 3);
+    gr.addColorStop(0, col);
+    gr.addColorStop(.35, col + "88");
+    gr.addColorStop(1, col + "00");
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(x, y, r * 3, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.arc(x, y, r * .6, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+}
+function heroPos(ch, ri, t, startLeg = 0) {
+    const r = ch.runs[ri], s = ch.sched[ri], L = ch.legs;
+    if (t < s.dep[startLeg]) return null;
+    const maxLeg = r.lose ? r.lose.leg : L.length - 1;
+    for (let i = maxLeg; i >= startLeg; i--) {
+        if (t >= s.dep[i]) {
+            let u = ease(seg(t, s.dep[i], s.arr[i]));
+            if (r.lose && i === r.lose.leg) u *= r.lose.f;
+            const p = bez(L[i], u);
+            return { x: p[0], y: p[1], leg: i };
+        }
+    }
+    return null;
+}
+const runEnd = (ch, ri) => {
+    const r = ch.runs[ri], s = ch.sched[ri];
+    return r.lose ? s.arr[r.lose.leg] : s.arr[s.arr.length - 1];
+};
+
+function drawPackets(ci, t) {
+    const ch = CHAPTERS[ci];
+    // spurs
+    for (let ri = 0; ri < ch.runs.length; ri++) {
+        const s = ch.sched[ri];
+        for (const sp of ch.spurs) {
+            const idx = ch.path.indexOf(sp.from);
+            if (idx < 1 || idx - 1 >= s.arr.length) continue;
+            const ta = s.arr[idx - 1];
+            if (t < ta || t > ta + SPUR_DWELL) continue;
+            if (ch.runs[ri].lose && idx - 1 > ch.runs[ri].lose.leg) continue;
+            const G = edgeGeom(ch.fm.get(sp.from), ch.fm.get(sp.to));
+            const q = seg(t, ta, ta + SPUR_DWELL);
+            const u = q < .5 ? ease(q * 2) : 1 - ease((q - .5) * 2);
+            const p = bez(G, u);
+            dot(p[0], p[1], 1, "#9fb3ff", 7);
+        }
+    }
+    // app load dots from the host
+    if (ch.extra.some(e => e[0] === "host")) {
+        for (const id of ["A", "B"]) {
+            const q = seg(t, 2.6, 3.4);
+            if (q <= 0 || q >= 1) continue;
+            const G = edgeGeom(ch.fm.get("host"), ch.fm.get(id));
+            const p = bez(G, ease(q));
+            dot(p[0], p[1], 1 - seg(q, .8, 1), "#e8e8e8", 7);
+        }
+    }
+    for (let ri = 0; ri < ch.runs.length; ri++) {
+        const r = ch.runs[ri], s = ch.sched[ri];
+        const end = runEnd(ch, ri);
+        const tail = r.lose ? 1.8 : .8;
+        if (t > end + tail) continue;
+        const gone = 1 - seg(t, end + (r.lose ? 1.0 : .1), end + tail);
+        const col = r.lose && t >= end ? COL.red : COL.yellow;
+        // queued batch dots
+        if (r.batch) {
+            const qi = ch.path.indexOf(r.hold.node);
+            const qn = ch.fm.get(r.hold.node);
+            for (let k = 1; k <= r.batch; k++) {
+                const ox = (jit(1, k) - .5) * 150, oy = 50 + (jit(2, k) - .5) * 16;
+                const appear = seg(t, r.t0 + .6 + k * .9, r.t0 + 1.0 + k * .9);
+                const dly = r.hold.t + .13 * k;
+                let p;
+                if (t < dly) p = { x: qn.cx + ox, y: qn.cy + oy };
+                else {
+                    const tt = t - .13 * k;
+                    const hp = heroPos(ch, ri, Math.max(tt, s.dep[qi]), qi);
+                    p = hp ? { x: hp.x + (jit(3, k) - .5) * 24, y: hp.y + (k - 2) * 14 } : { x: qn.cx + ox, y: qn.cy + oy };
+                    if (t < dly + .02) p = { x: qn.cx + ox, y: qn.cy + oy };
+                }
+                dot(p.x, p.y, appear * gone, COL.yellow, 8);
+            }
+        }
+        // trail then head
+        for (let k = 12; k >= 1; k--) {
+            const tp = heroPos(ch, ri, t - k * .03);
+            if (!tp) continue;
+            const jx = (jit(Math.floor(t * 30), k) - .5) * 6, jy = (jit(Math.floor(t * 30) + 500, k) - .5) * 6;
+            dot(tp.x + jx, tp.y + jy, (1 - k / 13) * .5 * gone, col, 7);
+        }
+        const hp = heroPos(ch, ri, t);
+        if (!hp) continue;
+        dot(hp.x, hp.y, gone, col, 11);
+        if (r.lose && t >= end) {
+            const q = seg(t, end, end + .3);
+            g.save();
+            g.globalAlpha = gone;
+            g.strokeStyle = COL.red;
+            g.lineWidth = 7;
+            g.lineCap = "round";
+            const s2 = 18 * ease(q);
+            g.beginPath();
+            g.moveTo(hp.x - s2, hp.y - s2); g.lineTo(hp.x + s2, hp.y + s2);
+            g.moveTo(hp.x + s2, hp.y - s2); g.lineTo(hp.x - s2, hp.y + s2);
+            g.stroke();
+            g.restore();
+            txt(r.lose.text, hp.x + 34, hp.y + 12, { size: 36, weight: 700, font: MONO, color: COL.red, alpha: gone * q });
+        } else if (!r.lose && t >= end) {
+            const B = ch.fm.get("B");
+            const q = seg(t, end, end + .8);
+            g.save();
+            g.globalAlpha = (1 - q) * .8;
+            g.strokeStyle = COL.green;
+            g.lineWidth = 5;
+            g.beginPath();
+            g.arc(B.cx, B.cy, 85 + 40 * ease(q), 0, Math.PI * 2);
+            g.stroke();
+            g.restore();
+        }
+    }
+}
+
+// ---------------------------------------------------------------- header, ribbon, numbers
+function headerOne(ch, t, alpha) {
+    g.save();
+    g.globalAlpha *= alpha;
+    const k = ch.mid ? ease(seg(t, ch.mid.t, ch.mid.t + .5)) : 0;
+    const tagA = SHOW[ch.id], tagB = ch.mid ? SHOW[ch.mid.tag] : tagA;
+    xf(tagA, tagB, k, (s, al) => txt(s, 50, 100, { size: 96, weight: 900, color: ch.col, alpha: al }));
+    txt(ch.name, 420, 62, { size: 44, weight: 700 });
+    const row = D(ch.id);
+    txt(row.commit, 1870, 62, { size: 34, font: MONO, color: COL.text, align: "right" });
+    txt(row.date, 1870, 105, { size: 30, font: MONO, color: COL.dim, align: "right" });
+    const ca = ch.change ? seg(t, .4, 1) * (1 - seg(t, 3.6, 4.2)) : 0;
+    if (ca > 0) {
+        g.save();
+        g.font = `600 28px ${SANS}`;
+        const w = g.measureText(ch.change).width;
+        g.restore();
+        g.save();
+        g.globalAlpha *= ca;
+        rrect(412, 76, w + 36, 44, 22);
+        g.fillStyle = "#2a1620";
+        g.fill();
+        g.strokeStyle = COL.pink;
+        g.lineWidth = 3;
+        g.stroke();
+        g.restore();
+        txt(ch.change, 430, 106, { size: 28, weight: 600, color: "#ffd6e3", alpha: ca });
+    }
+    txt(ch.plat, 420, 106, { size: 28, color: COL.dim, alpha: 1 - ca });
+    g.restore();
+}
+function header(ci, t) {
+    const ch = CHAPTERS[ci];
+    if (ci === 0) { headerOne(ch, t, seg(t, 0, .6)); return; }
+    const k = ease(seg(t, .2, 1));
+    if (k < 1) headerOne(CHAPTERS[ci - 1], 1e9, 1 - k);
+    headerOne(ch, t, k);
+}
+
+function drawRibbon(ci, t, outA) {
+    const ch = CHAPTERS[ci];
+    let ri = -1;
+    for (let i = 0; i < ch.runs.length; i++) if (t >= ch.runs[i].t0) ri = i;
+    if (ri < 0) return;
+    const r = ch.runs[ri], s = ch.sched[ri], row = D(r.key);
+    const next = ch.runs[ri + 1];
+    const a = (next ? 1 - seg(t, next.t0 - .6, next.t0 - .2) : 1) * outA;
+    const sidx = ch.path.indexOf("store");
+    g.save();
+    g.globalAlpha *= a;
+    const y = 752;
+    txt("move p50", 60, y, { size: 28, color: COL.dim });
+    txt("push p99", 640, y, { size: 28, color: COL.dim });
+    if (row.p50 !== null && !(r.lose && r.lose.leg < sidx - 0) && t >= s.arr[sidx - 1]) {
+        txt(fmtLat(row.p50), 215, y + 2, { size: 40, weight: 700, font: MONO, color: ch.col, alpha: seg(t, s.arr[sidx - 1], s.arr[sidx - 1] + .3) });
+    } else if (r.lose && r.fail && row.p50 === null && t >= runEnd(ch, ri)) {
+        txt(r.fail, 215, y + 2, { size: 40, weight: 700, font: MONO, color: COL.red, alpha: seg(t, runEnd(ch, ri), runEnd(ch, ri) + .4) });
+    }
+    const lastArr = s.arr[s.arr.length - 1];
+    if (!r.lose && t >= lastArr) {
+        txt(fmtLat(row.p99), 790, y + 2, { size: 40, weight: 700, font: MONO, color: ch.col, alpha: seg(t, lastArr, lastArr + .3) });
+    } else if (r.lose && r.fail && row.p50 !== null && t >= runEnd(ch, ri)) {
+        txt(r.fail, 790, y + 2, { size: 40, weight: 700, font: MONO, color: COL.red, alpha: seg(t, runEnd(ch, ri), runEnd(ch, ri) + .4) });
+    }
+    if (r.tag) txt(r.tag, 1860, y, { size: 28, color: COL.dim, align: "right" });
+    g.restore();
+}
+
+function cellBar(x, y, w, frac, col, a) {
+    rrect(x, y, w, 20, 10);
+    g.fillStyle = COL.panel2;
+    g.fill();
+    if (frac > 0) {
+        rrect(x, y, Math.max(20, w * frac), 20, 10);
+        g.fillStyle = col;
+        g.fill();
+    }
+}
+function drawCells(row, col, a, grow, tag) {
+    g.save();
+    g.globalAlpha *= a;
+    const xs = [60, 670, 1280], y0 = 775, w = 580, h = 180, bx0 = 20, bw = 540;
+    for (const x of xs) {
+        rrect(x, y0, w, h, 18);
+        g.fillStyle = COL.panel;
+        g.fill();
+    }
+    // human pace
+    txt("Human pace", xs[0] + 20, y0 + 36, { size: 28, color: COL.dim });
+    const hw = txt(row.humText ?? row.hum.toFixed(1), xs[0] + 20, y0 + 98, { size: 56, weight: 700, font: MONO, color: col });
+    if (!row.humText) txt("moves/s", xs[0] + 20 + hw + 14, y0 + 98, { size: 28, color: COL.dim });
+    cellBar(xs[0] + bx0, y0 + 116, bw, clamp(row.hum / 60) * grow, col);
+    const lx = xs[0] + bx0 + bw * 48 / 60;
+    g.fillStyle = COL.text;
+    g.fillRect(lx - 2, y0 + 108, 4, 36);
+    txt(row.humSub, xs[0] + 20, y0 + 172, { size: 28, color: COL.dim });
+    // saturation
+    txt("Saturation", xs[1] + 20, y0 + 36, { size: 28, color: COL.dim });
+    const sw = txt(row.satText ?? fmtRate(row.sat), xs[1] + 20, y0 + 98, { size: 56, weight: 700, font: MONO, color: col });
+    if (!row.satText) txt("moves/s", xs[1] + 20 + sw + 14, y0 + 98, { size: 28, color: COL.dim });
+    cellBar(xs[1] + bx0, y0 + 116, bw, row.sat >= 1 ? clamp(Math.log10(row.sat) / 5) * grow : 0, col);
+    txt(row.satSub, xs[1] + 20, y0 + 172, { size: 28, color: COL.dim });
+    // server time
+    txt("Server time per move", xs[2] + 20, y0 + 36, { size: 28, color: COL.dim });
+    txt(fmtSrv(row.srv), xs[2] + 20, y0 + 98, { size: 56, weight: 700, font: MONO, color: col });
+    cellBar(xs[2] + bx0, y0 + 116, bw, clamp((Math.log10(row.srv / 1000) + 5) / 5) * grow, col);
+    txt(row.what, xs[2] + 20, y0 + 172, { size: 28, color: COL.dim });
+    g.restore();
+}
+function drawStrip(ci, t, outA) {
+    const ch = CHAPTERS[ci], ph = ch.phases;
+    ph.forEach((p, i) => {
+        const nx = ph[i + 1];
+        const end = p.t1 ?? (nx ? nx.t0 : null);
+        const a = Math.min(seg(t, p.t0, p.t0 + .4), end !== null ? 1 - seg(t, end - .4, end) : 1) * outA;
+        if (a <= 0) return;
+        drawCells(D(p.key), ch.col, a, ease(seg(t, p.t0 + .2, p.t0 + 1.6)), p.tag);
+    });
+}
+
+function patchBox(ci, t) {
+    const ch = CHAPTERS[ci];
+    if (!ch.patch) return;
+    const p = ch.patch, a = fade(t, p.t0, p.t1 + .6, .4);
+    if (a <= 0) return;
+    g.save();
+    g.globalAlpha = a;
+    rrect(1170, 398, 670, 104, 18);
+    g.fillStyle = "#2a1620";
+    g.fill();
+    g.strokeStyle = COL.pink;
+    g.lineWidth = 3;
+    g.stroke();
+    txt(p.lines[0], 1195, 440, { size: 30, weight: 700, color: "#ffd6e3" });
+    txt(p.lines[1], 1195, 480, { size: 28, color: "#ffd6e3" });
+    g.restore();
+}
+
+function drawChapter(ci, t) {
+    const ch = CHAPTERS[ci];
+    background();
+    header(ci, t);
+    const nodes = sceneNodes(ci, t);
+    const nm = new Map(nodes.map(n => [n.id, n]));
+    for (const n of nodes) if (n.kind === "frame") drawNode(n, ch, t);
+    drawEdges(ci, t, nm);
+    for (const n of nodes) if (n.kind !== "frame") drawNode(n, ch, t);
+    patchBox(ci, t);
+    drawPackets(ci, t);
+    const outA = 1 - seg(t, ch.D - .35, ch.D);
+    drawRibbon(ci, t, outA);
+    drawStrip(ci, t, outA);
+}
+
+// ---------------------------------------------------------------- title
+function titleScene(t) {
+    background();
+    const a = seg(t, 0, .6);
+    txt("foolish backend history", 960, 270, { size: 96, weight: 800, align: "center", alpha: a });
+    txt("14 builds of one card game server, one load for each", 960, 340, { size: 40, align: "center", color: COL.dim, alpha: a });
+    const lines = [
+        ["Human pace", "96 games, 48 moves/s offered"],
+        ["Saturation", "the most moves/s a build serves"],
+        ["Server time", "CPU or function time per move"],
+    ];
+    lines.forEach(([h, d], i) => {
+        const al = seg(t, 1.6 + i * .7, 2.2 + i * .7);
+        txt(h, 480, 500 + i * 70, { size: 36, weight: 700, color: COL.yellow, alpha: al });
+        txt(d, 760, 500 + i * 70, { size: 36, alpha: al });
+    });
+    [["Express", EXP], ["Supabase", SB], ["Lambda", LAM], ["VM", VM]].forEach(([n, c], i) => {
+        const al = seg(t, 3.8 + i * .3, 4.4 + i * .3);
+        g.save();
+        g.globalAlpha = al;
+        rrect(300 + i * 340, 790, 300, 80, 18);
+        g.fillStyle = COL.panel;
+        g.fill();
+        g.strokeStyle = c;
+        g.lineWidth = 3;
+        g.stroke();
+        txt(n, 450 + i * 340, 842, { size: 36, weight: 700, color: c, align: "center" });
+        g.restore();
+    });
+    txt("Row names in RESULTS.md: M-6 to M7", 960, 950, { size: 28, align: "center", color: COL.dim, alpha: seg(t, 4.6, 5.2) });
+}
+
+// ---------------------------------------------------------------- closing charts
+function dayNum(s) {
+    let [y, m, d] = s.split("-").map(Number);
+    y -= m <= 2 ? 1 : 0;
+    const era = Math.floor(y / 400), yoe = y - era * 400;
+    const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+    return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+}
+const DA0 = dayNum("2025-06-01"), DA1 = dayNum("2026-09-30"), DB0 = dayNum("2026-10-10"), DB1 = dayNum("2026-11-20");
+const XA0 = 215, XA1 = 1135, XB0 = 1235, XB1 = 1800;
+const xOf = ds => {
+    const d = dayNum(ds);
+    return d <= DA1 ? lerp(XA0, XA1, (d - DA0) / (DA1 - DA0)) : lerp(XB0, XB1, (d - DB0) / (DB1 - DB0));
+};
+const CLOSE = [["M-6", EXP], ["M-5fix", SB], ["M-4", SB], ["M-3", SB], ["M-2", SB], ["M-1", SB], ["M0", SB], ["M1", SB],
+    ["M2fix", LAM], ["M3", LAM], ["M4", VM], ["M5", VM], ["M6", VM], ["M7", VM]];
+// label offsets for the crowded points: [dx, dy, align]
+const LBL = { "M-3": [-14, 8, "right"], "M-1": [0, 38, "center"], "M1": [-14, -6, "right"], "M2fix": [-14, 34, "right"], "M3": [14, 10, "left"], "M5": [0, 38, "center"], "M6": [-14, -12, "right"] };
+const LBL1 = { "M-3": [-14, 8, "right"], "M-1": [0, 38, "center"], "M1": [-14, 32, "right"], "M2fix": [-14, -4, "right"], "M3": [14, 10, "left"], "M4": [-14, 6, "right"], "M0": [0, -18, "center"] };
+const PL = { top: 170, bot: 760 };
+
+function axes(ticks, toY) {
+    g.save();
+    g.strokeStyle = "#2a2e3a";
+    g.lineWidth = 2;
+    for (const [v, lab] of ticks) {
+        const y = toY(v);
+        g.beginPath();
+        g.moveTo(XA0 - 10, y); g.lineTo(XB1 + 20, y);
+        g.stroke();
+        txt(lab, XA0 - 22, y + 9, { size: 28, font: MONO, color: COL.dim, align: "right" });
+    }
+    // bands
+    const bands = [[XA0 - 10, xOf("2025-07-17"), EXP], [xOf("2025-07-17"), XA1 + 50, SB], [XB0 - 30, xOf("2026-10-14"), SB], [xOf("2026-10-14"), xOf("2026-10-18.5".replace(".5", "")) + 6, LAM], [xOf("2026-10-18") + 6, XB1 + 20, VM]];
+    for (const [a, b, c] of bands) {
+        g.globalAlpha = .08;
+        g.fillStyle = c;
+        g.fillRect(a, PL.top, b - a, PL.bot - PL.top);
+    }
+    g.globalAlpha = 1;
+    // x ticks
+    for (const [ds, lab] of [["2025-07-01", "2025-07"], ["2025-10-01", "2025-10"], ["2026-01-01", "2026-01"], ["2026-04-01", "2026-04"], ["2026-07-01", "2026-07"]]) {
+        txt(lab, xOf(ds), PL.bot + 40, { size: 28, font: MONO, color: COL.dim, align: "center" });
+    }
+    for (const [ds, lab] of [["2026-10-15", "10-15"], ["2026-11-01", "11-01"], ["2026-11-15", "11-15"]]) {
+        txt(lab, xOf(ds), PL.bot + 40, { size: 28, font: MONO, color: COL.dim, align: "center" });
+    }
+    txt("2026", (XB0 + XB1) / 2, PL.bot + 76, { size: 28, font: MONO, color: COL.dim, align: "center" });
+    txt("//", (XA1 + XB0) / 2, PL.bot + 40, { size: 28, font: MONO, color: COL.dim, align: "center" });
+    g.restore();
+}
+function series(pts, p, col, o = {}) {
+    // pts: [{x,y,name,lbl}] sorted by x. p = 0..1 sweep across the x range.
+    const xr = lerp(XA0 - 10, XB1 + 10, p);
+    g.save();
+    g.strokeStyle = col;
+    g.lineWidth = 5;
+    g.lineJoin = "round";
+    if (o.dash) g.setLineDash([14, 10]);
+    g.beginPath();
+    let started = false;
+    for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        if (q.x <= xr) { if (!started) { g.moveTo(q.x, q.y); started = true; } else g.lineTo(q.x, q.y); }
+        else if (started) {
+            const pr = pts[i - 1];
+            const f = (xr - pr.x) / (q.x - pr.x);
+            g.lineTo(lerp(pr.x, q.x, f), lerp(pr.y, q.y, f));
+            break;
+        }
+    }
+    g.stroke();
+    g.setLineDash([]);
+    for (const q of pts) {
+        if (q.x > xr) continue;
+        const pop = 1 + .5 * (1 - seg(xr - q.x, 0, 40));
+        g.beginPath();
+        g.arc(q.x, q.y, 9 * pop, 0, Math.PI * 2);
+        g.fillStyle = q.fam;
+        g.fill();
+        g.strokeStyle = "#ffffff";
+        g.lineWidth = 2.5;
+        g.stroke();
+        if (o.labels) {
+            const [dx, dy, al] = (o.lbl ?? LBL)[q.key] ?? [0, -18, "center"];
+            txt(S(q.key), q.x + dx, q.y + dy, { size: 28, weight: 600, align: al });
+        }
+    }
+    g.restore();
+}
+function chartScene(t) {
+    background();
+    // panel 1
+    const a1 = 1 - seg(t, 11.0, 12.0), a2 = seg(t, 11.0, 12.0);
+    if (a1 > 0) {
+        g.save();
+        g.globalAlpha = a1;
+        const toY = v => PL.bot - Math.log10(v) / 5 * (PL.bot - PL.top);
+        txt("Moves per second by commit date (log scale)", 215, 100, { size: 40, weight: 700 });
+        axes([[1, "1"], [10, "10"], [100, "100"], [1000, "1k"], [10000, "10k"], [100000, "100k"]], toY);
+        const y48 = toY(DATA.offered);
+        g.save();
+        g.strokeStyle = COL.text;
+        g.lineWidth = 2;
+        g.setLineDash([10, 8]);
+        g.beginPath(); g.moveTo(XA0, y48); g.lineTo(XB1, y48); g.stroke();
+        g.restore();
+        txt("48 offered", XB1, y48 + 34, { size: 28, color: COL.text, align: "right" });
+        const sat = CLOSE.map(([k, f]) => ({ key: k, x: xOf(D(k).date), y: toY(D(k).sat), fam: f }));
+        const hum = CLOSE.map(([k, f]) => ({ key: k, x: xOf(D(k).date), y: toY(D(k).hum), fam: f }));
+        const p = ease(seg(t, .8, 9.5));
+        series(hum, p, "#ff8fb0", { dash: true });
+        series(sat, p, "#ffffff", { labels: true, lbl: LBL1 });
+        // legend
+        g.fillStyle = "#ffffff"; g.fillRect(1110, 86, 40, 6);
+        txt("saturation", 1162, 100, { size: 28 });
+        g.fillStyle = "#ff8fb0"; g.fillRect(1370, 86, 40, 6);
+        txt("human pace", 1422, 100, { size: 28 });
+        [["Express", EXP], ["Supabase", SB], ["Lambda", LAM], ["VM", VM]].forEach(([n, c], i) => {
+            g.fillStyle = c;
+            g.fillRect(1110 + i * 185, 130, 24, 24);
+            txt(n, 1142 + i * 185, 152, { size: 28 });
+        });
+        txt(`${S("M-5")} and ${S("M2")} show their fix rows (${S("M-5fix")}, ${S("M2fix")}).`, 215, 850, { size: 28, color: COL.dim, alpha: seg(t, 3, 4) });
+        g.restore();
+    }
+    if (a2 > 0) {
+        g.save();
+        g.globalAlpha = a2;
+        const toY = v => PL.top + (-Math.log10(v / 1000)) / 5 * (PL.bot - PL.top);
+        txt("Server time per move by commit date (log scale)", 215, 100, { size: 40, weight: 700 });
+        axes([[1000, "1 s"], [100, "100 ms"], [10, "10 ms"], [1, "1 ms"], [.1, "100 us"], [.01, "10 us"]], toY);
+        const pts = CLOSE.map(([k, f]) => ({ key: k, x: xOf(D(k).date), y: toY(D(k).srv), fam: f }));
+        series(pts, ease(seg(t, 12.2, 17.8)), "#ffffff", { labels: true });
+        txt(`${S("M-5")} and ${S("M2")} show their fix rows (${S("M-5fix")}, ${S("M2fix")}).`, 215, 850, { size: 28, color: COL.dim });
+        txt("Row names in RESULTS.md: M-6 to M7", 215, 900, { size: 28, color: COL.dim });
+        g.restore();
+    }
+}
+
+// ---------------------------------------------------------------- scenes, captions
+const SCENES = [], CAPTIONS = [];
+let sceneStart = 0;
+function scene(dur, caps, draw) {
+    SCENES.push({ start: sceneStart, dur, draw });
+    for (const [a, b, text] of caps) CAPTIONS.push({ a: sceneStart + a, b: sceneStart + b, text: typeof text === "function" ? text() : text });
+    sceneStart += dur;
+}
+scene(6, [
+    [.4, 3.0, "Fourteen builds of the foolish card game backend."],
+    [3.4, 5.8, "One load for each: 96 games at human pace, then saturation."],
+], titleScene);
+CHAPTERS.forEach((ch, i) => scene(ch.D, ch.caps, t => drawChapter(i, t)));
+scene(20, [
+    [.8, 6.0, () => `Saturation went from ${D("M-6").sat} moves/s (${S("M-6")}) to ${commas(D("M7").sat)} (${S("M7")}).`],
+    [6.4, 10.4, () => `From ${S("M3")} on, human pace is close to the 48 moves/s offered.`],
+    [12.4, 17.8, () => `Server time per move went from ${fmtLat(D("M-5fix").srv)} (${S("M-5fix")}) to ${fmtSrv(D("M7").srv)} (${S("M7")}).`],
+], chartScene);
+const TOTAL_FRAMES = Math.round(sceneStart * FPS);
+
+function caption(time) {
+    for (const c of CAPTIONS) {
+        if (time < c.a || time > c.b) continue;
+        const a = Math.min(seg(time, c.a, c.a + .25), 1 - seg(time, c.b - .25, c.b));
+        g.save();
+        g.font = `600 36px ${SANS}`;
+        const lines = splitCaption(c.text, 1500);
+        const lh = 48;
+        const wmax = Math.max(...lines.map(l => g.measureText(l).width));
+        const y0 = H - 50 - lines.length * lh;
+        g.globalAlpha = a;
+        g.fillStyle = "rgba(0,0,0,.78)";
+        rrect(W / 2 - wmax / 2 - 28, y0 - 14, wmax + 56, lines.length * lh + 26, 14);
+        g.fill();
+        g.fillStyle = "#fff";
+        g.textAlign = "center";
+        g.textBaseline = "top";
+        lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
+        g.restore();
+    }
+}
+function splitCaption(s, maxW) {
+    const lines = [];
+    let cur = "";
+    for (const wd of s.split(" ")) {
+        const tryS = cur ? cur + " " + wd : wd;
+        if (g.measureText(tryS).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tryS;
+    }
+    lines.push(cur);
+    return lines;
+}
+
+function renderFrame(n) {
+    const time = n / FPS;
+    let sc = SCENES[SCENES.length - 1];
+    for (const s of SCENES) if (time >= s.start && time < s.start + s.dur) { sc = s; break; }
+    g.save();
+    sc.draw(time - sc.start);
+    g.restore();
+    caption(time);
+}
+function srt() {
+    const ts = s => {
+        const ms = Math.round(s * 1000);
+        const p = (v, n) => String(v).padStart(n, "0");
+        return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)},${p(ms % 1000, 3)}`;
+    };
+    return CAPTIONS.map((c, i) => `${i + 1}\n${ts(c.a)} --> ${ts(c.b)}\n${c.text}\n`).join("\n");
+}
+// Layout check: lists node lines wider than the box and captions that wrap to two lines.
+function checks() {
+    const out = [];
+    for (const ch of CHAPTERS) {
+        for (const n of ch.final) {
+            if (n.kind !== "box") continue;
+            [n.title, ...(n.subs ?? [])].forEach((s, i) => {
+                g.font = `${i ? 500 : 700} ${i ? 28 : 30}px ${SANS}`;
+                const w = g.measureText(s).width;
+                if (w > n.w - 36) out.push(`${ch.id} ${n.id} "${s}" ${Math.round(w)} > ${n.w - 36}`);
+            });
+        }
+        g.font = `600 28px ${SANS}`;
+        if (ch.change && g.measureText(ch.change).width > 1180) out.push(`${ch.id} change too wide`);
+        if (g.measureText(ch.plat).width > 1180) out.push(`${ch.id} plat too wide`);
+    }
+    g.font = `600 36px ${SANS}`;
+    for (const c of CAPTIONS) if (g.measureText(c.text).width > 1500) out.push(`caption wraps: ${c.text}`);
+    return out.join("\n") || "ok";
+}
+
+window.TOTAL_FRAMES = TOTAL_FRAMES;
+window.renderFrame = renderFrame;
+window.srt = srt;
+window.checks = checks;
+
+if (!/render/.test(location.search)) {
+    let f = Number(new URLSearchParams(location.search).get("f") ?? 0);
+    const tick = () => {
+        renderFrame(f);
+        f = (f + 1) % TOTAL_FRAMES;
+        requestAnimationFrame(tick);
+    };
+    document.fonts.ready.then(tick);
+}
+</script>
+</body>
+</html>
