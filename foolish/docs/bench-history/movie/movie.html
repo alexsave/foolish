@@ -15,8 +15,31 @@
 "use strict";
 // Explainer movie: the history of the foolish backend, one chapter per benchmark row.
 // Every frame is a pure function of the frame number: renderFrame(n) draws frame n.
-// There is no clock and no Math.random. All animation times are in seconds.
-// TIME SCALE: 1 s of video = 1 ms of real time. A hop takes its real time at that scale.
+// There is no clock and no random draw. All animation times are in seconds.
+//
+// THE PLAN (version 3: one focus at a time)
+//
+// Scenes: title, 14 chapters (M0 to M13), the run-through at one scale, the closing charts.
+//
+// A chapter plays its beats in sequence. Only one thing is the focus in each beat:
+//   A  change   The diagram fills the stage. Parts that leave fly off, then parts that stay move and change
+//               their text in place, then new parts fly in. Corner marks show the parts that changed.
+//   B  code     The diagram moves to the left and becomes a small map. A large panel flies in with the real
+//               diff from git: removed lines turn red and collapse, added lines type in green.
+//   C  data     (only when the stored format changed) The code panel flies off and a large sample-data panel
+//               flies in: old rows collapse, new rows open.
+//   D  run      The panel flies off and the diagram comes back. One move runs from seat A to seat B at
+//               1 s of video = 1 ms. A slow row plays fast-forwarded and shows the factor.
+//   E  number   The three numbers change in place and the row's point lands on the graph.
+// A beat's length follows its content: the number of caption lines, the characters to type, the move time.
+//
+// Always on screen in a chapter, in the same place: the row name (top left), the time scale (top right),
+// the move timer and three numbers (bottom left), the graph (bottom right), one caption line (bottom).
+//
+// The run-through plays every row at RACE_MS_PER_S with no fast-forward, as a player in us-west-2 sees it:
+// a long network cable (NET_MS round trip) and then the row's own parts. A split bar and a list keep the totals.
+//
+// TIME SCALE in the chapters: 1 s of video = 1 ms of real time. A hop takes its real time at that scale.
 // A move that would take more than about 4 s of video plays fast-forwarded by a clean factor.
 
 const W = 1920, H = 1080, FPS = 60;
@@ -24,19 +47,6 @@ const cv = document.getElementById("c");
 cv.width = W;
 cv.height = H;
 const g = cv.getContext("2d");
-
-// ---------------------------------------------------------------- seeded jitter (LED blink only)
-const SEED = 20261213;
-function mulberry32(a) {
-    return function () {
-        a |= 0;
-        a = a + 0x6D2B79F5 | 0;
-        let t = Math.imul(a ^ a >>> 15, 1 | a);
-        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-}
-const jit = (key, i) => mulberry32(SEED + key * 7919 + i * 104729)();
 
 // ---------------------------------------------------------------- data
 // Keys match RESULTS.md. Times in ms. hum = moves/s at human pace (96 games, about 48 moves/s offered).
@@ -119,6 +129,7 @@ function txt(s, x, y, o = {}) {
 // Text that changes in place: the new text wipes in from the left over the old one.
 function wipe(nw, od, k, x, y, o = {}) {
     if (od === undefined || od === nw || k >= 1) return txt(nw, x, y, o);
+    if (k <= 0) return txt(od, x, y, o);
     const w = Math.max(tw(nw, o), tw(od, o));
     const x0 = o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x;
     const sz = o.size ?? 28;
@@ -159,12 +170,6 @@ function glowRing(it, r) {
         g.restore();
     }
 }
-function led(x, y, key, n, col = COL.green) {
-    const on = jit(key, Math.floor(n / 9)) > .35;
-    g.beginPath(); g.arc(x, y, 5, 0, 7);
-    g.fillStyle = on ? col : "#2b3a30";
-    g.fill();
-}
 const SHAPES = {
     phone(it) {
         const { x, y, w, h } = it;
@@ -195,14 +200,8 @@ const SHAPES = {
         g.fillStyle = lerpCol("#262a35", "#3a3f50", 0); g.fillRect(x, y, w, 44);
         g.fillStyle = pc(it); g.globalAlpha = .28; g.fillRect(x, y, w, 44); g.restore();
         T(it, -1, x + 14, y + 31, { size: 25, weight: 700 });
-        if (it.glow > 0) txt("busy", x + w - 14, y + 29, { size: 19, weight: 700, color: COL.yellow, align: "right" });
         (it.p.s ?? []).forEach((s, i) => T(it, i, x + 14, y + 70 + i * 25, { size: 20, color: COL.dim }));
         if (it.p.host) txt(it.p.host, x + 14, y + h - 12, { size: 17, font: MONO, color: COL.dim2 });
-        // vent slots
-        g.fillStyle = "#14161c";
-        for (let i = 0; i < 3; i++) g.fillRect(x + w - 54, y + h - 34 + i * 7, 40, 3);
-        // network ports
-        g.fillStyle = "#0b0c10"; g.fillRect(x - 5, y + h / 2 - 8, 8, 16); g.fillRect(x + w - 3, y + h / 2 - 8, 8, 16);
         glowRing(it, 12);
     },
     cyl(it) {
@@ -341,33 +340,36 @@ SHAPES.frame = function (it) {
 // ---------------------------------------------------------------- chapters
 // A part: P(id, kind, x, y, w, h, title, subs, extra). The same id in two chapters is the same part: it moves,
 // resizes and changes its text in place. An id only in the old chapter flies off screen; an id only in the new one flies in.
+// A chapter: caps.a = the lines of the change beat, caps.code / data / run / num = one line for that beat,
+// rcap = the line of the run-through. big: 0 a small step, 1 a medium step, 2 a large step (more runs, longer holds).
 const P = (id, k, x, y, w, h, t, s = [], o = {}) => ({ id, k, x, y, w, h, t, s, ...o });
-const phones3 = false;
 const seatA = (o = {}) => P("A", "phone", 45, 150, 115, 190, "seat A", [], o);
 const seatB = (o = {}) => P("B", "phone", 45, 485, 115, 190, "seat B", [], o);
+const vercel = () => P("vercel", "cloud", 4, 372, 172, 90, "Vercel", ["hosts web app"], { c: "#c9ccd6" });
 const CHAPTERS = [];
 
 // ---- the Supabase era: every piece on its own machine
 function sbParts(f) {
-    const L = [seatA(), seatB(),
-        P("sbcloud", "cloud", 200, 128, 1070, 575, "Supabase (managed)", [], { big: 1, c: SB }),
-        P("kong", "machine", 225, 300, 150, 140, "Kong", ["API gateway"], { c: SB, key: 2, host: "own host" }),
-        P("edge", "machine", 420, 262, 250, 235, "Edge runtime", ["Deno, fn per action", f.edgeSub], { c: SB, key: 3 }),
+    const L = [seatA(), seatB(), vercel(),
+        P("sbcloud", "cloud", 200, 128, 1070, 575, "Supabase Free, hosted on AWS", [], { big: 1, c: SB }),
+        P("kong", "machine", 225, 300, 150, 140, "Kong", ["API gateway"], { c: SB, host: "own host" }),
+        P("edge", "machine", 420, 262, 250, 235, "Edge runtime", ["Deno, fn per action", f.edgeSub], { c: SB }),
         P("fn", "chip", 436, 372, 218, 34, "move()", [], { c: SB, mono: 1 }),
-        P("pgrest", "machine", 790, 300, 210, 110, "PostgREST", ["REST to SQL"], { c: SB, key: 4, host: "own host" }),
-        P("rt", "machine", 790, 560, 210, 110, "Realtime", ["WebSocket fan-out"], { c: SB, key: 5, host: "own host" }),
+        P("pgrest", "machine", 790, 300, 210, 110, "PostgREST", ["REST to SQL"], { c: SB, host: "own host" }),
+        P("rt", "machine", 790, 560, 210, 110, "Realtime", ["WebSocket fan-out"], { c: SB, host: "own host" }),
+        P("rtgate", "gate", 1040, 548, 150, 140, "Free plan limit", ["100 msg/s"], { c: COL.red }),
         P("db", "cyl", 1050, 285, 200, 235, "Postgres", [], { c: SB }),
         P("games", "chip", 1070, 336, 160, f.gamesSub ? 46 : 32, "games", f.gamesSub ? [f.gamesSub] : [], { c: SB, mono: 1 }),
-        P("pay", "chip", 690, 494, 220, 32, f.payText, [], { c: COL.yellow, mono: 1, size: 17 }),
+        P("pay", "chip", 690, 494, f.payW ?? 220, 32, f.payText, [], { c: COL.yellow, mono: 1, size: 17 }),
     ];
-    if (f.gotrue) L.push(P("gotrue", "machine", 790, 140, 210, 110, "GoTrue", ["auth service"], { c: SB, key: 6, host: "own host" }));
+    if (f.gotrue) L.push(P("gotrue", "machine", 790, 140, 210, 110, "GoTrue", ["auth service"], { c: SB, host: "own host" }));
     if (f.auth) L.push(P("auth", "chip", 436, 414, 218, 34, f.auth, [], { c: COL.cyan }));
     L.push(P("bot", "chip", 436, 456, 218, 34, f.bot, [], { c: SB }));
     let cy = 336 + (f.gamesSub ? 46 : 32) + 8;
     if (f.locks) { L.push(P("glock", "chip", 1070, cy, 160, 32, "game_locks", [], { c: COL.red, mono: 1 }), P("block", "chip", 1070, cy + 40, 160, 32, "bot_locks", [], { c: COL.red, mono: 1 })); cy += 80; }
     if (f.logs) L.push(P("glogs", "chip", 1070, cy, 160, 32, "game_logs", [], { c: SB, mono: 1 }));
-    if (f.cron) L.push(P("cron", "clock", 790, 135, 130, 140, f.cron, [], { c: SB }));
-    if (f.city) L.push(P("city", "chip", 1010, 150, 190, 34, "city bots", [], { c: SB }), P("live", "chip", 1010, 196, 190, 34, "liveness clock", [], { c: SB }));
+    if (f.cron) L.push(P("cron", "clock", 800, 150, 130, 130, f.cron, [], { c: SB }));
+    if (f.city) L.push(P("city", "chip", 1010, 160, 190, 34, "city bots", [], { c: SB }), P("live", "chip", 1010, 206, 190, 34, "liveness clock", [], { c: SB }));
     return L;
 }
 function sbEdges(f) {
@@ -388,78 +390,127 @@ function sbSteps(f) {
 const SB0 = { gotrue: 1, locks: 1, logs: 0, cron: null, bot: "bot loop", edgeSub: "copy: JSON round trip", payText: "3 POSTs, JSON", msgN: 3 };
 
 CHAPTERS.push({
-    key: "M-6", title: "Express, one process", fam: EXP, data: null,
-    change: "One Node process holds every game in memory. A 1 s timer pushes the moves out.",
+    key: "M-6", title: "Express, one process", fam: EXP, data: null, big: 2, runs: 2,
     parts: [seatA(), seatB(),
-        P("srv", "machine", 420, 190, 440, 380, "Express server", ["Node, one process", "games live in memory"], { c: EXP, key: 1 }),
+        P("srv", "machine", 420, 190, 440, 380, "Express server", ["Node, one process", "games live in memory"], { c: EXP, host: "t4g.nano" }),
         P("q", "chip", 445, 330, 390, 36, "public_game_channel", [], { c: EXP, mono: 1, size: 19 }),
-        P("clk", "clock", 450, 385, 130, 150, "SERVER_LOOP_INTERVAL", [], { c: EXP }),
+        P("clk", "clock", 450, 385, 130, 150, "push timer", [], { c: EXP }),
         P("tick", "chip", 640, 440, 190, 36, "1000 ms", [], { c: EXP, mono: 1 })],
     edges: [["A-srv", "A", "srv", { l: "move" }], ["srv-B", "srv", "B", { l: "push, on the timer", arrow: 1, ly: 50 }]],
     steps: [["A", "srv", 0, 1.14], ["srv", "B", 0, 992.86, "wait"]], clockPart: "clk", clockMs: 1000,
-    caps: [[.5, 4.5, "M0: one Express process. Moves wait for a 1 s timer before they go out."]],
+    caps: {
+        a: ["M0: one Node process on one machine holds every game in memory.", "A 1 s timer sends the moves to the other players."],
+        code: "The push loop runs on setInterval, every 1000 ms.",
+        run: "The move takes 1.14 ms. The push waits for the next tick: up to 1 s.",
+        num: "Saturation: 55.5 moves/s. A seat waits for the push before it moves.",
+    },
+    rcap: "M0: 72.9 ms. The server answers in about 3 ms. The rest is the network.",
 });
 CHAPTERS.push({
-    key: "M-5fix", title: "Supabase: edge function per action", fam: SB, data: "sb0",
-    change: "Express leaves. Supabase machines come in. M1fix: start() reads its events before the await (7-line patch).",
+    key: "M-5fix", title: "Supabase: one edge function per action", fam: SB, data: "sb0", big: 2, dataBeat: 1, restN: 10, runs: 2,
     parts: sbParts({ ...SB0 }), edges: sbEdges({ ...SB0 }), steps: sbSteps({ ...SB0 }),
-    caps: [[.5, 5, "M1fix: each action is an edge function. GoTrue checks the token on every call."], [6, 10.5, "Then about 10 REST calls in sequence, then a broadcast per player."]],
+    caps: {
+        a: ["M1: Express leaves. Supabase comes in, and each service is a separate machine.",
+            "Vercel hosts the web app. Postgres holds a JSON game row and two lock tables.",
+            "M1 as shipped stalls under load. M1fix: start() reads its events before the first await."],
+        code: "The timer loop leaves. A function sends a broadcast to each player's private channel.",
+        data: "The game is one row with JSON columns. A lock is a row in game_locks.",
+        run: "Each call asks GoTrue for the user over HTTP. Then come about 10 REST calls in sequence.",
+        num: "The REST calls queue at the gateway. Human pace: 1.3 moves/s of the 48 offered.",
+    },
+    rcap: "M1fix: 1,354 ms. The REST calls run in sequence, and they queue.",
 });
 const SB2 = { ...SB0, logs: 1, edgeSub: "copy: cloneGame()" };
 CHAPTERS.push({
-    key: "M-4", title: "Supabase: game_logs, faster copy", fam: SB, data: "sb0",
-    change: "A faster game copy replaces JSON.parse(JSON.stringify()). The lock tables stay.",
+    key: "M-4", title: "Supabase: game_logs, faster copy", fam: SB, data: "sb0", big: 0, restN: 10,
     parts: sbParts(SB2), edges: sbEdges(SB2), steps: sbSteps(SB2),
-    caps: [[.5, 5, "M2: a faster game copy, and a game_logs table."]],
+    caps: {
+        a: ["M2: a game_logs table, and a faster copy of the game."],
+        code: "cloneGame() replaces JSON.parse(JSON.stringify(game)).",
+        run: "The lock tables and the bot loop stay. The path is the same.",
+        num: "The function takes 260 ms. It took 846 ms in M1fix.",
+    },
+    rcap: "M2: 1,095 ms. The lock tables are still there.",
 });
-const SB3 = { gotrue: 0, locks: 0, logs: 1, cron: "pg_cron", bot: "bot lease", auth: "getClaims (JWKS)", edgeSub: "copy: cloneGame()", payText: "3 POSTs, JSON", msgN: 3, dbL: "commit_game: CAS on version", gamesSub: "+ version" };
+const SB3 = { gotrue: 0, locks: 0, logs: 1, cron: "pg_cron", bot: "bot lease", auth: "getClaims (JWKS)", edgeSub: "copy: cloneGame()", payText: "3 POSTs, JSON", msgN: 3, pgL: "REST", dbL: "commit_game: CAS on version", gamesSub: "+ version" };
 CHAPTERS.push({
-    key: "M-3", title: "Supabase: version CAS, bot lease", fam: SB, data: "sb3",
-    change: "game_locks and bot_locks leave. A version column fences each commit. The bot loop holds a lease. pg_cron ticks the heartbeat.",
+    key: "M-3", title: "Supabase: version check, bot lease", fam: SB, data: "sb3", big: 2, dataBeat: 1,
     parts: sbParts(SB3), edges: sbEdges(SB3), steps: sbSteps(SB3),
-    caps: [[.5, 5.5, "M3: a version check replaces the lock tables. GoTrue leaves."]],
+    caps: {
+        a: ["M3: the largest Supabase step. game_locks and bot_locks leave Postgres.",
+            "A version column fences each commit. The bot loop holds a lease, and pg_cron ticks it.",
+            "GoTrue leaves the move path. The function checks the token with getClaims."],
+        code: "The lock insert leaves. commit_game writes only if games.version is still the same.",
+        data: "The lock rows leave. The games row gains version and the bot lease columns.",
+        run: "The move makes no lock polls and no GoTrue round trip.",
+        num: "Human pace: 28.5 moves/s. The function takes 90 ms.",
+    },
+    rcap: "M3: 423 ms. The lock tables and the GoTrue call are gone.",
 });
 const SB4 = { ...SB3, payText: "1 POST, JSON", msgN: 1 };
 CHAPTERS.push({
-    key: "M-2", title: "Supabase: one broadcast POST", fam: SB, data: "sb3",
-    change: "The three broadcasts of a commit go out in one POST.",
+    key: "M-2", title: "Supabase: one broadcast POST", fam: SB, data: "sb3", big: 0,
     parts: sbParts(SB4), edges: sbEdges(SB4), steps: sbSteps(SB4),
-    caps: [[.5, 4.5, "M4: one POST carries all the broadcasts of a commit."]],
+    caps: {
+        a: ["M4: the three broadcasts of a commit go out in one POST."],
+        code: "One fetch to the Realtime broadcast URL carries all the messages.",
+        run: "One POST to Realtime per commit. Before, there were three.",
+        num: "Human pace: 31.2 moves/s.",
+    },
+    rcap: "M4: 390 ms.",
 });
-const SB5 = { ...SB4, auth: "verifyJwtLocal", edgeSub: "cnitro kernel, packed", payText: "1 POST, packed bytes" };
+const SB5 = { ...SB4, auth: "verifyJwtLocal", edgeSub: "cnitro kernel, packed", payText: "1 POST, packed", payW: 172 };
 CHAPTERS.push({
-    key: "M-1", title: "Supabase: packed wire, local JWT", fam: SB, data: "sb5",
-    change: "The JSON payload shrinks to packed bytes. The function verifies the JWT with Web Crypto.",
+    key: "M-1", title: "Supabase: packed wire, local JWT check", fam: SB, data: "sb5", big: 1, dataBeat: 1,
     parts: sbParts(SB5), edges: sbEdges(SB5), steps: sbSteps(SB5),
-    caps: [[.5, 5, "M5: packed bytes on the wire. The JWT is checked inside the function."]],
+    caps: {
+        a: ["M5: the wire payload shrinks from JSON to packed bytes.", "The function verifies the JWT itself, with Web Crypto."],
+        code: "verifyJwtLocal() replaces the getClaims call.",
+        data: "The games row gains state and logs_packed. They hold hex text.",
+        run: "The path is the same. M5 sends more Realtime messages per move than M4.",
+        num: "M5 is not faster than M4 on these loads: 21.0 moves/s at human pace.",
+    },
+    rcap: "M5: 265 ms.",
 });
 const SB6 = { ...SB5, edgeSub: "C kernel as WASM", bot: "wasm_bot_drive", gamesSub: "state BYTEA" };
 CHAPTERS.push({
-    key: "M0", title: "Supabase: C kernel as WASM", fam: SB, data: "sb6",
-    change: "The C kernel runs inside the functions as WASM. The game row becomes BYTEA.",
+    key: "M0", title: "Supabase: C kernel as WASM", fam: SB, data: "sb6", big: 1, dataBeat: 1,
     parts: sbParts(SB6), edges: sbEdges(SB6), steps: sbSteps(SB6),
-    caps: [[.5, 5, "M6: the C kernel runs in the functions. The game row is bytes in a C shape."]],
+    caps: {
+        a: ["M6: the C kernel runs inside the functions, as WASM.", "The game row becomes bytes in a C shape: BYTEA."],
+        code: "state and logs_packed change from TEXT to BYTEA. roster is new.",
+        data: "The JSON columns leave. state, roster and logs_packed hold raw bytes.",
+        run: "The function now runs the C kernel for each move.",
+        num: "Saturation: 154.6 moves/s. It was 27.7 in M5.",
+    },
+    rcap: "M6: 158 ms. The C kernel runs in the functions.",
 });
 const SB7 = { ...SB6, cron: "pg_cron heartbeat", city: 1, gamesSub: "+ last_commit_at" };
 CHAPTERS.push({
-    key: "M1", title: "Supabase: heartbeat clock, city bots", fam: SB, data: "sb6",
-    change: "Few server changes: a heartbeat liveness clock (last_commit_at), and the city bots.",
+    key: "M1", title: "Supabase: liveness clock, city bots", fam: SB, data: "sb6", big: 0,
     parts: sbParts(SB7), edges: sbEdges(SB7), steps: sbSteps(SB7),
-    caps: [[.5, 5, "M7: a liveness clock for the bot heartbeat, and the city bots. Same speed."]],
+    caps: {
+        a: ["M7: few server changes. A liveness clock for the bot heartbeat, and the city bots."],
+        code: "The games table gains last_commit_at: the liveness clock.",
+        run: "The move path is the same as in M6.",
+        num: "The numbers stay the same within the run-to-run spread.",
+    },
+    rcap: "M7: 180 ms. The last Supabase row.",
 });
 
 // ---- the Lambda era
 const awsFrame = () => P("awscloud", "cloud", 200, 128, 1070, 575, "AWS us-east-1", [], { big: 1, c: LAM });
 function lamParts(f) {
-    const L = [seatA(), seatB(), awsFrame(),
+    const L = [seatA(), seatB(), vercel(), awsFrame(),
         P("fnurl", "cloud", 225, 295, 175, 120, "Function URL", [], { c: LAM }),
-        P("lam", "lambda", 450, 262, 210, 200, "Lambda", ["one C binary"], { c: LAM }),
+        P("lam", "lambda", 450, 262, 210, 200, "Lambda", ["c_base (C binary)"], { c: LAM }),
         P("facade", "chip", 430, 220, 250, 32, "Supabase-shaped facade", [], { c: COL.yellow, size: 18 }),
         P("dyn", "cyl", 780, 150, 270, 235, "DynamoDB", [], { c: LAM }),
         P("item", "chip", 800, 235, 230, 34, "GAME#id / ROW", [], { c: LAM, mono: 1, size: 18 }),
-        P("txn", "chip", 800, 280, 230, 34, f.txn, [], { c: COL.yellow, mono: 1, size: 16 })];
-    if (f.apigw) L.push(P("apigw", "cloud", 790, 500, 290, 160, "API Gateway", ["WebSocket, @connections"], { c: LAM }), P("gate", "gate", 1115, 520, 140, 150, "throttle", ["burst 5000,", "10000/s"], { c: COL.red }));
-    else L.push(P("iot", "cloud", 790, 500, 290, 160, "IoT Core", ["MQTT, one lane per user"], { c: LAM }));
+        P("txn", "chip", 800, 280, 230, 34, f.txn, [], { c: COL.yellow, mono: 1, size: 16 }),
+        P("dyngate", "gate", 1085, 200, 150, 150, "write throttle", ["on-demand"], { c: COL.red })];
+    if (f.apigw) L.push(P("apigw", "cloud", 790, 500, 290, 160, "API Gateway", ["WebSocket, @connections"], { c: LAM }), P("gate", "gate", 1115, 520, 140, 150, "stage throttle", ["burst 5000,", "10000/s"], { c: COL.red }));
+    else L.push(P("iot", "cloud", 790, 500, 290, 160, "IoT Core", ["MQTT, one lane per user"], { c: LAM }), P("ratelim", "gate", 245, 450, 135, 108, "rate limits", ["limits.c"], { c: COL.red }));
     return L;
 }
 function lamEdges(f) {
@@ -470,21 +521,37 @@ function lamEdges(f) {
 const lamSteps = f => [["A", "fnurl"], ["fnurl", "lam", 0], ["lam", "dyn", 1], ["dyn", "lam", 1], ["lam", f.apigw ? "apigw" : "iot", 1], [f.apigw ? "apigw" : "iot", "B", 0]];
 const LM8 = { apigw: 1, txn: "TransactWriteItems", dL: "write the row" };
 CHAPTERS.push({
-    key: "M2fix", title: "Lambda: c_base, DynamoDB, WebSocket", fam: LAM, data: "dy8",
-    change: "Supabase leaves. M8fix: the API Gateway stage throttle is raised from burst 200, 100/s to burst 5000, 10000/s.",
+    key: "M2fix", title: "Lambda: c_base, DynamoDB, WebSocket", fam: LAM, data: "dy8", big: 2, dataBeat: 1,
     parts: lamParts(LM8), edges: lamEdges(LM8), steps: lamSteps(LM8),
-    caps: [[.5, 5, "M8fix: one C binary on Lambda, DynamoDB, and a WebSocket gateway."], [6, 10.5, "A Supabase-shaped facade keeps the web app working."]],
+    caps: {
+        a: ["M8: the whole Supabase cluster leaves. Lambda arrives with c_base, one C binary.",
+            "DynamoDB holds the game. An API Gateway WebSocket sends the pushes.",
+            "A Supabase-shaped facade keeps the web app working.",
+            "M8 as shipped stalls: the stage throttle refuses pushes. M8fix raises the throttle."],
+        code: "M8fix: burst 200 and 100/s become burst 5000 and 10000/s. Nothing else changes.",
+        data: "The game is one DynamoDB item. state and roster are binary attributes.",
+        run: "Lambda writes the item with TransactWriteItems. Then it POSTs to each connection.",
+        num: "M8fix keeps up at human pace: 46.8 of 48 moves/s. Saturation: 333.5.",
+    },
+    rcap: "M8fix: 146 ms. About half is the network now.",
 });
 const LM9 = { apigw: 0, txn: "conditional UpdateItem", dL: "write the row" };
 CHAPTERS.push({
-    key: "M3", title: "Lambda: one UpdateItem, MQTT", fam: LAM, data: "dy9",
-    change: "TransactWriteItems becomes one conditional UpdateItem. IoT Core MQTT replaces the WebSocket gateway.",
+    key: "M3", title: "Lambda: one UpdateItem, MQTT", fam: LAM, data: "dy9", big: 1,
     parts: lamParts(LM9), edges: lamEdges(LM9), steps: lamSteps(LM9),
-    caps: [[.5, 5, "M9: a lone row commit is one conditional UpdateItem. Pushes go over MQTT."]],
+    caps: {
+        a: ["M9: a commit that writes the row alone is one conditional UpdateItem.",
+            "IoT Core MQTT replaces the WebSocket gateway, with one lane per user.",
+            "c_base gains in-memory rate limits."],
+        code: "The row alone: the condition on its version is the fence.",
+        run: "One write to DynamoDB. The publishes to IoT Core go out at once.",
+        num: "Move p50: 19.1 ms, from 68 ms. Push p99: 116 ms, from 2.4 s.",
+    },
+    rcap: "M9: 98 ms.",
 });
 
 // ---- the VM era
-const vmFrame = () => [P("vm", "machine", 330, 128, 930, 575, "t4g.nano", ["one machine"], { c: VM, key: 7 }),
+const vmFrame = () => [P("vm", "machine", 330, 128, 930, 575, "t4g.nano", ["one machine"], { c: VM }),
     P("proc", "frame", 355, 205, 880, 480, "cbase serve (one process)", [], { c: VM })];
 const phonesVm = () => [P("A", "phone", 45, 150, 115, 190, "seat A"), P("B", "phone", 45, 485, 115, 190, "seat B")];
 function vmParts(f) {
@@ -493,54 +560,84 @@ function vmParts(f) {
     L.push(P("sql", "cyl", f.sqlX, f.sqlY, 230, f.sqlH, "SQLite", f.sqlSub, { c: VM }));
     L.push(P("gc", "chip", f.sqlX + 20, f.sqlY + 62, 190, 34, "group commit", [], { c: VM, size: 18 }));
     L.push(P("ck", "chip", f.sqlX + 20, f.sqlY + 104, 190, 34, "checkpointer thread", [], { c: VM, size: 18 }));
+    L.push(P("ratelim", "gate", 800, 368, 130, 140, "rate limits", ["rate_limits.c"], { c: COL.red }));
     if (f.jnl) L.push(P("jnl", "tape", 385, 520, 540, 92, "move journal (append only)", [], { c: VM, cells: 8, fmt: f.fmt }));
     return L;
 }
 const VM10 = { workers: 4, sqlX: 960, sqlY: 250, sqlH: 220, sqlSub: ["local disk, WAL"] };
 CHAPTERS.push({
-    key: "M4", title: "One t4g.nano, SQLite", fam: VM, data: "sq10",
-    change: "Everything leaves AWS managed services. One process on one machine: SQLite on local disk, group commit, and the /ws stream.",
+    key: "M4", title: "One t4g.nano, SQLite", fam: VM, data: "sq10", big: 2, dataBeat: 1,
     parts: vmParts(VM10),
     edges: [["A-loop", "A", "loop", { l: "WebSocket /ws" }], ["loop-w", "loop", "w1", {}], ["w-sql", "w1", "sql", { l: "group commit" }], ["loop-B", "loop", "B", { l: "push", arrow: 1, ly: 30 }]],
     steps: [["A", "loop"], ["loop", "w1", 1], ["w1", "sql", 1], ["sql", "w1", 1], ["w1", "loop", 1], ["loop", "B", 0]],
-    caps: [[.5, 5, "M10: the move leaves Lambda. One process, SQLite on local disk."]],
+    caps: {
+        a: ["M10: the move leaves Lambda. Everything lands on one t4g.nano.",
+            "One process: SQLite on local disk with group commit, and the /ws stream."],
+        code: "Group commit: the writes that wait share one SQLite commit.",
+        data: "The game is one SQLite row. state and roster are BLOBs.",
+        run: "This row plays at x1. One move takes 0.37 ms.",
+        num: "Saturation: 9,753 moves/s. It was 393.6 on Lambda.",
+    },
+    rcap: "M10: 71.7 ms. The server part is under 2 ms.",
 });
 const VM11 = { workers: 4, sqlX: 960, sqlY: 500, sqlH: 175, sqlSub: [], jnl: 1, fmt: 1 };
 CHAPTERS.push({
-    key: "M5", title: "Move journal, move on the loop thread", fam: VM, data: "jn11",
-    change: "SQLite leaves the move path and gets a write at game end only. A journal tape takes each move. The loop thread runs the move.",
+    key: "M5", title: "Move journal, move on the loop thread", fam: VM, data: "jn11", big: 2, dataBeat: 1,
     parts: vmParts(VM11),
     edges: [["A-loop", "A", "loop", { l: "WebSocket /ws" }], ["loop-j", "loop", "jnl", { l: "append" }], ["j-sql", "jnl", "sql", { l: "game end only", lx: -40, ly: -45 }], ["loop-B", "loop", "B", { l: "full cast", arrow: 1, ly: 30 }]],
     steps: [["A", "loop"], ["loop", "jnl", 1], ["jnl", "loop", 1], ["loop", "B", 0]],
-    caps: [[.5, 5, "M11: a move is one record on a journal tape. SQLite is written when the game ends."]],
+    caps: {
+        a: ["M11: a move no longer writes SQLite. It appends one record to a journal.",
+            "SQLite gets its write when the game ends.",
+            "The loop thread runs the move itself."],
+        code: "The loop thread takes the queued records and writes the batch itself.",
+        data: "One batch: an 8-byte header with an FNV-1a checksum, then the coded moves.",
+        run: "One move takes 0.21 ms, shown in real time.",
+        num: "Saturation: 18,637 moves/s. Server CPU: 63 us per move.",
+    },
+    rcap: "M11: 70.3 ms. The move is almost all network.",
 });
 const VM12 = { workers: 1, sqlX: 960, sqlY: 500, sqlH: 175, sqlSub: [], jnl: 1, fmt: 3 };
 const cores = [P("c0", "core", 975, 235, 100, 90, "core 0", ["pinned"], { c: VM, pin: 1 }), P("c1", "core", 1095, 235, 100, 90, "core 1", ["pinned"], { c: VM, pin: 1 })];
 const views = (n) => ["A", "B", "C"].slice(0, n).map((s, i) => P("v" + s, "chip", 385 + i * 100, 350, 92, 30, "view " + s, [], { c: VM, size: 17 }));
+const vm12Base = () => vmParts(VM12).map(p => p.id === "A" ? { ...p, y: 130, h: 170 } : p.id === "B" ? { ...p, y: 530, h: 170 } : p);
+const vm12Edges = [["A-loop", "A", "loop", { l: "WebSocket /ws" }], ["loop-j", "loop", "jnl", { l: "append" }], ["j-sql", "jnl", "sql", { l: "game end only", lx: -40, ly: -45 }], ["loop-B", "loop", "B", { l: "delta cast", arrow: 1, ly: 30 }]];
 CHAPTERS.push({
-    key: "M6", title: "Delta casts, one worker, pinned cores", fam: VM, data: "jn12",
-    change: "Deltas replace full casts on the push arrows. Four request workers become one. The loop and worker threads pin to cores.",
-    parts: [...vmParts(VM12).map(p => p.id === "A" ? { ...p, y: 130, h: 170 } : p.id === "B" ? { ...p, y: 530, h: 170 } : p), ...cores, ...views(3),
-        P("C", "phone", 45, 330, 115, 170, "seat C", ["bot"], { c: COL.grey, off: 1 })],
-    edges: [["A-loop", "A", "loop", { l: "WebSocket /ws" }], ["loop-j", "loop", "jnl", { l: "append" }], ["j-sql", "jnl", "sql", { l: "game end only", lx: -40, ly: -45 }], ["loop-B", "loop", "B", { l: "delta cast", arrow: 1, ly: 30 }]],
+    key: "M6", title: "Delta casts, one worker, pinned cores", fam: VM, data: "jn12", big: 1, dataBeat: 1,
+    parts: [...vm12Base(), ...cores, ...views(3), P("C", "phone", 45, 330, 115, 170, "seat C", ["no connection"], { c: COL.grey, off: 1 })],
+    edges: vm12Edges,
     steps: [["A", "loop"], ["loop", "jnl", 1], ["jnl", "loop", 1], ["loop", "B", 0]],
-    caps: [[.5, 5, "M12: a delta says what changed. One worker, and the threads are pinned."]],
+    caps: {
+        a: ["M12: a push says only what changed. Deltas replace full casts.",
+            "Four request workers become one. The threads pin to cores."],
+        code: "The worker count goes from 4 to 1. The journal checksum becomes CRC-32C.",
+        data: "The journal record has fixed fields now, and a CRC-32C checksum.",
+        run: "Seat C has no connection. The server still builds its view.",
+        num: "Saturation: 33,609 moves/s.",
+    },
+    rcap: "M12: 70.4 ms.",
 });
 CHAPTERS.push({
-    key: "M7", title: "No view for a seat with no connection", fam: VM, data: "jn12",
-    change: "A seat's view is built only when a connection would take it. Seat C has none, so its builder leaves.",
-    parts: [...vmParts(VM12).map(p => p.id === "A" ? { ...p, y: 130, h: 170 } : p.id === "B" ? { ...p, y: 530, h: 170 } : p), ...cores, ...views(2),
-        P("C", "phone", 45, 330, 115, 170, "seat C", ["no connection"], { c: COL.grey, off: 1 })],
-    edges: [["A-loop", "A", "loop", { l: "WebSocket /ws" }], ["loop-j", "loop", "jnl", { l: "append" }], ["j-sql", "jnl", "sql", { l: "game end only", lx: -40, ly: -45 }], ["loop-B", "loop", "B", { l: "delta cast", arrow: 1, ly: 30 }]],
+    key: "M7", title: "No view for a seat with no connection", fam: VM, data: "jn12", big: 0,
+    parts: [...vm12Base(), ...cores, ...views(2), P("C", "phone", 45, 330, 115, 170, "seat C", ["no connection"], { c: COL.grey, off: 1 })],
+    edges: vm12Edges,
     steps: [["A", "loop"], ["loop", "jnl", 1], ["jnl", "loop", 1], ["loop", "B", 0]],
-    caps: [[.5, 5, "M13: a seat with no connection gets no view built."]],
+    caps: {
+        a: ["M13: a seat with no connection gets no view. The builder for seat C leaves."],
+        code: "The server publishes a view only if a connection would take it.",
+        run: "One move takes 0.21 ms.",
+        num: "Saturation: 52,672 moves/s on the same t4g.nano.",
+    },
+    rcap: "M13: 70.3 ms. The server part is a blink.",
 });
 
-// ---------------------------------------------------------------- time scale and runs
+// ---------------------------------------------------------------- time scale, beats and runs
 // Hop times: where the row has a split (function wall time or CPU per move against the move p50) the hops inside the
 // server (fn) share it evenly and the others share the rest. Where it has no split, every hop gets an even share.
 const FF = [5, 10, 20, 25, 40, 50, 100, 125, 150, 200, 250, 300, 400, 500, 1000];
-function prep(ch) {
+const CPS = 110;          // typing speed of the code panel, characters per second
+const MORPH = 4.0;       // length of the staged change of the diagram, in morph time
+function prep(ch, ci) {
     const d = D(ch.key), sn = SNIPPETS[ch.key];
     ch.sn = sn;
     ch.fnPart = ch.key === "M-6" ? null : ["M-5fix", "M-4", "M-3", "M-2", "M-1", "M0", "M1"].includes(ch.key) ? "edge" : ["M2fix", "M3"].includes(ch.key) ? "lam" : "loop";
@@ -554,23 +651,38 @@ function prep(ch) {
     ch.split = split;
     ch.F = ch.total <= 4.05 ? 1 : FF.find(f => ch.total / f <= 4.05);
     ch.runDur = ch.total / ch.F;
-    ch.nRuns = ch.F > 1 ? 2 : 5;
-    ch.gap = ch.F > 1 ? .8 : .9;
-    // code panel timing
+    ch.nRuns = ch.F > 1 ? (ch.runs ?? 1) : 5;
+    ch.gap = ch.F > 1 ? .8 : .6;
+    // beat A: the change of the diagram. One caption line needs about 3 s.
+    const nA = ch.caps.a.length;
+    ch.tA = Math.max(4.4, nA * 2.7 + .4);
+    ch.mk = clamp((ch.tA - 1.0) / MORPH, 1, 1.8);
+    ch.m0 = ci ? 0 : 1.9;                     // the first chapter has nothing to remove: it starts at the fly-in
+    // beat B: the code diff
     const nch = sn.add.reduce((a, l) => a + l[1].length, 0);
-    ch.tType0 = sn.rem.length ? 2.0 : .9;
+    ch.tC0 = ch.tA;
+    ch.tD0 = ch.tC0 + 1.0;
+    ch.tType0 = ch.tD0 + (sn.rem.length ? 1.9 : .3);
     ch.tTypeEnd = ch.tType0 + nch / CPS;
-    ch.tRun0 = Math.max(3.4, ch.tTypeEnd + .5);
-    ch.dur = ch.tRun0 + ch.nRuns * (ch.runDur + ch.gap) + 1.2;
+    ch.tCodeEnd = ch.tTypeEnd + 1.8 + .3 * ch.big;
+    // beat C: the data format
+    ch.tDa0 = ch.tCodeEnd;
+    ch.tDaEnd = ch.dataBeat ? ch.tDa0 + .6 + (ch.data.startsWith("jn") ? 5.0 : 4.0) : ch.tCodeEnd;
+    // beat D: the move
+    ch.tPE = ch.tDaEnd;
+    ch.tRun0 = ch.tPE + 1.2;
     ch.runStart = i => ch.tRun0 + i * (ch.runDur + ch.gap);
+    ch.tRunEnd = ch.tRun0 + ch.nRuns * (ch.runDur + ch.gap);
+    // beat E: the number
+    ch.tN0 = ch.tRunEnd - .2;
+    ch.dur = ch.tN0 + 2.6 + .2 * ch.big;
 }
-const CPS = 70;   // typing speed of the code panel, characters per second
 
-// State of the run at chapter time t: { dot: [x,y]|null, hop, e (video s into run), real (ms), active }
+// State of the run at chapter time t: { r: run index, e: video s into the run, real: ms }
 function runAt(ch, t) {
     for (let r = 0; r < ch.nRuns; r++) {
         const e = t - ch.runStart(r);
-        if (e < -.3 || e > ch.runDur + .6) continue;
+        if (e < -.3 || e > ch.runDur + .55) continue;
         return { r, e: clamp(e, 0, ch.runDur), raw: e, real: clamp(e, 0, ch.runDur) * ch.F };
     }
     return null;
@@ -588,30 +700,37 @@ function edgePoints(ra, rb) {
     return [exit(ra, ca, cb[0], cb[1]), exit(rb, cb, ca[0], ca[1])];
 }
 const offscreen = p => {
-    const cx = p.x + p.w / 2 - W / 2, cy = p.y + p.h / 2 - H / 2, d = Math.hypot(cx, cy) || 1;
+    const cx = p.x + p.w / 2 - 649, cy = p.y + p.h / 2 - 415, d = Math.hypot(cx, cy) || 1;
     return { x: p.x + cx / d * 1750, y: p.y + cy / d * 1750, w: p.w, h: p.h };
 };
 const Z = { cloud: 0, machine: 1, cyl: 2, lambda: 2, phone: 2, frame: 3, tape: 4, gate: 4, clock: 4, chip: 5, core: 5 };
+// The stage transforms: screen = diagram * s + (ox, oy).
+const FULL = { s: 1.1, ox: 960 - 649 * 1.1, oy: 112 - 128 * 1.1 };     // the diagram fills the stage
+const MAP = { s: .44, ox: 30 - 15 * .44, oy: 430 - 415.5 * .44 };       // the small map beside a focus panel
+const RSTAGE = { s: .62, ox: 800 - 200 * .62, oy: 440 - 415.5 * .62 };  // the compact diagram of the run-through
+const toScreen = (c, p) => [p[0] * c.s + c.ox, p[1] * c.s + c.oy];
 
-// Items of chapter ci at chapter time t: every part with its current rect, text wipe and state.
+// Items of chapter ci at morph time t: every part with its current rect, text wipe and state.
+// The change is staged: parts that leave go first, then parts that stay move and change text, then new parts come.
+const sameText = (a, b) => a.t === b.t && (a.s ?? []).join("|") === (b.s ?? []).join("|") && (a.pin ?? 0) === (b.pin ?? 0);
 function itemsAt(ci, t) {
     const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1];
     const pm = new Map((pv?.parts ?? []).map(p => [p.id, p]));
     const cm = new Map(ch.parts.map(p => [p.id, p]));
     const out = [];
     ch.parts.forEach((p, i) => {
-        const q = pm.get(p.id), dl = (i * .043) % .5;
+        const q = pm.get(p.id), dl = (i * .043) % .3;
         if (q) {
-            const u = ease(seg(t, .15 + dl, 1.9 + dl * .6));
-            out.push({ p, x: lerp(q.x, p.x, u), y: lerp(q.y, p.y, u), w: lerp(q.w, p.w, u), h: lerp(q.h, p.h, u), old: q, k: seg(t, 1.0 + dl, 1.9 + dl), state: "stay", u });
+            const u = ease(seg(t, 1.3 + dl, 2.5 + dl * .6));
+            out.push({ p, x: lerp(q.x, p.x, u), y: lerp(q.y, p.y, u), w: lerp(q.w, p.w, u), h: lerp(q.h, p.h, u), old: q, k: seg(t, 1.6 + dl, 2.5 + dl), state: "stay", u, chg: !sameText(p, q) });
         } else {
-            const o = offscreen(p), u = easeOut(seg(t, .35 + dl, 2.1 + dl * .6));
-            out.push({ p, x: lerp(o.x, p.x, u), y: lerp(o.y, p.y, u), w: p.w, h: p.h, old: undefined, k: 1, state: "in", u });
+            const o = offscreen(p), u = easeOut(seg(t, 2.2 + dl, 3.6 + dl * .6));
+            out.push({ p, x: lerp(o.x, p.x, u), y: lerp(o.y, p.y, u), w: p.w, h: p.h, old: undefined, k: 1, state: "in", u, chg: true });
         }
     });
     (pv?.parts ?? []).forEach((q, i) => {
         if (cm.has(q.id)) return;
-        const o = offscreen(q), dl = (i * .043) % .5, u = ease(seg(t, .1 + dl, 1.5 + dl));
+        const o = offscreen(q), dl = (i * .043) % .3, u = ease(seg(t, .3 + dl, 1.5 + dl));
         if (u < 1) out.push({ p: q, x: lerp(q.x, o.x, u), y: lerp(q.y, o.y, u), w: q.w, h: q.h, old: undefined, k: 1, state: "out", u });
     });
     return out;
@@ -629,12 +748,12 @@ function drawEdgeLabel(e, ra, rb, o) {
     }
 }
 function drawEdge(e, ra, rb, o) {
-    // o: { grow: 0..1 of the drawn length, n: lanes, label, old label, k, hot }
+    // o: { grow: 0..1 of the drawn length, n: lanes now, nMax: lanes at most }
     const [a, b] = edgePoints(ra, rb);
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
     const lanes = Math.max(1, Math.ceil(o.nMax));
     for (let j = 0; j < lanes; j++) {
-        const off = lanes === 1 ? 0 : (j - (lanes - 1) / 2) * 11 * ((o.n - 1) / Math.max(1, o.nMax - 1)) * (lanes > 1 ? 1 : 0);
+        const off = lanes === 1 ? 0 : (j - (lanes - 1) / 2) * 11 * ((o.n - 1) / Math.max(1, o.nMax - 1));
         const x0 = a[0] + nx * off, y0 = a[1] + ny * off, x1 = lerp(x0, b[0] + nx * off, o.grow), y1 = lerp(y0, b[1] + ny * off, o.grow);
         g.save();
         g.lineCap = "round";
@@ -642,12 +761,6 @@ function drawEdge(e, ra, rb, o) {
         g.strokeStyle = e[3].dash ? COL.dim2 : "#6c7389"; g.lineWidth = 4;
         if (e[3].dash) g.setLineDash([10, 8]);
         g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-        g.setLineDash([]);
-        // plugs
-        if (o.grow > .98) {
-            g.fillStyle = "#cfd3e0";
-            for (const [px, py, s] of [[x0, y0, 1], [x1, y1, -1]]) { g.save(); g.translate(px, py); g.rotate(Math.atan2(dy, dx)); g.fillRect(s > 0 ? -2 : -8, -6, 10, 12); g.restore(); }
-        }
         g.restore();
     }
     if (e[3].arrow && o.grow > .5) {
@@ -655,24 +768,25 @@ function drawEdge(e, ra, rb, o) {
         g.save(); g.translate(mx, my); g.rotate(ang); g.fillStyle = COL.yellow;
         g.beginPath(); g.moveTo(11, 0); g.lineTo(-8, -9); g.lineTo(-8, 9); g.closePath(); g.fill(); g.restore();
     }
-    return { a, b };
 }
 
 // ---------------------------------------------------------------- run visuals
-function edgeBetween(ch, a, b) {
-    const e = ch.edges.find(e => (e[1] === a && e[2] === b) || (e[1] === b && e[2] === a));
-    return e;
-}
 const rectOf = (ch, id) => ch.parts.find(p => p.id === id);
+// Where the move is on one hop, in diagram coordinates.
+function hopPoint(ch, h, fr) {
+    if (h.dwell) { const c = rectOf(ch, h.dwell); return [c.x + c.w / 2, c.y + c.h / 2]; }
+    const [pa, pb] = edgePoints(rectOf(ch, h.a), rectOf(ch, h.b));
+    const f2 = h.wait ? seg(fr, .97, 1) : fr;
+    return [lerp(pa[0], pb[0], f2), lerp(pa[1], pb[1], f2)];
+}
 function runVis(ch, t) {
-    const rs = runAt(ch, t), V = { dot: null, glow: {}, hand: undefined, rs, tape: 0, fnOn: false };
+    const rs = runAt(ch, t), V = { dot: null, glow: {}, hand: undefined, rs, tape: 0 };
     // runs finished before t add a cell to the journal tape
     for (let r = 0; r < ch.nRuns; r++) if (t > ch.runStart(r) + ch.runDur) V.tape++;
     if (!rs) return V;
     const real = rs.real;
     let acc = 0;
-    const fnHops = ch.hops.filter(h => h.fn);
-    if (ch.fnPart && fnHops.length) {
+    if (ch.fnPart && ch.hops.some(h => h.fn)) {
         let f0 = 0, f1 = 0, a2 = 0;
         for (const h of ch.hops) { if (h.fn && !f0) f0 = a2 + .0001; a2 += h.ms; if (h.fn) f1 = a2; }
         if (real >= f0 && real <= f1) V.glow[ch.fnPart] = 1;
@@ -681,60 +795,68 @@ function runVis(ch, t) {
     ch.hops.forEach(h => {
         const s0 = acc, s1 = acc + h.ms;
         acc = s1;
-        if (real >= s1) { const sec = (real - s1) / ch.F; const id = h.b ?? h.dwell; V.glow[id] = Math.max(V.glow[id] ?? 0, 1 - seg(sec, 0, .6)); if (h.b === "jnl" || h.dwell === "jnl") V.tape += 0; }
+        if (real >= s1) { const sec = (real - s1) / ch.F; const id = h.b ?? h.dwell; V.glow[id] = Math.max(V.glow[id] ?? 0, 1 - seg(sec, 0, .6)); }
         else if (real >= s0) {
-            const fr = (real - s0) / h.ms;
-            if (h.dwell) { const c = rectOf(ch, h.dwell); V.dot = [c.x + c.w / 2, c.y + c.h / 2]; V.glow[h.dwell] = 1; }
-            else {
-                const ra = rectOf(ch, h.a), rb = rectOf(ch, h.b);
-                const [pa, pb] = edgePoints(ra, rb);
-                const f2 = h.wait ? seg(fr, .97, 1) : fr;
-                V.dot = [lerp(pa[0], pb[0], f2), lerp(pa[1], pb[1], f2)];
-            }
+            V.dot = hopPoint(ch, h, (real - s0) / h.ms);
+            if (h.dwell) V.glow[h.dwell] = 1;
         }
     });
     if (rs.raw >= ch.runDur) V.dot = null;
     if (ch.clockPart) V.hand = (real % ch.clockMs) / ch.clockMs;
     return V;
 }
-
-function drawDiagram(ci, t) {
+function drawDot(x, y, r = 13) {
+    g.save();
+    g.shadowColor = COL.yellow; g.shadowBlur = 22;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = "#fff"; g.fill();
+    g.lineWidth = r * .4; g.strokeStyle = COL.yellow; g.stroke();
+    g.restore();
+}
+// Corner marks around a part that changed in this chapter.
+function marks(it, len, sc) {
+    const m = 9, x = it.x - m, y = it.y - m, w = it.w + 2 * m, h = it.h + 2 * m, L = Math.min(26, w / 3, h / 3) * len;
+    g.save();
+    g.strokeStyle = COL.yellow; g.lineWidth = 3.5 / Math.sqrt(sc); g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath();
+    for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+        g.moveTo(cx + sx * L, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + sy * L);
+    }
+    g.stroke();
+    g.restore();
+}
+const CONTAINER = new Set(["sbcloud", "awscloud", "vm", "proc"]);
+// Draws chapter ci at morph time mt in diagram coordinates (the caller sets the transform).
+// o: { sc: the scale in use, labels: draw edge labels, skip: ids not drawn, mark: 0..1 length of the change marks, n: frame }
+function drawDiagram(ci, mt, V, o) {
     const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1];
-    const items = itemsAt(ci, t), by = new Map(items.map(i => [i.p.id, i]));
-    const V = runVis(ch, t);
-    const prepItem = it => { it.glow = V.glow[it.p.id] ?? 0; it.now = t; it.n = Math.floor((ci * 1000 + t) * 60); it.hand = it.p.id === ch.clockPart ? V.hand : undefined; if (it.p.k === "tape") it.tape = V.tape; return it; };
+    const skip = o.skip ?? new Set();
+    const items = itemsAt(ci, mt).filter(i => !skip.has(i.p.id)), by = new Map(items.map(i => [i.p.id, i]));
+    const prepItem = it => { it.glow = V.glow[it.p.id] ?? 0; it.n = o.n; it.hand = it.p.id === ch.clockPart ? (V.hand ?? 0) : undefined; if (it.p.k === "tape") it.tape = V.tape; return it; };
     const order = [...items].sort((a, b) => Z[a.p.k] - Z[b.p.k]);
     for (const it of order) if (Z[it.p.k] <= 3) { prepItem(it); SHAPES[it.p.k](it); }
-    // edges
     const labels = [];
     const pe = new Map((pv?.edges ?? []).map(e => [e[0], e])), ce = new Map(ch.edges.map(e => [e[0], e]));
     for (const id of new Set([...pe.keys(), ...ce.keys()])) {
         const e = ce.get(id) ?? pe.get(id), a = by.get(e[1]), b = by.get(e[2]);
         if (!a || !b) continue;
         const inCur = ce.has(id), inPrev = pe.has(id);
-        const grow = inCur && inPrev ? 1 : inCur ? ease(seg(t, 1.7, 2.6)) : 1 - ease(seg(t, .1, 1.0));
+        const grow = inCur && inPrev ? 1 : inCur ? ease(seg(mt, 3.3, 4.0)) : 1 - ease(seg(mt, .1, .9));
         if (grow <= .001) continue;
-        const nNew = ce.get(id)?.[3].n ?? 1, nOld = pe.get(id)?.[3].n ?? nNew, u = ease(seg(t, 1.2, 2.2));
-        const eo = { grow, n: lerp(nOld, nNew, u), nMax: Math.max(nOld, nNew), label: e[3].l, old: inPrev && inCur ? pe.get(id)[3].l : undefined, k: seg(t, 1.1, 1.9) };
+        const nNew = ce.get(id)?.[3].n ?? 1, nOld = pe.get(id)?.[3].n ?? nNew, u = ease(seg(mt, 1.6, 2.5));
+        const eo = { grow, n: lerp(nOld, nNew, u), nMax: Math.max(nOld, nNew), label: e[3].l, old: inPrev && inCur ? pe.get(id)[3].l : undefined, k: seg(mt, 1.6, 2.4) };
         drawEdge(e, a, b, eo);
         labels.push([e, a, b, eo]);
     }
     for (const it of order) if (Z[it.p.k] > 3) { prepItem(it); SHAPES[it.p.k](it); }
-    for (const L of labels) drawEdgeLabel(...L);
-    // the move
-    if (V.dot) {
-        const [x, y] = V.dot;
-        g.save();
-        g.shadowColor = COL.yellow; g.shadowBlur = 22;
-        g.beginPath(); g.arc(x, y, 13, 0, 7); g.fillStyle = "#fff"; g.fill();
-        g.lineWidth = 5; g.strokeStyle = COL.yellow; g.stroke();
-        g.restore();
+    if (o.labels) for (const L of labels) drawEdgeLabel(...L);
+    if (o.mark > 0 && pv) {
+        const ch2 = items.filter(i => i.chg && i.state !== "out" && !CONTAINER.has(i.p.id) && i.p.k !== "phone");
+        if (ch2.length <= 8) for (const it of ch2) marks(it, o.mark, o.sc);
     }
-    return V;
+    if (V.dot) drawDot(V.dot[0], V.dot[1]);
 }
 
-// ---------------------------------------------------------------- code panel
-const PX = 1280, PY = 118, PW = 630, PH = 342, RH = 24, CW = 8.4, MAXC = 65;
+// ---------------------------------------------------------------- code tokens
 const KW = new Set(("const let var await async export return if else for while function import new type interface try catch throw of from static int bool void struct " +
     "typedef uint32_t size_t char break continue NULL true false null undefined CREATE TABLE NOT DEFAULT BYTEA TEXT BIGINT INTEGER TIMESTAMP TIMESTAMPTZ PRIMARY KEY CONSTRAINT BEFORE INSERT OR UPDATE ON FOR EACH ROW EXECUTE FUNCTION TRIGGER NOW now").split(" "));
 function tokens(s) {
@@ -761,44 +883,58 @@ function wrapRows(l) {
     return rows.length ? rows : [{ num: String(l[0]), from: 0, to: 0, ind: 0 }];
 }
 const colorsOf = s => { const c = []; for (const [tok, col] of tokens(s)) for (let i = 0; i < tok.length; i++) c.push(col); return c; };
-// Draws one row of a line: characters [from, min(to, nChars)) in token colors blended toward `blend` by `k`.
-function drawRow(x, y, l, r, nChars, colFn) {
-    txt(r.num.padStart(4, " "), x, y, { size: 13, font: MONO, color: COL.dim2 });
+
+// ---------------------------------------------------------------- the focus panels (code, then data)
+// One large panel at a time beside the small map. A panel flies in from the right and flies off.
+const FOC = { x: 600, y: 122, w: 1300, h: 622 };
+const CFS = 21, CRH = 34, CW = tw("M", { size: CFS, font: MONO }), CODE_X = 96, MAXC = Math.floor((FOC.w - CODE_X - 24) / CW);
+function panelBox(R, title, right, sub) {
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 30; g.shadowOffsetY = 12;
+    rrect(R.x, R.y, R.w, R.h, 14); g.fillStyle = "#14161c"; g.fill();
+    g.restore();
+    rrect(R.x, R.y, R.w, R.h, 14); g.lineWidth = 2; g.strokeStyle = "#39405a"; g.stroke();
+    g.save();
+    rrect(R.x, R.y, R.w, R.h, 14); g.clip();
+    g.fillStyle = "#1d2029"; g.fillRect(R.x, R.y, R.w, 64);
+    g.restore();
+}
+function drawRow(x, y, l, r, nChars, colFn, sign, signCol) {
+    txt(r.num.padStart(4, " "), x + 14, y, { size: 16, font: MONO, color: COL.dim2 });
+    if (sign && r.num) txt(sign, x + 72, y, { size: CFS, font: MONO, weight: 700, color: signCol });
     const cols = colorsOf(l[1]);
-    let cx = x + 44 + r.ind * CW, i = r.from;
+    let cx = x + CODE_X + r.ind * CW, i = r.from;
     const end = Math.min(r.to, nChars);
     while (i < end) {
         let j = i;
         while (j < end && cols[j] === cols[i]) j++;
-        txt(l[1].slice(i, j), cx, y, { size: 14, font: MONO, color: colFn(cols[i]) });
+        txt(l[1].slice(i, j), cx, y, { size: CFS, font: MONO, color: colFn(cols[i]) });
         cx += (j - i) * CW; i = j;
     }
     return cx;
 }
-function drawCode(ci, t, n) {
-    const ch = CHAPTERS[ci], sn = ch.sn;
+function drawCode(ch, t, n, R) {
+    const sn = ch.sn;
+    panelBox(R);
     g.save();
-    rrect(PX, PY, PW, PH, 12); g.fillStyle = "#14161c"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#2f3342"; g.stroke();
-    g.clip();
-    g.fillStyle = "#1d2029"; g.fillRect(PX, PY, PW, 52);
-    const file = sn.file, maxC = Math.floor((PW - 30) / 8.4);
-    const shownFile = file.length > maxC ? "\u2026" + file.slice(file.length - maxC + 1) : file;
-    txt(shownFile, PX + 15, PY + 22, { size: 14, font: MONO, color: COL.text });
-    const others = sn.files.filter(f => f !== file).map(f => f.split("/").pop());
-    txt(`${sn.label}${others.length ? "   also: " + others.join(", ") : ""}`, PX + 15, PY + 43, { size: 13, font: MONO, color: COL.yellow });
-    let y = PY + 52 + 24;
-    const redP = seg(t, ch.tType0 > 1.5 ? .6 : .2, 1.2), colP = ease(seg(t, 1.2, 1.9));
+    rrect(R.x, R.y, R.w, R.h, 14); g.clip();
+    txt("code", R.x + 22, R.y + 41, { size: 24, weight: 700, color: COL.yellow });
+    const others = sn.files.filter(f => f !== sn.file).map(f => f.split("/").pop());
+    txt(sn.file, R.x + 100, R.y + 40, { size: 20, font: MONO, color: COL.text });
+    txt(`${sn.label}${others.length ? "   also: " + others.join(", ") : ""}`, R.x + R.w - 22, R.y + 40, { size: 18, font: MONO, color: COL.dim, align: "right" });
+    let y = R.y + 64 + 44;
+    const redP = seg(t, ch.tD0 + .3, ch.tD0 + .9), colP = ease(seg(t, ch.tD0 + 1.25, ch.tD0 + 1.85));
     sn.rem.forEach(l => {
         for (const r of wrapRows(l)) {
             const sc = 1 - colP;
             if (sc <= 0) continue;
             g.save();
-            g.beginPath(); g.rect(PX, y - 18, PW, RH * sc); g.clip();
-            g.fillStyle = `rgba(255,93,93,${.18 * redP})`; g.fillRect(PX, y - 18, PW, RH);
-            const cx = drawRow(PX + 12, y, l, r, 1e9, c => lerpCol(c, COL.red, redP));
-            if (redP > .6) { g.fillStyle = COL.red; g.fillRect(PX + 12 + 44 + r.ind * CW, y - 5, Math.max(0, cx - PX - 56 - r.ind * CW), 2); }
+            g.beginPath(); g.rect(R.x, y - 25, R.w, CRH * sc); g.clip();
+            g.fillStyle = `rgba(255,93,93,${.2 * redP})`; g.fillRect(R.x, y - 25, R.w, CRH);
+            const cx = drawRow(R.x, y, l, r, 1e9, c => lerpCol(c, COL.red, redP), redP > .5 ? "-" : "", COL.red);
+            if (redP > .6) { g.fillStyle = COL.red; g.fillRect(R.x + CODE_X + r.ind * CW, y - 7, Math.max(0, cx - R.x - CODE_X - r.ind * CW), 2); }
             g.restore();
-            y += RH * sc;
+            y += CRH * sc;
         }
     });
     let typed = Math.max(0, t - ch.tType0) * CPS, done = 0;
@@ -809,19 +945,102 @@ function drawCode(ci, t, n) {
         if (typed > 0) {
             rows.forEach(r => {
                 if (r.from > nc) return;
-                g.fillStyle = `rgba(126,224,129,${.12 * (1 - settle)})`; g.fillRect(PX, y - 18, PW, RH);
-                const cx = drawRow(PX + 12, y, l, r, nc, c => lerpCol(GREEN, c, settle));
-                if (nc < len && nc >= r.from && nc <= r.to && Math.floor(n / 15) % 2 === 0) { g.fillStyle = GREEN; g.fillRect(cx + 1, y - 14, 7, 18); }
-                y += RH;
+                g.fillStyle = `rgba(126,224,129,${.16 - .09 * settle})`; g.fillRect(R.x, y - 25, R.w, CRH);
+                const cx = drawRow(R.x, y, l, r, nc, c => lerpCol(GREEN, c, settle), "+", GREEN);
+                if (nc < len && nc >= r.from && nc <= r.to && Math.floor(n / 15) % 2 === 0) { g.fillStyle = GREEN; g.fillRect(cx + 2, y - 20, 10, 26); }
+                y += CRH;
             });
         }
         typed -= len; done += len;
     });
+    txt("real lines from git at this commit", R.x + 22, R.y + R.h - 18, { size: 17, color: COL.dim2 });
     g.restore();
 }
 
 // ---------------------------------------------------------------- data panel (sample data)
-const DX = 1280, DY = 472, DW = 630, DH = 233, DRH = 18;
+const DRH = 42;
+function drawData(ci, s, R) {
+    const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1];
+    if (ch.data.startsWith("jn")) return drawJournal(ch, s, R);
+    const cur = dataRows(ch), prv = pv ? dataRows(pv) : null;
+    panelBox(R);
+    g.save();
+    rrect(R.x, R.y, R.w, R.h, 14); g.clip();
+    wipe(cur.title, prv?.title, seg(s, .3, 1.1), R.x + 22, R.y + 42, { size: 26, weight: 700, color: COL.yellow });
+    const ck = new Set(cur.rows.map(r => r.k)), pk = new Set((prv?.rows ?? []).map(r => r.k));
+    const merged = [...cur.rows];
+    (prv?.rows ?? []).forEach((r, j) => { if (!ck.has(r.k)) merged.splice(Math.min(j, merged.length), 0, { ...r, gone: true }); });
+    let y = R.y + 64 + 50;
+    for (const r of merged) {
+        const isNew = !r.gone && !pk.has(r.k);
+        const sc = r.gone ? 1 - ease(seg(s, 1.1, 1.7)) : isNew && prv ? ease(seg(s, 1.7, 2.3)) : isNew ? ease(seg(s, .2, .9)) : 1;
+        if (sc <= .001) continue;
+        g.save();
+        g.beginPath(); g.rect(R.x, y - 30, R.w, DRH * sc); g.clip();
+        if (r.hdr) txt(r.hdr, R.x + 30, y, { size: 22, weight: 700, color: COL.dim });
+        else {
+            const redP = r.gone ? seg(s, .5, 1.0) : 0;
+            if (r.gone) { g.fillStyle = `rgba(255,93,93,${.2 * redP})`; g.fillRect(R.x, y - 29, R.w, DRH - 2); }
+            else if ((r.hi || isNew) && prv) { g.fillStyle = "rgba(126,224,129,.13)"; g.fillRect(R.x, y - 29, R.w, DRH - 2); }
+            txt(r.a, R.x + 30, y, { size: 24, font: MONO, color: r.gone ? lerpCol(COL.text, COL.red, redP) : COL.text });
+            txt(r.b, R.x + 400, y, { size: 21, font: MONO, color: COL.dim2 });
+            txt(r.c, R.x + 620, y, { size: 24, font: MONO, color: r.gone ? lerpCol("#e0a07a", COL.red, redP) : "#e0a07a" });
+        }
+        g.restore();
+        y += DRH * sc;
+    }
+    txt("column names and types: the schema at this commit. The values are sample data.", R.x + 22, R.y + R.h - 18, { size: 17, color: COL.dim2 });
+    g.restore();
+}
+
+// ---------------------------------------------------------------- journal record (M11 on)
+// One batch as a strip of bytes: each field is a box with its name and size under it.
+function journalStrip(J, x, y, w, reveal, o = {}) {
+    const all = [...J.hdr.map(f => ({ f, h: 1 })), ...J.pay.map(f => ({ f, h: 0 }))];
+    const total = all.reduce((a, c) => a + c.f[0], 0), px = w / total, ch = o.cell ?? 56;
+    txt("header", x, y - 10, { size: 18, color: COL.cyan });
+    txt("payload", x + J.hdr.reduce((a, f) => a + f[0], 0) * px, y - 10, { size: 18, color: COL.green });
+    let cx = x;
+    all.forEach((c, i) => {
+        const [nb, name, bytes] = c.f, cw = nb * px;
+        const sum = name.startsWith("CRC") || name.startsWith("FNV");
+        const col = c.h ? (sum ? COL.yellow : COL.cyan) : COL.green;
+        if ((cx - x) / w <= reveal) {
+            g.fillStyle = sum ? "#3a3218" : "#1f232d"; g.fillRect(cx + 1, y, cw - 2, ch);
+            g.strokeStyle = col; g.lineWidth = sum ? 3.5 : 2; g.strokeRect(cx + 1, y, cw - 2, ch);
+            bytes.forEach((b, j) => txt(hx(b), cx + (j + .5) * (cw / bytes.length), y + ch / 2 + 8, { size: Math.min(22, cw / bytes.length / 1.6), font: MONO, align: "center" }));
+            const ly = y + ch + 34 + (i % 3) * 28;
+            g.strokeStyle = "#3c4150"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + cw / 2, y + ch); g.lineTo(cx + cw / 2, ly - 20); g.stroke();
+            txt(`${name} ${nb}B`, cx + cw / 2, ly, { size: 19, font: MONO, color: col, align: "center" });
+        }
+        cx += cw;
+    });
+}
+function drawJournal(ch, s, R) {
+    const fmt = ch.data === "jn12" ? 3 : 1;
+    panelBox(R);
+    g.save();
+    rrect(R.x, R.y, R.w, R.h, 14); g.clip();
+    txt("sample data: one journal batch (one move)", R.x + 22, R.y + 42, { size: 26, weight: 700, color: COL.yellow });
+    const J1 = journalFields(1), x = R.x + 30, w = R.w - 60;
+    if (fmt === 1) {
+        txt("format 1", x, R.y + 120, { size: 24, weight: 700, font: MONO });
+        journalStrip(J1, x, R.y + 170, w, ease(seg(s, .3, 2.6)));
+        txt(J1.note, x, R.y + 400, { size: 23 });
+        txt("field names and sizes: journal.h at 439020093. The bytes are sample data.", R.x + 22, R.y + R.h - 18, { size: 17, color: COL.dim2 });
+    } else {
+        // the old record moves up and the new one opens under it
+        const J3 = journalFields(3);
+        txt("before: format 1", x, R.y + 104, { size: 21, weight: 700, font: MONO, color: COL.dim });
+        g.save(); g.globalAlpha = .75; journalStrip(J1, x, R.y + 140, w, 1, { cell: 40 }); g.restore();
+        txt("now: format 3", x, R.y + 318, { size: 24, weight: 700, font: MONO });
+        journalStrip(J3, x, R.y + 360, w, ease(seg(s, .6, 3.2)));
+        txt(J3.note, x, R.y + 548, { size: 22 });
+        txt("field names and sizes: journal.h at 9c5057b64. The bytes are sample data.", R.x + 22, R.y + R.h - 18, { size: 17, color: COL.dim2 });
+    }
+    g.restore();
+}
+
 const HEX = "02 0c 3a 91 7e 15 d4 a0 \u2026";
 function sample(name, type) {
     const num = /INT|BIGINT|^n$/i.test(type);
@@ -832,7 +1051,7 @@ function sample(name, type) {
         bot_lease_token: "NULL", bot_lease_until: "NULL", created_at: /TIMESTAMP/i.test(type) ? "2026-06-22 10:15:03" : "1792311234567",
         updated_at: /TIMESTAMP/i.test(type) ? "2026-06-22 10:15:41" : "1792311271902", last_commit_at: /TIMESTAMP/i.test(type) ? "2026-06-22 10:15:41" : "1792311271902",
         game_seed: "'7f3a\u2026' (64 hex)", seed: "NULL", needs_bots: /BOOL/i.test(type) ? "true" : "1", round_epoch: "38", log_from: "0",
-        pk: "'GAME#k3p9x2'", sk: "'ROW'", game_id: "'k3p9x2'", lock_id: "'b1d2\u2026'", acquired_at: "2026-06-22 10:15:40",
+        pk: "'GAME#k3p9x2'", sk: "'ROW'", game_id: "'k3p9x2'", lock_id: "'b1d2\u2026'", acquired_at: "2025-08-07 10:15:40",
         state: /BYTEA|BLOB|^b$/i.test(type) ? "\\x" + HEX : "'020c3a917e\u2026'", roster: "\\x01 \u2026 (1227 bytes)",
         logs_packed: /BYTEA|BLOB|^b$/i.test(type) ? "\\x\u2026 (records + u48 ms)" : "'\u2026' (hex)",
     };
@@ -865,39 +1084,7 @@ function dataRows(ch) {
     }
     return { title, rows };
 }
-function drawDataPanel(ci, t) {
-    const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1];
-    const cur = dataRows(ch), prv = pv ? dataRows(pv) : null;
-    if (ch.data && ch.data.startsWith("jn")) return drawJournal(ci, t);
-    if (!cur && !prv) return;
-    g.save();
-    rrect(DX, DY, DW, DH, 12); g.fillStyle = "#14161c"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#2f3342"; g.stroke(); g.clip();
-    txt(cur?.title ?? prv.title, DX + 15, DY + 26, { size: 18, weight: 700, color: COL.yellow });
-    const ck = new Set((cur?.rows ?? []).map(r => r.k)), pk = new Set((prv?.rows ?? []).map(r => r.k));
-    const merged = [...(cur?.rows ?? [])];
-    (prv?.rows ?? []).forEach((r, j) => { if (!ck.has(r.k) && !(pv?.data?.startsWith("jn"))) merged.splice(Math.min(j, merged.length), 0, { ...r, gone: true }); });
-    let y = DY + 50;
-    for (const r of merged) {
-        const sc = r.gone ? 1 - ease(seg(t, .5, 1.3)) : !pk.has(r.k) && prv && !(pv.data?.startsWith("jn")) ? ease(seg(t, 2.2, 3.0)) : 1;
-        if (sc <= .001) continue;
-        g.save();
-        g.beginPath(); g.rect(DX, y - 16, DW, DRH * sc); g.clip();
-        if (r.hdr) txt(r.hdr, DX + 15, y, { size: 15, weight: 700, color: COL.dim });
-        else {
-            if (r.gone) { g.fillStyle = "rgba(255,93,93,.2)"; g.fillRect(DX, y - 15, DW, DRH); }
-            else if (r.hi && prv) { const hp = seg(t, 2.6, 3.6); g.fillStyle = `rgba(255,209,102,${.22 * (1 - hp * .6)})`; g.fillRect(DX, y - 15, DW, DRH); }
-            txt(r.a, DX + 15, y, { size: 15, font: MONO, color: r.gone ? COL.red : COL.text });
-            txt(r.b, DX + 215, y, { size: 14, font: MONO, color: COL.dim2 });
-            txt(r.c, DX + 330, y, { size: 15, font: MONO, color: r.gone ? COL.red : "#e0a07a" });
-        }
-        g.restore();
-        y += DRH * sc;
-    }
-    txt("names and types from the schema at this commit", DX + 15, DY + DH - 8, { size: 13, color: COL.dim2 });
-    g.restore();
-}
 
-// ---------------------------------------------------------------- journal strip (M11 on)
 function crc32c(bytes) {
     let c = ~0 >>> 0;
     for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0x82F63B78 & -(c & 1)); }
@@ -923,37 +1110,6 @@ function journalFields(fmt) {
     const body = [0x5C, 0x11, 0xA7, 0x03, 0x90, 0x4E, 0x2B, 0xF0, 0x18];
     const hdr4 = [0x4A, 1, ...le(body.length, 2)];
     return { hdr: [[1, "'J'", [0x4A]], [1, "fmt", [1]], [2, "len", le(body.length, 2)], [4, "FNV-1a", le(fnv1a32([...hdr4, ...body]), 4)]], pay: [[body.length, "coded payload (replay coder)", body]], note: "the payload is one coded integer. FNV-1a 32 covers the header and the payload.", sizes: true };
-}
-function drawJournal(ci, t) {
-    const ch = CHAPTERS[ci], fmt = ch.data === "jn12" ? 3 : 1;
-    const J = journalFields(fmt);
-    g.save();
-    rrect(DX, DY, DW, DH, 12); g.fillStyle = "#14161c"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#2f3342"; g.stroke(); g.clip();
-    txt("sample data: one journal batch (one move)", DX + 15, DY + 26, { size: 18, weight: 700, color: COL.yellow });
-    txt(fmt === 3 ? "format 3" : "format 1", DX + DW - 15, DY + 26, { size: 16, font: MONO, color: COL.dim, align: "right" });
-    const all = [...J.hdr.map(f => ({ f, h: 1 })), ...J.pay.map(f => ({ f, h: 0 }))];
-    const total = all.reduce((a, c) => a + c.f[0], 0), px = (DW - 30) / total;
-    let x = DX + 15;
-    const reveal = ease(seg(t, 1.0, 3.0));
-    all.forEach((c, i) => {
-        const [n, name, bytes] = c.f, w = n * px;
-        const shown = (x - DX - 15) / (DW - 30) <= reveal;
-        const col = c.h ? (name.startsWith("CRC") || name.startsWith("FNV") ? COL.yellow : COL.cyan) : COL.green;
-        if (shown) {
-            g.fillStyle = "#1f232d"; g.fillRect(x + 1, DY + 56, w - 2, 34);
-            g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x + 1, DY + 56, w - 2, 34);
-            bytes.forEach((b, j) => txt(hx(b), x + (j + .5) * (w / bytes.length), DY + 79, { size: Math.min(15, w / bytes.length / 1.5), font: MONO, align: "center" }));
-            const ly = DY + 112 + (i % 3) * 22;
-            g.strokeStyle = "#3c4150"; g.lineWidth = 1; g.beginPath(); g.moveTo(x + w / 2, DY + 90); g.lineTo(x + w / 2, ly - 14); g.stroke();
-            txt(`${name} ${n}B`, x + w / 2, ly, { size: 14, font: MONO, color: col, align: "center" });
-        }
-        x += w;
-    });
-    txt("header", DX + 15, DY + 50, { size: 13, color: COL.cyan });
-    txt("payload", DX + 15 + J.hdr.reduce((a, f) => a + f[0], 0) * px, DY + 50, { size: 13, color: COL.green });
-    txt(J.note, DX + 15, DY + DH - 44, { size: 15, color: COL.text });
-    txt("record names and sizes: " + (fmt === 3 ? "journal.h at 9c5057b64" : "journal.h at 439020093") + "; bytes are sample data", DX + 15, DY + DH - 14, { size: 13, color: COL.dim2 });
-    g.restore();
 }
 
 // ---------------------------------------------------------------- the one graph
@@ -997,6 +1153,7 @@ function drawGraph(R, o) {
         const px = X(o.cur);
         g.strokeStyle = COL.yellow; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(px, y + padT - 10); g.lineTo(px, y + h - padB); g.stroke(); g.setLineDash([]);
         for (const s of o.series) { g.beginPath(); g.arc(px, Y(s.val(ORDER[o.cur])), o.big ? 14 : 8, 0, 7); g.lineWidth = 3; g.strokeStyle = COL.yellow; g.stroke(); }
+        if (o.pulse > 0 && o.pulse < 1) for (const s of o.series) { g.save(); g.globalAlpha = 1 - o.pulse; g.beginPath(); g.arc(px, Y(s.val(ORDER[o.cur])), 8 + 46 * o.pulse, 0, 7); g.lineWidth = 4; g.strokeStyle = COL.yellow; g.stroke(); g.restore(); }
         txt(S(ORDER[o.cur]), px, y + h - 6, { size: o.big ? 22 : 13, weight: 700, color: COL.yellow, align: "center" });
     }
     // legend
@@ -1009,82 +1166,283 @@ const SAT = k => D(k).sat, HUM = k => D(k).hum;
 const tickRate = d => d === 0 ? "1" : d === 1 ? "10" : d === 2 ? "100" : d === 3 ? "1k" : d === 4 ? "10k" : "100k";
 const tickTime = d => ({ 3: "1 s", 2: "100 ms", 1: "10 ms", 0: "1 ms", "-1": "100 us", "-2": "10 us" })[d];
 const SRV = k => D(k).srv;
-const CORNER = { x: 1280, y: 718, w: 630, h: 266 };
-const rateOpts = (upto, cur, R, big) => ({ title: "moves/s (log)", lo: 0, hi: 5, tick: tickRate, upto, cur, big, line: [DATA.offered, big ? "48 offered" : ""],
+const CORNER = { x: 1280, y: 756, w: 630, h: 234 };
+const rateOpts = (upto, cur, big) => ({ title: "moves/s (log)", lo: 0, hi: 5, tick: tickRate, upto, cur, big, line: [DATA.offered, big ? "48 offered" : ""],
     series: [{ name: "saturation", col: "#ffffff", val: SAT }, { name: "human pace", col: "#ff8fb0", val: HUM, dash: 1 }] });
 
-// ---------------------------------------------------------------- chapter scene
-function chapterScene(ci, t, n) {
-    const ch = CHAPTERS[ci];
-    background();
-    const V = drawDiagram(ci, t);
-    drawCode(ci, t, n);
-    drawDataPanel(ci, t);
-    // title bar
-    g.fillStyle = COL.bg; g.fillRect(0, 0, 1280, 118);
-    const nm = S(ch.key), d = D(ch.key);
-    const ts = seg(t, 0, .5);
-    txt(nm, 30, 66, { size: 52, weight: 800, color: ch.fam });
-    txt(ch.title, 30 + tw(nm, { size: 52, weight: 800 }) + 22, 66, { size: 36, weight: 700 });
-    txt(`${d.date}    ${d.commit}    RESULTS row ${ch.key}`, 30, 100, { size: 22, font: MONO, color: COL.dim });
-    // time scale label and fast-forward symbol (frame-driven blink)
-    g.fillStyle = COL.bg; g.fillRect(1290, 0, 630, 112);
-    txt("1 s = 1 ms", 1890, 52, { size: 38, weight: 800, font: MONO, align: "right", color: COL.yellow });
-    txt("1 s of video = 1 ms of real time", 1890, 82, { size: 20, color: COL.dim, align: "right" });
-    if (ch.F > 1 && V.rs && n % 30 < 15) {
-        const x0 = 1440, y0 = 24;
-        g.fillStyle = COL.yellow;
-        for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(x0 + i * 26, y0); g.lineTo(x0 + i * 26 + 24, y0 + 16); g.lineTo(x0 + i * 26, y0 + 32); g.closePath(); g.fill(); }
-    }
-    if (ch.F > 1 && V.rs) txt(`x${ch.F}`, 1440 + 60, 54, { size: 34, weight: 800, font: MONO, color: COL.yellow });
-    // bottom block
-    drawGraph(CORNER, { ...rateOpts(ci + clamp(seg(t, .3, 1.0)), ci, CORNER, false) });
-    const bx = 40;
-    const lines = splitLines(ch.change, 1190, { size: 23, weight: 600 });
-    lines.forEach((l, i) => txt(l, bx, 748 + i * 29, { size: 23, weight: 600, color: COL.yellow }));
-    const p50 = ch.key === "M-6" ? "move 1.14 ms + timer wait 993 ms" : `move p50 ${fmtLat(d.p50)}`;
-    const vid = ch.total >= 1000 ? (ch.total / 1000).toFixed(2) : ch.total >= 10 ? ch.total.toFixed(0) : ch.total.toFixed(2);
-    txt(`${p50} = ${vid} s at 1 s = 1 ms${ch.F > 1 ? `, shown x${ch.F}` : ""}`, bx, 822, { size: 24, font: MONO });
-    const real = V.rs ? V.rs.real : (t > ch.tRun0 + ch.nRuns * (ch.runDur + ch.gap) ? ch.total : 0);
-    txt(`elapsed ${real >= 100 ? real.toFixed(0) : real.toFixed(2)} ms`, bx, 862, { size: 34, weight: 700, font: MONO, color: COL.cyan });
-    g.fillStyle = "#222631"; g.fillRect(bx + 380, 840, 700, 16);
-    g.fillStyle = COL.cyan; g.fillRect(bx + 380, 840, 700 * clamp(real / ch.total), 16);
-    const hum = d.hum >= 10 ? d.hum.toFixed(1) : d.hum.toFixed(1);
-    txt(`human pace ${hum} moves/s   (${d.humSub})`, bx, 900, { size: 22, color: COL.text });
-    txt(`saturation ${fmtRate(d.sat)} moves/s   (${d.satSub})`, bx, 928, { size: 22, color: COL.text });
-    txt(`${d.what} ${fmtSrv(d.srv)}`, bx, 956, { size: 22, color: COL.dim });
-}
+// ---------------------------------------------------------------- the top bar and the bottom band (always on screen)
 function splitLines(s, maxW, o) {
     const lines = []; let cur = "";
     for (const wd of s.split(" ")) { const tr = cur ? cur + " " + wd : wd; if (tw(tr, o) > maxW && cur) { lines.push(cur); cur = wd; } else cur = tr; }
     lines.push(cur); return lines;
 }
+function ffSymbol(x, y, h) {
+    g.fillStyle = COL.yellow;
+    for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(x + i * h * .8, y); g.lineTo(x + i * h * .8 + h * .75, y + h / 2); g.lineTo(x + i * h * .8, y + h); g.closePath(); g.fill(); }
+}
+function drawTop(ci, t, V, n) {
+    const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1], d = D(ch.key);
+    g.fillStyle = COL.bg; g.fillRect(0, 0, W, 108);
+    const k = seg(t, .2, 1.0), nm = S(ch.key);
+    const wn = Math.max(tw(nm, { size: 56, weight: 800 }), pv ? tw(S(pv.key), { size: 56, weight: 800 }) * (1 - k) : 0);
+    wipe(nm, pv ? S(pv.key) : undefined, k, 30, 66, { size: 56, weight: 800, color: ch.fam });
+    wipe(ch.title, pv?.title, k, 30 + wn + 24, 64, { size: 36, weight: 700 });
+    wipe(`${d.date}   commit ${d.commit}`, pv ? `${D(pv.key).date}   commit ${D(pv.key).commit}` : undefined, k, 32, 97, { size: 20, font: MONO, color: COL.dim });
+    // the time scale: always here. A run adds its speed: x1, or the blinking fast-forward mark and the factor.
+    txt("1 s = 1 ms", 1890, 56, { size: 40, weight: 800, font: MONO, align: "right", color: COL.yellow });
+    txt("1 s of video = 1 ms of real time", 1890, 90, { size: 20, color: COL.dim, align: "right" });
+    if (V.rs) {
+        if (ch.F > 1) {
+            if (n % 30 < 15) ffSymbol(1380, 22, 40);
+            txt(`x${ch.F}`, 1455, 58, { size: 44, weight: 800, font: MONO, color: COL.yellow });
+            txt("fast-forward", 1380, 90, { size: 20, color: COL.yellow });
+        } else {
+            txt("x1", 1455, 58, { size: 44, weight: 800, font: MONO, color: COL.cyan });
+            txt("real scale", 1455, 90, { size: 20, color: COL.cyan });
+        }
+    }
+}
+const fmtMs = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+const p50Label = ch => ch.key === "M-6" ? "move 1.14 ms + wait for the timer 993 ms" : `move p50 ${fmtLat(D(ch.key).p50)}`;
+function tile(x, label, nw, od, k, sub, oldSub, col) {
+    txt(label, x, 866, { size: 20, color: COL.dim });
+    wipe(nw, od, k, x, 928, { size: 58, weight: 800, color: col });
+    wipe(sub, oldSub, k, x, 962, { size: 19, color: COL.dim2 });
+}
+const humSub = d => d.humSub.replace(", line = 48 offered", "");
+function drawBand(ci, t, V) {
+    const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1], d = D(ch.key), pd = pv ? D(pv.key) : null;
+    g.fillStyle = COL.bg; g.fillRect(0, 750, W, H - 750);
+    // the move timer
+    const kT = seg(t, ch.tRun0 - 1.0, ch.tRun0 - .4), before = t < ch.tRun0 - 1.0;
+    const real = before ? (pv ? pv.total : 0) : V.rs ? V.rs.real : (t > ch.tRunEnd - ch.gap ? ch.total : (t > ch.tRun0 ? ch.total : 0));
+    const tot = before && pv ? pv.total : ch.total;
+    txt("one move, seat A to seat B", 300, 780, { size: 19, color: COL.dim });
+    wipe(p50Label(ch), pv ? p50Label(pv) : undefined, kT, 1240, 780, { size: 20, font: MONO, align: "right" });
+    txt(`${fmtMs(real)} ms`, 40, 812, { size: 40, weight: 700, font: MONO, color: COL.cyan });
+    g.fillStyle = "#222631"; g.fillRect(300, 792, 940, 18);
+    g.fillStyle = COL.cyan; g.fillRect(300, 792, 940 * clamp(real / tot), 18);
+    // the three numbers: they change in place when the row's point lands
+    const k = seg(t, ch.tN0 + .2, ch.tN0 + 1.0);
+    tile(40, "saturation, moves/s", fmtRate(d.sat), pd ? fmtRate(pd.sat) : "-", k, d.satSub, pd ? pd.satSub : "", "#ffffff");
+    tile(440, "human pace, moves/s (48 offered)", d.hum.toFixed(1), pd ? pd.hum.toFixed(1) : "-", k, humSub(d), pd ? humSub(pd) : "", "#ff8fb0");
+    tile(860, "server time per move", fmtSrv(d.srv), pd ? fmtSrv(pd.srv) : "-", k, d.what, pd ? pd.what : "", COL.cyan);
+    // the graph
+    const land = seg(t, ch.tN0 + .2, ch.tN0 + .9);
+    drawGraph(CORNER, { ...rateOpts(ci + land, land > 0 ? ci : ci - 1, false), pulse: seg(t, ch.tN0 + .3, ch.tN0 + 1.8) });
+}
 
-// ---------------------------------------------------------------- title and closing scenes
+// ---------------------------------------------------------------- chapter scene
+function chapterScene(ci, t, n) {
+    const ch = CHAPTERS[ci];
+    background();
+    // the camera: the full stage, or the small map while a panel has the focus
+    const u = ease(seg(t, ch.tC0, ch.tC0 + .7)) - ease(seg(t, ch.tPE + .15, ch.tPE + .9));
+    const cam = { s: lerp(FULL.s, MAP.s, u), ox: lerp(FULL.ox, MAP.ox, u), oy: lerp(FULL.oy, MAP.oy, u) };
+    const V = runVis(ch, t);
+    const mt = t / ch.mk + ch.m0;
+    const mark = seg(mt, MORPH - .3, MORPH + .1) * (1 - seg(t, ch.tPE + .15, ch.tPE + .5));
+    g.save();
+    g.translate(cam.ox, cam.oy); g.scale(cam.s, cam.s);
+    drawDiagram(ci, mt, V, { sc: cam.s, labels: u < .4, mark, n });
+    g.restore();
+    // the focus panels
+    const cin = easeOut(seg(t, ch.tC0 + .25, ch.tC0 + .95));
+    if (cin > 0) {
+        const cout = ch.dataBeat ? ease(seg(t, ch.tDa0, ch.tDa0 + .5)) : ease(seg(t, ch.tPE, ch.tPE + .6));
+        const R = { ...FOC, x: FOC.x + (1 - cin) * 1400 + (ch.dataBeat ? 0 : cout * 1400), y: FOC.y - (ch.dataBeat ? cout * 760 : 0) };
+        if (cout < 1) drawCode(ch, t, n, R);
+    }
+    if (ch.dataBeat) {
+        const din = easeOut(seg(t, ch.tDa0 + .15, ch.tDa0 + .65)), dout = ease(seg(t, ch.tPE, ch.tPE + .6));
+        if (din > 0 && dout < 1) drawData(ci, t - ch.tDa0 - .6, { ...FOC, x: FOC.x + (1 - din) * 1400 + dout * 1400 });
+    }
+    drawTop(ci, t, V, n);
+    drawBand(ci, t, V);
+}
+
+// ---------------------------------------------------------------- title scene
 function titleScene(t) {
     background();
-    txt("The foolish backend, 14 builds", W / 2, 360, { size: 84, weight: 800, align: "center" });
-    txt("From one Express process to one small machine", W / 2, 440, { size: 40, align: "center", color: COL.dim });
-    const a = seg(t, 1.5, 2.5);
-    g.save(); g.globalAlpha = a;
-    txt("1 s of video = 1 ms of real time", W / 2, 560, { size: 54, weight: 800, font: MONO, align: "center", color: COL.yellow });
-    txt("A move that takes longer than about 4 s of video plays fast-forwarded. The speed is shown.", W / 2, 620, { size: 30, align: "center" });
-    g.restore();
+    txt("The foolish backend, 14 builds", W / 2, 300, { size: 84, weight: 800, align: "center" });
+    txt("From one Express process to one small machine", W / 2, 380, { size: 40, align: "center", color: COL.dim });
     const L = [[EXP, "Express"], [SB, "Supabase"], [LAM, "Lambda"], [VM, "one VM"]];
-    L.forEach(([c, nme], i) => { const x = W / 2 - 450 + i * 240; g.fillStyle = c; g.fillRect(x, 730, 26, 26); txt(nme, x + 40, 753, { size: 30 }); });
+    L.forEach(([c, nme], i) => { const x = W / 2 - 450 + i * 240; g.fillStyle = c; g.fillRect(x, 450, 26, 26); txt(nme, x + 40, 473, { size: 30 }); });
+    const a = easeOut(seg(t, 3.0, 3.8));
+    const y = lerp(H + 100, 620, a);
+    txt("1 s of video = 1 ms of real time", W / 2, y, { size: 56, weight: 800, font: MONO, align: "center", color: COL.yellow });
+    txt("A move that takes longer than about 4 s of video plays fast-forwarded. The factor is shown.", W / 2, y + 62, { size: 30, align: "center" });
+    const b = easeOut(seg(t, 6.4, 7.2));
+    const y2 = lerp(H + 100, 830, b);
+    txt("The rows are M0 to M13 here. RESULTS.md names the same rows M-6 to M7.", W / 2, y2, { size: 26, align: "center", color: COL.dim });
+    txt("M1 and M8 stall as shipped. They appear as M1fix and M8fix, each with one small patch.", W / 2, y2 + 40, { size: 26, align: "center", color: COL.dim });
 }
+
+// ---------------------------------------------------------------- the run-through at one scale
+const RACE_MS_PER_S = 10;      // the one fixed scale of the run-through: real ms in 1 s of video. Change it here only.
+const NET_MS = 70;             // the us-west-2 to us-east-1 round trip (RESULTS.md, "The vantage points")
+// Move p50 as a player in us-west-2 sees it (arm r2). hum96 where the row made moves there; hum40 for the two rows
+// where hum96 at r2 made no move in the window (M-5fix) or only queued (M-4).
+const R2 = {
+    "M-6": [72.9, "hum96"], "M-5fix": [1354, "hum40"], "M-4": [1095, "hum40"], "M-3": [423.3, "hum96"], "M-2": [389.6, "hum96"],
+    "M-1": [264.7, "hum96"], "M0": [158.2, "hum96"], "M1": [180.4, "hum96"], "M2fix": [146.2, "hum96"], "M3": [97.8, "hum96"],
+    "M4": [71.7, "hum96"], "M5": [70.3, "hum96"], "M6": [70.4, "hum96"], "M7": [70.3, "hum96"],
+};
+const RACE = { intro: 7.5, tin: 1.2, tout: .7, tail: 1.5, dur: 0 };
+const RSKIP = new Set(["A", "B", "C", "vercel"]);
+// The path of the move inside the server for the run-through: the chapter's hops between the two phones, then the
+// way back to the entry part (the answer goes to the mover). M1fix and M2 repeat the REST block restN times.
+function racePath(ch) {
+    const inner = ch.hops.slice(1, -1).map(h => h.dwell ? { dwell: h.dwell } : { a: h.a, b: h.b });
+    const entry = ch.hops[0].b;
+    let path = inner;
+    if (ch.restN) {
+        const i = inner.findIndex(h => h.a === "edge" && h.b === "pgrest");
+        path = [...inner.slice(0, i), ...Array.from({ length: ch.restN }, () => inner.slice(i, i + 4)).flat(), ...inner.slice(i + 4)];
+    }
+    path = [...path];
+    let pos = entry;
+    for (const h of path) if (h.b) pos = h.b;
+    for (let guard = 0; pos !== entry && guard < 8; guard++) { const h = inner.find(h => h.b === pos); path.push({ a: pos, b: h.a }); pos = h.a; }
+    if (!path.length) path = [{ dwell: entry }];
+    return path;
+}
+function prepRace() {
+    let t = RACE.intro;
+    for (const ch of CHAPTERS) {
+        ch.r2 = R2[ch.key][0];
+        ch.rSrv = ch.r2 - NET_MS;
+        ch.rRun = ch.r2 / RACE_MS_PER_S;
+        ch.rStart = t;
+        ch.rPath = racePath(ch);
+        ch.rEntry = ch.hops[0].b;
+        t += RACE.tin + ch.rRun + RACE.tout;
+    }
+    RACE.dur = t + RACE.tail;
+}
+const entryPoint = ch => { const r = rectOf(ch, ch.rEntry); return toScreen(RSTAGE, [r.x, r.y + r.h / 2]); };
+const CABLE0 = [212, 437];
+function cablePt(u, P1) {
+    const dx = P1[0] - CABLE0[0], dy = P1[1] - CABLE0[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+    const a = 18 * Math.sin(Math.PI * u) * Math.sin(u * Math.PI * 8);
+    return [CABLE0[0] + dx * u + nx * a, CABLE0[1] + dy * u + ny * a];
+}
+const BAR = { x: 60, w: 1130, max: 1400, y: 826, h: 38 };
+const barX = ms => BAR.x + ms / BAR.max * BAR.w;
+function splitBar(x0, y, h, pxPerMs, ch, real) {
+    const S0 = NET_MS / 2, S1 = S0 + ch.rSrv;
+    const segs = [[0, S0, COL.cyan], [S0, S1, COL.yellow], [S1, ch.r2, COL.cyan]];
+    for (const [a, b, col] of segs) {
+        const f = clamp((real - a) / (b - a));
+        if (f > 0) { g.fillStyle = col; g.fillRect(x0 + a * pxPerMs, y, Math.max(.6, (b - a) * f * pxPerMs), h); }
+    }
+}
+function raceScene(t, n) {
+    background();
+    let ri = -1;
+    CHAPTERS.forEach((ch, i) => { if (t >= ch.rStart) ri = i; });
+    const ch = CHAPTERS[Math.max(0, ri)], pv = CHAPTERS[ri - 1];
+    const lt = t - ch.rStart, e = lt - RACE.tin;
+    const run = ri >= 0, real = run ? clamp(e, 0, ch.rRun) * RACE_MS_PER_S : 0, done = run && e >= ch.rRun;
+    // the title and the one scale
+    const k = seg(lt, .1, .8);
+    if (run) {
+        const nm = S(ch.key), wn = Math.max(tw(nm, { size: 56, weight: 800 }), pv ? tw(S(pv.key), { size: 56, weight: 800 }) * (1 - k) : 0);
+        wipe(nm, pv ? S(pv.key) : undefined, k, 30, 66, { size: 56, weight: 800, color: ch.fam });
+        wipe(ch.title, pv?.title, k, 30 + wn + 24, 64, { size: 36, weight: 700 });
+    } else txt("Every row at one scale", 30, 66, { size: 56, weight: 800 });
+    txt("one move, sent by a player in us-west-2 to the server in us-east-1", 32, 97, { size: 20, color: COL.dim });
+    const sIn = easeOut(seg(t, .3, 1.1));
+    txt(`1 s = ${RACE_MS_PER_S} ms`, lerp(W + 700, 1890, sIn), 66, { size: 64, weight: 800, font: MONO, align: "right", color: COL.yellow });
+    txt("every row the same, no fast-forward", lerp(W + 700, 1890, sIn), 100, { size: 24, color: COL.yellow, align: "right" });
+    // the compact diagram of the row
+    const P1 = entryPoint(ch), P0e = pv ? entryPoint(pv) : P1, ue = ease(seg(lt, .2, 1.2));
+    const end = run ? [lerp(P0e[0], P1[0], ue), lerp(P0e[1], P1[1], ue)] : [900, 437];
+    const V = { dot: null, glow: {}, hand: (real % 1000) / 1000, tape: done ? 1 : 0 };
+    let dot = null;
+    const S0 = NET_MS / 2, S1 = S0 + ch.rSrv;
+    if (run && e >= 0 && !done) {
+        if (real < S0) dot = cablePt(real / S0, end);
+        else if (real < S1) {
+            const hm = ch.rSrv / ch.rPath.length, sr = real - S0, i = Math.min(ch.rPath.length - 1, Math.floor(sr / hm)), h = ch.rPath[i];
+            dot = toScreen(RSTAGE, hopPoint(ch, h, sr / hm - i));
+            const pulse = .65 + .35 * Math.sin(e * 5);
+            if (h.dwell) V.glow[h.dwell] = pulse; else { V.glow[h.a] = pulse * .6; V.glow[h.b] = pulse; }
+            if (ch.fnPart) V.glow[ch.fnPart] = Math.max(V.glow[ch.fnPart] ?? 0, .5);
+        } else dot = cablePt(1 - (real - S1) / S0, end);
+    }
+    if (run) {
+        g.save();
+        g.beginPath(); g.rect(700, 122, 790, 626); g.clip();
+        g.translate(RSTAGE.ox, RSTAGE.oy); g.scale(RSTAGE.s, RSTAGE.s);
+        drawDiagram(ri, ri ? lt * (MORPH / RACE.tin) : 1.9 + lt * 1.5, V, { sc: RSTAGE.s, labels: false, skip: RSKIP, mark: 0, n });
+        g.restore();
+    }
+    // the network: a long cable from the phone to the region
+    const cIn = easeOut(seg(t, 1.0, 2.2));
+    g.save();
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const [lw, col] of [[11, "#1c1f27"], [5, "#3a7f99"]]) {
+        g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+        for (let i = 0; i <= 120 * cIn; i++) { const p = cablePt(i / 120, end); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }
+        g.stroke();
+    }
+    g.restore();
+    if (cIn >= 1) {
+        const mid = cablePt(.5, end);
+        txt("the network", mid[0], mid[1] - 64, { size: 26, weight: 700, color: COL.cyan, align: "center" });
+        txt(`about ${NET_MS / 2} ms each way`, mid[0], mid[1] - 36, { size: 21, color: COL.cyan, align: "center" });
+        txt("the server side", 1080, 196, { size: 26, weight: 700, color: COL.yellow, align: "center" });
+        txt("us-east-1", 1080, 224, { size: 21, color: COL.yellow, align: "center" });
+    }
+    const pIn = easeOut(seg(t, .5, 1.5));
+    const ph = { p: { t: "player", s: ["us-west-2"], c: COL.grey }, x: lerp(-300, 70, pIn), y: 318, w: 130, h: 215, glow: done ? 1 - seg(e - ch.rRun, 0, .8) : run && e >= 0 && e < .5 ? 1 - e * 2 : 0, k: 1 };
+    SHAPES.phone(ph);
+    if (dot) drawDot(dot[0], dot[1], 12);
+    // the list of totals
+    g.fillStyle = COL.bg; g.fillRect(1490, 110, 430, 640);
+    txt("move p50, us-west-2", 1500, 148, { size: 20, color: COL.dim });
+    const LPX = 170 / BAR.max;
+    CHAPTERS.forEach((c, i) => {
+        if (i > ri) return;
+        const y = 190 + i * 39, cur = i === ri, r = cur ? real : c.r2;
+        if (cur) { g.fillStyle = "#1d2029"; g.fillRect(1492, y - 27, 418, 37); }
+        txt(S(c.key), 1500, y, { size: 22, weight: 700, font: MONO, color: c.fam });
+        splitBar(1598, y - 16, 16, LPX, c, r);
+        txt(`${cur && !done ? fmtMs(r) : commas1(c.r2)} ms`, 1900, y, { size: 21, font: MONO, align: "right", color: cur && !done ? COL.cyan : COL.text });
+    });
+    txt("arm r2 of RESULTS.md, hum96. M1fix and M2: hum40.", 1500, 190 + 14 * 39 - 4, { size: 16, color: COL.dim2 });
+    // the split bar of this move, in real time
+    g.fillStyle = COL.bg; g.fillRect(0, 750, 1270, H - 750);
+    if (run) {
+        txt(`${fmtMs(real)} ms`, 60, 806, { size: 44, weight: 700, font: MONO, color: COL.cyan });
+        wipe(`this move: ${commas1(ch.r2)} ms = ${(ch.r2 / RACE_MS_PER_S).toFixed(1)} s of video`, pv ? `this move: ${commas1(pv.r2)} ms = ${(pv.r2 / RACE_MS_PER_S).toFixed(1)} s of video` : undefined, k, 1240, 806, { size: 22, font: MONO, align: "right" });
+        g.fillStyle = "#222631"; g.fillRect(BAR.x, BAR.y, BAR.w, BAR.h);
+        g.strokeStyle = "#4b5163"; g.lineWidth = 1.5; g.strokeRect(BAR.x, BAR.y, ch.r2 / BAR.max * BAR.w, BAR.h);
+        splitBar(BAR.x, BAR.y, BAR.h, BAR.w / BAR.max, ch, real);
+        for (let ms = 0; ms <= BAR.max; ms += 200) { g.fillStyle = "#4b5163"; g.fillRect(barX(ms) - 1, BAR.y + BAR.h, 2, 8); txt(String(ms), barX(ms), BAR.y + BAR.h + 28, { size: 17, font: MONO, color: COL.dim2, align: "center" }); }
+        txt("ms", barX(BAR.max) + 24, BAR.y + BAR.h + 28, { size: 17, font: MONO, color: COL.dim2 });
+        g.fillStyle = COL.cyan; g.fillRect(60, 922, 24, 24);
+        txt(`the network: ${NET_MS} ms, the measured round trip`, 96, 942, { size: 24 });
+        g.fillStyle = COL.yellow; g.fillRect(60, 960, 24, 24);
+        wipe(`the server side: ${commas1(ch.rSrv)} ms, the rest of the move`, pv ? `the server side: ${commas1(pv.rSrv)} ms, the rest of the move` : undefined, k, 96, 980, { size: 24 });
+    }
+    drawGraph(CORNER, rateOpts(ORDER.length, ri, false));
+}
+const commas1 = v => v >= 1000 ? commas(v) : v >= 100 ? v.toFixed(0) : v.toFixed(1);
+
+// ---------------------------------------------------------------- closing scene
 function closeScene(t, n) {
     background();
     const u = ease(seg(t, .3, 3.0));
     const A = { x: lerp(CORNER.x, 40, u), y: lerp(CORNER.y, 40, u), w: lerp(CORNER.w, 920, u), h: lerp(CORNER.h, 780, u) };
-    const o = rateOpts(ORDER.length - 1, -1, A, true);
-    const big = u > .5;
-    drawGraph(A, { ...o, big, upto: ORDER.length, cur: -1 });
+    drawGraph(A, { ...rateOpts(ORDER.length, -1, u > .5), upto: ORDER.length, cur: -1 });
     const f = easeOut(seg(t, 3.2, 4.6));
     const B = { x: lerp(1930, 980, f), y: 40, w: 900, h: 780 };
     drawGraph(B, { title: "server time per move (log)", lo: -2, hi: 3, tick: tickTime, upto: ORDER.length, cur: -1, big: true,
         series: [{ name: "server time", col: "#ffffff", val: SRV }] });
-    txt("M0: CPU per move. M1fix to M9: function wall time (Lambda duration from M8fix). M10 to M13: CPU per move at human pace.", 40, 870, { size: 20, color: COL.dim, alpha: seg(t, 5, 6) });
+    const y = lerp(H + 60, 870, easeOut(seg(t, 5, 5.8)));
+    txt("M0: CPU per move. M1fix to M9: function wall time (Lambda duration from M8fix). M10 to M13: CPU per move at human pace.", 40, y, { size: 20, color: COL.dim });
 }
 
 // ---------------------------------------------------------------- scenes, captions
@@ -1095,13 +1453,29 @@ function scene(dur, caps, draw) {
     for (const [a, b, text] of caps) CAPTIONS.push({ a: sceneStart + a, b: sceneStart + b, text: typeof text === "function" ? text() : text });
     sceneStart += dur;
 }
+function chapterCaps(ch) {
+    const out = [], c = ch.caps, nA = c.a.length, span = (ch.tA - .5) / nA;
+    c.a.forEach((s, i) => out.push([.4 + i * span, .4 + (i + 1) * span - .2, s]));
+    out.push([ch.tC0 + .8, ch.tCodeEnd - .15, c.code]);
+    if (ch.dataBeat) out.push([ch.tDa0 + .5, ch.tDaEnd - .15, c.data]);
+    out.push([ch.tRun0 - .5, ch.tRunEnd - .45, c.run]);
+    out.push([ch.tN0, ch.dur - .2, c.num]);
+    return out;
+}
 tapeHexInit();
 CHAPTERS.forEach(prep);
-scene(7, [[.4, 3.0, "Fourteen builds of the foolish card game backend."], [3.4, 6.6, "The video runs at 1 s = 1 ms. Long moves play fast-forwarded."]], t => titleScene(t));
-CHAPTERS.forEach((ch, i) => scene(ch.dur, ch.caps, (t, n) => chapterScene(i, t, n)));
+prepRace();
+scene(10, [[.4, 3.0, "Fourteen builds of the foolish card game backend."], [3.3, 6.3, "The video runs at 1 s = 1 ms. Long moves play fast-forwarded."], [6.6, 9.7, "Each row: what changed, the code, the data, one move, and the numbers."]], t => titleScene(t));
+CHAPTERS.forEach((ch, i) => scene(ch.dur, chapterCaps(ch), (t, n) => chapterScene(i, t, n)));
+const RACE_SCENE = SCENES.length;
+scene(RACE.dur, [
+    [.5, 3.6, `Now every row plays at one scale: 1 s of video = ${RACE_MS_PER_S} ms. No fast-forward.`],
+    [3.9, 7.3, `The player is in us-west-2. The network to us-east-1 and back takes ${NET_MS} ms.`],
+    ...CHAPTERS.map(ch => [ch.rStart + .3, ch.rStart + Math.min(RACE.tin + ch.rRun + RACE.tout - .2, 7), ch.rcap]),
+], (t, n) => raceScene(t, n));
 scene(24, [
     [.8, 6.0, () => `Saturation went from ${D("M-6").sat} moves/s (${S("M-6")}) to ${commas(D("M7").sat)} (${S("M7")}).`],
-    [6.4, 11.4, () => `From ${S("M3")} on, human pace is close to the 48 moves/s offered.`],
+    [6.4, 11.4, () => `From ${S("M2fix")} on, human pace is close to the 48 moves/s offered.`],
     [12.0, 20.0, () => `Server time per move went from ${fmtLat(D("M-5fix").srv)} (${S("M-5fix")}) to ${fmtSrv(D("M7").srv)} (${S("M7")}).`],
 ], (t, n) => closeScene(t, n));
 const TOTAL_FRAMES = Math.round(sceneStart * FPS);
@@ -1109,21 +1483,18 @@ const TOTAL_FRAMES = Math.round(sceneStart * FPS);
 function caption(time) {
     for (const c of CAPTIONS) {
         if (time < c.a || time > c.b) continue;
-        const a = Math.min(seg(time, c.a, c.a + .25), 1 - seg(time, c.b - .25, c.b));
+        // the line rises into place and drops away
+        const a = Math.min(easeOut(seg(time, c.a, c.a + .25)), 1 - ease(seg(time, c.b - .2, c.b)));
         g.save();
-        g.font = `600 32px ${SANS}`;
-        const lines = splitLines(c.text, 1700, { size: 32, weight: 600 });
-        const lh = 42;
-        const wmax = Math.max(...lines.map(l => g.measureText(l).width));
-        const y0 = H - 24 - lines.length * lh;
-        g.globalAlpha = a;
-        g.fillStyle = "rgba(0,0,0,.82)";
-        rrect(W / 2 - wmax / 2 - 26, y0 - 12, wmax + 52, lines.length * lh + 22, 14);
+        g.font = `600 34px ${SANS}`;
+        const wd = g.measureText(c.text).width, y0 = H - 72 + (1 - a) * 90;
+        g.fillStyle = "rgba(0,0,0,.86)";
+        rrect(W / 2 - wd / 2 - 28, y0 - 10, wd + 56, 60, 14);
         g.fill();
         g.fillStyle = "#fff";
         g.textAlign = "center";
         g.textBaseline = "top";
-        lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
+        g.fillText(c.text, W / 2, y0 + 2);
         g.restore();
     }
 }
@@ -1144,7 +1515,7 @@ function srt() {
     };
     return CAPTIONS.map((c, i) => `${i + 1}\n${ts(c.a)} --> ${ts(c.b)}\n${c.text}\n`).join("\n");
 }
-// Layout and fact checks: part titles against their boxes, code lines against the panel, column names against the schema.
+// Layout and fact checks: part titles against their boxes, code lines against the panel, captions against the frame.
 function checks() {
     const out = [];
     for (const ch of CHAPTERS) {
@@ -1155,12 +1526,12 @@ function checks() {
         for (const p of ch.parts) if (p.k === "chip") { const w = tw(p.t, { size: p.size ?? 20, weight: 600, font: p.mono ? MONO : SANS }); if (w > p.w - 14) out.push(`${ch.key} chip ${p.id} "${p.t}" ${Math.round(w)} > ${p.w - 14}`); }
         [...ch.sn.rem, ...ch.sn.add].forEach(l => { if (l[1].length > 2 * MAXC - 2) out.push(`${ch.key} code line ${l[0]} too long (${l[1].length})`); });
         const rowsOf = L => L.reduce((a, l) => a + wrapRows(l).length, 0);
-        if (Math.max(rowsOf(ch.sn.rem), rowsOf(ch.sn.add)) > 11) out.push(`${ch.key} code rows ${rowsOf(ch.sn.rem)} / ${rowsOf(ch.sn.add)}`);
-        if (tw(ch.change, { size: 23, weight: 600 }) > 1190 * 2) out.push(`${ch.key} change too long`);
-        out.push(`${ch.key} F=${ch.F} total=${ch.total.toFixed(2)} ms run=${ch.runDur.toFixed(2)} s split=${ch.split} dur=${ch.dur.toFixed(1)}`);
+        if (Math.max(rowsOf(ch.sn.rem), rowsOf(ch.sn.add)) > 14) out.push(`${ch.key} code rows ${rowsOf(ch.sn.rem)} / ${rowsOf(ch.sn.add)}`);
+        out.push(`${ch.key} ${S(ch.key)} F=${ch.F} total=${ch.total.toFixed(2)} ms run=${ch.runDur.toFixed(2)} s x${ch.nRuns} dur=${ch.dur.toFixed(1)} tC0=${ch.tC0.toFixed(1)} tType=${ch.tType0.toFixed(1)}-${ch.tTypeEnd.toFixed(1)} tDa0=${ch.tDa0.toFixed(1)} tRun0=${ch.tRun0.toFixed(1)} tN0=${ch.tN0.toFixed(1)} race=${ch.rRun.toFixed(1)} s`);
     }
-    for (const c of CAPTIONS) if (tw(c.text, { size: 34, weight: 600 }) > 3000) out.push(`caption too long: ${c.text}`);
-    out.push("total " + (TOTAL_FRAMES / FPS).toFixed(1) + " s, " + TOTAL_FRAMES + " frames");
+    for (const c of CAPTIONS) { const w = tw(c.text, { size: 34, weight: 600 }); if (w > 1800) out.push(`caption too long (${Math.round(w)}): ${c.text}`); if (c.text.includes(String.fromCharCode(8212))) out.push("em dash: " + c.text); }
+    CAPTIONS.forEach((c, i) => { if (i && c.a < CAPTIONS[i - 1].b - .01) out.push(`captions overlap at ${c.a.toFixed(1)}: ${c.text}`); });
+    out.push(`chapters ${(SCENES[RACE_SCENE].start).toFixed(1)} s, race ${RACE.dur.toFixed(1)} s, total ${(TOTAL_FRAMES / FPS).toFixed(1)} s, ${TOTAL_FRAMES} frames`);
     return out.join("\n");
 }
 
@@ -1168,7 +1539,8 @@ window.TOTAL_FRAMES = TOTAL_FRAMES;
 window.renderFrame = renderFrame;
 window.srt = srt;
 window.checks = checks;
-window.chapterTimes = () => CHAPTERS.map((c, i) => ({ key: c.key, name: S(c.key), start: SCENES[i + 1].start, dur: c.dur, tRun0: c.tRun0, runDur: c.runDur, nRuns: c.nRuns }));
+// The start of each chapter and of its beats, and of each row of the run-through, in seconds of the movie.
+window.chapterTimes = () => CHAPTERS.map((c, i) => { const s = SCENES[i + 1].start; return { name: S(c.key), start: s, code: s + c.tC0, type: s + c.tType0, data: c.dataBeat ? s + c.tDa0 : null, run: s + c.tRun0, num: s + c.tN0, race: SCENES[RACE_SCENE].start + c.rStart }; });
 
 if (!/render/.test(location.search)) {
     let f = Number(new URLSearchParams(location.search).get("f") ?? 0);
