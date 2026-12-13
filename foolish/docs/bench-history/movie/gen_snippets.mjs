@@ -51,7 +51,7 @@ const SPECS = [
     { id: "M3", rem: [{ c: "bea9d1976", p: "c_base/src/store/store_dynamo.c", r: [[9, 11]] }],
       add: [{ c: "63d24ea39", p: "c_base/src/store/store_dynamo.c", r: [[819, 825]] }], label: "#372" },
     { id: "M4", rem: [], add: [{ c: "cef6bcb3b", p: "c_base/providers/local/src/store/store_sqlite.c", r: [[338, 343], [347, 347]] }], label: "#391" },
-    { id: "M5", rem: [], add: [{ c: "439020093", p: "foolish/server/src/store/journal.h", r: [[4, 8]] }], label: "#395" },
+    { id: "M5", rem: [], add: [{ c: "439020093", p: "foolish/server/src/store/journal.c", r: [[956, 967]] }], label: "#395" },
     { id: "M6", rem: [{ c: "439020093", p: "c_base/core/src/config.h", r: [[74, 74]] }, { c: "439020093", p: "foolish/server/src/store/journal.c", r: [[114, 114]] }],
       add: [{ c: "9c5057b64", p: "c_base/core/src/config.h", r: [[78, 78]] }, { c: "9c5057b64", p: "foolish/server/src/store/journal.c", r: [[120, 120]] }], label: "#412 #413" },
     { id: "M7", rem: [{ c: "8811cc1ae", d: "8811cc1ae^", p: "foolish/server/src/app/fanout.c", re: /rt_publish_view/ }],
