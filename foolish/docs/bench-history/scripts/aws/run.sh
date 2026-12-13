@@ -237,7 +237,7 @@ for st in "$@"; do
         done
         ;;
     runs)
-        [ "$KIND" = lambda ] || cost_guard
+        case $KIND in lambda|sb) ;; *) cost_guard ;; esac   # the Lambda and Supabase trips hold their cap before each run
         k=0
         while read -r arm _ L S RUN; do
             k=$((k + 1))

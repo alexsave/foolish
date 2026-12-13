@@ -221,9 +221,32 @@ lproof() {
     echo "info global cloudfront_distributions_all $(ar "$R1" "" cloudfront list-distributions --query 'DistributionList.Items[].Id' --output text | cnt)"
     echo "lambda $R1 scheduler_schedules $(ar "$R1" "" scheduler list-schedules --name-prefix "$P" --query 'Schedules[].Name' --output text | cnt)"
 }
+# The Supabase trip's proof (BH_STACK=sb): EC2 in both regions by the tag and by the name,
+# IAM and S3 by the name, the foolish-bench-* Supabase projects by name, and two
+# info lines: every CloudFront distribution of the account (production has 5) and
+# the vCPU running in us-east-1 (production's 2 and any other trip's).
+sbproof() {
+    local P=$SPREFIX region
+    for region in $R1 $R2; do
+        echo "sb $region instances $(ar "$region" "" ec2 describe-instances --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=sb" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
+        echo "sb $region instances_by_name $(ar "$region" "" ec2 describe-instances --filters "Name=tag:Name,Values=$P*" Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].InstanceId' --output text | cnt)"
+        echo "sb $region volumes $(ar "$region" "" ec2 describe-volumes --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=sb" --query 'Volumes[].VolumeId' --output text | cnt)"
+        echo "sb $region security_groups $(ar "$region" "" ec2 describe-security-groups --query "SecurityGroups[?starts_with(GroupName, '$P')].GroupId" --output text | cnt)"
+        echo "sb $region enis $(ar "$region" "" ec2 describe-network-interfaces --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=sb" --query 'NetworkInterfaces[].NetworkInterfaceId' --output text | cnt)"
+        echo "sb $region addresses $(ar "$region" "" ec2 describe-addresses --filters "$F_TAG" "Name=tag:$STACK_KEY,Values=sb" --query 'Addresses[].AllocationId' --output text | cnt)"
+    done
+    echo "sb global iam_roles $(ar "$R1" "" iam list-roles --query "Roles[?starts_with(RoleName, '$P')].RoleName" --output text | cnt)"
+    echo "sb global iam_instance_profiles $(ar "$R1" "" iam list-instance-profiles --query "InstanceProfiles[?starts_with(InstanceProfileName, '$P')].InstanceProfileName" --output text | cnt)"
+    echo "sb global s3_buckets $(ar "$R1" "" s3api list-buckets --query "Buckets[?starts_with(Name, '$P')].Name" --output text | cnt)"
+    if [ "${DRY:-0}" = 1 ]; then echo "sb supabase supabase_projects 0"; else
+        echo "sb supabase supabase_projects $(BH_WORK=${BH_WORK:-/nonexistent} "$BH/scripts/sb_hosted.sh" list | cnt)"; fi
+    echo "info global cloudfront_distributions_all $(ar "$R1" "" cloudfront list-distributions --query 'DistributionList.Items[].Id' --output text | cnt)"
+    echo "info $R1 vcpu_running $(vcpus_running "$R1")"
+}
 {
     echo "teardown $(date -u +%Y-%m-%dT%H:%M:%SZ) tag $TAG_KEY=$PROJECT stack=${STACK:-all} dry=${DRY:-0}"
     [ "$STACK" != lambda ] || lproof
+    [ "$STACK" != sb ] || sbproof
     for k in $(seq 1 "$NSTACKS"); do
         NAMEPFX=${PREFIX}s$k-
         CFTAGS=("Key=$STACK_KEY,Values=$k")
@@ -237,6 +260,7 @@ cat "$TF"
 # With BH_STACK the proof must be 0 for that stack (the others may still run); without it, for all.
 SCOPE=${STACK:+s$STACK}
 [ "$STACK" != lambda ] || SCOPE=lambda
+[ "$STACK" != sb ] || SCOPE=sb
 if awk -v s="$SCOPE" 'NR > 1 && ($1 == s || (s == "" && $1 == "all")) && $4 != 0 { bad = 1 } END { exit bad }' "$TF"; then
     echo "TEARDOWN_OK" | tee -a "$TF"
     [ "${DRY:-0}" = 1 ] || rm -f "$STATE"
