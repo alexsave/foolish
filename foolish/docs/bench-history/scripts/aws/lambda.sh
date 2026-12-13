@@ -44,6 +44,8 @@ BOUND_HUM=${BH_BOUND_HUM:-0.20}
 lstack() { echo "${SPREFIX}$1"; }                 # the stack (and function) name of milestone $1
 lssm() { echo "/$(lstack "$1" | tr 'A-Z' 'a-z')/"; } # M3's SSM prefix: the template allows lower case only
 commit_of() { awk -v l="$1" '$1 == l { print $2 }' "$BH/scripts/milestones.txt"; }
+base_of() { echo "${1%fix}"; }   # a fixed row (M2fix) runs its base row's zip and bench patch
+template_patch_of() { awk -v l="$1" '$1 == l { for (i = 5; i <= NF; i++) if ($i ~ /^template_patch=/) { sub(/^template_patch=/, "", $i); print $i } }' "$BH/scripts/milestones.txt"; }
 lsecret() { echo "$SECRET_DIR/lambda-$1.env"; }
 lsecret_get() { sed -n "s/^$2=//p" "$(lsecret "$1")"; }   # never echo the value to the log
 
@@ -52,7 +54,7 @@ lsecret_get() { sed -n "s/^$2=//p" "$(lsecret "$1")"; }   # never echo the value
 lambda_zip() {   # lambda_zip L -> the zip's path
     local L=$1 C rec want unp oracle z
     C=$(commit_of "$L")
-    rec=$BH/builds/$L-$C.txt
+    rec=$BH/builds/$(base_of "$L")-$C.txt
     [ -f "$rec" ] || { echo "lambda: $rec is missing: run scripts/build_lambda_zip.sh $L" >&2; return 1; }
     oracle=$(awk -v l="$L" '$1 == "LAMBDA_ZIP_SHA256" && $2 == l { print $3 }' "$BH/scripts/milestones.txt")
     unp=$(sed -n 's/^sha256 bootstrap.zip unpatched \([0-9a-f]*\).*/\1/p' "$rec")
@@ -74,7 +76,12 @@ lambda_template() {   # lambda_template L DIR -> writes DIR/cbase.yaml
     C=$(commit_of "$L")
     mkdir -p "$dir/c_base/ops"
     git -C "$BH" show "$C:c_base/ops/cbase.yaml" > "$dir/c_base/ops/cbase.yaml"
-    (cd "$dir" && git apply "$BH/scripts/patches/$L-bench-stack.patch") || { echo "lambda: $L-bench-stack.patch does not apply" >&2; return 1; }
+    (cd "$dir" && git apply "$BH/scripts/patches/$(base_of "$L")-bench-stack.patch") || { echo "lambda: $(base_of "$L")-bench-stack.patch does not apply" >&2; return 1; }
+    local tp
+    tp=$(template_patch_of "$L")
+    if [ -n "$tp" ]; then
+        (cd "$dir" && git apply "$BH/scripts/patches/$tp.patch") || { echo "lambda: $tp.patch does not apply" >&2; return 1; }
+    fi
     mv "$dir/c_base/ops/cbase.yaml" "$dir/cbase.yaml"
 }
 

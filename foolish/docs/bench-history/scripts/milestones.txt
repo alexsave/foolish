@@ -68,6 +68,7 @@ M-1 9270d6361 sbpack hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_al
 M0 2a2ec5974 sbm0 hum96,hum40,sat40 rt_sent=kong:3 sql_order=cli deviations=sbjs_pin-M0
 M1 6dca797e6 sbphoenix hum96,hum40,sat40 rt_sent=kong:3 deviations=sbjs_pin-M1
 M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
+M2fix bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=- template_patch=M2fix-throttle
 M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=- deviations=M3-limits
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M5 439020093 ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
@@ -86,4 +87,5 @@ NANO_SHA256 M7 b23d02e2ca3f25e5cc907338939aaf13715a6c928139ea6af87f071ffd420338 
 # unpatched): the oracle build_lambda_zip.sh checks before it applies a deviation.
 #   LAMBDA_ZIP_SHA256 LABEL SHA256
 LAMBDA_ZIP_SHA256 M2 9ec48ef8e2124e5b5813d6a2eec63506e1faf012462de2be6f50e4d73ba42f5c
+LAMBDA_ZIP_SHA256 M2fix 9ec48ef8e2124e5b5813d6a2eec63506e1faf012462de2be6f50e4d73ba42f5c
 LAMBDA_ZIP_SHA256 M3 89131d32975fd58dc8728525bf3e4823ca1342a2b8a065c3afdaf8c2a6d5c10c

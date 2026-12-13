@@ -89,7 +89,7 @@ plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
                 done
             done
             # The as-shipped arm after round 1: every one of its runs, so a cap stop later still leaves it whole.
-            if [ "$r" = 1 ]; then
+            if [ "$r" = 1 ] && [ "${BH_NO_SHIPPED:-0}" != 1 ]; then
                 for k in $(seq 1 "$ROUNDS"); do
                     for L in $ROWS; do echo "r1s $k $L hum96 $L-hum96-r1-shipped-$RUNSUF-$k"; done
                 done
