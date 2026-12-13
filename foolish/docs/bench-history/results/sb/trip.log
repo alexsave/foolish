@@ -586,3 +586,33 @@ load: M-5-hum96-r1-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan pus
 [2026-12-13T04:08:52Z] spend: 2.090 USD of 10 USD
 [2026-12-13T04:09:07Z] quota: function calls 130765 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
 [2026-12-13T04:09:07Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)
+load: M-5-hum96-r2-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=4 
+	
+[2026-12-13T04:12:29Z] run: M-5-hum96-r2-sb-3 end; fn calls 1059, Realtime messages 1406; spend 2.126 USD
+[2026-12-13T04:12:29Z] spend: 2.126 USD of 10 USD
+[2026-12-13T04:12:42Z] quota: function calls 131824 + bound 3319 of 500000; Realtime messages 426543 + bound 12982 of 2000000
+[2026-12-13T04:12:42Z] run: M-5-hum40-r1-sb-3 start (ceiling 0)
+load: M-5-hum40-r1-sb-3 rc=0 moves_per_s=9.1 move_p99_ms=5160.22 push_p99_ms=5153.65 push_lost=0 errors_in_window=6 
+	
+[2026-12-13T04:15:26Z] run: M-5-hum40-r1-sb-3 end; fn calls 1627, Realtime messages 4179; spend 2.155 USD
+[2026-12-13T04:16:01Z] spend: 2.160 USD of 10 USD
+[2026-12-13T04:16:18Z] quota: function calls 133451 + bound 3319 of 500000; Realtime messages 430722 + bound 12982 of 2000000
+[2026-12-13T04:16:18Z] run: M-5-hum40-r2-sb-3 start (ceiling 0)
+load: M-5-hum40-r2-sb-3 rc=0 moves_per_s=1.7 move_p99_ms=3960.78 push_p99_ms=4081.32 push_lost=0 errors_in_window=14 
+	
+[2026-12-13T04:19:05Z] run: M-5-hum40-r2-sb-3 end; fn calls 861, Realtime messages 1650; spend 2.191 USD
+[2026-12-13T04:19:05Z] spend: 2.191 USD of 10 USD
+[2026-12-13T04:19:19Z] quota: function calls 134312 + bound 10557 of 500000; Realtime messages 432372 + bound 32647 of 2000000
+[2026-12-13T04:19:19Z] run: M-5-sat40-r1-sb-3 start (ceiling 500)
+load: M-5-sat40-r1-sb-3 rc=0 moves_per_s=3.8 move_p99_ms=13616.78 push_p99_ms=14766.87 push_lost=0 errors_in_window=14 
+	
+[2026-12-13T04:22:07Z] run: M-5-sat40-r1-sb-3 end; fn calls 1139, Realtime messages 2212; spend 2.220 USD
+[2026-12-13T04:22:16Z] spend: 2.222 USD of 10 USD
+[2026-12-13T04:22:30Z] quota: function calls 135451 + bound 10557 of 500000; Realtime messages 434584 + bound 32647 of 2000000
+[2026-12-13T04:22:30Z] run: M-5-sat40-r2-sb-3 start (ceiling 500)
+load: M-5-sat40-r2-sb-3 rc=0 moves_per_s=6.1 move_p99_ms=4949.08 push_p99_ms=7095.23 push_lost=0 errors_in_window=10 
+	
+[2026-12-13T04:25:16Z] run: M-5-sat40-r2-sb-3 end; fn calls 1557, Realtime messages 3277; spend 2.251 USD
+[2026-12-13T04:25:30Z] run: stack sb pulled; 116 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-5 (jcglkeyuzjojmpjpykbl) deleted at 2026-12-13T04:26:20Z
+[2026-12-13T04:26:53Z] sb: M-3 published (foolish-bench-M-3)
