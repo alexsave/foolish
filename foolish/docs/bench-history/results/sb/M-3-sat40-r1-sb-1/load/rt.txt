@@ -1,0 +1,8 @@
+rt_seats_reported 80
+rt_recv 3965
+rt_client_sent 342 (joins, heartbeats, leaves)
+rt_sent 6144 (function_edge broadcast POSTs 6144 x 1, edge_logs 2xx)
+moves_applied_run 1935
+rt_sent_per_move 3.175
+rt_recv_per_move 2.049
+rt_per_move 5.224

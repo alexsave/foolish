@@ -22,3 +22,5 @@ vault service_role_key created
 cron jobs bot-heartbeat 10 seconds
 functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
 functions deployed 2026-12-13T04:26:52Z in 11 s: bot-heartbeat v1 verify_jwt=true, create v1 verify_jwt=true, action v1 verify_jwt=true, meta v1 verify_jwt=true
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T05:36:45Z in 10 s: bot-heartbeat v2 verify_jwt=true, create v2 verify_jwt=true, action v2 verify_jwt=true, meta v2 verify_jwt=true
