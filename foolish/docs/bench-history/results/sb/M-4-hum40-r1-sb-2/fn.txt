@@ -1,0 +1,21 @@
+# edge function calls between 2026-12-13T05:04:01Z and 2026-12-13T05:05:34Z (function_edge_logs: one row a call; execution_time_ms is the function's wall time; the server's CPU cannot be seen on hosted Supabase)
+# per function
+{"calls":314,"fn":"/functions/v1/attack","max_ms":22067.0,"mean_ms":2223.8,"p50_ms":263.5,"p90_ms":9260.3,"p99_ms":21442.3}
+{"calls":187,"fn":"/functions/v1/pickup","max_ms":23310.0,"mean_ms":3073.3,"p50_ms":236.0,"p90_ms":13972.8,"p99_ms":20851.2}
+{"calls":160,"fn":"/functions/v1/start","max_ms":7820.0,"mean_ms":2716.0,"p50_ms":266.0,"p90_ms":7088.2,"p99_ms":7645.4}
+{"calls":125,"fn":"/functions/v1/cover","max_ms":20860.0,"mean_ms":2221.4,"p50_ms":265.0,"p90_ms":8861.2,"p99_ms":20369.8}
+{"calls":80,"fn":"/functions/v1/join","max_ms":5487.0,"mean_ms":1405.5,"p50_ms":879.0,"p90_ms":3119.0,"p99_ms":5321.1}
+{"calls":80,"fn":"/functions/v1/create","max_ms":5101.0,"mean_ms":2240.8,"p50_ms":1568.5,"p90_ms":4751.2,"p99_ms":4875.1}
+{"calls":57,"fn":"/functions/v1/good","max_ms":21266.0,"mean_ms":2744.8,"p50_ms":152.0,"p90_ms":11534.4,"p99_ms":19392.2}
+{"calls":32,"fn":"/functions/v1/pass","max_ms":19474.0,"mean_ms":1363.2,"p50_ms":207.0,"p90_ms":514.4,"p99_ms":16580.8}
+# all functions
+{"calls":1035,"max_ms":23310.0,"p50_ms":250.0,"p90_ms":7698.0,"p99_ms":20490.3,"sum_ms":2476975.0}
+# status codes
+{"n":1013,"status":200}
+{"n":22,"status":400}
+# the functions' REST broadcasts (edge_logs: 2xx POST /realtime/v1/api/broadcast through the API gateway)
+{"posts":1496}
+# worker boots (function_logs "booted (time: N ms)"): one a new worker
+{"boot_max_ms":90.0,"boot_p50_ms":40.0,"boots":50}
+# Realtime rate limits in realtime_logs
+{"n":0}
