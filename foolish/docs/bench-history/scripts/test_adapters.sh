@@ -93,7 +93,7 @@ while read -r C JS VER HANDS; do
     else echo "FAIL test_sbjson: row $C: js $JS (commit $want_js), versioned $VER (commit $want_ver), hands $HANDS (commit $want_hands)"; rc=1; fi
 done < <("$T" --rows)
 # M-1 (ad_sbpack.c) against the kernel objects of its commit (cnitro/).
-MP=c3077229a
+MP=9270d6361   # M-1 (milestones.txt); its cnitro/ equals c3077229a's
 "$D/build_client_sb.sh" "$MP" sbpack > "$BH_WORK/test_adapters_build_$MP.log" 2>&1 || { cat "$BH_WORK/test_adapters_build_$MP.log"; exit 1; }
 K=$BH_WORK/$MP/src/cnitro
 kv=$(make -C "$K" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<'MK'

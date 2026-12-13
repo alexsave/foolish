@@ -17,6 +17,17 @@
 # commit, the image, clang and wasm-opt versions, the sha256 of each built
 # artifact). Production's served bytes are not known locally: the record is
 # the hash of this build.
+#
+# BH_SB_PREBUILT=<an earlier $BH_WORK/sb/<LABEL>> (M1): takes the built files of
+# an earlier run of this script for the same commit instead of the Docker build.
+# Its tree is copied, then `git archive` of the commit is written over it, so
+# every tracked file is the commit's again (an earlier sb_stack.sh edited
+# config.toml and moved the SQL out); the two files sb_stack.sh added
+# (config.toml.commit, functions/.env) are removed. The wasm must match the
+# sha256 the earlier tree_info.txt records.
+#
+# DEVIATIONS: each .patch the row names (deviations.sh) is applied to the tree,
+# and recorded in tree_info.txt and the tree's .deviations.
 set -euo pipefail
 L=${1:?usage: build_sb_tree.sh LABEL}
 : "${BH_WORK:?set BH_WORK to a scratch directory}"
@@ -33,13 +44,27 @@ T=$O/tree
 if [ -f "$O/.complete" ] && [ "$(cat "$O/.complete")" = "$FULL" ]; then echo "build_sb_tree: $L is built ($T)"; exit 0; fi
 rm -rf "$T"
 mkdir -p "$T"
+PRE=${BH_SB_PREBUILT:-}
+if [ -n "$PRE" ]; then
+    grep -q "^commit $FULL\$" "$PRE/tree_info.txt" || { echo "build_sb_tree: $PRE is not a build of $FULL"; exit 1; }
+    cp -R "$PRE/tree/." "$T/"
+    find "$T" \( -name config.toml.commit -o -path '*/supabase/functions/.env' \) -type f -delete
+fi
 git -C "$REPO" archive "$FULL" | tar x -C "$T"
 {
     echo "milestone $L"
     echo "commit $FULL"
 } > "$O/tree_info.txt"
 
-if [ -d "$T/foolish/server/impls/supabase" ] && [ ! -f "$T/foolish/sdk/ts/wasm/bots.wasm.gz" ]; then
+if [ -n "$PRE" ]; then
+    # The earlier build's record, checked against the files taken.
+    grep -E '^(clang|wasm-opt|image) ' "$PRE/tree_info.txt" >> "$O/tree_info.txt"
+    while read -r _ f want; do
+        [ "$(shasum -a 256 < "$T/$f" | cut -d' ' -f1)" = "$want" ] || { echo "build_sb_tree: $f does not match $PRE/tree_info.txt"; exit 1; }
+        echo "sha256 $f $want" >> "$O/tree_info.txt"
+    done < <(grep '^sha256 ' "$PRE/tree_info.txt")
+    echo "prebuilt the built files of an earlier run of this script (same commit, same image), checked by sha256" >> "$O/tree_info.txt"
+elif [ -d "$T/foolish/server/impls/supabase" ] && [ ! -f "$T/foolish/sdk/ts/wasm/bots.wasm.gz" ]; then
     # M1: the deploy's build steps, in the pinned image.
     echo "build_sb_tree: $L: ci_llvm.sh, gen.sh and wasm_build.sh bots in $IMAGE"
     docker run --rm --platform linux/arm64 --cpus=4 -v "$T":/src "$IMAGE" bash -euc '
@@ -59,5 +84,9 @@ if [ -d "$T/foolish/server/impls/supabase" ] && [ ! -f "$T/foolish/sdk/ts/wasm/b
     done
     echo "production_served unknown (no hosted access): this build's hashes are the record" >> "$O/tree_info.txt"
 fi
+# shellcheck source=deviations.sh
+. "$D/deviations.sh"
+bh_apply_deviations "$COMMIT" "$T"
+if [ -s "$T/.deviations" ]; then sed 's/^/deviation /' "$T/.deviations" >> "$O/tree_info.txt"; else echo "deviation none" >> "$O/tree_info.txt"; fi
 echo "$FULL" > "$O/.complete"
 cat "$O/tree_info.txt"

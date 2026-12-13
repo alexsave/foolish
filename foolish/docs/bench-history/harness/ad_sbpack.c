@@ -1,4 +1,4 @@
-// ad_sbpack.c - the bench-history adapter for M-1 (c3077229a, 2026-07-09): the
+// ad_sbpack.c - the bench-history adapter for M-1 (9270d6361, 2026-07-09; moved from c3077229a): the
 // last Supabase era before the monorepo, with the packed wire (#26, #51). The
 // rules ran in the cnitro C kernel (rules.wasm on the server, guards.wasm in
 // the browser); the web held packed views and sent packed moves. One seat a
