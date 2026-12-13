@@ -94,6 +94,9 @@ def main():
                 p99 = agg([num(f.get("p99_ms")) if f else None for f in fa], 0)
                 rm = agg([num(rt(os.path.join(d, "load", "rt.txt")).get("rt_per_move")) for d in ds], 1)
                 out.append("| %s | %s | %s | %d | %s | %s | %s | %s |" % (r, s, a, len(ds), " | ".join(cells), p50, p99, rm))
+    notes = os.path.join(res, "table_notes.txt")
+    if os.path.exists(notes):
+        out += ["", open(notes).read().rstrip()]
     print("\n".join(out))
 
 

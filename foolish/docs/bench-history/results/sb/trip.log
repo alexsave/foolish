@@ -583,3 +583,6 @@ load: M-5-hum96-r1-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan pus
 [2026-12-13T03:50:52Z] quota: function calls 130764 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
 [2026-12-13T03:50:52Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)
 [2026-12-13T04:02:40Z] paused: the AWS CLI session expired (aws login needs Alex); run.sh stopped during M-5-hum96-r2-sb-3; M-5 and M-4 projects stay active; boxes self-terminate about 06:21Z
+[2026-12-13T04:08:52Z] spend: 2.090 USD of 10 USD
+[2026-12-13T04:09:07Z] quota: function calls 130765 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
+[2026-12-13T04:09:07Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)

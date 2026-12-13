@@ -24,3 +24,21 @@ rt/move: Realtime messages a move (server broadcasts + frames the seats received
 | M-1 | hum40 | r2 | 3 | 8.3 [5.7, 12.0] | 2116 [779, 3499] | 455 [422, 502] | 3351 [2905, 4057] | 0 [0, 0] | 17 [8, 30] | 17 [2, 27] | 124 [121, 127] | 6152 [2388, 10695] | 9.0 [8.9, 9.1] |
 | M-1 | sat40 | r1 | 3 | 27.7 [21.4, 35.1] | 12701 [5054, 20193] | 1155 [1055, 1237] | 17073 [7547, 25235] | 0 [0, 0] | 521 [396, 675] | 2 [0, 4] | 451 [433, 461] | 13113 [5838, 18544] | 7.0 [6.2, 7.4] |
 | M-1 | sat40 | r2 | 3 | 36.1 [20.8, 49.1] | 3959 [3149, 4949] | 919 [815, 1089] | 5085 [4149, 5941] | 11 [0, 24] | 728 [423, 994] | 5 [1, 8] | 352 [307, 404] | 25170 [3390, 53670] | 5.9 [5.6, 6.3] |
+
+## Why M-5 nearly stops on hosted Free (local stack: 15.5 moves/s at hum96)
+
+Checked on foolish-bench-M-5 over M-5-hum96-r1-sb-1 (03:02:51Z, 3 min), with the logs API and pg_stat_statements.
+The commit's code was not changed.
+
+- The time goes to queues in front of the database, not to the database.
+  The SQL statements take 6 to 9 ms on average (pg_stat_statements).
+  At the API gateway (edge_logs response.origin_time) the same REST calls take p50 300 to 750 ms and p99 7 to 8 s, max 13 s.
+- GoTrue is the worst queue: auth/v1/user (each function call checks the token) has p50 1.4 s, p99 23.5 s and 7 answers of 5xx.
+  The "Invalid token: {}" errors in function_logs are these timeouts.
+- M-5 makes many REST calls a move.
+  The game lock is a row in game_locks, polled with up to 9 retries: 6,130 game_locks calls in 3 min, against 2,126 games calls.
+  After each game call, wrap400 starts lockedBotLoop without await: 3.5 s later it takes the lock again and saves the whole game again, also when the game has no bots.
+  Each broadcast goes to one private channel a player, one after the other; realtime.authorize is the top statement by database time (16,281 calls, 148 s).
+- A function call makes about 10 of these calls in sequence, so a call waits from 7 s up to 88 s.
+- Not the cause: worker boots (72 in 3 min, 36 to 72 ms each, all stops "EarlyDrop" with about 130 ms of CPU), and the supabase-js pin (2.54.0; the calls are plain REST).
+- Between runs the database is idle (pg_stat_activity), so one run does not carry load into the next.
