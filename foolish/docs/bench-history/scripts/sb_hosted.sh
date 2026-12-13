@@ -7,8 +7,10 @@
 #   BH_WORK=<scratch> scripts/sb_hosted.sh list               the org's foolish-bench-* projects
 #   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL up           creates foolish-bench-LABEL and deploys the tree
 #   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL down         deletes foolish-bench-LABEL
+#   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL deploy       deploys the tree's functions again (a fresh deploy)
 #   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL logs T0 T1 OUT
 #                                                             the edge function calls of [T0, T1] (epoch s)
+#   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL totals T0    function calls and broadcast POSTs from T0 to now
 #
 # ISOLATION. The script makes, changes and deletes only projects named
 # foolish-bench-<LABEL> (LABEL M-5..M-1, M0, M1). It refuses any other name,
@@ -86,29 +88,53 @@ down)
     echo "sb_hosted: $NAME ($r) deleted at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     exit 0
     ;;
-logs)
-    T0=${3:?t0}; T1=${4:?t1}; OUTF=${5:?out}
+logs|totals)
+    # logs T0 T1 OUT: the edge function calls and the functions' REST broadcasts of [T0, T1].
+    # totals T0: "fn_calls N" and "broadcast_posts N" from T0 to now (the quota count).
+    # The logs API (ClickHouse SQL, one table "logs", the service in "source") rounds its
+    # range to the minute, so each query also filters on the exact times.
+    T0=${3:?t0}
+    if [ "$OP" = totals ]; then T1=$(date +%s); else T1=${4:?t1}; OUTF=${5:?out}; fi
     r=$(sed -n 's/^REF=//p' "$HE")
     guard_ref "$r"
     s0=$(date -u -r "$T0" +%Y-%m-%dT%H:%M:%SZ); s1=$(date -u -r "$T1" +%Y-%m-%dT%H:%M:%SZ)
-    q() {   # q SQL: one logs query over [s0, s1]
-        api GET "/v1/projects/$r/analytics/endpoints/logs" -G --data-urlencode "sql=$1" \
-            --data-urlencode "iso_timestamp_start=$s0" --data-urlencode "iso_timestamp_end=$s1"
+    a0=$(date -u -r $((T0 - 60)) +%Y-%m-%dT%H:%M:%SZ); a1=$(date -u -r $((T1 + 60)) +%Y-%m-%dT%H:%M:%SZ)
+    W="timestamp >= parseDateTime64BestEffort('$s0', 6) and timestamp <= parseDateTime64BestEffort('$s1', 6)"
+    q() {   # q SQL: one logs query; the API allows a few a minute, so a refusal waits and tries again
+        local out k
+        for k in 1 2 3 4 5 6; do
+            out=$(api GET "/v1/projects/$r/analytics/endpoints/logs" -G --data-urlencode "sql=$1" \
+                --data-urlencode "iso_timestamp_start=$a0" --data-urlencode "iso_timestamp_end=$a1" 2>&1) && break
+            case $out in *Throttler*|*"Too Many"*) sleep $((10 * k)) ;; *) break ;; esac
+        done
+        echo "$out" | jq -c '.result[]?, (.error // empty)'
+        sleep 3
     }
+    MS="toFloat64OrZero(log_attributes['execution_time_ms'])"
+    FN="source = 'function_edge_logs' and $W"
+    BR="source = 'edge_logs' and log_attributes['request.method'] = 'POST' and log_attributes['request.path'] like '/realtime/v1/api/broadcast%' and toInt32OrZero(log_attributes['response.status_code']) between 200 and 299 and $W"
+    if [ "$OP" = totals ]; then
+        echo "fn_calls $(q "select count() as n from logs where $FN" | jq -r '.n // empty')"
+        echo "broadcast_posts $(q "select count() as n from logs where $BR" | jq -r '.n // empty')"
+        exit 0
+    fi
     {
-        echo "# edge function calls between $s0 and $s1 (function_edge_logs: one row a call; execution_time_ms is the function's time, the server's CPU is not visible on hosted Supabase)"
-        q "select r.pathname as fn, count(*) as calls, approx_quantiles(m.execution_time_ms, 100)[offset(50)] as p50_ms, approx_quantiles(m.execution_time_ms, 100)[offset(99)] as p99_ms, max(m.execution_time_ms) as max_ms, avg(m.execution_time_ms) as mean_ms from function_edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as r group by fn order by calls desc" | jq -c '.result[]?, .error? // empty'
+        echo "# edge function calls between $s0 and $s1 (function_edge_logs: one row a call; execution_time_ms is the function's wall time; the server's CPU cannot be seen on hosted Supabase)"
+        echo "# per function"
+        q "select log_attributes['request.pathname'] as fn, count() as calls, round(quantile(0.5)($MS), 1) as p50_ms, round(quantile(0.9)($MS), 1) as p90_ms, round(quantile(0.99)($MS), 1) as p99_ms, max($MS) as max_ms, round(avg($MS), 1) as mean_ms from logs where $FN group by fn order by calls desc"
         echo "# all functions"
-        q "select count(*) as calls, approx_quantiles(m.execution_time_ms, 100)[offset(50)] as p50_ms, approx_quantiles(m.execution_time_ms, 100)[offset(90)] as p90_ms, approx_quantiles(m.execution_time_ms, 100)[offset(99)] as p99_ms, max(m.execution_time_ms) as max_ms, sum(m.execution_time_ms) as sum_ms from function_edge_logs cross join unnest(metadata) as m" | jq -c '.result[]?, .error? // empty'
+        q "select count() as calls, round(quantile(0.5)($MS), 1) as p50_ms, round(quantile(0.9)($MS), 1) as p90_ms, round(quantile(0.99)($MS), 1) as p99_ms, max($MS) as max_ms, sum($MS) as sum_ms from logs where $FN"
         echo "# status codes"
-        q "select resp.status_code as status, count(*) as n from function_edge_logs cross join unnest(metadata) as m cross join unnest(m.response) as resp group by status order by status" | jq -c '.result[]?, .error? // empty'
-        echo "# the functions' REST broadcasts (edge_logs: POST /realtime/v1/api/broadcast through the API gateway)"
-        q "select resp.status_code as status, count(*) as posts from edge_logs cross join unnest(metadata) as m cross join unnest(m.request) as req cross join unnest(m.response) as resp where req.path like '/realtime/v1/api/broadcast%' and req.method = 'POST' group by status order by status" | jq -c '.result[]?, .error? // empty'
+        q "select toInt32OrZero(log_attributes['response.status_code']) as status, count() as n from logs where $FN group by status order by status"
+        echo "# the functions' REST broadcasts (edge_logs: 2xx POST /realtime/v1/api/broadcast through the API gateway)"
+        q "select count() as posts from logs where $BR"
+        echo "# Realtime rate limits in realtime_logs"
+        q "select count() as n from logs where source = 'realtime_logs' and event_message like '%RateLimit%' and $W"
     } > "$OUTF"
     exit 0
     ;;
 up|deploy) ;;
-*) echo "sb_hosted: $OP is not up, deploy, down or logs"; exit 2 ;;
+*) echo "sb_hosted: $OP is not up, deploy, down, logs or totals"; exit 2 ;;
 esac
 
 # deploy_fns: the functions, unchanged, from the tree. CLI 3.1.0 refuses a config.toml

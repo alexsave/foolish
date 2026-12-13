@@ -28,12 +28,21 @@
 #           (BH_CEILING, 500 moves/s). Before each run, the spend so far from
 #           list prices must leave room for the run (lambda_cost_guard); after
 #           it, the function's REPORT lines, the throttles and the spend.
+#
+# THE SUPABASE TRIP (BH_STACK=sb; sb.sh), one row at a time (BH_ROWS=LABEL):
+#   publish  the row's target and anon key to the bucket
+#   cold     20 first calls right after a fresh deploy (results/sb/cold-LABEL.txt)
+#   onegame  one game (sat1, 35 s) from r1: a row that cannot play is dropped
+#   runs     the plan (sb.sh): rounds, shapes, r1 then r2, with the spend and quota guards
+#   retire   the project's function calls over its life to projects.tsv, then sb_hosted.sh down
 set -euo pipefail
 # shellcheck source=common.sh
 . "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 # shellcheck source=lambda.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lambda.sh"
 need_stack
+# shellcheck source=sb.sh
+[ "$STACK" != sb ] || . "$(dirname "${BASH_SOURCE[0]}")/sb.sh"
 KIND=$(trip_kind) || exit 2
 if [ "${DRY:-0}" = 1 ] && [ ! -s "$STATE" ]; then STATE=$OUT/state.dry.env; fi
 [ -s "$STATE" ] || { echo "run: no $STATE: run up.sh first"; exit 1; }
@@ -71,6 +80,7 @@ on() {
 
 plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN
     local arm r L S
+    if [ "$KIND" = sb ]; then sb_plan; return 0; fi
     if [ "$KIND" = lambda ]; then
         for r in $(seq 1 "$ROUNDS"); do
             for arm in $ARMS; do
@@ -151,6 +161,7 @@ lambda_cold() {   # lambda_cold LABEL: new containers, then 20 first requests at
 one() {   # one ARM LABEL SHAPE RUN
     local arm=$1 L=$2 S=$3 RUN=$4
     if [ "$KIND" = lambda ]; then one_lambda "$@"; return; fi
+    if [ "$KIND" = sb ]; then one_sb "$@"; return; fi
     log "run: $RUN start"
     on srv "bash /opt/bh/srv.sh start $L $RUN" 120
     case $arm in
@@ -166,7 +177,7 @@ for st in "$@"; do
     case $st in
     check)
         log "run: stack $STACK check"
-        [ "$KIND" = lambda ] || on srv "bash /opt/bh/srv.sh check"
+        case $KIND in lambda|sb) ;; *) on srv "bash /opt/bh/srv.sh check" ;; esac
         on r1 "bash /opt/bh/load.sh check"
         on r2 "bash /opt/bh/load.sh check"
         ;;
@@ -183,8 +194,47 @@ for st in "$@"; do
         echo "raw size: sat runs about $(( 12000 * (WARMUP_S + WINDOW_S + 5) * 190 / 1000000 )) MB of records each before xz (at 12000 moves/s), hum runs about $(( 200 * (WARMUP_S + WINDOW_S + 5) * 190 / 1000000 + 1 )) MB; they go to $RAWROOT, not git"
         ;;
     cold)
-        [ "$KIND" = lambda ] || { echo "run: cold is for the Lambda trip"; exit 2; }
-        for L in $ROWS; do lambda_cold "$L"; done
+        case $KIND in
+        lambda) for L in $ROWS; do lambda_cold "$L"; done ;;
+        sb) for L in $ROWS; do sb_cold "$L"; done ;;
+        *) echo "run: cold is for the Lambda and Supabase trips"; exit 2 ;;
+        esac
+        ;;
+    publish)
+        [ "$KIND" = sb ] || { echo "run: publish is for the Supabase trip"; exit 2; }
+        for L in $ROWS; do sb_publish "$L"; done
+        ;;
+    onegame)
+        [ "$KIND" = sb ] || { echo "run: onegame is for the Supabase trip"; exit 2; }
+        for L in $ROWS; do
+            RUN=$L-sat1-r1-$RUNSUF-one${BH_ONE_TRY:-1}
+            t0=$(date +%s)
+            on r1 "BH_WARMUP=0 BH_WINDOW=35 bash /opt/bh/load.sh run $L sat1 $RUN direct sb - 0" 300 || log "run: $RUN: the client reported a failure"
+            t1=$(date +%s)
+            sleep "${BH_LOG_SETTLE_S:-30}"
+            R=$RAWROOT/$RUN
+            mkdir -p "$R/load"
+            aws --region "$R1" s3 sync --only-show-errors "s3://$BUCKET/res/$RUN/load/" "$R/load/"
+            "$BH/scripts/sb_hosted.sh" "$L" logs "$t0" "$((t1 + 5))" "$R/fn.txt"
+            posts=$(sed -n '/^# the functions/{n;p;}' "$R/fn.txt" | jq -r '.posts // 0')
+            fnc=$(sed -n '/^# all functions/{n;p;}' "$R/fn.txt" | jq -r '.calls // 0')
+            read -r _ s_sent s_recv s_cs s_tot <<< "$(sb_rt "$R/load" "$L" "${posts:-0}")"
+            printf 'onegame\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$RUN" "$fnc" "$posts" "$s_sent" "$s_recv" "$s_cs" "$s_tot" >> "$USAGE"
+            log "run: $RUN: $(grep -E '^(games_over|moves_applied|errors_in_window|refused)=' "$R/load/summary.txt" | tr '\n' ' ')"
+        done
+        ;;
+    retire)
+        [ "$KIND" = sb ] || { echo "run: retire is for the Supabase trip"; exit 2; }
+        for L in $ROWS; do
+            sb_usage_now "$L" > /dev/null
+            c=$(sed -n 's/^CREATED=//p' "$OUT/project-$L.env")
+            tot=$("$BH/scripts/sb_hosted.sh" "$L" totals "$c")
+            ref=$(sed -n 's/^REF=//p' "$OUT/project-$L.env")
+            printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$L" "$ref" "$(date -u -r "$c" +%Y-%m-%dT%H:%M:%SZ)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                "$(echo "$tot" | sed -n 's/^fn_calls //p')" "$(echo "$tot" | sed -n 's/^broadcast_posts //p')" >> "$PROJ"
+            "$BH/scripts/sb_hosted.sh" "$L" down | tee -a "$LOG"
+            rm -f "$OUT/project-$L.env"
+        done
         ;;
     runs)
         [ "$KIND" = lambda ] || cost_guard
@@ -207,7 +257,7 @@ for st in "$@"; do
         for d in "$RAWROOT"/*/; do
             RUN=$(basename "$d")
             [ -f "$d/load/ev.bin.xz" ] || continue
-            [ "$KIND" = lambda ] || [ -f "$d/srv/cpu.log.xz" ] || continue
+            case $KIND in lambda|sb) ;; *) [ -f "$d/srv/cpu.log.xz" ] || continue ;; esac
             [ -f "$d/summary.txt" ] && continue
             tmp=$(mktemp -d)
             xz -dc "$d/load/ev.bin.xz" > "$tmp/ev.bin"
@@ -220,6 +270,6 @@ for st in "$@"; do
         done
         log "run: stack $STACK pulled; $(find "$RESROOT" -name summary.txt | wc -l | tr -d ' ') summaries in $RESROOT"
         ;;
-    *) echo "usage: run.sh check|plan|cold|runs|pull"; exit 2 ;;
+    *) echo "usage: run.sh check|plan|cold|runs|pull (sb: publish|onegame|retire too)"; exit 2 ;;
     esac
 done

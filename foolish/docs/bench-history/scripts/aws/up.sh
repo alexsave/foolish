@@ -54,7 +54,35 @@ trap 'rm -rf "$PKG" "$ZD"' EXIT
 mkdir -p "$PKG/bin"
 [ "${DRY:-0}" != 1 ] || SECRET_DIR=$ZD/secret_dry   # a dry run makes no real secret
 KIND=$(trip_kind) || exit 2
+if [ "$KIND" = sb ]; then
+    # THE SUPABASE TRIP: no binary from the Mac. pkg/sbsrc.tar.xz holds this tree's c_base,
+    # shared and harness and each row's checked archive (build_client_sb.sh, build_client.sh);
+    # each load box builds every client at boot with pkg/build_sb.sh (run.sh check compares them).
+    REPO=$(git -C "$BH" rev-parse --show-toplevel)
+    SS=$PKG/sbsrc
+    mkdir -p "$SS/repo/foolish/docs/bench-history" "$SS/k"
+    tar cf - -C "$REPO" --exclude=c_base/build --exclude=c_base/dist c_base shared | tar xf - -C "$SS/repo"
+    cp -R "$BH/harness" "$SS/repo/foolish/docs/bench-history/harness"
+    : > "$SS/rows.txt"
+    for L in $ROWS; do
+        C=$(awk -v l="$L" '$1 == l { print $2 }' "$M")
+        AD=$(adapter_of "$L")
+        [ -n "$C" ] || { echo "up: no milestone $L"; exit 2; }
+        grep -q "^source_files_equal_commit\|^commit " "$BH_WORK/$C/build_info.txt" 2> /dev/null || { echo "up: run build_client_sb.sh (or build_client.sh) $C first"; exit 1; }
+        echo "$C $AD" >> "$SS/rows.txt"
+        if [ -d "$BH_WORK/$C/src" ]; then
+            mkdir -p "$SS/k/$C"
+            tar cf - -C "$BH_WORK/$C/src" --exclude=build --exclude='*.o' --exclude='*.d' . | tar xf - -C "$SS/k/$C"
+        fi
+    done
+    tar cJf "$PKG/sbsrc.tar.xz" -C "$PKG" sbsrc
+    rm -rf "$SS"
+    cp "$A/pkg/build_sb.sh" "$PKG/"
+    shasum -a 256 "$PKG/sbsrc.tar.xz" | sed 's|  .*/| |' > "$PKG/sbsrc.sha256"
+    log "up: sbsrc.tar.xz $(cut -d' ' -f1 "$PKG/sbsrc.sha256") rows $ROWS"
+fi
 for L in $ROWS; do
+    [ "$KIND" != sb ] || break
     C=$(awk -v l="$L" '$1 == l { print $2 }' "$M")
     [ -n "$C" ] || { echo "up: no milestone $L"; exit 2; }
     if [ "$KIND" = express ]; then
@@ -91,12 +119,17 @@ for L in $ROWS; do
 done
 # The run tools (bh_merge.c, bh_summary.c, bh_cpu.c: one source for every era), from the newest row's build.
 for t in bh-merge bh-summary bh-cpu; do
+    [ "$KIND" != sb ] || break
     [ -f "$BH_WORK/$C/bin/$t-linux-arm64" ] || { echo "up: $BH_WORK/$C/bin/$t-linux-arm64 is missing: run build_client_linux.sh $C"; exit 1; }
     cp "$BH_WORK/$C/bin/$t-linux-arm64" "$PKG/bin/$t"
 done
-(cd "$PKG/bin" && shasum -a 256 -- * > SHA256SUMS)
+if [ "$KIND" = sb ]; then : > "$PKG/bin/SHA256SUMS"; else (cd "$PKG/bin" && shasum -a 256 -- * > SHA256SUMS); fi
 cp "$A/pkg/srv.sh" "$A/pkg/load.sh" "$A/pkg/irq.sh" "$M" "$PKG/"
-if [ "$KIND" = lambda ]; then
+[ "$KIND" != sb ] || cp "$BH/scripts/sb_probe.sh" "$PKG/"
+if [ "$KIND" = sb ]; then
+    # The cap ($BH_COST_CAP_USD, 10 for this trip) is held before each run (run.sh, sb_spend).
+    vcpu_guard
+elif [ "$KIND" = lambda ]; then
     # The estimate from the per-run bounds; the cap itself is held before each run (run.sh, lambda_cost_guard).
     lambda_cost_estimate | tee -a "$LOG"
     vcpu_guard
@@ -107,6 +140,7 @@ else
 fi
 
 # The origin secret: CloudFront sends it, the nano checks it. It lives outside every worktree.
+# (The Supabase trip has no origin: the file is made and never sent anywhere but the bucket.)
 if [ "${DRY:-0}" = 1 ]; then OSEC=$PKG/origin_secret_dry; else mkdir -p "$SECRET_DIR" && chmod 700 "$SECRET_DIR"; OSEC=$SECRET_DIR/origin_secret_$SUF; fi
 (umask 077 && openssl rand -hex 32 > "$OSEC")
 
@@ -221,14 +255,21 @@ echo $arm > /opt/bh/arm
 echo $STACK > /opt/bh/stack
 E=https://s3.dualstack.us-east-1.amazonaws.com
 aws s3 cp --quiet --recursive s3://$BUCKET/pkg/ /opt/bh/ --endpoint-url \$E
-if [ $KIND != lambda ] && { [ $role = srv ] || [ $arm = r1 ]; }; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
+if [ $KIND != lambda ] && [ $KIND != sb ] && { [ $role = srv ] || [ $arm = r1 ]; }; then (umask 077 && aws s3 cp --quiet s3://$BUCKET/secret/origin_secret /opt/bh/origin_secret --endpoint-url \$E); fi
 # The Lambda trip: both boxes take M2's anon key; r1, which goes to the origins direct, also takes M3's origin secret.
 if [ $KIND = lambda ]; then
     (umask 077 && mkdir -p /opt/bh/secret && aws s3 cp --quiet --recursive s3://$BUCKET/secret/ /opt/bh/secret/ --exclude '*' --include 'anon-*' --endpoint-url \$E)
     if [ $arm = r1 ]; then (umask 077 && aws s3 cp --quiet --recursive s3://$BUCKET/secret/ /opt/bh/secret/ --exclude '*' --include 'origin-*' --endpoint-url \$E); fi
 fi
-chmod +x /opt/bh/*.sh /opt/bh/bin/*
+chmod +x /opt/bh/*.sh /opt/bh/bin/* 2> /dev/null || true
 (cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) || exit 1
+# The Supabase trip: the clients are built here, from the checked sources (build_sb.sh).
+if [ -f /opt/bh/sbsrc.tar.xz ]; then
+    [ "\$(sha256sum /opt/bh/sbsrc.tar.xz | cut -d' ' -f1)" = "\$(cut -d' ' -f1 /opt/bh/sbsrc.sha256)" ] || exit 1
+    dnf install -y -q gcc make openssl-devel sqlite-devel xz tar > /opt/bh/dnf.log 2>&1
+    mkdir -p /opt/bh/build && tar xJf /opt/bh/sbsrc.tar.xz -C /opt/bh/build
+    bash /opt/bh/build_sb.sh /opt/bh/build/sbsrc /opt/bh/bin > /opt/bh/build.log 2>&1 || exit 1
+fi
 # M-6 rows: node and the commit's tree, unpacked on the nano only (after the sha256 check).
 if [ $role = srv ]; then
     for t in /opt/bh/bin/node-*-linux-arm64.tar.xz; do [ -f "\$t" ] || continue; mkdir -p /opt/bh/node; tar xJf "\$t" -C /opt/bh/node --strip-components=1; done
@@ -258,6 +299,11 @@ state_set LOAD2 "$LOAD2"
 log "up: stack $STACK boxes start srv=${SRV:-none} ($SRV_TYPE $R1) load1=$LOAD1 ($LOAD_TYPE $R1) load2=$LOAD2 ($LOAD_TYPE $R2)"
 [ "${DRY:-0}" = 1 ] || aws --region "$R1" ec2 wait instance-running --instance-ids ${SRV:-} "$LOAD1"
 [ "${DRY:-0}" = 1 ] || aws --region "$R2" ec2 wait instance-running --instance-ids "$LOAD2"
+if [ "$KIND" = sb ]; then
+    log "up: done (the Supabase trip has no nano and no distribution; the boxes build the clients at boot); state in $STATE"
+    cat "$STATE"
+    exit 0
+fi
 if [ "$KIND" = lambda ]; then
     log "up: done (the Lambda trip has no nano and no bench distribution of its own); state in $STATE"
     cat "$STATE"

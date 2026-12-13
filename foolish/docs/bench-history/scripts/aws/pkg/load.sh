@@ -15,6 +15,12 @@
 # milestone's CloudFront distribution. M2's anon key comes from
 # /opt/bh/secret/anon-LABEL. CEILING (moves a second, 0 none) is bh-client -r;
 # TABLE (ondemand or shipped) is the function's table, written to env.txt.
+# THE SUPABASE TRIP: HOST is "sb" and PORT "-". The row's project comes from the
+# bucket at each run (pkg/sb-LABEL.env: REF; secret/anon-LABEL: its anon key, a
+# public key in production too), as each project is made after the boxes. Both
+# arms go to https://REF.supabase.co (HTTPS, WSS). The client gets BH_ANON_KEY,
+# BH_RT_COUNT=1 (the Realtime probe) and BH_HIST (the JSON eras' history files).
+#   load.sh cold LABEL N    N first GETs at once to /functions/v1/create with the anon key
 # The client is /opt/bh/bin/bh-client-<COMMIT> (checked against SHA256SUMS
 # from the bucket), as are bh-merge and bh-summary. Output: /var/tmp/bh/RUN, then
 # s3://BUCKET/res/RUN/load/ with ev.bin compressed and the per-seat files
@@ -41,6 +47,14 @@ check)
 cold)
     L=${2:?label}
     N=${3:-20}
+    if [ -n "$(awk -v l="$L" '$1 == l && $3 ~ /^sb/' "$O/milestones.txt")" ]; then
+        aws s3 cp --quiet "s3://$B/pkg/sb-$L.env" "$O/sb-$L.env" --endpoint-url $E
+        (umask 077 && mkdir -p "$O/secret" && aws s3 cp --quiet "s3://$B/secret/anon-$L" "$O/secret/anon-$L" --endpoint-url $E)
+        SBH=$(sed -n 's/^REF=//p' "$O/sb-$L.env").supabase.co
+        echo "cold_target $SBH:443 path /functions/v1/create (GET, anon key) n $N epoch_ms $(date +%s%3N)"
+        "$O/bin/bh-cold" -H "$SBH" -p 443 -S -A "$O/secret/anon-$L" -n "$N" -P /functions/v1/create
+        exit $?
+    fi
     LE=$O/lambda-$L.env
     [ -f "$LE" ] || { echo "load: no $LE"; exit 2; }
     FN_HOST=$(sed -n 's/^FN_HOST=//p' "$LE")
@@ -62,7 +76,19 @@ run)
     STACKRUN=""
     unset BH_STREAM_HOST BH_STREAM_PATH BH_ANON_KEY
     STREAM="the HTTP host"
-    if [ "$HOST" = - ] && [ -f "$LE" ]; then
+    if [ "$HOST" = sb ]; then
+        # The Supabase trip: the row's project (see the header).
+        STACKRUN=sb
+        aws s3 cp --quiet "s3://$B/pkg/sb-$L.env" "$O/sb-$L.env" --endpoint-url $E
+        (umask 077 && mkdir -p "$O/secret" && aws s3 cp --quiet "s3://$B/secret/anon-$L" "$O/secret/anon-$L" --endpoint-url $E)
+        HOST=$(sed -n 's/^REF=//p' "$O/sb-$L.env").supabase.co
+        PORT=443
+        NET=(-H "$HOST" -p 443 -S)
+        export BH_ANON_KEY BH_RT_COUNT=1 BH_HIST=$V/hist-$RUN
+        BH_ANON_KEY=$(cat "$O/secret/anon-$L")
+        rm -rf "$BH_HIST"
+        mkdir -p "$BH_HIST"
+    elif [ "$HOST" = - ] && [ -f "$LE" ]; then
         # The Lambda trip: the targets from up.sh.
         STACKRUN=lambda
         case $NETPATH in
@@ -92,6 +118,9 @@ run)
     sat192) GAMES=192 TMIN=0 TMAX=0 ;;
     hum96) GAMES=96 TMIN=2000000 TMAX=4000000 ;;
     sat96) GAMES=96 TMIN=0 TMAX=0 ;;
+    hum40) GAMES=40 TMIN=2000000 TMAX=4000000 ;;
+    sat40) GAMES=40 TMIN=0 TMAX=0 ;;
+    sat1) GAMES=1 TMIN=0 TMAX=0 ;;   # the one-game check (run.sh onegame sets a short window)
     *) echo "load: unknown shape $S"; exit 2 ;;
     esac
     COMMIT=$(awk -v l="$L" '$1 == l { print $2 }' "$O/milestones.txt")
@@ -109,14 +138,18 @@ run)
     # signs up its own names: "b" and 7 hex digits of the run label's CRC
     # (cksum), then the seat number. A server that starts fresh keeps "bh".
     NPFX=bh
-    [ "$STACKRUN" != lambda ] || NPFX=$(printf %s "$RUN" | cksum | awk '{ printf "b%07x", $1 % 268435456 }')
+    [ "$STACKRUN" = "" ] || NPFX=$(printf %s "$RUN" | cksum | awk '{ printf "b%07x", $1 % 268435456 }')
     {
         echo "milestone $L"
         echo "commit $COMMIT"
         echo "shape $S games $GAMES think_us $TMIN..$TMAX"
         echo "window warmup_s $WARM window_s $WIN"
         echo "stack $STACK region $(curl -s -m 2 -H "X-aws-ec2-metadata-token: $(curl -s -m 2 -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')" http://169.254.169.254/latest/meta-data/placement/region 2>/dev/null || echo unknown)"
-        if [ -f "$LE" ]; then
+        if [ "$STACKRUN" = sb ]; then
+            echo "arm $ARM path direct target $HOST:443 (HTTPS, WSS; the project's supabase.co URL, no CloudFront)"
+            echo "project $(sed -n 's/^NAME=//p' "$O/sb-$L.env") region us-east-1 (production ran in us-west-1)"
+            echo "seat_names ${NPFX}NNNNN (each run signs up its own names: the project is kept across runs)"
+        elif [ -f "$LE" ]; then
             echo "arm $ARM path $NETPATH target $HOST:$PORT (HTTPS, WSS) stream $STREAM$( [ "$NETPATH" = direct ] && [ -s "$O/secret/origin-$L" ] && echo ' X-Cbase-Origin sent')"
             echo "table ${TABLE:-ondemand}"
             echo "seat_names ${NPFX}NNNNN (each Lambda run signs up its own names: the table is kept across runs)"

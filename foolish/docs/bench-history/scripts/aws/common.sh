@@ -25,7 +25,9 @@ COST_CAP_USD=${BH_COST_CAP_USD:-20}
 BH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)        # foolish/docs/bench-history
 # BH_STACK=lambda is the Lambda trip (M2, M3; lambda.sh): its names start with
 # foolish-bench-lambda-, its tag is BenchStack=lambda, and it has no nano.
-if [ "${BH_STACK:-}" = lambda ]; then TRIP=${BH_TRIP:-lambda1}; else TRIP=${BH_TRIP:-trip1}; fi
+# BH_STACK=sb is the Supabase trip (M-5 to M1; sb.sh): names foolish-bench-sb-, tag
+# BenchStack=sb, no nano and no CloudFront: both arms go to each row's hosted project.
+case ${BH_STACK:-} in lambda) TRIP=${BH_TRIP:-lambda1} ;; sb) TRIP=${BH_TRIP:-sb} ;; *) TRIP=${BH_TRIP:-trip1} ;; esac
 # STACKS. The trip runs NSTACKS copies of the same set of boxes at once, one
 # round each. BH_STACK=k (1..NSTACKS) picks stack k: its names start with
 # foolish-bench-sK-, every resource also has the tag BenchStack=k, and its
@@ -34,13 +36,17 @@ if [ "${BH_STACK:-}" = lambda ]; then TRIP=${BH_TRIP:-lambda1}; else TRIP=${BH_T
 NSTACKS=${BH_STACKS:-3}
 STACK_KEY=BenchStack
 STACK=${BH_STACK:-}
-if [ "$STACK" = lambda ]; then
+if [ "$STACK" = sb ]; then
+    SPREFIX=${PREFIX}sb-
+    OUT=$BH/results/$TRIP          # the trip's state, log, spend, usage and teardown proof
+    [ "${DRY:-0}" != 1 ] || OUT=${BH_DRY_OUT:-${TMPDIR:-/tmp}/foolish-bench-sb-dry}
+elif [ "$STACK" = lambda ]; then
     SPREFIX=${PREFIX}lambda-
     OUT=$BH/results/$TRIP          # the trip's state, log, spend and teardown proof (ids, times and sums only)
     # A dry run of the Lambda trip keeps its files out of git.
     [ "${DRY:-0}" != 1 ] || OUT=${BH_DRY_OUT:-${TMPDIR:-/tmp}/foolish-bench-lambda-dry}
 elif [ -n "$STACK" ]; then
-    case $STACK in [1-9]) ;; *) echo "BH_STACK must be 1..9 or lambda" >&2; exit 2 ;; esac
+    case $STACK in [1-9]) ;; *) echo "BH_STACK must be 1..9, lambda or sb" >&2; exit 2 ;; esac
     [ "$STACK" -le "$NSTACKS" ] || { echo "BH_STACK $STACK > BH_STACKS $NSTACKS" >&2; exit 2; }
     SPREFIX=${PREFIX}s$STACK-
     OUT=$BH/results/$TRIP/s$STACK  # the stack's state, log and teardown proof (ids and times only; raw files go to $BH_RAW)
@@ -50,7 +56,7 @@ else
 fi
 need_stack() { [ -n "$STACK" ] || { echo "set BH_STACK=1..$NSTACKS (or lambda)" >&2; exit 2; }; }
 # RUNSUF: the stack's part of a run name (-sK, or -L for the Lambda trip).
-if [ "$STACK" = lambda ]; then RUNSUF=L; else RUNSUF=s$STACK; fi
+case $STACK in lambda) RUNSUF=L ;; sb) RUNSUF=sb ;; *) RUNSUF=s$STACK ;; esac
 STATE=$OUT/state.env              # resource ids only
 LOG=$OUT/trip.log
 SECRET_DIR=${BH_SECRET_DIR:-$HOME/.config/foolish-bench}   # outside every worktree, mode 0700
@@ -121,7 +127,11 @@ state_get() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE" | tail -1; }
 
 # ---- the plan and its cost ----
 # The rows of the trip (milestones.txt labels) and its shapes, rounds and arms.
-if [ "$STACK" = lambda ]; then
+if [ "$STACK" = sb ]; then
+    ROWS=${BH_ROWS:-"M-2 M-1 M-5 M-4 M-3 M0 M1"}
+    SHAPES=${BH_SHAPES:-"hum96 hum40 sat40"}
+    ROUNDS=${BH_ROUNDS:-3}
+elif [ "$STACK" = lambda ]; then
     ROWS=${BH_ROWS:-"M2 M3"}
     SHAPES=${BH_SHAPES:-"hum192 hum96 sat192 sat96"}
     ROUNDS=${BH_ROUNDS:-3}       # the Lambda trip has one stack a milestone and runs its rounds in turn
@@ -142,7 +152,7 @@ n_words() { echo $#; }
 # express: M-6's node server, HTTP on 3009 and ws on 3001; phoenix and mqtt: a Lambda era).
 adapter_of() { awk -v l="$1" '$1 == l { print $3 }' "$BH/scripts/milestones.txt"; }
 # kind_of LABEL: the server kind (ws, express, or lambda for phoenix and mqtt).
-kind_of() { case $(adapter_of "$1") in phoenix|mqtt) echo lambda ;; *) adapter_of "$1" ;; esac; }
+kind_of() { case $(adapter_of "$1") in phoenix|mqtt) echo lambda ;; sb*) echo sb ;; *) adapter_of "$1" ;; esac; }
 # The trip's server kind: every row must have the same one (one front door a stack).
 trip_kind() {
     local k="" a L
@@ -206,7 +216,7 @@ cost_estimate() {
 # vcpu_guard: before a launch, reads the standard On-Demand vCPU limit (L-1216C47A) and the
 # vCPUs running in both regions. It refuses (exit 5) if the stack would leave less than
 # BH_R1_FREE_MIN (10) free in R1, kept for the production VM, or pass the limit in R2.
-if [ "$STACK" = lambda ]; then VCPU_SRV=0; else VCPU_SRV=2; fi   # the Lambda trip has no nano
+case $STACK in lambda|sb) VCPU_SRV=0 ;; *) VCPU_SRV=2 ;; esac   # the Lambda and Supabase trips have no nano
 VCPU_LOAD=8
 R1_FREE_MIN=${BH_R1_FREE_MIN:-10}
 vcpus_running() {   # vcpus_running REGION
