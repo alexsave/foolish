@@ -1,0 +1,22 @@
+run M2-sat192-r2-L-1 function foolish-bench-lambda-M2 table ondemand window_epoch_s 1797113760 1797113853 (the whole run: sign-up, play and tail)
+note the function's CPU time cannot be seen; duration is wall time inside the function
+requests	3950
+billed_ms	520180
+duration_ms	516050.09
+duration_p50_ms	35.1403
+duration_p95_ms	617.5303
+duration_p99_ms	1123.4985
+duration_max_ms	1833.18
+cold_starts	83
+init_p50_ms	27.04
+init_max_ms	32.68
+max_memory_bytes	19000000
+insights_bytes_scanned 2122655.0
+lambda_throttles 0
+lambda_errors 0
+ddb foolish-bench-lambda-M2-table write_throttle_events 1684
+ddb foolish-bench-lambda-M2-table read_throttle_events 0
+ddb foolish-bench-lambda-M2-table index_write_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped write_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped read_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped index_write_throttle_events 0

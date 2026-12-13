@@ -133,6 +133,33 @@ Arm r2 (us-west-2) goes through the bench CloudFront distribution over HTTPS and
 The front door is production's vm.yaml at M4..M7, with two differences that the trip log records:
 the origin is the EC2 public DNS name over IPv4 (production used an AAAA name), and port 8080 is open to CloudFront's IPv4 origin-facing prefix list and the r1 load box only.
 
+## The Lambda trip (BH_STACK=lambda)
+
+M2 (bea9d1976) and M3 (63d24ea39) ran on Lambda, so their trip is one stack a milestone in us-east-1 and no nano.
+Each stack is the commit's own `c_base/ops/cbase.yaml` from git, with `scripts/patches/<M>-bench-stack.patch` applied.
+The patch header lists each change: an on-demand table, a second table as shipped (provisioned 15/15, indexes 5/5), the parameter `ActiveTable` that picks one, the default CloudFront name and certificate, and `ColdNonce`.
+At M3 the function reserves its 30 executions only in the as-shipped arm.
+The zip is the commit's own build (`scripts/build_lambda_zip.sh`), and M3's zip has the M3-limits patch; `builds/` records both hashes.
+The commit's deploy.sh never runs.
+Resources are named `foolish-bench-lambda-<M>-*` and tagged `Project=foolish-bench` and `BenchStack=lambda`.
+Bench secrets live in `~/.config/foolish-bench/` (mode 0600) and go to CloudFormation as NoEcho parameters from a 0600 file.
+
+- `lambda.sh` holds the stack steps: the preflight (it stops if us-east-1 has an IoT authorizer, topic rule, function, table or API that is not the trip's), the stacks, the Logs Insights queries, the spend from list prices and the cost guard.
+- `up.sh` makes the bucket, the SSM parameters, the two stacks and the two load boxes; `BH_RESUME=1` runs a stopped up.sh again on the same names.
+- `run.sh cold` gives each milestone a new `ColdNonce` (new containers), sends 20 first requests at once with `bh-cold`, and keeps each request time and the Init Duration of the REPORT lines in `results/lambda1/cold-<M>.txt`.
+- `run.sh runs` runs round 1 (r1, then r2), the as-shipped arm (r1, hum96, on the shipped table), then rounds 2 and 3.
+  Before each run, the spend so far must leave room for the run under 20 USD.
+  After each run, `lambda.txt` keeps the function's REPORT sums (billed and actual duration, cold starts) and the CloudWatch sums of Lambda throttles and errors and of the DynamoDB throttle events.
+  The function's CPU time cannot be seen: duration is wall time inside the function.
+- `run.sh push` copies a changed `pkg/load.sh` to both load boxes.
+- `lambda_table.py results/lambda1` prints the tables.
+- `down.sh` deletes the stacks, the SSM parameters, the log groups and the boxes, and writes `teardown.txt` with a count for each kind of resource, by tag and by name.
+
+Arm r1 goes direct to the Function URL and to the stream host (API Gateway WebSocket at M2, the IoT Core endpoint with the bench authorizer at M3).
+Arm r2 goes through the stack's CloudFront distribution.
+The sat shapes stop at 500 moves/s with the client-side ceiling `bh-client -r` (harness/bh_pace.h), and env.txt records the ceiling.
+The tables are kept across runs, so each run signs up its own seat names (env.txt records them).
+
 ## Limits
 
 - On macOS, run_local.sh runs the server built with the commit's own make and Homebrew openssl and sqlite.
