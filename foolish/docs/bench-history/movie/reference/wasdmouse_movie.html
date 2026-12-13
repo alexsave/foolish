@@ -1,0 +1,1656 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>WASD Mouse: how it works</title>
+<style>
+    html, body { margin: 0; background: #000; }
+    canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+// WASD Mouse explainer movie. Every frame is a pure function of the frame number:
+// renderFrame(n) draws frame n. There is no randomness and no clock.
+
+const W = 1920, H = 1080, FPS = 30;
+const cv = document.getElementById("c");
+cv.width = W;
+cv.height = H;
+const g = cv.getContext("2d");
+const dc = document.createElement("canvas");
+const dx = dc.getContext("2d");
+
+const PACKED = "𩡯𬠨𭰽𪠽𨰮𭱩𩁴𪁼👴🱊👛𨠽𠰨𥀩𛀬𨐽𤰨𥀩𛁯𫡫𩑹𩁯𭱮👥🐾𚁘𚰽𢡛𪐽𩐮𭱨𪑣𪀦𝡝𛰹𛁚𚰽𢡛𪐫𜠦𝡝𛰹𚐬𛑢𛀬𛑡𧐺𦀽𦠽𝰻𪠻𤠽𦀭𤠪𤰨𡀽𥀫𪠯𭰭𛠵𚐦𦠫𤠪𠰨𡀩🱒𚰮𜐺𘑸𛡦𪑬𫁒𩑣𭀨𪠭𛐬𝐴𜀭𜑥𜰯𤠬𜠯𤠬𭰯𤠩𚑯𫡭𫱵𬱥𫑯𭡥👥🐾𥀽𩐮𮀯𞐰";
+const PRE = "eval(unescape(escape`";
+const POST = "`.replace(/u../g,'')))";
+const GLYPHS = [...PACKED];
+const UNPACKED = unescape(escape(PACKED).replace(/u../g, ""));
+
+const COL = {
+    bg: "#0e0f13", panel: "#181a21", panel2: "#20232c", text: "#ecebe8", dim: "#7d8293",
+    yellow: "#ffd166", cyan: "#4cc9f0", pink: "#ff5d8f", green: "#7ee081", orange: "#f4a261",
+    purple: "#b392f0", floor: "#f4f1ea", wall: "#262933", red: "#ff4d4d",
+};
+const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
+const MONO = "Menlo, Monaco, monospace";
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, u) => a + (b - a) * u;
+const ease = u => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const fade = (t, a, b, f = .4) => Math.min(seg(t, a, a + f), 1 - seg(t, b - f, b));
+const trunc = v => v | 0;
+const fmt = (v, d = 2) => (typeof v === "number" ? v.toFixed(d) : String(v));
+
+// ---------------------------------------------------------------- drawing helpers
+
+function txt(s, x, y, o = {}) {
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.font = `${o.weight ?? 500} ${o.size ?? 32}px ${o.font ?? SANS}`;
+    g.fillStyle = o.color ?? COL.text;
+    g.textAlign = o.align ?? "left";
+    g.textBaseline = o.base ?? "alphabetic";
+    if (o.spacing) g.letterSpacing = o.spacing + "px";
+    g.fillText(s, x, y);
+    const w = g.measureText(s).width;
+    g.restore();
+    return w;
+}
+
+function rrect(x, y, w, h, r) {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+}
+
+function panel(x, y, w, h, o = {}) {
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    rrect(x, y, w, h, o.r ?? 18);
+    g.fillStyle = o.fill ?? COL.panel;
+    g.fill();
+    if (o.stroke) {
+        g.strokeStyle = o.stroke;
+        g.lineWidth = o.lw ?? 2;
+        g.stroke();
+    }
+    g.restore();
+}
+
+function arrow(x1, y1, x2, y2, o = {}) {
+    const c = o.color ?? COL.yellow, lw = o.lw ?? 4, hs = o.head ?? 16;
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.strokeStyle = c;
+    g.fillStyle = c;
+    g.lineWidth = lw;
+    g.lineCap = "round";
+    if (o.dash) g.setLineDash(o.dash);
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.lineTo(x2 - Math.cos(a) * hs * .6, y2 - Math.sin(a) * hs * .6);
+    g.stroke();
+    g.setLineDash([]);
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs);
+    g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs);
+    g.closePath();
+    g.fill();
+    g.restore();
+}
+
+function curveArrow(x1, y1, cx, cy, x2, y2, o = {}) {
+    const c = o.color ?? COL.yellow, hs = o.head ?? 16;
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.strokeStyle = c;
+    g.fillStyle = c;
+    g.lineWidth = o.lw ?? 4;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.quadraticCurveTo(cx, cy, x2, y2);
+    g.stroke();
+    const a = Math.atan2(y2 - cy, x2 - cx);
+    g.beginPath();
+    g.moveTo(x2, y2);
+    g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs);
+    g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs);
+    g.closePath();
+    g.fill();
+    g.restore();
+}
+
+const KEYWORDS = new Set(["for", "if", "else", "let", "eval", "unescape", "escape", "replace", "true"]);
+const DWITTER = new Set(["c", "x", "t", "S", "C", "T", "R"]);
+
+function tokColor(tok) {
+    if (/^\/\//.test(tok)) return COL.dim;
+    if (/^\d|^\.\d/.test(tok)) return COL.orange;
+    if (KEYWORDS.has(tok)) return COL.pink;
+    if (DWITTER.has(tok)) return COL.cyan;
+    if (/^[A-Za-z_$]/.test(tok)) return COL.text;
+    if (/^\s+$/.test(tok)) return null;
+    return "#a3a9ba";
+}
+
+// Draws one line of code with simple highlighting. `max` reveals only the first max chars.
+// `marks` is a list of [start, end, color] background highlights. Returns the char width.
+function code(line, x, y, o = {}) {
+    const size = o.size ?? 30;
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.font = `500 ${size}px ${MONO}`;
+    g.textBaseline = "alphabetic";
+    const cw = g.measureText("M").width;
+    for (const [a, b, c] of o.marks ?? []) {
+        g.fillStyle = c;
+        rrect(x + a * cw - 3, y - size * .95, (b - a) * cw + 6, size * 1.3, 6);
+        g.fill();
+    }
+    const max = o.max ?? line.length;
+    let i = 0;
+    for (const m of line.matchAll(/(\/\/.*$)|(\d*\.?\d+(?:e\d+)?)|([A-Za-z_$][\w$]*)|(\s+)|(.)/g)) {
+        const tok = m[0];
+        const c = o.color ?? tokColor(tok);
+        for (const ch of tok) {
+            if (i >= max) break;
+            if (c) {
+                g.fillStyle = c;
+                g.fillText(ch, x + i * cw, y);
+            }
+            i++;
+        }
+    }
+    if (o.cursor && max < line.length) {
+        g.fillStyle = COL.yellow;
+        g.fillRect(x + max * cw, y - size * .85, 3, size);
+    }
+    g.restore();
+    return cw;
+}
+
+function charW(size) {
+    g.save();
+    g.font = `500 ${size}px ${MONO}`;
+    const w = g.measureText("M").width;
+    g.restore();
+    return w;
+}
+
+function keycap(x, y, label, on, o = {}) {
+    const s = o.size ?? 74;
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    rrect(x, y + (on ? 6 : 0), s, s, 14);
+    g.fillStyle = on ? COL.yellow : COL.panel2;
+    g.fill();
+    if (!on) {
+        rrect(x, y + s - 6, s, 12, 10);
+        g.fillStyle = "#0a0b0e";
+        g.fill();
+        rrect(x, y, s, s, 14);
+        g.fillStyle = COL.panel2;
+        g.fill();
+    }
+    g.strokeStyle = on ? COL.yellow : "#3a3e4b";
+    g.lineWidth = 2;
+    rrect(x, y + (on ? 6 : 0), s, s, 14);
+    g.stroke();
+    g.restore();
+    txt(label, x + s / 2, y + s / 2 + (on ? 6 : 0) + 2, { size: s * .45, weight: 700, align: "center", base: "middle", color: on ? "#111" : COL.text, font: MONO, alpha: o.alpha });
+}
+
+function cursorIcon(x, y, s = 1) {
+    g.save();
+    g.translate(x, y);
+    g.scale(s, s);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, 34);
+    g.lineTo(9, 26);
+    g.lineTo(15, 40);
+    g.lineTo(21, 37);
+    g.lineTo(15, 24);
+    g.lineTo(26, 24);
+    g.closePath();
+    g.fillStyle = "#fff";
+    g.fill();
+    g.strokeStyle = "#000";
+    g.lineWidth = 2.5;
+    g.stroke();
+    g.restore();
+}
+
+function background() {
+    g.fillStyle = COL.bg;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "#16181f";
+    for (let y = 30; y < H; y += 60) {
+        for (let x = 30; x < W; x += 60) g.fillRect(x - 1, y - 1, 2, 2);
+    }
+}
+
+function chapter(num, title, t) {
+    const a = seg(t, 0, .5);
+    txt(num, 70, 84, { size: 26, weight: 800, color: COL.yellow, alpha: a, font: MONO });
+    txt(title.toUpperCase(), 125, 84, { size: 26, weight: 700, color: COL.text, alpha: a, spacing: 4 });
+}
+
+// ---------------------------------------------------------------- the dweet itself
+
+// Runs the real dweet loop on the offscreen canvas `dc` (1927 x 1080).
+// mode picks which version of the fillRect to use, so we can build the drawing up piece by piece.
+// stopJ draws only columns j > stopJ (to watch it draw). hits[j] receives each column's ray depth.
+function dweet(X, Z, T, o = {}) {
+    dc.width = 1920;
+    dc.width |= 7;
+    dc.height = 1080;
+    const w = dc.width;
+    const mode = o.mode ?? "final";
+    const stopJ = o.stopJ ?? 0;
+    dx.fillStyle = "#fff";
+    dx.fillRect(0, 0, w, 1080);
+    dx.fillStyle = "#000";
+    let R = 1;
+    for (let j = w; j;) {
+        const D = T + j / w - .5;
+        if (((X - R * Math.sin(D)) & (Z + R * Math.cos(D))) && R < 300) {
+            R += .1;
+        } else {
+            if (o.hits) o.hits[j] = R;
+            if (j > stopJ) {
+                if (mode === "final") dx.fillRect(j, 540 - 1e3 / R, 2 / R, w / R);
+                else if (mode === "depth") dx.fillRect(j, 1080 - R * 70, 1, R * 70);
+                else if (mode === "height") dx.fillRect(j, 0, 1, w / R);
+                else if (mode === "center") dx.fillRect(j, 540 - 1e3 / R, 1, w / R);
+            }
+            j--;
+            R = 1;
+        }
+    }
+    return w;
+}
+
+// Draws the dweet canvas into a rect, with a frame and a label.
+function canvasView(x, y, w, label, o = {}) {
+    const h = w * 1080 / 1927;
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    g.fillStyle = "#000";
+    g.fillRect(x - 3, y - 3, w + 6, h + 6);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(dc, x, y, w, h);
+    g.restore();
+    if (label) txt(label, x, y - 16, { size: 22, weight: 700, color: COL.dim, spacing: 3, alpha: o.alpha });
+    return h;
+}
+
+// ---------------------------------------------------------------- bird's eye map
+
+const isWall = (X, Z) => ((X | 0) & (Z | 0)) === 0;
+const cellVal = i => Math.trunc(i + .5);
+
+// view = { x, y, w, h, cx, cz, s }: s is pixels per world unit, (cx, cz) the world point at the center.
+// The map is drawn X to the right and Z down, which keeps it a true (unmirrored) top view of the canvas.
+function toScreen(v, X, Z) {
+    return [v.x + v.w / 2 + (X - v.cx) * v.s, v.y + v.h / 2 + (Z - v.cz) * v.s];
+}
+
+function drawMap(v, o = {}) {
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    rrect(v.x, v.y, v.w, v.h, 16);
+    g.clip();
+    g.fillStyle = COL.floor;
+    g.fillRect(v.x, v.y, v.w, v.h);
+    const x0 = Math.floor(v.cx - v.w / 2 / v.s) - 1, x1 = Math.ceil(v.cx + v.w / 2 / v.s) + 1;
+    const z0 = Math.floor(v.cz - v.h / 2 / v.s) - 1, z1 = Math.ceil(v.cz + v.h / 2 / v.s) + 1;
+    const wallA = o.wallAlpha ?? 1;
+    for (let i = x0; i <= x1; i++) {
+        for (let k = z0; k <= z1; k++) {
+            const val = cellVal(i) & cellVal(k);
+            const [sx, sy] = toScreen(v, i, k);
+            if (val === 0) {
+                g.globalAlpha = (o.alpha ?? 1) * wallA;
+                g.fillStyle = o.wallColor ?? COL.wall;
+                g.fillRect(sx, sy, v.s + .6, v.s + .6);
+                g.globalAlpha = o.alpha ?? 1;
+            }
+            if (o.numbers && v.s > 30) {
+                const na = clamp((v.s - 30) / 15) * (o.numbers ?? 1);
+                txt(String(val), sx + v.s / 2, sy + v.s / 2 + 1, {
+                    size: v.s * .38, weight: 700, align: "center", base: "middle", font: MONO,
+                    color: val === 0 ? (wallA > .5 ? COL.red : "#c0392b") : "#9b9686", alpha: na,
+                });
+            }
+        }
+    }
+    if (o.grid !== false && v.s > 14) {
+        g.strokeStyle = "rgba(0,0,0,.08)";
+        g.lineWidth = 1;
+        g.beginPath();
+        for (let i = x0; i <= x1; i++) {
+            const [sx] = toScreen(v, i, 0);
+            g.moveTo(sx, v.y);
+            g.lineTo(sx, v.y + v.h);
+        }
+        for (let k = z0; k <= z1; k++) {
+            const [, sy] = toScreen(v, 0, k);
+            g.moveTo(v.x, sy);
+            g.lineTo(v.x + v.w, sy);
+        }
+        g.stroke();
+    }
+    g.restore();
+    if (o.label) txt(o.label, v.x, v.y - 16, { size: 22, weight: 700, color: COL.dim, spacing: 3, alpha: o.alpha });
+}
+
+function clipMap(v) {
+    g.save();
+    rrect(v.x, v.y, v.w, v.h, 16);
+    g.clip();
+}
+
+function drawPlayer(v, X, Z, T, o = {}) {
+    clipMap(v);
+    const [sx, sy] = toScreen(v, X, Z);
+    const r = o.r ?? 13;
+    if (typeof T === "number" && o.cone !== false) {
+        const len = o.coneLen ?? 3.2;
+        g.beginPath();
+        g.moveTo(sx, sy);
+        for (let k = 0; k <= 20; k++) {
+            const D = T - .5 + k / 20;
+            g.lineTo(sx - Math.sin(D) * len * v.s, sy + Math.cos(D) * len * v.s);
+        }
+        g.closePath();
+        g.fillStyle = "rgba(255,209,102,.28)";
+        g.fill();
+    }
+    g.beginPath();
+    g.arc(sx, sy, r, 0, Math.PI * 2);
+    g.fillStyle = o.color ?? COL.pink;
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = "#fff";
+    g.stroke();
+    if (typeof T === "number") {
+        const fx = -Math.sin(T), fz = Math.cos(T);
+        arrow(sx, sy, sx + fx * (r + 26), sy + fz * (r + 26), { color: "#111", lw: 4, head: 13 });
+    }
+    g.restore();
+}
+
+// Rays from the player to where each column hit, on the map. Uses hits[] from dweet().
+function drawFan(v, X, Z, T, hits, w, o = {}) {
+    clipMap(v);
+    const [sx, sy] = toScreen(v, X, Z);
+    const step = o.step ?? 6;
+    const from = o.from ?? w, to = o.to ?? 1;
+    g.lineWidth = o.lw ?? 1.5;
+    for (let j = from; j >= to; j -= step) {
+        const R = hits[j];
+        if (!R) continue;
+        const D = T + j / w - .5;
+        g.strokeStyle = o.color ?? "rgba(255,93,143,.45)";
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(sx - Math.sin(D) * R * v.s, sy + Math.cos(D) * R * v.s);
+        g.stroke();
+    }
+    if (o.dots) {
+        for (let j = from; j >= to; j -= step) {
+            const R = hits[j];
+            if (!R) continue;
+            const D = T + j / w - .5;
+            g.fillStyle = COL.pink;
+            g.fillRect(sx - Math.sin(D) * R * v.s - 2, sy + Math.cos(D) * R * v.s - 2, 4, 4);
+        }
+    }
+    g.restore();
+}
+
+// Marches one ray exactly like the dweet. Returns every sample and the hit depth.
+function march(X, Z, D) {
+    const pts = [];
+    let R = 1;
+    for (;;) {
+        const rx = X - R * Math.sin(D), rz = Z + R * Math.cos(D);
+        const v = rx & rz;
+        pts.push({ R, rx, rz, v });
+        if (!v || R > 300) return pts;
+        R += .1;
+    }
+}
+
+// ---------------------------------------------------------------- scripted input
+
+const KEYCODE = { a: 65, s: 83, d: 68, w: 87 };
+
+// The dweet's own key handler: X += J[i]/9, Z += J[i+2&6]/9 with J = [cos T,,sin T,,-cos T,,-sin T].
+function press(st, k) {
+    const J = [Math.cos(st.T), , Math.sin(st.T), , -Math.cos(st.T), , -Math.sin(st.T)];
+    const i = KEYCODE[k] & 6;
+    st.X += J[i] / 9;
+    st.Z += J[i + 2 & 6] / 9;
+}
+
+const headingTo = (dx_, dz_) => Math.atan2(-dx_, dz_);
+
+// ops: {wait:n} {look:T, n} {key, n, every} {to:[x,z], every}
+function simulate(s0, ops) {
+    const st = { ...s0 };
+    const out = [];
+    const push = k => out.push({ X: st.X, Z: st.Z, T: st.T, key: k ?? "" });
+    for (const op of ops) {
+        if (op.wait) for (let f = 0; f < op.wait; f++) push();
+        if (op.look !== undefined) {
+            const a = st.T, b = op.look;
+            for (let f = 1; f <= op.n; f++) {
+                st.T = lerp(a, b, ease(f / op.n));
+                push();
+            }
+        }
+        if (op.key) {
+            const every = op.every ?? 2;
+            for (let f = 0; f < op.n; f++) {
+                const down = f % every === 0;
+                if (down) press(st, op.key);
+                push(op.key);
+            }
+        }
+        if (op.to) {
+            const every = op.every ?? 2;
+            let guard = 0;
+            for (;;) {
+                const ddx = op.to[0] - st.X, ddz = op.to[1] - st.Z;
+                const dist = Math.hypot(ddx, ddz);
+                if (dist < .12 || guard++ > 2000) break;
+                let want = headingTo(ddx, ddz);
+                while (want - st.T > Math.PI) want -= 2 * Math.PI;
+                while (want - st.T < -Math.PI) want += 2 * Math.PI;
+                const diff = want - st.T;
+                st.T += Math.sign(diff) * Math.min(Math.abs(diff), .07);
+                const walking = Math.abs(diff) < .35;
+                if (walking && out.length % every === 0) press(st, "w");
+                push(walking ? "w" : "");
+            }
+        }
+    }
+    return out;
+}
+
+const WALK_OPEN = simulate({ X: 9.5, Z: 9.2, T: 5.5 }, [
+    { look: 6.6, n: 40 },
+    { to: [13.6, 14.2] },
+    { look: 9.0, n: 50 },
+    { to: [10.0, 12.5] },
+    { look: 11.5, n: 60 },
+]);
+
+const WALK_KEYS = simulate({ X: 10.5, Z: 7, T: 1 + 2 * Math.PI }, [
+    { wait: 8 },
+    { key: "w", n: 24 },
+    { wait: 6 },
+    { key: "a", n: 20 },
+    { wait: 6 },
+    { key: "s", n: 20 },
+    { wait: 6 },
+    { key: "d", n: 20 },
+    { wait: 6 },
+    { look: .4 + 2 * Math.PI, n: 50 },
+    { key: "w", n: 30 },
+    { look: 1.4 + 2 * Math.PI, n: 50 },
+    { wait: 20 },
+]);
+
+const WALK_FINAL = simulate({ X: 5.5, Z: 5.5, T: 3 * Math.PI / 2 }, [
+    { wait: 20 },
+    { key: "w", n: 115 },
+    { look: 3 * Math.PI / 2 + .9, n: 40 },
+    { look: 2 * Math.PI, n: 40 },
+    { key: "w", n: 80 },
+    { look: 2 * Math.PI + 1.2, n: 60 },
+    { look: 2 * Math.PI + .3, n: 60 },
+    { wait: 30 },
+]);
+
+const atFrame = (walk, f) => walk[clamp(Math.floor(f), 0, walk.length - 1)];
+
+// ---------------------------------------------------------------- shared split layout
+
+const SPLIT_MAP = { x: 70, y: 140, w: 700, h: 680 };
+const SPLIT_CANVAS = { x: 850, y: 140, w: 1000 };
+const INFO_Y = 730, INFO_H = 175;
+
+const HITS = new Float32Array(2000);
+
+function splitScene(st, o = {}) {
+    const w = dweet(st.X, st.Z, st.T, { hits: HITS, mode: o.mode, stopJ: o.stopJ });
+    const v = { ...SPLIT_MAP, cx: o.cx ?? st.X, cz: o.cz ?? st.Z, s: o.s ?? 60 };
+    drawMap(v, { label: "BIRD'S EYE  (WORLD)" });
+    if (o.fan !== false && typeof st.T === "number") drawFan(v, st.X, st.Z, st.T, HITS, w, { from: w, to: (o.stopJ ?? 0) + 1, step: o.fanStep ?? 8 });
+    drawPlayer(v, st.X, st.Z, st.T, { cone: o.cone ?? false });
+    const h = canvasView(SPLIT_CANVAS.x, SPLIT_CANVAS.y, SPLIT_CANVAS.w, "THE CANVAS  (WHAT YOU SEE)");
+    return { v, w, h };
+}
+
+// ---------------------------------------------------------------- scenes
+
+const SCENES = [];
+const CAPTIONS = [];
+let sceneStart = 0;
+
+function scene(dur, caps, draw) {
+    SCENES.push({ start: sceneStart, dur, draw });
+    for (const [a, b, text] of caps) CAPTIONS.push({ a: sceneStart + a, b: sceneStart + b, text });
+    sceneStart += dur;
+}
+
+// 00 cold open -----------------------------------------------------------
+scene(9, [
+    [.3, 4.3, "This is a first-person 3D walker. Mouse to look, WASD to walk."],
+    [4.5, 8.8, "The entire program is 140 characters. Let's take it apart."],
+], t => {
+    const st = atFrame(WALK_OPEN, t * FPS);
+    const w = dweet(st.X, st.Z, st.T, { hits: HITS });
+    g.drawImage(dc, 0, 0, W, H);
+    const a = fade(t, .2, 8.9, .6);
+    g.save();
+    g.globalAlpha = a * .85;
+    g.fillStyle = "#0e0f13";
+    rrect(60, 60, 760, 210, 20);
+    g.fill();
+    g.restore();
+    txt("WASD MOUSE", 100, 160, { size: 86, weight: 900, color: COL.yellow, alpha: a, spacing: 4 });
+    txt("dwitter.net/d/34522  ·  140 chars", 104, 225, { size: 32, weight: 600, color: COL.text, alpha: a, font: MONO });
+    const v = { x: 1500, y: 60, w: 360, h: 360, cx: st.X, cz: st.Z, s: 30 };
+    const ia = seg(t, 1, 2);
+    drawMap(v, { alpha: ia, grid: false });
+    g.save();
+    g.globalAlpha = ia;
+    drawFan(v, st.X, st.Z, st.T, HITS, w, { step: 12, lw: 1 });
+    drawPlayer(v, st.X, st.Z, st.T, { r: 8 });
+    g.restore();
+    txt("BIRD'S EYE", 1500, 450, { size: 20, weight: 700, color: "#fff", alpha: ia, spacing: 3 });
+});
+
+// 01 packing -------------------------------------------------------------
+scene(16, [
+    [.2, 3.8, "Here is the whole dweet. Most of these characters don't exist in any font."],
+    [4, 9.3, "Each one is a UTF-16 surrogate pair, and each half hides one ASCII byte."],
+    [9.5, 12.8, "escape() exposes the bytes, the regex deletes each 'u..', unescape() reads them back."],
+    [13, 15.8, "Unpacked: 194 characters of real JavaScript, squeezed into 140."],
+], t => {
+    background();
+    chapter("01", "Unpacking", t);
+    const cell = 62, cols = 20, gx = 150, gy = 205, pitch = 82;
+    const wa = seg(t, .2, .8);
+    code(PRE, gx - 30, 170, { size: 34, alpha: wa });
+    const flipStart = 10;
+    const dimOthers = t > 4 && t < 9.9 ? .2 : 1;
+    for (let k = 0; k < GLYPHS.length; k++) {
+        const cx = gx + (k % cols) * pitch + cell / 2, cy = gy + Math.floor(k / cols) * pitch + cell / 2;
+        const appear = seg(t, .4 + k * .012, .7 + k * .012);
+        const flip = seg(t, flipStart + k * .022, flipStart + .25 + k * .022);
+        const focus = k === 0 ? 1 : dimOthers;
+        if (flip < 1) glyphBox(GLYPHS[k], cx, cy, cell * (1 - flip * .4), { alpha: appear * focus * (1 - flip), stroke: k === 0 && t > 4 && t < 9.9 ? COL.yellow : undefined });
+        if (flip > 0) txt(UNPACKED.substr(k * 2, 2), cx, cy + 2, { size: 40, align: "center", base: "middle", color: COL.cyan, alpha: flip, font: MONO, weight: 700 });
+    }
+    const rows = Math.ceil(GLYPHS.length / cols);
+    code(POST, gx - 30, gy + rows * pitch + 20, { size: 34, alpha: wa });
+    const ba = seg(t, 1, 1.5);
+    const n = t < 13 ? 140 : Math.round(lerp(140, 194, ease(seg(t, 13, 14.2))));
+    panel(1540, 110, 300, 84, { fill: t < 13 ? COL.panel2 : "#203a2a", alpha: ba });
+    txt(`${n} chars`, 1690, 167, { size: 44, weight: 800, align: "center", color: t < 13 ? COL.yellow : COL.green, alpha: ba, font: MONO });
+    // the one-glyph close up
+    const za = fade(t, 4, 10.1, .5);
+    if (za > 0) {
+        const g0 = GLYPHS[0];
+        const hi = g0.charCodeAt(0).toString(16).toUpperCase(), lo = g0.charCodeAt(1).toString(16).toUpperCase();
+        const e1 = escape(g0), e2 = e1.replace(/u../g, ""), e3 = unescape(e2);
+        const st = [seg(t, 4.2, 4.7), seg(t, 5.4, 5.9), seg(t, 6.6, 7.1), seg(t, 7.6, 8.1), seg(t, 8.6, 9.1)];
+        const py = 690, ph = 215, y = py + 95;
+        panel(70, py, 1780, ph, { fill: "#11131a", stroke: "#2c303c", alpha: za });
+        glyphBox(g0, 190, y, 110, { alpha: za * st[0], stroke: COL.yellow });
+        txt("1 character", 190, y + 95, { size: 22, align: "center", color: COL.dim, alpha: za * st[0] });
+        const cw = charW(40);
+        // UTF-16 code units
+        const ux = 330;
+        arrow(255, y, 320, y, { alpha: za * st[1] });
+        txt("UTF-16", 500, y - 58, { size: 22, align: "center", color: COL.yellow, alpha: za * st[1], font: MONO });
+        code(`${hi} ${lo}`, ux + 20, y + 14, { size: 40, alpha: za * st[1], color: COL.text, marks: [[2, 4, "rgba(76,201,240,.35)"], [7, 9, "rgba(255,93,143,.35)"]] });
+        txt("2 code units", ux + 20 + cw * 4.5, y + 95, { size: 22, align: "center", color: COL.dim, alpha: za * st[1] });
+        // escape
+        const ex = 700;
+        arrow(ux + cw * 9 + 40, y, ex - 10, y, { alpha: za * st[2] });
+        txt("escape()", ex + cw * 6, y - 58, { size: 22, align: "center", color: COL.yellow, alpha: za * st[2], font: MONO });
+        code(e1, ex, y + 14, { size: 40, alpha: za * st[2], color: COL.text, marks: [[1, 4, `rgba(255,77,77,${.25 + .5 * st[3]})`], [7, 10, `rgba(255,77,77,${.25 + .5 * st[3]})`]] });
+        // replace
+        const rx = 1130;
+        arrow(ex + cw * 12 + 15, y, rx - 10, y, { alpha: za * st[3] });
+        txt(".replace(/u../g,'')", rx + cw * 3, y - 58, { size: 22, align: "center", color: COL.yellow, alpha: za * st[3], font: MONO });
+        code(e2, rx, y + 14, { size: 40, alpha: za * st[3], color: COL.text, marks: [[1, 3, "rgba(76,201,240,.35)"], [4, 6, "rgba(255,93,143,.35)"]] });
+        txt("two bytes left", rx + cw * 3, y + 95, { size: 22, align: "center", color: COL.dim, alpha: za * st[3] });
+        // unescape
+        const qx = 1480;
+        arrow(rx + cw * 6 + 15, y, qx - 10, y, { alpha: za * st[4] });
+        txt("unescape()", qx + 100, y - 58, { size: 22, align: "center", color: COL.yellow, alpha: za * st[4], font: MONO });
+        code(`"${e3}"`, qx + 30, y + 22, { size: 64, alpha: za * st[4], color: COL.cyan });
+        txt("the start of for(", qx + 100, y + 95, { size: 22, align: "center", color: COL.dim, alpha: za * st[4] });
+    }
+    const da = seg(t, 13.2, 13.8);
+    if (da > 0) {
+        panel(70, 690, 1780, 215, { fill: "#11131a", alpha: da });
+        wrap(UNPACKED, 82).forEach((l, i) => code(l, 110, 750 + i * 46, { size: 30, alpha: da }));
+    }
+});
+
+function glyphBox(ch, x, y, size, o = {}) {
+    const cp = ch.codePointAt(0).toString(16).toUpperCase();
+    g.save();
+    g.globalAlpha *= o.alpha ?? 1;
+    rrect(x - size / 2, y - size / 2, size, size, size * .12);
+    g.fillStyle = o.fill ?? "#1a1d25";
+    g.fill();
+    g.strokeStyle = o.stroke ?? "#4a5064";
+    g.lineWidth = Math.max(1.5, size * .03);
+    g.stroke();
+    g.restore();
+    txt("U+", x, y - size * .14, { size: size * .2, align: "center", color: COL.dim, font: MONO, alpha: o.alpha, weight: 700 });
+    txt(cp, x, y + size * .22, { size: size * .26, align: "center", color: o.color ?? COL.text, font: MONO, alpha: o.alpha, weight: 700 });
+}
+
+function wrap(s, n) {
+    const out = [];
+    for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n));
+    return out;
+}
+
+// 02 unrolling -----------------------------------------------------------
+const PIECES = [
+    { label: "SETUP", color: COL.pink, lines: ["w=j=c.width|=t?J=[b=C(T),,a=S(T),,-b,,-a]:X=Z=7"] },
+    { label: "LOOK", color: COL.cyan, lines: ["onmousemove=e=>T=e.x/90"] },
+    { label: "WALK", color: COL.yellow, lines: ["onkeydown=e=>(X+=J[i=e.which&6]/9,Z+=J[i+2&6]/9)"] },
+    { label: "MARCH + DRAW", color: COL.green, lines: ["for(;j;)", "    R=X-R*S(D=T+j/w-.5)&Z+R*C(D)", "        ?R+.1", "        :!x.fillRect(j--,540-1e3/R,2/R,w/R)"] },
+];
+
+scene(12, [
+    [.2, 3.6, "Golfed code crams everything into one for statement."],
+    [3.8, 7.6, "Pulled apart, it is just four pieces:"],
+    [7.8, 11.8, "setup, a mouse handler, a keyboard handler, and a loop that marches rays and draws."],
+], t => {
+    background();
+    chapter("02", "Four pieces", t);
+    const oa = 1 - seg(t, 2.8, 3.4);
+    if (oa > 0) {
+        const lines = wrap(UNPACKED, 66);
+        lines.forEach((l, i) => code(l, 160, 330 + i * 60, { size: 36, alpha: oa }));
+    }
+    let y = 230;
+    PIECES.forEach((p, k) => {
+        const a = seg(t, 3.6 + k * 1.3, 4.2 + k * 1.3);
+        const h = p.lines.length * 52 + 40;
+        panel(150, y, 1620, h, { fill: COL.panel, alpha: a });
+        g.save();
+        g.globalAlpha = a;
+        g.fillStyle = p.color;
+        rrect(150, y, 12, h, 6);
+        g.fill();
+        g.restore();
+        p.lines.forEach((l, i) => code(l, 200, y + 60 + i * 52, { size: 36, alpha: a }));
+        txt(p.label, 1740, y + 58, { size: 26, weight: 800, align: "right", color: p.color, alpha: a, spacing: 3 });
+        y += h + 26;
+    });
+    const na = seg(t, 9, 9.5);
+    txt("(in the real dweet, onkeydown sits inside J's empty slot to save a ;)", 960, 1000 - 70, { size: 24, align: "center", color: COL.dim, alpha: na });
+});
+
+// 03 setup: precedence and c.width|=7 ---------------------------------------
+scene(15, [
+    [.2, 3.8, "Setup is one line. JavaScript assigns right to left, so it nests like this."],
+    [4, 8.3, "Frame 0: t is 0, so X=Z=7 spawns you at (7,7), and the 7 gets ORed into the width."],
+    [8.5, 11.8, "1920 | 7 = 1927. Setting width wipes the canvas: a free clear screen every frame."],
+    [12, 14.8, "Later frames OR in the array J, which becomes NaN, then 0. Width stays 1927."],
+], t => {
+    background();
+    chapter("03", "Setup", t);
+    const line = "w=j=c.width|=t?J:X=Z=7";
+    const size = 64, cw = charW(size), x0 = 960 - line.length * cw / 2, y0 = 260;
+    code(line, x0, y0, { size, alpha: seg(t, 0, .5) });
+    // nesting brackets: each level is a span [start, end]
+    const spans = [
+        [0, 22, COL.dim, "w = ..."],
+        [2, 22, COL.purple, "j = ..."],
+        [4, 22, COL.cyan, "c.width |= ..."],
+        [13, 22, COL.yellow, "t ? J : ..."],
+        [17, 22, COL.pink, "X = Z = 7"],
+    ];
+    spans.forEach(([a, b, c, lab], k) => {
+        const p = seg(t, .8 + k * .45, 1.2 + k * .45);
+        const yy = y0 + 40 + k * 34;
+        g.save();
+        g.globalAlpha = p;
+        g.strokeStyle = c;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(x0 + a * cw + 4, yy - 16);
+        g.lineTo(x0 + a * cw + 4, yy);
+        g.lineTo(x0 + b * cw - 4, yy);
+        g.lineTo(x0 + b * cw - 4, yy - 16);
+        g.stroke();
+        g.restore();
+        txt(lab, x0 + b * cw + 20, yy + 8, { size: 24, color: c, alpha: p, font: MONO });
+    });
+    // frame 0 vs later frames
+    const fa = seg(t, 4, 4.6);
+    panel(150, 520, 780, 380, { fill: COL.panel, alpha: fa });
+    txt("FRAME 0   (t = 0)", 190, 575, { size: 26, weight: 800, color: COL.pink, alpha: fa, spacing: 2 });
+    code("t ? J : (X=Z=7)  →  7", 190, 640, { size: 32, alpha: fa });
+    code("X = 7,  Z = 7", 190, 700, { size: 32, alpha: seg(t, 5, 5.5) });
+    // binary OR
+    const ba = seg(t, 8.5, 9);
+    const rows = [["1920", 1920, COL.text], ["|   7", 7, COL.pink], ["= 1927", 1927, COL.green]];
+    rows.forEach(([lab, n, c], k) => {
+        const yy = 770 + k * 46;
+        const a = ba * seg(t, 8.6 + k * .5, 9 + k * .5);
+        code(lab.padStart(6), 190, yy, { size: 32, color: c, alpha: a });
+        const bits = n.toString(2).padStart(11, "0");
+        for (let i = 0; i < 11; i++) {
+            const on = bits[i] === "1";
+            const bx = 360 + i * 46;
+            g.save();
+            g.globalAlpha = a;
+            rrect(bx, yy - 32, 40, 40, 6);
+            g.fillStyle = on ? (i >= 8 ? COL.pink : "#3a3e4b") : "#15171d";
+            if (k === 2 && on) g.fillStyle = i >= 8 ? COL.green : "#3a3e4b";
+            g.fill();
+            g.restore();
+            txt(bits[i], bx + 20, yy - 4, { size: 24, align: "center", color: on ? "#fff" : COL.dim, font: MONO, alpha: a });
+        }
+    });
+    // later frames
+    const la = seg(t, 12, 12.6);
+    panel(990, 520, 780, 380, { fill: COL.panel, alpha: la });
+    txt("EVERY LATER FRAME", 1030, 575, { size: 26, weight: 800, color: COL.yellow, alpha: la, spacing: 2 });
+    code("t ? J : ...   →  J  (an array)", 1030, 640, { size: 30, alpha: la });
+    code("1927 | [cos,,sin,...]", 1030, 700, { size: 30, alpha: seg(t, 12.6, 13) });
+    code("1927 | NaN  →  1927 | 0", 1030, 760, { size: 30, alpha: seg(t, 13.2, 13.6) });
+    code("= 1927   (width set: cleared!)", 1030, 820, { size: 30, color: COL.green, alpha: seg(t, 13.8, 14.2) });
+    // mini canvas showing a "clear"
+    const ma = fade(t, 8.6, 12.2);
+    if (ma > 0) {
+        const fr = Math.floor(t * 6) % 2;
+        panel(1030, 600, 700, 260, { fill: fr ? "#fff" : "#fff", alpha: ma });
+        if (fr) {
+            g.save();
+            g.globalAlpha = ma;
+            g.fillStyle = "#000";
+            for (let i = 0; i < 40; i++) g.fillRect(1050 + i * 17, 650 + (i * 37 % 120), 12, 80);
+            g.restore();
+            txt("frame drawn", 1380, 845, { size: 22, align: "center", color: COL.dim, alpha: ma });
+        } else {
+            txt("c.width = 1927  →  blank", 1380, 740, { size: 32, align: "center", color: "#333", alpha: ma, font: MONO });
+        }
+    }
+});
+
+// 04 the world ------------------------------------------------------------
+scene(16, [
+    [.2, 3.8, "There is no map data. The whole world is one expression: X & Z."],
+    [4, 7.8, "Take the integer parts, AND their bits. If the result is 0, that cell is a wall."],
+    [8, 11.8, "Zoom out and the walls form a Sierpinski triangle. A whole maze, for free."],
+    [12, 15.8, "And (7,7) lands in an open room: 7 & 7 = 7, safely between walls."],
+], t => {
+    background();
+    chapter("04", "The world is X & Z", t);
+    const v = { x: 160, y: 175, w: 1660, h: 720 };
+    const z1 = ease(seg(t, 8, 10.5)), z2 = ease(seg(t, 12, 14));
+    v.s = lerp(lerp(62, 7.2, z1), 70, z2);
+    v.cx = lerp(lerp(8.5, 58, z1), 7, z2);
+    v.cz = lerp(lerp(6.4, 55, z1), 7, z2);
+    const wallA = ease(seg(t, 4.5, 7.5));
+    drawMap(v, { numbers: 1 - z1, wallAlpha: wallA });
+    // axis labels for the number grid
+    const la = (1 - z1) * seg(t, .5, 1);
+    if (la > 0) {
+        for (let i = 0; i <= 26; i++) {
+            const [sx] = toScreen(v, i + .5, 0);
+            if (sx > v.x && sx < v.x + v.w) txt(String(i), sx, v.y - 12, { size: 20, align: "center", color: COL.cyan, font: MONO, alpha: la, weight: 800 });
+        }
+        for (let k = 0; k <= 13; k++) {
+            const [, sy] = toScreen(v, 0, k + .5);
+            if (sy > v.y && sy < v.y + v.h) txt(String(k), v.x - 14, sy + 7, { size: 20, align: "right", color: COL.pink, font: MONO, alpha: la, weight: 800 });
+        }
+        txt("X →", v.x + v.w, v.y - 40, { size: 22, align: "right", color: COL.cyan, font: MONO, alpha: la, weight: 800 });
+        txt("Z ↓", v.x - 14, v.y - 12, { size: 22, align: "right", color: COL.pink, font: MONO, alpha: la, weight: 800 });
+    }
+    // worked example of one cell
+    const ea = fade(t, 4.2, 8, .4);
+    if (ea > 0) {
+        panel(1250, 640, 520, 260, { fill: "#11131aee", alpha: ea });
+        const rows = [["X = 5", 5, COL.cyan], ["Z = 10", 10, COL.pink], ["5 & 10", 0, COL.red]];
+        rows.forEach(([lab, n, c], k) => {
+            const yy = 700 + k * 62;
+            code(lab, 1280, yy + 10, { size: 30, color: c, alpha: ea });
+            const bits = n.toString(2).padStart(4, "0");
+            for (let i = 0; i < 4; i++) {
+                const on = bits[i] === "1";
+                g.save();
+                g.globalAlpha = ea;
+                rrect(1480 + i * 62, yy - 26, 52, 52, 8);
+                g.fillStyle = on ? c : "#1c1f27";
+                g.fill();
+                g.restore();
+                txt(bits[i], 1506 + i * 62, yy + 1, { size: 28, align: "center", base: "middle", color: on ? "#111" : COL.dim, font: MONO, alpha: ea, weight: 700 });
+            }
+        });
+        txt("no shared bits → wall", 1510, 885, { size: 22, align: "center", color: COL.red, alpha: ea });
+        // highlight the cell on the map
+        clipMap(v);
+        const [sx, sy] = toScreen(v, 5, 10);
+        g.strokeStyle = COL.yellow;
+        g.lineWidth = 5;
+        g.globalAlpha = ea;
+        g.strokeRect(sx, sy, v.s, v.s);
+        g.restore();
+    }
+    if (z2 > 0) {
+        drawPlayer(v, 7, 7, null, { r: 16 * ease(seg(t, 13.5, 14.3)) + .01 });
+        const pa = seg(t, 14, 14.6);
+        const [sx, sy] = toScreen(v, 7, 7);
+        panel(sx + 30, sy - 90, 230, 64, { fill: "#11131a", alpha: pa });
+        code("X=Z=7", sx + 52, sy - 46, { size: 32, alpha: pa });
+    }
+});
+
+// 05 one ray ------------------------------------------------------------
+const RAY_P = { X: 10.5, Z: 7, T: 1 };
+const RAY_J = (() => {
+    const h = new Float32Array(2000);
+    dweet(RAY_P.X, RAY_P.Z, RAY_P.T, { hits: h });
+    let best = 1;
+    for (let j = 1; j <= 1927; j++) if (h[j] > h[best]) best = j;
+    return best;
+})();
+const RAY_D = RAY_P.T + RAY_J / 1927 - .5;
+const RAY_PTS = march(RAY_P.X, RAY_P.Z, RAY_D);
+const RAY_VIEW = { cx: 6.3, cz: 11.3, s: 60 };
+
+scene(15, [
+    [.2, 4.3, "To see, cast a ray. It starts at you and walks forward in steps of 0.1."],
+    [4.5, 8.8, "At every step: rayX & rayZ. Non-zero is open floor, keep going: R = R + .1"],
+    [9, 11.3, "Zero means we hit a wall. Now R is the distance to it."],
+    [11.5, 14.8, "Trick: R starts as dwitter's rgb() function. That gives NaN, then !fillRect() = true, and true + .1 = 1.1"],
+], t => {
+    background();
+    chapter("05", "Marching one ray", t);
+    const v = { x: 70, y: 150, w: 1000, h: 750, ...RAY_VIEW };
+    drawMap(v, { label: "BIRD'S EYE" });
+    const n = Math.floor(lerp(0, RAY_PTS.length, ease(seg(t, 2, 10))));
+    const { X, Z } = RAY_P;
+    const T = RAY_D;
+    clipMap(v);
+    const [px, pz] = toScreen(v, X, Z);
+    for (let k = 0; k < n; k++) {
+        const p = RAY_PTS[k];
+        const [sx, sy] = toScreen(v, p.rx, p.rz);
+        if (k > 0) {
+            const q = RAY_PTS[k - 1];
+            const [qx, qy] = toScreen(v, q.rx, q.rz);
+            g.strokeStyle = COL.pink;
+            g.lineWidth = 3;
+            g.beginPath();
+            g.moveTo(qx, qy);
+            g.lineTo(sx, sy);
+            g.stroke();
+        }
+        g.beginPath();
+        g.arc(sx, sy, p.v ? 5 : 14, 0, Math.PI * 2);
+        g.fillStyle = p.v ? COL.green : COL.red;
+        g.fill();
+        if (!p.v) {
+            g.strokeStyle = "#fff";
+            g.lineWidth = 3;
+            g.stroke();
+        }
+    }
+    g.setLineDash([8, 8]);
+    g.strokeStyle = "rgba(0,0,0,.35)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(px, pz);
+    const [fx, fz] = toScreen(v, RAY_PTS[0].rx, RAY_PTS[0].rz);
+    g.lineTo(fx, fz);
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+    drawPlayer(v, X, Z, T, { cone: false });
+    // live values
+    const cur = RAY_PTS[Math.max(0, n - 1)];
+    const va = seg(t, 1, 1.5);
+    panel(1120, 150, 730, 750, { fill: COL.panel, alpha: va });
+    code("rayX = X - R*S(D)", 1160, 215, { size: 30, alpha: va });
+    code("rayZ = Z + R*C(D)", 1160, 260, { size: 30, alpha: va });
+    code("R = rayX&rayZ ? R+.1 : hit", 1160, 305, { size: 30, alpha: va });
+    if (n > 0) {
+        const rows = [
+            ["R", fmt(cur.R, 1), COL.yellow],
+            ["rayX", fmt(cur.rx, 2), COL.cyan],
+            ["rayZ", fmt(cur.rz, 2), COL.pink],
+            ["trunc", `${trunc(cur.rx)} & ${trunc(cur.rz)}`, COL.text],
+            ["=", String(cur.v), cur.v ? COL.green : COL.red],
+        ];
+        rows.forEach(([k, val, c], i) => {
+            code(k.padStart(5), 1160, 400 + i * 54, { size: 34, color: COL.dim, alpha: va });
+            code(val, 1330, 400 + i * 54, { size: 34, color: c, alpha: va });
+        });
+        // bit view of the AND
+        const bx = 1160, by = 680;
+        const a8 = (trunc(cur.rx) >>> 0).toString(2).padStart(5, "0").slice(-5);
+        const b8 = (trunc(cur.rz) >>> 0).toString(2).padStart(5, "0").slice(-5);
+        const r8 = (cur.v >>> 0).toString(2).padStart(5, "0").slice(-5);
+        [[a8, COL.cyan], [b8, COL.pink], [r8, cur.v ? COL.green : COL.red]].forEach(([bits, c], k) => {
+            for (let i = 0; i < 5; i++) {
+                const on = bits[i] === "1";
+                g.save();
+                g.globalAlpha = va;
+                rrect(bx + 170 + i * 52, by + k * 52 - 22, 44, 44, 6);
+                g.fillStyle = on ? c : "#1c1f27";
+                g.fill();
+                g.restore();
+                txt(bits[i], bx + 192 + i * 52, by + k * 52 + 1, { size: 24, align: "center", base: "middle", font: MONO, color: on ? "#111" : COL.dim, alpha: va, weight: 700 });
+            }
+            txt(["rayX", "rayZ", "AND"][k], bx + 150, by + k * 52 + 8, { size: 24, align: "right", font: MONO, color: c, alpha: va });
+        });
+    }
+    // the R trick
+    const ta = seg(t, 11.5, 12);
+    if (ta > 0) {
+        panel(1120, 150, 730, 750, { fill: COL.panel, alpha: ta });
+        const lines = [
+            ["R           // dwitter's rgb() fn", COL.text],
+            ["X - R*S(D)  → NaN", COL.text],
+            ["NaN & NaN   → 0   (\"wall\")", COL.red],
+            ["R = !x.fillRect(...)", COL.text],
+            ["  = !undefined = true", COL.green],
+            ["true + .1   → 1.1", COL.green],
+        ];
+        lines.forEach(([l, c], i) => code(l, 1160, 240 + i * 70, { size: 32, alpha: ta * seg(t, 11.6 + i * .4, 12 + i * .4), color: i === 0 ? undefined : c }));
+        txt("R is reused without ever writing R=1", 1485, 760, { size: 26, align: "center", color: COL.yellow, alpha: ta * seg(t, 14, 14.4) });
+    }
+});
+
+// 06 the fan -----------------------------------------------------------------
+scene(12, [
+    [.2, 3.8, "One ray per screen column j. The angle is D = T + j/w - .5"],
+    [4, 7.8, "j/w runs from 1 down to 0, so D sweeps from T+.5 to T-.5: a 1 radian (57°) field of view."],
+    [8, 11.8, "Every column's ray stops at the first wall. Those depths are all we need to draw."],
+], t => {
+    background();
+    chapter("06", "A ray per column", t);
+    const { X, Z, T } = RAY_P;
+    const w = dweet(X, Z, T, { hits: HITS });
+    const v = { x: 70, y: 150, w: 1000, h: 750, ...RAY_VIEW };
+    drawMap(v, { label: "BIRD'S EYE" });
+    const p = ease(seg(t, .5, 7));
+    const jStop = Math.round(w * (1 - p));
+    drawFan(v, X, Z, T, HITS, w, { from: w, to: Math.max(1, jStop), step: 10, lw: 2, dots: true });
+    // current ray
+    clipMap(v);
+    const [sx, sy] = toScreen(v, X, Z);
+    const jc = Math.max(1, jStop);
+    const Dc = T + jc / w - .5;
+    g.strokeStyle = COL.yellow;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(sx, sy);
+    g.lineTo(sx - Math.sin(Dc) * HITS[jc] * v.s, sy + Math.cos(Dc) * HITS[jc] * v.s);
+    g.stroke();
+    // FOV arc
+    const aa = seg(t, 4, 4.6);
+    g.globalAlpha = aa;
+    g.strokeStyle = "#111";
+    g.lineWidth = 3;
+    g.beginPath();
+    const a0 = Math.atan2(Math.cos(T - .5), -Math.sin(T - .5)), a1 = Math.atan2(Math.cos(T + .5), -Math.sin(T + .5));
+    g.arc(sx, sy, 130, Math.min(a0, a1), Math.max(a0, a1));
+    g.stroke();
+    g.restore();
+    const mid = (a0 + a1) / 2;
+    const lx = sx + Math.cos(mid) * 190, ly = sy + Math.sin(mid) * 190;
+    panel(lx - 56, ly - 26, 112, 44, { fill: "#111", r: 10, alpha: aa });
+    txt("1 rad", lx, ly + 6, { size: 28, weight: 800, align: "center", color: COL.yellow, alpha: aa });
+    drawPlayer(v, X, Z, T, { cone: false });
+    // right: screen columns strip with j and D
+    const ra = seg(t, .3, .8);
+    panel(1120, 150, 730, 750, { fill: COL.panel, alpha: ra });
+    code("D = T + j/w - .5", 1160, 220, { size: 36, alpha: ra });
+    // screen strip
+    const stripX = 1160, stripW = 650, stripY = 300;
+    g.save();
+    g.globalAlpha = ra;
+    g.fillStyle = "#2a2e3a";
+    g.fillRect(stripX, stripY, stripW, 60);
+    g.fillStyle = COL.yellow;
+    g.fillRect(stripX + stripW * jc / w - 3, stripY - 10, 6, 80);
+    g.restore();
+    txt("j = 0", stripX, stripY + 100, { size: 24, color: COL.dim, alpha: ra, font: MONO });
+    txt("j = w", stripX + stripW, stripY + 100, { size: 24, color: COL.dim, alpha: ra, font: MONO, align: "right" });
+    txt("screen columns", stripX + stripW / 2, stripY - 20, { size: 22, color: COL.dim, alpha: ra, align: "center" });
+    const rows = [
+        ["j", String(jc), COL.yellow],
+        ["j/w", fmt(jc / w, 3), COL.text],
+        ["D - T", fmt(jc / w - .5, 3), COL.cyan],
+        ["R", fmt(HITS[jc], 1), COL.pink],
+    ];
+    rows.forEach(([k, val, c], i) => {
+        code(k.padStart(5), 1160, 500 + i * 60, { size: 36, color: COL.dim, alpha: ra });
+        code(val, 1360, 500 + i * 60, { size: 36, color: c, alpha: ra });
+    });
+    txt("j counts down, so columns go right to left", 1485, 860, { size: 24, align: "center", color: COL.dim, alpha: ra });
+});
+
+// 07 build up the drawing piece by piece ------------------------------------
+const BUILD = [
+    { mode: "depth", code: "x.fillRect(j--, 1080-R*70, 1, R*70)", title: "1. Just plot R", note: "A bar chart of ray depth per column. Raw data, no 3D yet." },
+    { mode: "height", code: "x.fillRect(j--, 0, 1, w/R)", title: "2. Height = w/R", note: "Near walls (small R) are tall, far walls are short." },
+    { mode: "center", code: "x.fillRect(j--, 540-1e3/R, 1, w/R)", title: "3. Center it: y = 540-1e3/R", note: "Hang each column around the middle row (540). It's 3D!" },
+    { mode: "final", code: "x.fillRect(j--, 540-1e3/R, 2/R, w/R)", title: "4. Width = 2/R", note: "Thin far columns get antialiased to grey. Free fog." },
+];
+const BUILD_DUR = 7;
+
+scene(BUILD.length * BUILD_DUR, [
+    [.2, 6.8, "Let's build the drawing up one piece at a time. Step 1: just plot each column's depth R."],
+    [7.2, 13.8, "Step 2: make the height w/R. Closer walls get taller. That is perspective."],
+    [14.2, 20.8, "Step 3: shift each column up by 1e3/R so it sits around the screen's middle."],
+    [21.2, 27.8, "Step 4: width 2/R. Far columns are thinner than a pixel and fade to grey."],
+], t => {
+    background();
+    chapter("07", "Build it up", t);
+    const k = Math.min(BUILD.length - 1, Math.floor(t / BUILD_DUR));
+    const lt = t - k * BUILD_DUR;
+    const b = BUILD[k];
+    const T = RAY_P.T + .25 * Math.sin(t * .35);
+    const st = { X: RAY_P.X, Z: RAY_P.Z, T };
+    const reveal = lt < 2.5 ? Math.round(1927 * (1 - ease(seg(lt, .3, 2.4)))) : 0;
+    const { v, w, h } = splitScene(st, { mode: b.mode, stopJ: reveal, s: 50, cx: 8.2, cz: 9.6, fanStep: 10, cone: false });
+    // annotate the canvas
+    const cy = INFO_Y;
+    panel(SPLIT_CANVAS.x, cy, SPLIT_CANVAS.w, INFO_H, { fill: COL.panel });
+    txt(b.title, SPLIT_CANVAS.x + 30, cy + 48, { size: 32, weight: 800, color: COL.yellow });
+    code(b.code, SPLIT_CANVAS.x + 30, cy + 102, { size: 30 });
+    txt(b.note, SPLIT_CANVAS.x + 30, cy + 150, { size: 26, color: COL.dim });
+    // progress dots
+    for (let i = 0; i < BUILD.length; i++) {
+        g.beginPath();
+        g.arc(SPLIT_CANVAS.x + SPLIT_CANVAS.w - 120 + i * 30, cy + 38, 9, 0, Math.PI * 2);
+        g.fillStyle = i <= k ? COL.yellow : "#3a3e4b";
+        g.fill();
+    }
+    // overlays on the canvas preview per step
+    const sc = SPLIT_CANVAS.w / 1927;
+    if (b.mode === "depth" && lt > 2.6) {
+        let j = 1;
+        for (let q = 1; q <= w; q++) if (HITS[q] > HITS[j]) j = q;
+        const R = HITS[j];
+        const x = SPLIT_CANVAS.x + j * sc, y = SPLIT_CANVAS.y + (1080 - R * 70) * sc;
+        arrow(x + 140, y + 40, x + 8, y + 2, { color: COL.pink });
+        txt(`far: R = ${fmt(R, 1)}`, x + 150, y + 52, { size: 28, color: COL.pink, weight: 800 });
+    }
+    if (b.mode === "center" && lt > 2.6) {
+        const yMid = SPLIT_CANVAS.y + 540 * sc;
+        g.save();
+        g.setLineDash([10, 8]);
+        g.strokeStyle = COL.cyan;
+        g.lineWidth = 3;
+        g.beginPath();
+        g.moveTo(SPLIT_CANVAS.x, yMid);
+        g.lineTo(SPLIT_CANVAS.x + SPLIT_CANVAS.w, yMid);
+        g.stroke();
+        g.restore();
+        txt("y = 540", SPLIT_CANVAS.x + SPLIT_CANVAS.w - 12, yMid - 12, { size: 24, color: COL.cyan, align: "right", weight: 800 });
+    }
+    if (reveal > 0) {
+        // the column being drawn right now
+        const x = SPLIT_CANVAS.x + reveal * sc;
+        g.fillStyle = COL.yellow;
+        g.fillRect(x - 2, SPLIT_CANVAS.y, 4, h);
+    }
+});
+
+// 08 the projection math -----------------------------------------------------
+scene(13, [
+    [.2, 4.3, "Why w/R? Similar triangles: a wall twice as far covers half as much of your view."],
+    [4.5, 8.8, "So height = w/R. With w = 1927 that is a full-screen column at R = 1."],
+    [9, 12.8, "Top at 540 - 1000/R, bottom at 540 + 927/R: almost centered. Close enough, and short."],
+], t => {
+    background();
+    chapter("08", "The 3D illusion", t);
+    // side view: eye, screen, walls
+    const ox = 170, oy = 520, unit = 135;
+    const R = lerp(1.2, 6.5, .5 - .5 * Math.cos(seg(t, 1, 12.5) * Math.PI * 2));
+    panel(90, 140, 1060, 760, { fill: COL.panel });
+    txt("SIDE VIEW", 120, 185, { size: 22, weight: 700, color: COL.dim, spacing: 3 });
+    // eye
+    g.beginPath();
+    g.arc(ox, oy, 16, 0, Math.PI * 2);
+    g.fillStyle = COL.pink;
+    g.fill();
+    // screen plane at distance 1
+    const sxp = ox + unit;
+    g.strokeStyle = COL.cyan;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(sxp, oy - 300);
+    g.lineTo(sxp, oy + 300);
+    g.stroke();
+    txt("screen", sxp, oy + 335, { size: 24, color: COL.cyan, align: "center" });
+    // wall
+    const wallH = 1.0;
+    const wx = ox + R * unit;
+    const wy0 = oy - wallH * 170, wy1 = oy + wallH * 170;
+    g.fillStyle = COL.floor;
+    g.fillRect(wx, wy0, 26, wy1 - wy0);
+    txt(`wall at R = ${fmt(R, 1)}`, wx + 13, wy0 - 20, { size: 24, color: COL.text, align: "center" });
+    // rays from eye to wall top/bottom
+    g.strokeStyle = "rgba(255,209,102,.8)";
+    g.lineWidth = 2;
+    g.setLineDash([8, 6]);
+    g.beginPath();
+    g.moveTo(ox, oy);
+    g.lineTo(wx, wy0);
+    g.moveTo(ox, oy);
+    g.lineTo(wx, wy1);
+    g.stroke();
+    g.setLineDash([]);
+    // projected size on screen
+    const f = (sxp - ox) / (wx - ox);
+    const py0 = oy - (oy - wy0) * f, py1 = oy + (wy1 - oy) * f;
+    g.strokeStyle = COL.yellow;
+    g.lineWidth = 10;
+    g.beginPath();
+    g.moveTo(sxp, py0);
+    g.lineTo(sxp, py1);
+    g.stroke();
+    txt("1", (ox + sxp) / 2, oy + 40, { size: 26, align: "center", color: COL.cyan, font: MONO, weight: 800 });
+    txt("R", (ox + wx) / 2, oy + 220, { size: 30, align: "center", color: COL.text, font: MONO, weight: 800 });
+    g.strokeStyle = "#4a5064";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(ox, oy + 195);
+    g.lineTo(wx, oy + 195);
+    g.stroke();
+    txt("size on screen", 340, 240, { size: 24, color: COL.yellow, weight: 700 });
+    code(`∝ 1/R = ${fmt(1 / R, 2)}`, 340, 280, { size: 28, color: COL.yellow, alpha: seg(t, 2, 2.5) });
+    // right: the column on the canvas + graph
+    panel(1200, 140, 650, 760, { fill: COL.panel });
+    txt("ON THE CANVAS", 1230, 185, { size: 22, weight: 700, color: COL.dim, spacing: 3 });
+    const cx0 = 1240, cy0 = 220, cs = 0.3;
+    g.fillStyle = "#fff";
+    g.fillRect(cx0, cy0, 1927 * cs, 1080 * cs);
+    const top = 540 - 1e3 / R, hh = 1927 / R;
+    g.fillStyle = "#000";
+    g.save();
+    g.beginPath();
+    g.rect(cx0, cy0, 1927 * cs, 1080 * cs);
+    g.clip();
+    g.fillRect(cx0 + 280 * cs * 2, cy0 + top * cs, 40, hh * cs);
+    g.restore();
+    g.strokeStyle = COL.cyan;
+    g.setLineDash([6, 6]);
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(cx0, cy0 + 540 * cs);
+    g.lineTo(cx0 + 1927 * cs, cy0 + 540 * cs);
+    g.stroke();
+    g.setLineDash([]);
+    const fa = seg(t, 4.5, 5);
+    code(`height = 1927/R = ${Math.round(hh)}`, 1240, 600, { size: 28, alpha: fa });
+    code(`top    = 540-1000/R = ${Math.round(top)}`, 1240, 645, { size: 28, alpha: seg(t, 9, 9.5) });
+    code(`bottom = 540+927/R  = ${Math.round(top + hh)}`, 1240, 690, { size: 28, alpha: seg(t, 9.5, 10) });
+    // graph of 1/R
+    const gx = 1250, gy = 870, gw = 560, gh = 140;
+    const ga = seg(t, 5, 5.5);
+    g.save();
+    g.globalAlpha = ga;
+    g.strokeStyle = "#3a3e4b";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(gx, gy - gh);
+    g.lineTo(gx, gy);
+    g.lineTo(gx + gw, gy);
+    g.stroke();
+    g.strokeStyle = COL.yellow;
+    g.lineWidth = 3;
+    g.beginPath();
+    for (let i = 0; i <= 100; i++) {
+        const r = 1 + i / 100 * 7;
+        const yy = gy - gh * (1 / r);
+        const xx = gx + gw * (i / 100);
+        if (i) g.lineTo(xx, yy); else g.moveTo(xx, yy);
+    }
+    g.stroke();
+    const dotX = gx + gw * (R - 1) / 7, dotY = gy - gh / R;
+    g.beginPath();
+    g.arc(dotX, dotY, 9, 0, Math.PI * 2);
+    g.fillStyle = COL.pink;
+    g.fill();
+    g.restore();
+    txt("height vs R", gx + gw, gy - gh + 10, { size: 22, color: COL.dim, align: "right", alpha: ga });
+});
+
+// 09 fog: sub-pixel widths ---------------------------------------------------
+const FOG_P = { X: 10.5, Z: 7, T: 1 };
+
+scene(13, [
+    [.2, 4.3, "Width is 2/R. Up close that is up to 2 pixels: solid black."],
+    [4.5, 8.8, "Far away it is a fraction of a pixel. The canvas can't draw 0.2 px, so it draws 20% grey."],
+    [9, 12.8, "That antialiasing becomes distance fog, and it costs zero extra characters."],
+], t => {
+    background();
+    chapter("09", "Free fog", t);
+    const w = dweet(FOG_P.X, FOG_P.Z, FOG_P.T, { hits: HITS });
+    // swatches of real sub-pixel rects
+    const Rs = [1, 2, 4, 8, 16];
+    panel(90, 130, 1740, 270, { fill: COL.panel });
+    Rs.forEach((R, i) => {
+        const a = seg(t, .5 + i * .6, 1 + i * .6);
+        const sw = document.createElement("canvas");
+        sw.width = 6;
+        sw.height = 5;
+        const sx = sw.getContext("2d");
+        sx.fillStyle = "#fff";
+        sx.fillRect(0, 0, 6, 5);
+        sx.fillStyle = "#000";
+        sx.fillRect(2, 0, 2 / R, 5);
+        const bx = 150 + i * 340;
+        g.save();
+        g.globalAlpha = a;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(sw, bx, 160, 180, 150);
+        g.strokeStyle = "#8a8f9e";
+        g.lineWidth = 1;
+        for (let q = 1; q < 6; q++) {
+            g.beginPath();
+            g.moveTo(bx + q * 30, 160);
+            g.lineTo(bx + q * 30, 310);
+            g.stroke();
+        }
+        g.restore();
+        code(`R=${R}`, bx + 200, 205, { size: 30, color: COL.yellow, alpha: a });
+        code(`${+(2 / R).toFixed(3)}px`, bx + 200, 250, { size: 26, color: COL.text, alpha: a });
+        txt("wide", bx + 200, 285, { size: 22, color: COL.dim, alpha: a });
+    });
+    txt("each square is one canvas pixel", 960, 370, { size: 22, align: "center", color: COL.dim, alpha: seg(t, 2, 2.5) });
+    // magnifier on the real frame, at the biggest near/far jump
+    const ma = seg(t, 4.5, 5.2);
+    const cvw = 780, cvy = 470;
+    canvasView(90, cvy, cvw, "THE CANVAS", { alpha: ma });
+    let jump = 2;
+    const gap = j => Math.abs(1 / HITS[j] - 1 / HITS[j - 1]);
+    for (let j = 2; j < w; j++) if (gap(j) > gap(jump)) jump = j;
+    const rw = 48, rh = 26;
+    const farR = Math.max(HITS[jump], HITS[jump - 1]);
+    const rx = clamp(jump - rw / 2, 0, w - rw), ry = Math.round(540 - 1e3 / farR - rh / 2);
+    const sc = cvw / 1927;
+    const mx = 960, mw = 870, mh = mw * rh / rw;
+    g.save();
+    g.globalAlpha = ma;
+    g.strokeStyle = COL.yellow;
+    g.lineWidth = 3;
+    g.strokeRect(90 + rx * sc, cvy + ry * sc, rw * sc, rh * sc);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(dc, rx, ry, rw, rh, mx, cvy, mw, mh);
+    g.strokeRect(mx, cvy, mw, mh);
+    g.beginPath();
+    g.moveTo(90 + (rx + rw) * sc, cvy + ry * sc);
+    g.lineTo(mx, cvy);
+    g.moveTo(90 + (rx + rw) * sc, cvy + (ry + rh) * sc);
+    g.lineTo(mx, cvy + mh);
+    g.stroke();
+    g.restore();
+    txt(`ZOOMED ${Math.round(mw / rw)}x: near wall (R ${fmt(Math.min(HITS[jump], HITS[jump - 1]), 1)}) meets far wall (R ${fmt(farR, 1)})`, mx, cvy - 16, { size: 20, weight: 700, color: COL.dim, spacing: 1, alpha: ma });
+});
+
+// 10 mouse -----------------------------------------------------------------
+const MOUSE_P = { X: 10.5, Z: 7 };
+const mouseX = t => 960 + 520 * Math.sin((t - 3) * .55) * seg(t, 3, 4.5) + 200 * Math.sin((t - 3) * 1.3) * seg(t, 6, 7);
+
+scene(14, [
+    [.2, 3.3, "Before you touch the mouse, T is still Math.tan, so every ray is NaN: black."],
+    [3.5, 8.3, "onmousemove=e=>T=e.x/90. Mouse x divided by 90 becomes your heading."],
+    [8.5, 13.8, "Divide by less and it spins too fast. Even /90 gives 3+ turns across the screen."],
+], t => {
+    background();
+    chapter("10", "Look: the mouse", t);
+    const before = t < 3;
+    const ex = mouseX(t);
+    const T = before ? Math.tan : ex / 90;
+    const st = { X: MOUSE_P.X, Z: MOUSE_P.Z, T };
+    splitScene(st, { fan: !before, s: 50, cone: false });
+    // mouse strip
+    const y = INFO_Y;
+    panel(SPLIT_CANVAS.x, y, SPLIT_CANVAS.w, INFO_H, { fill: COL.panel });
+    code("onmousemove=e=>T=e.x/90", SPLIT_CANVAS.x + 30, y + 50, { size: 32 });
+    const sx0 = SPLIT_CANVAS.x + 40, sw = SPLIT_CANVAS.w - 80;
+    g.fillStyle = "#2a2e3a";
+    g.fillRect(sx0, y + 82, sw, 8);
+    txt("e.x = 0", sx0, y + 115, { size: 20, color: COL.dim, font: MONO });
+    txt("1920", sx0 + sw, y + 115, { size: 20, color: COL.dim, font: MONO, align: "right" });
+    if (!before) {
+        const cx = sx0 + sw * ex / 1920;
+        cursorIcon(cx, y + 70, .9);
+        code(`e.x = ${Math.round(ex)}   →   T = ${fmt(T, 2)} rad`, SPLIT_CANVAS.x + 30, y + 158, { size: 30, color: COL.yellow });
+    } else {
+        code("T = Math.tan   →   NaN rays", SPLIT_CANVAS.x + 30, y + 158, { size: 30, color: COL.red });
+    }
+});
+
+// 11 keys: e.which & 6 -----------------------------------------------------------
+scene(13, [
+    [.2, 3.8, "Now walking. e.which gives the key code: a=65, s=83, d=68, w=87."],
+    [4, 8.8, "AND with 6 keeps only bits 1 and 2. And those happen to come out 0, 2, 4, 6."],
+    [9, 12.8, "Four evenly spaced array indexes from four letters, with just &6. A happy accident of ASCII."],
+], t => {
+    background();
+    chapter("11", "Walk: e.which & 6", t);
+    const keys = ["a", "s", "d", "w"];
+    const x0 = 330, y0 = 230;
+    txt("key", x0, y0, { size: 24, color: COL.dim, weight: 700 });
+    txt("e.which", x0 + 170, y0, { size: 24, color: COL.dim, weight: 700 });
+    txt("binary", x0 + 420, y0, { size: 24, color: COL.dim, weight: 700 });
+    txt("& 6", x0 + 1090, y0, { size: 24, color: COL.dim, weight: 700 });
+    const maskA = seg(t, 4.2, 4.8);
+    // mask row
+    const bx0 = x0 + 420;
+    keys.forEach((k, r) => {
+        const a = seg(t, .4 + r * .5, .8 + r * .5);
+        const y = y0 + 50 + r * 130;
+        keycap(x0, y, k.toUpperCase(), false, { alpha: a, size: 90 });
+        code(String(KEYCODE[k]), x0 + 170, y + 62, { size: 44, alpha: a });
+        const bits = KEYCODE[k].toString(2).padStart(7, "0");
+        for (let i = 0; i < 7; i++) {
+            const masked = i === 4 || i === 5;
+            const on = bits[i] === "1";
+            const keep = masked || maskA === 0;
+            g.save();
+            g.globalAlpha = a * (keep ? 1 : 1 - .7 * maskA);
+            rrect(bx0 + i * 82, y + 10, 72, 72, 10);
+            g.fillStyle = on ? (masked && maskA > 0 ? COL.yellow : "#4a5064") : "#1c1f27";
+            g.fill();
+            g.restore();
+            txt(bits[i], bx0 + i * 82 + 36, y + 48, { size: 36, align: "center", base: "middle", font: MONO, weight: 700, color: on && masked && maskA > 0 ? "#111" : COL.text, alpha: a * (keep ? 1 : 1 - .7 * maskA) });
+        }
+        const ra = seg(t, 5 + r * .6, 5.4 + r * .6);
+        const res = KEYCODE[k] & 6;
+        arrow(bx0 + 7 * 82 + 10, y + 46, bx0 + 7 * 82 + 90, y + 46, { color: COL.yellow, alpha: ra });
+        txt(String(res), x0 + 1120, y + 66, { size: 64, weight: 900, color: COL.yellow, alpha: ra, font: MONO });
+    });
+    // mask bracket
+    g.save();
+    g.globalAlpha = maskA;
+    g.strokeStyle = COL.yellow;
+    g.lineWidth = 4;
+    rrect(bx0 + 4 * 82 - 8, y0 + 40, 2 * 82 + 6, 4 * 130 + 10, 14);
+    g.stroke();
+    g.restore();
+    txt("6 = 0000110", bx0 + 5 * 82, y0 + 620, { size: 28, align: "center", color: COL.yellow, font: MONO, alpha: maskA });
+});
+
+// 12 the J array ring -------------------------------------------------------
+const J_T = .5;
+
+scene(18, [
+    [.2, 4.3, "J holds [cos T, , sin T, , -cos T, , -sin T]. The holes keep the slots at 0, 2, 4, 6."],
+    [4.5, 8.8, "X reads slot i. Z reads slot i+2 & 6: one slot further around, wrapping 8 back to 0."],
+    [9, 13.8, "One slot further is a 90° turn, so keys walk forward, back, left or right."],
+    [14, 17.8, "And the spare hole at slot 3? The real dweet stores the whole onkeydown handler in it."],
+], t => {
+    background();
+    chapter("12", "Walk: one array, read twice", t);
+    const c = Math.cos(J_T), s = Math.sin(J_T);
+    const slots = [["cos T", c], ["", null], ["sin T", s], ["", null], ["-cos T", -c], ["", null], ["-sin T", -s]];
+    const ax = 190, ay = 200, bw = 210;
+    const keys = ["a", "s", "d", "w"];
+    const ki = t < 4.5 ? -1 : Math.floor((t - 4.5) / 2.3) % 4;
+    const k = ki < 0 ? null : keys[ki];
+    const i = k ? KEYCODE[k] & 6 : -1, iz = k ? (i + 2) & 6 : -1;
+    code("J = [", 70, ay + 75, { size: 34, color: COL.dim });
+    slots.forEach(([lab, val], n) => {
+        const x = ax + n * (bw + 14);
+        const a = seg(t, .3 + n * .2, .7 + n * .2);
+        const hole = val === null;
+        const isX = n === i, isZ = n === iz;
+        g.save();
+        g.globalAlpha = a;
+        rrect(x, ay, bw, 110, 14);
+        g.fillStyle = isX ? COL.cyan : isZ ? COL.pink : hole ? "#14161c" : COL.panel2;
+        g.fill();
+        if (hole) {
+            g.setLineDash([8, 8]);
+            g.strokeStyle = "#3a3e4b";
+            g.lineWidth = 2;
+            g.stroke();
+            g.setLineDash([]);
+        }
+        g.restore();
+        txt(String(n), x + bw / 2, ay - 18, { size: 24, color: COL.dim, align: "center", font: MONO, alpha: a });
+        if (!hole) {
+            txt(lab, x + bw / 2, ay + 50, { size: 32, align: "center", font: MONO, weight: 700, color: isX || isZ ? "#111" : COL.text, alpha: a });
+            txt(fmt(val, 2), x + bw / 2, ay + 88, { size: 24, align: "center", font: MONO, color: isX || isZ ? "#111" : COL.dim, alpha: a });
+        }
+        if (n === 3) {
+            const ha = seg(t, 14.2, 15);
+            txt("onkeydown", x + bw / 2, ay + 50, { size: 26, align: "center", font: MONO, weight: 700, color: COL.yellow, alpha: ha });
+            txt("=e=>(...)", x + bw / 2, ay + 84, { size: 22, align: "center", font: MONO, color: COL.yellow, alpha: ha });
+        }
+    });
+    code("]", ax + 7 * (bw + 14), ay + 75, { size: 34, color: COL.dim });
+    // pointers
+    if (k) {
+        const xi = ax + i * (bw + 14) + bw / 2, xz = ax + iz * (bw + 14) + bw / 2;
+        arrow(xi, ay + 230, xi, ay + 120, { color: COL.cyan });
+        txt("X", xi, ay + 265, { size: 34, weight: 900, align: "center", color: COL.cyan });
+        if (iz > i) {
+            arrow(xz, ay + 230, xz, ay + 120, { color: COL.pink });
+        } else {
+            curveArrow(xi - 30, ay + 150, (xi + xz) / 2, ay + 330, xz, ay + 122, { color: COL.pink });
+        }
+        if (iz > i) txt("Z", xz, ay + 265, { size: 34, weight: 900, align: "center", color: COL.pink });
+        else txt("Z", xi - 80, ay + 160, { size: 34, weight: 900, align: "center", color: COL.pink });
+        if (iz < i) txt(`${i}+2 = 8,  8 & 6 = 0`, (xi + xz) / 2, ay + 285, { size: 28, color: COL.pink, align: "center", font: MONO, weight: 700 });
+    }
+    // ring
+    const rcx = 420, rcy = 690, rr = 140;
+    const ra = seg(t, 4.5, 5);
+    g.save();
+    g.globalAlpha = ra;
+    g.strokeStyle = "#3a3e4b";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(rcx, rcy, rr, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+    [0, 2, 4, 6].forEach((n, q) => {
+        const ang = -Math.PI / 2 + q * Math.PI / 2;
+        const x = rcx + Math.cos(ang) * rr, y = rcy + Math.sin(ang) * rr;
+        g.save();
+        g.globalAlpha = ra;
+        g.beginPath();
+        g.arc(x, y, 46, 0, Math.PI * 2);
+        g.fillStyle = n === i ? COL.cyan : n === iz ? COL.pink : COL.panel2;
+        g.fill();
+        g.restore();
+        txt(slots[n][0], x, y + 2, { size: 20, align: "center", base: "middle", font: MONO, weight: 700, color: n === i || n === iz ? "#111" : COL.text, alpha: ra });
+    });
+    txt("slots 0,2,4,6 as a ring", rcx, rcy + rr + 70, { size: 22, align: "center", color: COL.dim, alpha: ra });
+    // keys
+    keys.forEach((kk, q) => keycap(760 + q * 100, 580, kk.toUpperCase(), kk === k, { size: 80, alpha: ra }));
+    if (k) {
+        code(`'${k}'.which & 6 = ${i}`, 760, 740, { size: 30, color: COL.text });
+        code(`X += J[${i}]/9 = ${fmt(slots[i][1] / 9, 3)}`, 760, 792, { size: 30, color: COL.cyan });
+        code(`Z += J[${iz}]/9 = ${fmt(slots[iz][1] / 9, 3)}`, 760, 844, { size: 30, color: COL.pink });
+    }
+    // mini bird's eye with the move
+    const v = { x: 1420, y: 520, w: 380, h: 380, cx: 12, cz: 12, s: 115 };
+    drawMap(v, { alpha: ra, grid: true });
+    if (ra > 0) {
+        drawPlayer(v, 12, 12, J_T, { coneLen: 1.4 });
+        if (k) {
+            const st = { X: 12, Z: 12, T: J_T };
+            press(st, k);
+            const [ax_, ay_] = toScreen(v, 12, 12);
+            const [bx_, by_] = toScreen(v, 12 + (st.X - 12) * 9 * 1.2, 12 + (st.Z - 12) * 9 * 1.2);
+            arrow(ax_, ay_, bx_, by_, { color: COL.purple, lw: 7, head: 24 });
+            txt({ a: "left", s: "back", d: "right", w: "forward" }[k], bx_, by_ + (by_ > ay_ ? 44 : -24), { size: 28, weight: 800, align: "center", color: COL.purple });
+        }
+    }
+});
+
+// 13 walking live -----------------------------------------------------------
+scene(WALK_KEYS.length / FPS, [
+    [.2, 4.3, "Each keydown moves you 1/9 of a unit. Holding a key auto-repeats, so you glide."],
+    [4.5, WALK_KEYS.length / FPS - .2, "Bird's eye and canvas, live: the same position, the same rays, the same walls."],
+], t => {
+    background();
+    chapter("13", "Walking, live", t);
+    const st = atFrame(WALK_KEYS, t * FPS);
+    splitScene(st, { s: 50, cx: 8.5, cz: 9.5, cone: false });
+    const y = INFO_Y;
+    panel(SPLIT_CANVAS.x, y, SPLIT_CANVAS.w, INFO_H, { fill: COL.panel });
+    const kx = SPLIT_CANVAS.x + 40, ks = 66;
+    keycap(kx + ks + 10, y + 12, "W", st.key === "w", { size: ks });
+    keycap(kx, y + ks + 22, "A", st.key === "a", { size: ks });
+    keycap(kx + ks + 10, y + ks + 22, "S", st.key === "s", { size: ks });
+    keycap(kx + 2 * ks + 20, y + ks + 22, "D", st.key === "d", { size: ks });
+    code(`X = ${fmt(st.X, 2)}`, kx + 300, y + 55, { size: 32, color: COL.cyan });
+    code(`Z = ${fmt(st.Z, 2)}`, kx + 300, y + 103, { size: 32, color: COL.pink });
+    code(`T = ${fmt(st.T, 2)}`, kx + 300, y + 151, { size: 32, color: COL.yellow });
+    if (st.key) code(`'${st.key}'&6 = ${KEYCODE[st.key] & 6}`, kx + 620, y + 103, { size: 32, color: COL.text });
+});
+
+// 14 finale ---------------------------------------------------------------
+scene(WALK_FINAL.length / FPS + 4, [
+    [.3, 4.5, "There's no collision check at all, so walls are more of a suggestion."],
+    [4.8, 9.5, "Setup, look, walk, march, draw. 194 characters, packed into 140."],
+    [WALK_FINAL.length / FPS + .2, WALK_FINAL.length / FPS + 3.9, "Go walk around it yourself: dwitter.net/d/34522"],
+], t => {
+    const end = WALK_FINAL.length / FPS;
+    const st = atFrame(WALK_FINAL, t * FPS);
+    const w = dweet(st.X, st.Z, st.T, { hits: HITS });
+    g.drawImage(dc, 0, 0, W, H);
+    const v = { x: 1500, y: 60, w: 360, h: 360, cx: st.X, cz: st.Z, s: 30 };
+    drawMap(v, { grid: false });
+    drawFan(v, st.X, st.Z, st.T, HITS, w, { step: 12, lw: 1 });
+    drawPlayer(v, st.X, st.Z, st.T, { r: 8 });
+    txt("BIRD'S EYE", 1500, 450, { size: 20, weight: 700, color: "#000", spacing: 3 });
+    const inWall = isWall(st.X, st.Z);
+    if (inWall) {
+        panel(760, 470, 400, 90, { fill: COL.red });
+        txt("INSIDE A WALL", 960, 530, { size: 40, weight: 900, align: "center", color: "#fff", spacing: 3 });
+    }
+    const ca = fade(t, 4.8, end, .6);
+    if (ca > 0) {
+        panel(60, 60, 1100, 220, { fill: "#0e0f13", alpha: ca * .9 });
+        wrap(UNPACKED, 54).forEach((l, i) => code(l, 90, 108 + i * 40, { size: 26, alpha: ca }));
+    }
+    const ea = seg(t, end, end + .8);
+    if (ea > 0) {
+        g.save();
+        g.globalAlpha = ea;
+        g.fillStyle = COL.bg;
+        g.fillRect(0, 0, W, H);
+        g.restore();
+        txt("WASD MOUSE", 960, 420, { size: 120, weight: 900, align: "center", color: COL.yellow, alpha: ea, spacing: 6 });
+        txt("dwitter.net/d/34522", 960, 520, { size: 44, weight: 600, align: "center", color: COL.text, alpha: ea, font: MONO });
+        txt("built on dwitter.net/d/23034 and d/29581", 960, 600, { size: 30, align: "center", color: COL.dim, alpha: ea, font: MONO });
+    }
+});
+
+const TOTAL_FRAMES = Math.round(sceneStart * FPS);
+
+// ---------------------------------------------------------------- captions
+
+function caption(time) {
+    for (const c of CAPTIONS) {
+        if (time < c.a || time > c.b) continue;
+        const a = Math.min(seg(time, c.a, c.a + .25), 1 - seg(time, c.b - .25, c.b));
+        g.save();
+        g.font = `600 36px ${SANS}`;
+        const lines = splitCaption(c.text, 1500);
+        const lh = 48;
+        const wmax = Math.max(...lines.map(l => g.measureText(l).width));
+        const y0 = H - 50 - lines.length * lh;
+        g.globalAlpha = a;
+        g.fillStyle = "rgba(0,0,0,.78)";
+        rrect(W / 2 - wmax / 2 - 28, y0 - 14, wmax + 56, lines.length * lh + 26, 14);
+        g.fill();
+        g.fillStyle = "#fff";
+        g.textAlign = "center";
+        g.textBaseline = "top";
+        lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
+        g.restore();
+    }
+}
+
+function splitCaption(s, maxW) {
+    const words = s.split(" ");
+    const lines = [];
+    let cur = "";
+    for (const wd of words) {
+        const tryS = cur ? cur + " " + wd : wd;
+        if (g.measureText(tryS).width > maxW && cur) {
+            lines.push(cur);
+            cur = wd;
+        } else {
+            cur = tryS;
+        }
+    }
+    lines.push(cur);
+    return lines;
+}
+
+function renderFrame(n) {
+    const time = n / FPS;
+    let sc = SCENES[SCENES.length - 1];
+    for (const s of SCENES) if (time >= s.start && time < s.start + s.dur) { sc = s; break; }
+    g.save();
+    sc.draw(time - sc.start);
+    g.restore();
+    caption(time);
+}
+
+function srt() {
+    const ts = s => {
+        const ms = Math.round(s * 1000);
+        const p = (v, n) => String(v).padStart(n, "0");
+        return `${p(Math.floor(ms / 3600000), 2)}:${p(Math.floor(ms / 60000) % 60, 2)}:${p(Math.floor(ms / 1000) % 60, 2)},${p(ms % 1000, 3)}`;
+    };
+    return CAPTIONS.map((c, i) => `${i + 1}\n${ts(c.a)} --> ${ts(c.b)}\n${c.text}\n`).join("\n");
+}
+
+window.TOTAL_FRAMES = TOTAL_FRAMES;
+window.renderFrame = renderFrame;
+window.srt = srt;
+
+// Playback in a normal browser tab: one frame per animation tick, no clock.
+if (!/render/.test(location.search)) {
+    let f = Number(new URLSearchParams(location.search).get("f") ?? 0);
+    const tick = () => {
+        renderFrame(f);
+        f = (f + 1) % TOTAL_FRAMES;
+        requestAnimationFrame(tick);
+    };
+    document.fonts.ready.then(tick);
+}
+</script>
+</body>
+</html>
