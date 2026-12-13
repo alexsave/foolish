@@ -507,9 +507,10 @@ function lamParts(f) {
         P("facade", "chip", 430, 220, 250, 32, "Supabase-shaped facade", [], { c: COL.yellow, size: 18 }),
         P("dyn", "cyl", 780, 150, 270, 235, "DynamoDB", [], { c: LAM }),
         P("item", "chip", 800, 235, 230, 34, "GAME#id / ROW", [], { c: LAM, mono: 1, size: 18 }),
-        P("txn", "chip", 800, 280, 230, 34, f.txn, [], { c: COL.yellow, mono: 1, size: 16 }),
-        P("dyngate", "gate", 1085, 200, 150, 150, "write throttle", ["on-demand"], { c: COL.red })];
-    if (f.apigw) L.push(P("apigw", "cloud", 790, 500, 290, 160, "API Gateway", ["WebSocket, @connections"], { c: LAM }), P("gate", "gate", 1115, 520, 140, 150, "stage throttle", ["burst 5000,", "10000/s"], { c: COL.red }));
+        P("txn", "chip", 800, 280, 230, 34, f.txn, [], { c: COL.yellow, mono: 1, size: 16 })];
+    // RESULTS.md counts DynamoDB write throttles for M2 and M2fix only (0 for M3), so the gate is on M8fix only.
+    if (f.apigw) L.push(P("dyngate", "gate", 1085, 200, 150, 150, "write throttle", ["on-demand"], { c: COL.red }),
+        P("apigw", "cloud", 790, 500, 290, 160, "API Gateway", ["WebSocket, @connections"], { c: LAM }), P("gate", "gate", 1115, 520, 140, 150, "stage throttle", ["burst 5000,", "10000/s"], { c: COL.red }));
     else L.push(P("iot", "cloud", 790, 500, 290, 160, "IoT Core", ["MQTT, one lane per user"], { c: LAM }), P("ratelim", "gate", 245, 450, 135, 108, "rate limits", ["limits.c"], { c: COL.red }));
     return L;
 }
@@ -1204,9 +1205,12 @@ function drawTop(ci, t, V, n) {
 }
 const fmtMs = v => v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
 const p50Label = ch => ch.key === "M-6" ? "move 1.14 ms + wait for the timer 993 ms" : `move p50 ${fmtLat(D(ch.key).p50)}`;
-function tile(x, label, nw, od, k, sub, oldSub, col) {
-    txt(label, x, 866, { size: 20, color: COL.dim });
-    wipe(nw, od, k, x, 928, { size: 58, weight: 800, color: col });
+// One number with the name of the row it belongs to. Until the row's point lands, the tile keeps the last row's
+// value, dimmed and under that row's name, so a value never stands under another row's name.
+function tile(x, label, nw, od, k, sub, oldSub, col, tag, oldTag) {
+    const lw = txt(label, x, 866, { size: 20, color: COL.dim });
+    wipe(tag[0], oldTag[0], k, x + lw + 14, 866, { size: 20, weight: 800, font: MONO, color: k <= 0 ? oldTag[1] : tag[1] });
+    wipe(nw, od, k, x, 928, { size: 58, weight: 800, color: k <= 0 ? COL.dim2 : col });
     wipe(sub, oldSub, k, x, 962, { size: 19, color: COL.dim2 });
 }
 const humSub = d => d.humSub.replace(", line = 48 offered", "");
@@ -1214,9 +1218,10 @@ function drawBand(ci, t, V) {
     const ch = CHAPTERS[ci], pv = CHAPTERS[ci - 1], d = D(ch.key), pd = pv ? D(pv.key) : null;
     g.fillStyle = COL.bg; g.fillRect(0, 750, W, H - 750);
     // the move timer
-    const kT = seg(t, ch.tRun0 - 1.0, ch.tRun0 - .4), before = t < ch.tRun0 - 1.0;
-    const real = before ? (pv ? pv.total : 0) : V.rs ? V.rs.real : (t > ch.tRunEnd - ch.gap ? ch.total : (t > ch.tRun0 ? ch.total : 0));
-    const tot = before && pv ? pv.total : ch.total;
+    // the timer belongs to this row from the start of the chapter: it stays at 0 until the move runs
+    const kT = seg(t, .2, 1.0);
+    const real = V.rs ? V.rs.real : (t > ch.tRun0 ? ch.total : 0);
+    const tot = ch.total;
     txt("one move, seat A to seat B", 300, 780, { size: 19, color: COL.dim });
     wipe(p50Label(ch), pv ? p50Label(pv) : undefined, kT, 1240, 780, { size: 20, font: MONO, align: "right" });
     txt(`${fmtMs(real)} ms`, 40, 812, { size: 40, weight: 700, font: MONO, color: COL.cyan });
@@ -1224,9 +1229,10 @@ function drawBand(ci, t, V) {
     g.fillStyle = COL.cyan; g.fillRect(300, 792, 940 * clamp(real / tot), 18);
     // the three numbers: they change in place when the row's point lands
     const k = seg(t, ch.tN0 + .2, ch.tN0 + 1.0);
-    tile(40, "saturation, moves/s", fmtRate(d.sat), pd ? fmtRate(pd.sat) : "-", k, d.satSub, pd ? pd.satSub : "", "#ffffff");
-    tile(440, "human pace, moves/s (48 offered)", d.hum.toFixed(1), pd ? pd.hum.toFixed(1) : "-", k, humSub(d), pd ? humSub(pd) : "", "#ff8fb0");
-    tile(860, "server time per move", fmtSrv(d.srv), pd ? fmtSrv(pd.srv) : "-", k, d.what, pd ? pd.what : "", COL.cyan);
+    const tag = [S(ch.key), ch.fam], oldTag = pv ? [S(pv.key), pv.fam] : ["", ch.fam];
+    tile(40, "saturation, moves/s", fmtRate(d.sat), pd ? fmtRate(pd.sat) : "-", k, d.satSub, pd ? pd.satSub : "", "#ffffff", tag, oldTag);
+    tile(440, "human pace, moves/s (48 offered)", d.hum.toFixed(1), pd ? pd.hum.toFixed(1) : "-", k, humSub(d), pd ? humSub(pd) : "", "#ff8fb0", tag, oldTag);
+    tile(880, "server time per move", fmtSrv(d.srv), pd ? fmtSrv(pd.srv) : "-", k, d.what, pd ? pd.what : "", COL.cyan, tag, oldTag);
     // the graph
     const land = seg(t, ch.tN0 + .2, ch.tN0 + .9);
     drawGraph(CORNER, { ...rateOpts(ci + land, land > 0 ? ci : ci - 1, false), pulse: seg(t, ch.tN0 + .3, ch.tN0 + 1.8) });
