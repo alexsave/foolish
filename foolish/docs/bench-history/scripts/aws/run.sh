@@ -209,7 +209,8 @@ for st in "$@"; do
         for L in $ROWS; do
             RUN=$L-sat1-r1-$RUNSUF-one${BH_ONE_TRY:-1}
             t0=$(date +%s)
-            on r1 "BH_WARMUP=0 BH_WINDOW=35 bash /opt/bh/load.sh run $L sat1 $RUN direct sb - 0" 300 || log "run: $RUN: the client reported a failure"
+            # BH_ONE_WINDOW: a slow row needs longer than 35 s to end a game
+            on r1 "BH_WARMUP=0 BH_WINDOW=${BH_ONE_WINDOW:-35} bash /opt/bh/load.sh run $L sat1 $RUN direct sb - 0" 300 || log "run: $RUN: the client reported a failure"
             t1=$(date +%s)
             sleep "${BH_LOG_SETTLE_S:-30}"
             R=$RAWROOT/$RUN

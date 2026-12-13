@@ -468,3 +468,35 @@ load: M-1-sat40-r2-sb-3 rc=0 moves_per_s=20.8 move_p99_ms=4949.41 push_p99_ms=59
 [2026-12-13T02:53:35Z] run: M-1-sat40-r2-sb-3 end; fn calls 2428, Realtime messages 8549; spend 1.350 USD
 [2026-12-13T02:53:54Z] run: stack sb pulled; 76 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
 sb_hosted: foolish-bench-M-1 (jdxozodkamkwdwqdlflg) deleted at 2026-12-13T02:54:33Z
+cold_target jcglkeyuzjojmpjpykbl.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797130504894
+cold 15 400 848.847 25.319
+cold 14 400 851.762 29.517
+cold 4 400 852.032 25.470
+cold 8 400 852.453 27.210
+cold 9 400 852.569 22.195
+cold 7 400 852.546 34.785
+cold 10 400 852.551 35.473
+cold 13 400 853.060 21.932
+cold 3 400 853.085 23.750
+cold 0 400 853.269 18.262
+cold 19 400 854.236 29.257
+cold 18 400 856.072 27.722
+cold 6 400 856.075 26.825
+cold 17 400 856.335 25.948
+cold 12 400 856.458 25.293
+cold 1 400 856.948 27.177
+cold 5 400 857.093 34.587
+cold 16 400 859.122 27.873
+cold 2 400 859.827 26.598
+cold 11 400 875.752 35.240
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T02:56:08Z] run: cold M-5 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-5.txt
+load: M-5-sat1-r1-sb-one1 rc=0 moves_per_s=2.4 move_p99_ms=1139.66 push_p99_ms=1271.61 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T02:57:40Z] sb: M-4 published (foolish-bench-M-4)
+[2026-12-13T02:58:07Z] run: M-5-sat1-r1-sb-one1: moves_applied=83 refused=28 errors_in_window=0 games_over=0 
+load: M-5-sat1-r1-sb-one2 rc=0 moves_per_s=2.0 move_p99_ms=1509.27 push_p99_ms=2239.61 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T03:02:27Z] run: M-5-sat1-r1-sb-one2: moves_applied=307 refused=105 errors_in_window=0 games_over=4 
