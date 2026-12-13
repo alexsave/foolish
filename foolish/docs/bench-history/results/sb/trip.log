@@ -1,0 +1,168 @@
+[2026-12-13T00:36:10Z] up: sbsrc.tar.xz a8b9d904b9d2a42d1123d881659f9967c32311d593a47919e51b7f104aaedbb4 rows M-2 M-1 M-5 M-4 M-3 M0 M1
+[2026-12-13T00:36:12Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 22 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-13T00:36:13Z] up: stack sb start suffix=19c5fd dry=0
+[2026-12-13T00:36:14Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-13T00:36:42Z] up: stack sb boxes start srv=i-04598ecc47d1cc839 (t4g.nano us-east-1) load1=i-08e1b0c45c24c583e (c7g.2xlarge us-east-1) load2=i-0b0f4148851e68028 (c7g.2xlarge us-west-2)
+[2026-12-13T00:36:59Z] up: done (the Supabase trip has no nano and no distribution; the boxes build the clients at boot); state in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/state.env
+[2026-12-13T00:37:41Z] up: the nano i-04598ecc47d1cc839 and SG sg-0164d8b1a8428a5aa that up.sh made by mistake (no sb case yet) are terminated and deleted; up.sh fixed
+[2026-12-13T00:37:46Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:37:50Z] run: r1: Failed
+[2026-12-13T00:38:10Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:38:13Z] run: r1: Failed
+[2026-12-13T00:38:33Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:38:37Z] run: r1: Failed
+[2026-12-13T00:38:57Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:01Z] run: r1: Failed
+[2026-12-13T00:39:21Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:24Z] run: r1: Failed
+[2026-12-13T00:39:44Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:48Z] run: r1: Failed
+[2026-12-13T00:40:08Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:12Z] run: r1: Failed
+[2026-12-13T00:40:32Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:35Z] run: r1: Failed
+[2026-12-13T00:40:50Z] sb: M-2 published (foolish-bench-M-2)
+[2026-12-13T00:40:51Z] sb: M-1 published (foolish-bench-M-1)
+[2026-12-13T00:40:55Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:59Z] run: r1: Failed
+[2026-12-13T00:41:19Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:41:22Z] run: r1: Failed
+[2026-12-13T00:41:42Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:41:46Z] run: r1: Failed
+[2026-12-13T00:42:06Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:09Z] run: r1: Failed
+[2026-12-13T00:42:29Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:33Z] run: r1: Failed
+[2026-12-13T00:42:35Z] up: the boxes take foolish/c as pkg/foolish-c.tar.xz (sha256 703d40ede4f799cd2d8e9771e69172858ab55a214fc81e17a284d683ecd363f1): the first source pack lacked it; up.sh now packs it
+[2026-12-13T00:42:53Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:56Z] run: r1: Failed
+[2026-12-13T00:43:17Z] run: stack sb check
+[2026-12-13T00:43:19Z] up: the boxes take the harness again as pkg/harness.tar.xz (sha256 3bfb557b42614ae1609de1e7844e3a99dcd1ec3c683a530a5ea2ced7e1492435): bh_core.c bounds g_games for GCC 11's -Walloc-size-larger-than
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:43:20Z] run: r1: Failed
+[2026-12-13T00:43:33Z] up: harness.tar.xz again (sha256 bdf6b552c4d6b71f08153aba13bbcd17035066c25b103b1ca6731d0c42ed2b1a): the calloc size from an unsigned count
+[2026-12-13T00:43:40Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:43:44Z] run: r1: Failed
+[2026-12-13T00:44:04Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:08Z] run: r1: Failed
+[2026-12-13T00:44:13Z] up: harness.tar.xz again (sha256 e1e2999cf8a06a072f7d1dbce9244a2b639a0403b4c9c3b91ebfd083c2596a21): ad_phoenix.c TOPIC_MAX 160 for GCC 11's -Wformat-truncation
+[2026-12-13T00:44:28Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:32Z] run: r1: Failed
+[2026-12-13T00:44:46Z] up: harness.tar.xz again (sha256 4f849f39fc1268fd59ea6dd3bcf0ec275e4a89d862885daf55a097cf17db108d): bh_summary.c conf_copy for GCC 11's -Wformat-truncation
+[2026-12-13T00:44:52Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:56Z] run: r1: Failed
+[2026-12-13T00:45:14Z] up: harness.tar.xz again (sha256 0c480e5285f4c1321ae24b2a839bd1e15de1ca6573ab987fe81441157c8c2175): bh_cpu.c path[320]
+[2026-12-13T00:45:16Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:45:19Z] run: r1: Failed
+[2026-12-13T00:45:39Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack sb
+clients match SHA256SUMS
+READY
+	

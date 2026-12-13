@@ -61,6 +61,11 @@ static long cnt_sum(const Counter *c) { long s = 0; for (size_t i = 0; i < c->n;
 // ---- conf.txt ----
 static char g_conf[64][2][128];
 static int g_nconf;
+static void conf_copy(char dst[128], const char *src) {
+    size_t k = strnlen(src, 127);
+    memcpy(dst, src, k);
+    dst[k] = 0;
+}
 static void conf_load(const char *path) {
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -70,8 +75,8 @@ static void conf_load(const char *path) {
         char *sp = strchr(line, ' ');
         if (!sp) continue;
         *sp = 0;
-        snprintf(g_conf[g_nconf][0], 128, "%s", line);
-        snprintf(g_conf[g_nconf][1], 128, "%s", sp + 1);
+        conf_copy(g_conf[g_nconf][0], line);   // a key or value past 127 bytes is cut, on purpose
+        conf_copy(g_conf[g_nconf][1], sp + 1);
         g_nconf++;
     }
     fclose(f);

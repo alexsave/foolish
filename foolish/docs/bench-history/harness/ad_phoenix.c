@@ -82,7 +82,7 @@
 #define BODY_MAX (1 << 20)
 #define WSIN_MAX (1 << 18)
 #define TOKEN_MAX 2048
-#define TOPIC_MAX 128
+#define TOPIC_MAX 160   // "gu-" + game id (up to 64) + "-" + user id (up to 63) + NUL fits
 #define HEARTBEAT_MS 25000   // realtime-js 2.x's heartbeat interval
 #define REJOIN_MS 1000       // a refused or closed channel joins again after this
 #define RECONCILE_MS (2 * ANIM_TIME_MS)

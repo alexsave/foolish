@@ -56,12 +56,12 @@ mkdir -p "$PKG/bin"
 KIND=$(trip_kind) || exit 2
 if [ "$KIND" = sb ]; then
     # THE SUPABASE TRIP: no binary from the Mac. pkg/sbsrc.tar.xz holds this tree's c_base,
-    # shared and harness and each row's checked archive (build_client_sb.sh, build_client.sh);
+    # foolish/c (c_base's Makefile reads its source list), shared and harness and each row's checked archive (build_client_sb.sh, build_client.sh);
     # each load box builds every client at boot with pkg/build_sb.sh (run.sh check compares them).
     REPO=$(git -C "$BH" rev-parse --show-toplevel)
     SS=$PKG/sbsrc
     mkdir -p "$SS/repo/foolish/docs/bench-history" "$SS/k"
-    tar cf - -C "$REPO" --exclude=c_base/build --exclude=c_base/dist c_base shared | tar xf - -C "$SS/repo"
+    tar cf - -C "$REPO" --exclude=c_base/build --exclude=c_base/dist --exclude=foolish/c/build c_base shared foolish/c | tar xf - -C "$SS/repo"
     cp -R "$BH/harness" "$SS/repo/foolish/docs/bench-history/harness"
     : > "$SS/rows.txt"
     for L in $ROWS; do
@@ -231,7 +231,7 @@ state_set SG_LOAD1 "$SGL1"
 SGL2=$(awv "$R2" sg-DRYL2 ec2 create-security-group --group-name "$SG_LOAD" --description "foolish-bench load: no ingress" --vpc-id "$VPC2" --tag-specifications "$(tagspec security-group "$SG_LOAD")" --query GroupId --output text)
 state_set SG_LOAD2 "$SGL2"
 
-if [ "$KIND" != lambda ]; then
+if [ "$KIND" != lambda ] && [ "$KIND" != sb ]; then
 SGS=$(awv "$R1" sg-DRYSRV ec2 create-security-group --group-name "$SG_SRV" --description "foolish-bench server: 8080 from CloudFront and the r1 load box" --vpc-id "$VPC1" --tag-specifications "$(tagspec security-group "$SG_SRV")" --query GroupId --output text)
 state_set SG_SRV "$SGS"
 # The server's ports (8080 for cbase; 3009 and 3001 for M-6) from CloudFront (arm r2's path)
@@ -262,7 +262,7 @@ if [ $KIND = lambda ]; then
     if [ $arm = r1 ]; then (umask 077 && aws s3 cp --quiet --recursive s3://$BUCKET/secret/ /opt/bh/secret/ --exclude '*' --include 'origin-*' --endpoint-url \$E); fi
 fi
 chmod +x /opt/bh/*.sh /opt/bh/bin/* 2> /dev/null || true
-(cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) || exit 1
+[ ! -s /opt/bh/bin/SHA256SUMS ] || (cd /opt/bh/bin && sha256sum -c --quiet SHA256SUMS) || exit 1
 # The Supabase trip: the clients are built here, from the checked sources (build_sb.sh).
 if [ -f /opt/bh/sbsrc.tar.xz ]; then
     [ "\$(sha256sum /opt/bh/sbsrc.tar.xz | cut -d' ' -f1)" = "\$(cut -d' ' -f1 /opt/bh/sbsrc.sha256)" ] || exit 1
@@ -288,7 +288,7 @@ UDE
     rm -f "$ud"
     echo "$id"
 }
-if [ "$KIND" != lambda ]; then
+if [ "$KIND" != lambda ] && [ "$KIND" != sb ]; then
 SRV=$(launch $R1 srv srv "$AMI1" "$SUB1" "$SGS" $SRV_TYPE "${SPREFIX}srv")
 state_set SRV "$SRV"
 fi

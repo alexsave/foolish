@@ -24,8 +24,8 @@ CB0=$S/repo/c_base
 mkvars() {   # mkvars DIR VARS...: the values of make variables of DIR's Makefile, one a line
     local d=$1
     shift
-    local rule="bh_vars: ;"
-    for v in "$@"; do rule="$rule @printf '%s\\n' '\$($v)';"; done
+    local rule="bh_vars: ; @printf '%s\\n'"
+    for v in "$@"; do rule="$rule '\$($v)'"; done
     make -C "$d" -s --no-print-directory -f Makefile -f /dev/stdin bh_vars <<< "$rule"
 }
 {
@@ -79,7 +79,9 @@ while read -r C AD; do
         (cd "$CB0" && cc "${CBF[@]}" ${ADEF[@]+"${ADEF[@]}"} -I"$H" ${KI[@]+"${KI[@]}"} -c "$H/$f.c" -o "$O/$f.o")
     done
     cc "$O/bh_core.o" "$O/ad_$AD.o" "$O/bh_net.o" ${KO[@]+"${KO[@]}"} -o "$OUT/bh-client-$C" "${LD[@]}" ${KLD[@]+"${KLD[@]}"}
-    echo "client $C $AD: this tree's c_base CB_CFLAGS${KSUB:+, the commit's $KSUB/Makefile CORE_OBJ}" >> "$OUT/build.txt"
+    KNOTE=""
+    [ -z "$KSUB" ] || KNOTE=", the kernel objects of the commit's $KSUB/Makefile (CORE_OBJ)"
+    echo "client $C $AD: the c_base CB_CFLAGS of this tree$KNOTE" >> "$OUT/build.txt"
 done < "$S/rows.txt"
 
 # bh-cold and the run tools (one source for every era).

@@ -314,9 +314,11 @@ int main(int argc, char **argv) {
     int ready[2], go[2];
     if (pipe(ready) || pipe(go)) { perror("pipe"); return 1; }
     int (*pp)[2][2] = calloc((size_t)g_games, sizeof *pp);   // pp[pair][d]: seat 2p+d writes [1], the other reads [0]
+    if (!pp) { perror("calloc"); return 1; }
     for (int i = 0; i < g_games; i++)
         if (pipe(pp[i][0]) || pipe(pp[i][1])) { perror("pipe (raise ulimit -n)"); return 1; }
-    pid_t *pid = calloc((size_t)n, sizeof *pid);
+    pid_t *pid = calloc(2 * (size_t)(unsigned)g_games, sizeof *pid);   // n seats; unsigned: a range GCC's -Walloc-size-larger-than can bound
+    if (!pid) { perror("calloc"); return 1; }
     fflush(NULL);
     for (int i = 0; i < n; i++) {
         pid[i] = fork();

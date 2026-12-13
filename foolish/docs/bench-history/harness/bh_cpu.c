@@ -66,7 +66,7 @@ int main(int argc, char **argv) {
     FILE *out = fopen(argv[2], "w");
     if (!out) { perror(argv[2]); return 1; }
     fprintf(out, "K %ld\n", sysconf(_SC_CLK_TCK));
-    char path[256], buf[4096], *f[64], *comm;
+    char path[320], buf[4096], *f[64], *comm;
     while (kill(pid, 0) == 0 || errno == EPERM) {
         double t = epoch_s();
         if (slurp("/proc/stat", buf, sizeof buf) > 0) {
