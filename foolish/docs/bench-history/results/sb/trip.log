@@ -963,3 +963,204 @@ failed to run commands: exit status 1
 [2026-12-13T06:51:12Z] down: role foolish-bench-sb-role-19c5fd deleted
 [2026-12-13T06:51:19Z] down: bucket foolish-bench-sb-19c5fd deleted
 [2026-12-13T06:52:05Z] down: done
+[2026-12-13T12:28:18Z] up: sbsrc.tar.xz b5ae647d079e7ff84c5d81c34103a78b65e97646b8f44b83fcfd27470d51e1cd rows M0 M1
+[2026-12-13T12:28:21Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 22 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-13T12:28:21Z] up: stack sb start suffix=f34271 dry=0
+[2026-12-13T12:28:23Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-13T12:28:57Z] up: stack sb boxes start srv=none (t4g.nano us-east-1) load1=i-0224b35b65d99635c (c7g.2xlarge us-east-1) load2=i-0bccd34c2b3ba4088 (c7g.2xlarge us-west-2)
+[2026-12-13T12:29:15Z] up: done (the Supabase trip has no nano and no distribution; the boxes build the clients at boot); state in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb/state.env
+[2026-12-13T12:30:01Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack sb
+clients match SHA256SUMS
+READY
+	
+[2026-12-13T12:30:23Z] sb: M0 published (foolish-bench-M0)
+[2026-12-13T12:30:38Z] run: boxdeploy M0: tree 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050 (128M), workdir ./server/impls
+cli installed from https://github.com/supabase/cli/releases/download/v2.116.0/supabase_2.116.0_linux_arm64.tar.gz (tarball sha256 015a45756bb8459716a4b44b020605adc11956cd7d0bd5824aec2ed1c8287933, as checksums.txt)
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+docker 25.0.18 started 2026-12-13T12:31:32Z; git 2.50.1
+tree sha256 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050
+git init of the tree failed
+	fatal: detected dubious ownership in repository at '/opt/bhdeploy/M0/tree'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /opt/bhdeploy/M0/tree
+failed to run commands: exit status 4
+[2026-12-13T12:31:39Z] run: r1: Failed
+[2026-12-13T12:31:41Z] run: boxdeploy M0 rc 1
+[2026-12-13T12:32:06Z] run: boxdeploy M0: tree 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050 (128M), workdir ./server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+docker 25.0.18 started 2026-12-13T12:32:27Z; git 2.50.1
+tree sha256 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050
+tree is a git checkout: 1 commit, 1405 files, root /opt/bhdeploy/M0/tree
+deploy rc 0
+bundled with Docker: 5 bundling lines; images public.ecr.aws/supabase/edge-runtime:v1.74.3
+docker stopped 2026-12-13T12:32:55Z; dockerd running: no
+Status: Downloaded newer image for public.ecr.aws/supabase/edge-runtime:v1.74.3
+public.ecr.aws/supabase/edge-runtime:v1.74.3
+Deploying Function: action (script size: 891 kB)
+Bundling Function: bot-heartbeat
+Deploying Function: bot-heartbeat (script size: 891 kB)
+Bundling Function: create
+Deploying Function: create (script size: 890 kB)
+Bundling Function: delete-account
+Deploying Function: delete-account (script size: 891 kB)
+Bundling Function: meta
+Deploying Function: meta (script size: 891 kB)
+Deployed Functions on project rbpwflvrfundoefsnpsk: action, bot-heartbeat, create, delete-account, meta
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/rbpwflvrfundoefsnpsk/functions
+A new version of Supabase CLI is available: v3.6.0 (currently installed v2.116.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+	delete failed: s3://foolish-bench-sb-f34271/secret/token-M0 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-f34271/i-0224b35b65d99635c is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-f34271/secret/token-M0" because no identity-based policy allows the s3:DeleteObject action
+
+[2026-12-13T12:33:02Z] run: boxdeploy M0 rc 0
+cold_target rbpwflvrfundoefsnpsk.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797165191006
+cold 1 400 282.778 31.748
+cold 16 400 284.495 22.360
+cold 3 400 284.532 29.990
+cold 0 400 285.248 23.258
+cold 17 400 285.464 22.080
+cold 10 400 285.631 28.361
+cold 14 400 286.357 28.520
+cold 6 400 288.770 28.867
+cold 5 400 288.983 29.264
+cold 4 400 289.272 28.603
+cold 13 400 289.302 28.264
+cold 9 400 289.223 30.544
+cold 7 400 289.696 26.204
+cold 8 400 289.917 30.351
+cold 11 400 290.503 25.765
+cold 15 400 291.892 30.985
+cold 18 400 298.839 29.593
+cold 19 400 299.228 32.339
+cold 12 400 299.298 26.369
+cold 2 400 369.364 29.928
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T12:34:14Z] run: cold M0 done; results in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb/cold-M0.txt
+load: M0-sat1-r1-sb-one1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=1 
+	
+[2026-12-13T12:36:22Z] run: M0-sat1-r1-sb-one1: moves_applied=0 refused=0 errors_in_window=1 games_over=0 
+load: M0-sat1-r1-sb-one2 rc=0 moves_per_s=5.7 move_p99_ms=456.61 push_p99_ms=596.27 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T12:39:15Z] run: M0-sat1-r1-sb-one2: moves_applied=341 refused=92 errors_in_window=0 games_over=8 
+[2026-12-13T12:39:21Z] spend: 0.108 USD of 5 USD
+[2026-12-13T12:39:33Z] quota: function calls 230048 + bound 8161 of 500000; Realtime messages 698507 + bound 25440 of 2000000
+[2026-12-13T12:39:33Z] run: M0-hum96-r1-sb-1 start (ceiling 0)
+[2026-12-13T12:39:56Z] sb: M1 published (foolish-bench-M1)
+load: M0-hum96-r1-sb-1 rc=0 moves_per_s=43.2 move_p99_ms=2726.72 push_p99_ms=3162.45 push_lost=10 errors_in_window=0 
+	
+[2026-12-13T12:42:21Z] run: M0-hum96-r1-sb-1 end; fn calls 3969, Realtime messages 15032; spend 0.138 USD
+[2026-12-13T12:42:21Z] spend: 0.138 USD of 5 USD
+[2026-12-13T12:42:34Z] quota: function calls 234025 + bound 8161 of 500000; Realtime messages 713539 + bound 25440 of 2000000
+[2026-12-13T12:42:34Z] run: M0-hum96-r2-sb-1 start (ceiling 0)
+load: M0-hum96-r2-sb-1 rc=0 moves_per_s=34.2 move_p99_ms=519.47 push_p99_ms=3065.08 push_lost=17 errors_in_window=7 
+	
+[2026-12-13T12:45:23Z] run: M0-hum96-r2-sb-1 end; fn calls 3186, Realtime messages 11541; spend 0.167 USD
+[2026-12-13T12:45:23Z] spend: 0.167 USD of 5 USD
+[2026-12-13T12:45:38Z] quota: function calls 237219 + bound 3319 of 500000; Realtime messages 725080 + bound 12982 of 2000000
+[2026-12-13T12:45:38Z] run: M0-hum40-r1-sb-1 start (ceiling 0)
+load: M0-hum40-r1-sb-1 rc=0 moves_per_s=18.8 move_p99_ms=776.98 push_p99_ms=2025.52 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T12:48:24Z] run: M0-hum40-r1-sb-1 end; fn calls 1651, Realtime messages 6174; spend 0.197 USD
+[2026-12-13T12:48:24Z] spend: 0.197 USD of 5 USD
+[2026-12-13T12:48:36Z] quota: function calls 238878 + bound 3319 of 500000; Realtime messages 731254 + bound 12982 of 2000000
+[2026-12-13T12:48:36Z] run: M0-hum40-r2-sb-1 start (ceiling 0)
+load: M0-hum40-r2-sb-1 rc=0 moves_per_s=16.4 move_p99_ms=829.42 push_p99_ms=2914.85 push_lost=7 errors_in_window=0 
+	
+[2026-12-13T12:51:18Z] run: M0-hum40-r2-sb-1 end; fn calls 1577, Realtime messages 5711; spend 0.226 USD
+[2026-12-13T12:51:29Z] spend: 0.227 USD of 5 USD
+[2026-12-13T12:51:46Z] quota: function calls 240464 + bound 10557 of 500000; Realtime messages 736965 + bound 32647 of 2000000
+[2026-12-13T12:51:46Z] run: M0-sat40-r1-sb-1 start (ceiling 500)
+load: M0-sat40-r1-sb-1 rc=0 moves_per_s=157.4 move_p99_ms=870.83 push_p99_ms=1170.58 push_lost=41 errors_in_window=0 
+	
+[2026-12-13T12:54:30Z] run: M0-sat40-r1-sb-1 end; fn calls 13462, Realtime messages 44153; spend 0.257 USD
+[2026-12-13T12:54:30Z] spend: 0.257 USD of 5 USD
+[2026-12-13T12:54:53Z] quota: function calls 253934 + bound 20193 of 500000; Realtime messages 781118 + bound 66229 of 2000000
+[2026-12-13T12:54:53Z] run: M0-sat40-r2-sb-1 start (ceiling 500)
+load: M0-sat40-r2-sb-1 rc=0 moves_per_s=83.1 move_p99_ms=637.57 push_p99_ms=1059.38 push_lost=36 errors_in_window=0 
+	
+[2026-12-13T12:59:18Z] run: M0-sat40-r2-sb-1 end; fn calls 7303, Realtime messages 22848; spend 0.304 USD
+[2026-12-13T12:59:19Z] spend: 0.304 USD of 5 USD
+[2026-12-13T12:59:37Z] quota: function calls 261245 + bound 8161 of 500000; Realtime messages 803966 + bound 25440 of 2000000
+[2026-12-13T12:59:37Z] run: M0-hum96-r1-sb-2 start (ceiling 0)
+load: M0-hum96-r1-sb-2 rc=0 moves_per_s=32.5 move_p99_ms=7259.70 push_p99_ms=6997.63 push_lost=4 errors_in_window=0 
+	
+[2026-12-13T13:02:29Z] run: M0-hum96-r1-sb-2 end; fn calls 3088, Realtime messages 11171; spend 0.336 USD
+[2026-12-13T13:02:29Z] spend: 0.336 USD of 5 USD
+[2026-12-13T13:02:44Z] quota: function calls 264343 + bound 8161 of 500000; Realtime messages 815137 + bound 25440 of 2000000
+[2026-12-13T13:02:44Z] run: M0-hum96-r2-sb-2 start (ceiling 0)
+load: M0-hum96-r2-sb-2 rc=0 moves_per_s=32.6 move_p99_ms=989.87 push_p99_ms=3003.06 push_lost=21 errors_in_window=0 
+	
+[2026-12-13T13:05:28Z] run: M0-hum96-r2-sb-2 end; fn calls 3099, Realtime messages 10997; spend 0.365 USD
+[2026-12-13T13:05:31Z] spend: 0.365 USD of 5 USD
+[2026-12-13T13:05:48Z] quota: function calls 267450 + bound 3319 of 500000; Realtime messages 826134 + bound 12982 of 2000000
+[2026-12-13T13:05:48Z] run: M0-hum40-r1-sb-2 start (ceiling 0)
+load: M0-hum40-r1-sb-2 rc=0 moves_per_s=19.1 move_p99_ms=1086.81 push_p99_ms=2638.58 push_lost=4 errors_in_window=0 
+	
+[2026-12-13T13:08:36Z] run: M0-hum40-r1-sb-2 end; fn calls 1630, Realtime messages 6078; spend 0.396 USD
+[2026-12-13T13:08:36Z] spend: 0.396 USD of 5 USD
+[2026-12-13T13:08:51Z] quota: function calls 269089 + bound 3319 of 500000; Realtime messages 832212 + bound 12982 of 2000000
+[2026-12-13T13:08:51Z] run: M0-hum40-r2-sb-2 start (ceiling 0)
+load: M0-hum40-r2-sb-2 rc=0 moves_per_s=15.5 move_p99_ms=3655.06 push_p99_ms=4197.57 push_lost=1 errors_in_window=0 
+	
+[2026-12-13T13:11:36Z] run: M0-hum40-r2-sb-2 end; fn calls 1422, Realtime messages 5155; spend 0.425 USD
+[2026-12-13T13:11:36Z] spend: 0.425 USD of 5 USD
+[2026-12-13T13:11:51Z] quota: function calls 270519 + bound 20193 of 500000; Realtime messages 837367 + bound 66229 of 2000000
+[2026-12-13T13:11:51Z] run: M0-sat40-r1-sb-2 start (ceiling 500)
+load: M0-sat40-r1-sb-2 rc=0 moves_per_s=153.4 move_p99_ms=1316.98 push_p99_ms=1730.52 push_lost=28 errors_in_window=0 
+	
+[2026-12-13T13:16:02Z] run: M0-sat40-r1-sb-2 end; fn calls 13326, Realtime messages 43653; spend 0.469 USD
+[2026-12-13T13:16:02Z] spend: 0.469 USD of 5 USD
+[2026-12-13T13:16:19Z] quota: function calls 283854 + bound 20193 of 500000; Realtime messages 881020 + bound 66229 of 2000000
+[2026-12-13T13:16:19Z] run: M0-sat40-r2-sb-2 start (ceiling 500)
+load: M0-sat40-r2-sb-2 rc=0 moves_per_s=72.1 move_p99_ms=4323.59 push_p99_ms=8062.65 push_lost=21 errors_in_window=0 
+	
+[2026-12-13T13:19:08Z] run: M0-sat40-r2-sb-2 end; fn calls 7038, Realtime messages 22239; spend 0.499 USD
+[2026-12-13T13:19:08Z] spend: 0.499 USD of 5 USD
+[2026-12-13T13:19:25Z] quota: function calls 290901 + bound 8161 of 500000; Realtime messages 903259 + bound 25440 of 2000000
+[2026-12-13T13:19:25Z] run: M0-hum96-r1-sb-3 start (ceiling 0)
+load: M0-hum96-r1-sb-3 rc=0 moves_per_s=39.0 move_p99_ms=2500.26 push_p99_ms=3189.14 push_lost=11 errors_in_window=0 
+	
+[2026-12-13T13:23:12Z] run: M0-hum96-r1-sb-3 end; fn calls 3374, Realtime messages 12333; spend 0.539 USD
+[2026-12-13T13:23:24Z] spend: 0.541 USD of 5 USD
+[2026-12-13T13:23:41Z] quota: function calls 294285 + bound 8161 of 500000; Realtime messages 915592 + bound 25440 of 2000000
+[2026-12-13T13:23:41Z] run: M0-hum96-r2-sb-3 start (ceiling 0)
+load: M0-hum96-r2-sb-3 rc=0 moves_per_s=33.7 move_p99_ms=1467.54 push_p99_ms=3134.71 push_lost=17 errors_in_window=0 
+	
+[2026-12-13T13:26:44Z] run: M0-hum96-r2-sb-3 end; fn calls 3078, Realtime messages 10689; spend 0.574 USD
+[2026-12-13T13:26:44Z] spend: 0.574 USD of 5 USD
+[2026-12-13T13:27:02Z] quota: function calls 297372 + bound 3319 of 500000; Realtime messages 926281 + bound 12982 of 2000000
+[2026-12-13T13:27:02Z] run: M0-hum40-r1-sb-3 start (ceiling 0)
+load: M0-hum40-r1-sb-3 rc=0 moves_per_s=18.1 move_p99_ms=2365.74 push_p99_ms=2815.24 push_lost=3 errors_in_window=0 
+	
+[2026-12-13T13:29:47Z] run: M0-hum40-r1-sb-3 end; fn calls 1553, Realtime messages 5741; spend 0.604 USD
+[2026-12-13T13:29:47Z] spend: 0.604 USD of 5 USD
+[2026-12-13T13:30:02Z] quota: function calls 298934 + bound 3319 of 500000; Realtime messages 932022 + bound 12982 of 2000000
+[2026-12-13T13:30:02Z] run: M0-hum40-r2-sb-3 start (ceiling 0)
+load: M0-hum40-r2-sb-3 rc=0 moves_per_s=7.3 move_p99_ms=10429.00 push_p99_ms=11660.28 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T13:32:51Z] run: M0-hum40-r2-sb-3 end; fn calls 892, Realtime messages 2771; spend 0.634 USD
+[2026-12-13T13:32:51Z] spend: 0.634 USD of 5 USD
+[2026-12-13T13:33:07Z] quota: function calls 299835 + bound 20193 of 500000; Realtime messages 934793 + bound 66229 of 2000000
+[2026-12-13T13:33:07Z] run: M0-sat40-r1-sb-3 start (ceiling 500)
+load: M0-sat40-r1-sb-3 rc=0 moves_per_s=153.1 move_p99_ms=839.86 push_p99_ms=1032.09 push_lost=39 errors_in_window=0 
+	
+[2026-12-13T13:37:14Z] run: M0-sat40-r1-sb-3 end; fn calls 13376, Realtime messages 43930; spend 0.677 USD
+[2026-12-13T13:37:14Z] spend: 0.677 USD of 5 USD
+[2026-12-13T13:37:30Z] quota: function calls 313220 + bound 20193 of 500000; Realtime messages 978723 + bound 66229 of 2000000
+[2026-12-13T13:37:30Z] run: M0-sat40-r2-sb-3 start (ceiling 500)
+load: M0-sat40-r2-sb-3 rc=0 moves_per_s=79.1 move_p99_ms=701.14 push_p99_ms=1038.30 push_lost=36 errors_in_window=0 
+	
+[2026-12-13T13:40:25Z] run: M0-sat40-r2-sb-3 end; fn calls 6877, Realtime messages 21707; spend 0.708 USD
+[2026-12-13T13:40:39Z] run: stack sb pulled; 236 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M0 (rbpwflvrfundoefsnpsk) deleted at 2026-12-13T13:41:24Z

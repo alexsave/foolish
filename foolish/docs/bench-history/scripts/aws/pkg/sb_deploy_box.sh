@@ -65,7 +65,7 @@ log "docker $(docker version --format '{{.Server.Version}}' 2> /dev/null) starte
 
 aws s3 cp --only-show-errors "s3://$B/pkg/deploy-$L.tar.xz" tree.tar.xz || { log "no tree"; exit 4; }
 log "tree sha256 $(sha256sum tree.tar.xz | cut -d' ' -f1)"
-mkdir tree && tar xJf tree.tar.xz -C tree || exit 4
+mkdir tree && tar --no-same-owner -xJf tree.tar.xz -C tree || exit 4
 # The runner's checkout: the tree as one commit of a git repository at the tree root.
 git -C tree init -q && git -C tree add -A -f && git -C tree -c user.name=bench -c user.email=bench@invalid commit -q -m "tree of $L" || { log "git init of the tree failed"; exit 4; }
 log "tree is a git checkout: $(git -C tree rev-list --count HEAD) commit, $(git -C tree ls-files | wc -l) files, root $(git -C tree rev-parse --show-toplevel)"
