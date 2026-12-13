@@ -500,3 +500,86 @@ load: M-5-sat1-r1-sb-one1 rc=0 moves_per_s=2.4 move_p99_ms=1139.66 push_p99_ms=1
 load: M-5-sat1-r1-sb-one2 rc=0 moves_per_s=2.0 move_p99_ms=1509.27 push_p99_ms=2239.61 push_lost=0 errors_in_window=0 
 	
 [2026-12-13T03:02:27Z] run: M-5-sat1-r1-sb-one2: moves_applied=307 refused=105 errors_in_window=0 games_over=4 
+[2026-12-13T03:02:39Z] spend: 1.439 USD of 10 USD
+[2026-12-13T03:02:51Z] quota: function calls 117141 + bound 8161 of 500000; Realtime messages 402758 + bound 25440 of 2000000
+[2026-12-13T03:02:51Z] run: M-5-hum96-r1-sb-1 start (ceiling 0)
+load: M-5-hum96-r1-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=15 
+	
+[2026-12-13T03:06:08Z] run: M-5-hum96-r1-sb-1 end; fn calls 1525, Realtime messages 2104; spend 1.474 USD
+[2026-12-13T03:06:09Z] spend: 1.474 USD of 10 USD
+[2026-12-13T03:06:27Z] quota: function calls 118666 + bound 8161 of 500000; Realtime messages 404862 + bound 25440 of 2000000
+[2026-12-13T03:06:27Z] run: M-5-hum96-r2-sb-1 start (ceiling 0)
+load: M-5-hum96-r2-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=8 
+	
+[2026-12-13T03:10:04Z] run: M-5-hum96-r2-sb-1 end; fn calls 1461, Realtime messages 1884; spend 1.512 USD
+[2026-12-13T03:10:04Z] spend: 1.512 USD of 10 USD
+[2026-12-13T03:10:19Z] quota: function calls 120128 + bound 3319 of 500000; Realtime messages 406746 + bound 12982 of 2000000
+[2026-12-13T03:10:19Z] run: M-5-hum40-r1-sb-1 start (ceiling 0)
+load: M-5-hum40-r1-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=3 
+	
+[2026-12-13T03:13:40Z] run: M-5-hum40-r1-sb-1 end; fn calls 586, Realtime messages 780; spend 1.548 USD
+[2026-12-13T03:13:40Z] spend: 1.548 USD of 10 USD
+[2026-12-13T03:13:51Z] quota: function calls 120718 + bound 3319 of 500000; Realtime messages 407526 + bound 12982 of 2000000
+[2026-12-13T03:13:51Z] run: M-5-hum40-r2-sb-1 start (ceiling 0)
+load: M-5-hum40-r2-sb-1 rc=0 moves_per_s=0.9 move_p99_ms=4014.30 push_p99_ms=4592.65 push_lost=0 errors_in_window=6 
+	
+[2026-12-13T03:16:34Z] run: M-5-hum40-r2-sb-1 end; fn calls 829, Realtime messages 1327; spend 1.576 USD
+[2026-12-13T03:17:16Z] M-5 note: under hum96 and hum40 the functions take up to 88 s (start p99 65 s, bot_bump p99 45 s); few games start inside the 60 s window, so moves/s is near 0. The one game (2 seats) played. Between runs the db is idle (pg_stat_activity); games left by earlier runs: 249 playing, 25 waiting
+[2026-12-13T03:17:16Z] spend: 1.583 USD of 10 USD
+[2026-12-13T03:17:30Z] quota: function calls 121547 + bound 10557 of 500000; Realtime messages 408853 + bound 32647 of 2000000
+[2026-12-13T03:17:30Z] run: M-5-sat40-r1-sb-1 start (ceiling 500)
+load: M-5-sat40-r1-sb-1 rc=0 moves_per_s=8.6 move_p99_ms=9285.16 push_p99_ms=13402.53 push_lost=0 errors_in_window=12 
+	
+[2026-12-13T03:20:12Z] run: M-5-sat40-r1-sb-1 end; fn calls 1909, Realtime messages 4617; spend 1.612 USD
+[2026-12-13T03:20:12Z] spend: 1.612 USD of 10 USD
+[2026-12-13T03:20:24Z] quota: function calls 123457 + bound 10557 of 500000; Realtime messages 413470 + bound 32647 of 2000000
+[2026-12-13T03:20:24Z] run: M-5-sat40-r2-sb-1 start (ceiling 500)
+load: M-5-sat40-r2-sb-1 rc=0 moves_per_s=3.1 move_p99_ms=3237.28 push_p99_ms=5211.26 push_lost=0 errors_in_window=18 
+	
+[2026-12-13T03:23:06Z] run: M-5-sat40-r2-sb-1 end; fn calls 1061, Realtime messages 2077; spend 1.640 USD
+[2026-12-13T03:23:06Z] spend: 1.640 USD of 10 USD
+[2026-12-13T03:23:21Z] quota: function calls 124518 + bound 8161 of 500000; Realtime messages 415547 + bound 25440 of 2000000
+[2026-12-13T03:23:21Z] run: M-5-hum96-r1-sb-2 start (ceiling 0)
+load: M-5-hum96-r1-sb-2 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=4 
+	
+[2026-12-13T03:30:05Z] run: M-5-hum96-r1-sb-2 end; fn calls 748, Realtime messages 1032; spend 1.709 USD
+[2026-12-13T03:30:05Z] spend: 1.709 USD of 10 USD
+[2026-12-13T03:30:22Z] quota: function calls 125266 + bound 8161 of 500000; Realtime messages 416579 + bound 25440 of 2000000
+[2026-12-13T03:30:22Z] run: M-5-hum96-r2-sb-2 start (ceiling 0)
+load: M-5-hum96-r2-sb-2 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=0 
+	
+[2026-12-13T03:34:19Z] run: M-5-hum96-r2-sb-2 end; fn calls 955, Realtime messages 1168; spend 1.751 USD
+[2026-12-13T03:34:26Z] spend: 1.752 USD of 10 USD
+[2026-12-13T03:34:43Z] quota: function calls 126225 + bound 3319 of 500000; Realtime messages 417747 + bound 12982 of 2000000
+[2026-12-13T03:34:43Z] run: M-5-hum40-r1-sb-2 start (ceiling 0)
+load: M-5-hum40-r1-sb-2 rc=0 moves_per_s=0.1 move_p99_ms=34630.83 push_p99_ms=34578.60 push_lost=0 errors_in_window=5 
+	
+[2026-12-13T03:37:28Z] run: M-5-hum40-r1-sb-2 end; fn calls 737, Realtime messages 1321; spend 1.782 USD
+[2026-12-13T03:37:28Z] spend: 1.782 USD of 10 USD
+[2026-12-13T03:37:45Z] quota: function calls 126963 + bound 3319 of 500000; Realtime messages 419068 + bound 12982 of 2000000
+[2026-12-13T03:37:45Z] run: M-5-hum40-r2-sb-2 start (ceiling 0)
+load: M-5-hum40-r2-sb-2 rc=0 moves_per_s=0.4 move_p99_ms=2535.49 push_p99_ms=2450.52 push_lost=0 errors_in_window=13 
+	
+[2026-12-13T03:40:33Z] run: M-5-hum40-r2-sb-2 end; fn calls 793, Realtime messages 1147; spend 1.812 USD
+[2026-12-13T03:40:43Z] spend: 1.813 USD of 10 USD
+[2026-12-13T03:40:58Z] quota: function calls 127760 + bound 10557 of 500000; Realtime messages 420215 + bound 32647 of 2000000
+[2026-12-13T03:40:58Z] run: M-5-sat40-r1-sb-2 start (ceiling 500)
+load: M-5-sat40-r1-sb-2 rc=0 moves_per_s=3.5 move_p99_ms=5076.27 push_p99_ms=6571.28 push_lost=2 errors_in_window=9 
+	
+[2026-12-13T03:43:48Z] run: M-5-sat40-r1-sb-2 end; fn calls 1167, Realtime messages 2313; spend 1.844 USD
+[2026-12-13T03:43:48Z] spend: 1.844 USD of 10 USD
+[2026-12-13T03:44:03Z] quota: function calls 128928 + bound 10557 of 500000; Realtime messages 422528 + bound 32647 of 2000000
+[2026-12-13T03:44:03Z] run: M-5-sat40-r2-sb-2 start (ceiling 500)
+load: M-5-sat40-r2-sb-2 rc=0 moves_per_s=1.2 move_p99_ms=15131.55 push_p99_ms=29988.15 push_lost=7 errors_in_window=10 
+	
+[2026-12-13T03:46:57Z] run: M-5-sat40-r2-sb-2 end; fn calls 812, Realtime messages 1329; spend 1.875 USD
+[2026-12-13T03:47:03Z] spend: 1.876 USD of 10 USD
+[2026-12-13T03:47:22Z] quota: function calls 129740 + bound 8161 of 500000; Realtime messages 423857 + bound 25440 of 2000000
+[2026-12-13T03:47:22Z] run: M-5-hum96-r1-sb-3 start (ceiling 0)
+load: M-5-hum96-r1-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=5 
+	
+[2026-12-13T03:50:37Z] run: M-5-hum96-r1-sb-3 end; fn calls 1022, Realtime messages 1280; spend 1.911 USD
+[2026-12-13T03:50:37Z] spend: 1.911 USD of 10 USD
+[2026-12-13T03:50:52Z] quota: function calls 130764 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
+[2026-12-13T03:50:52Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)
+[2026-12-13T04:02:40Z] paused: the AWS CLI session expired (aws login needs Alex); run.sh stopped during M-5-hum96-r2-sb-3; M-5 and M-4 projects stay active; boxes self-terminate about 06:21Z
