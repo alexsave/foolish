@@ -70,8 +70,10 @@ sb_quota_guard() {   # sb_quota_guard LABEL SHAPE
     brt=$(awk -F'\t' -v s="-$S-" '!/^#/ && $1 == "run" && index($2, s) { if ($8 > m) m = $8 } END { print int(m * 1.5) }' "$USAGE")
     if [ "$bfn" = 0 ]; then read -r bfn brt <<< "$(sb_first "$S")"; fi
     log "quota: function calls $fn + bound $bfn of $SB_FN_QUOTA; Realtime messages $rt + bound $brt of $SB_RT_QUOTA"
-    if [ $((fn + bfn)) -gt $((SB_FN_QUOTA * 9 / 10)) ] || [ $((rt + brt)) -gt $((SB_RT_QUOTA * 9 / 10)) ]; then
-        log "REFUSED: the run would pass 90% of a Free plan quota"
+    # BH_SB_QUOTA_PCT raises the stop for one run that Alex approves by name (95 for M-5fix sat40 r3, 2026-12-13).
+    local pct=${BH_SB_QUOTA_PCT:-90}
+    if [ $((fn + bfn)) -gt $((SB_FN_QUOTA * pct / 100)) ] || [ $((rt + brt)) -gt $((SB_RT_QUOTA * pct / 100)) ]; then
+        log "REFUSED: the run would pass ${pct}% of a Free plan quota"
         return 1
     fi
 }

@@ -416,3 +416,191 @@ load: M3-sat96-r2-L-3 rc=0 moves_per_s=391.4 move_p99_ms=242.69 push_p99_ms=262.
 [2026-12-13T00:16:40Z] down: role foolish-bench-lambda-role-59dd39 deleted
 [2026-12-13T00:16:46Z] down: bucket foolish-bench-lambda-59dd39 deleted
 [2026-12-13T00:17:59Z] down: done
+runs sat 12 hum 12 shipped 3, 2.40 box hours (2 load boxes, no nano)
+sat runs 9.60 (bound 0.80 each)
+hum runs 2.40 (bound 0.20 each)
+shipped runs 0.60
+boxes 1.41
+shipped tables 0.05
+total_usd=14.06
+[2026-12-13T15:26:33Z] vcpu guard: us-east-1 limit 32.0 running 10, free after the launch 14 (needs >= 10); us-west-2 limit 32.0 running 8, after the launch 16
+[2026-12-13T15:26:37Z] preflight: us-east-1 has no IoT authorizer, topic rule, function, table or API but the trip's; unreserved concurrency 1000
+[2026-12-13T15:26:37Z] up: stack lambda start suffix=63070f dry=0
+[2026-12-13T15:26:39Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-13T15:26:48Z] lambda: stack foolish-bench-lambda-M2fix create started
+[2026-12-13T15:31:20Z] lambda: stack foolish-bench-lambda-M2fix created
+[2026-12-13T15:31:24Z] up: M2fix function wxvhq43hqyupvlnwz5unfcya7y0wzetu.lambda-url.us-east-1.on.aws, CloudFront d346hi1yy9pbqs.cloudfront.net, stream direct izw240bw14.execute-api.us-east-1.amazonaws.com/prod
+[2026-12-13T15:31:49Z] up: stack lambda boxes start srv=none (t4g.nano us-east-1) load1=i-0bbd736db430262fc (c7g.2xlarge us-east-1) load2=i-0ff7a88edcebdfb04 (c7g.2xlarge us-west-2)
+[2026-12-13T15:32:06Z] up: done (the Lambda trip has no nano and no bench distribution of its own); state in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/lambda1/state.env
+[2026-12-13T15:32:12Z] run: stack lambda check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack lambda
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack lambda
+clients match SHA256SUMS
+READY
+	
+[2026-12-13T15:33:02Z] lambda: stack foolish-bench-lambda-M2fix set ColdNonce=1797175950
+cold_target wxvhq43hqyupvlnwz5unfcya7y0wzetu.lambda-url.us-east-1.on.aws:443 path /health n 20 epoch_ms 1797175988426
+cold 8 200 206.384 26.433
+cold 4 200 208.193 27.788
+cold 10 200 208.904 27.150
+cold 16 200 210.720 24.773
+cold 3 200 211.369 35.429
+cold 12 200 211.275 27.071
+cold 9 200 212.232 25.864
+cold 6 200 212.361 35.489
+cold 18 200 212.724 26.252
+cold 19 200 212.811 25.525
+cold 2 200 213.380 24.989
+cold 13 200 215.243 27.910
+cold 11 200 215.713 34.860
+cold 5 200 216.000 26.183
+cold 15 200 216.439 24.871
+cold 14 200 217.746 35.133
+cold 0 200 218.931 26.246
+cold 1 200 219.230 25.028
+cold 17 200 221.187 23.667
+cold 7 200 298.321 34.977
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T15:33:42Z] run: cold M2fix done: 20 requests; results in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/lambda1/cold-M2fix.txt
+[2026-12-13T15:33:55Z] cost: spent 0.09 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:33:55Z] run: M2fix-hum192-r1-L-1 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r1-L-1 rc=0 moves_per_s=85.0 move_p99_ms=138.04 push_p99_ms=2358.57 push_lost=1 errors_in_window=34 
+	
+[2026-12-13T15:35:56Z] run: M2fix-hum192-r1-L-1 end; spend 0.15 USD (this run about 0.060 USD, the metrics may still lag)
+[2026-12-13T15:36:04Z] cost: spent 0.16 USD; next hum96 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:36:04Z] run: M2fix-hum96-r1-L-1 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r1-L-1 rc=0 moves_per_s=46.6 move_p99_ms=123.81 push_p99_ms=2434.09 push_lost=4 errors_in_window=0 
+	
+[2026-12-13T15:38:08Z] run: M2fix-hum96-r1-L-1 end; spend 0.22 USD (this run about 0.060 USD, the metrics may still lag)
+[2026-12-13T15:38:17Z] cost: spent 0.23 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:38:17Z] run: M2fix-sat192-r1-L-1 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r1-L-1 rc=0 moves_per_s=240.0 move_p99_ms=2906.26 push_p99_ms=3074.44 push_lost=7 errors_in_window=569 
+	
+[2026-12-13T15:40:18Z] run: M2fix-sat192-r1-L-1 end; spend 0.54 USD (this run about 0.310 USD, the metrics may still lag)
+[2026-12-13T15:40:26Z] cost: spent 0.55 USD; next sat96 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:40:26Z] run: M2fix-sat96-r1-L-1 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r1-L-1 rc=0 moves_per_s=226.1 move_p99_ms=2576.64 push_p99_ms=2729.56 push_lost=5 errors_in_window=274 
+	
+[2026-12-13T15:42:29Z] run: M2fix-sat96-r1-L-1 end; spend 0.85 USD (this run about 0.300 USD, the metrics may still lag)
+[2026-12-13T15:44:16Z] cost: spent 0.88 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:44:16Z] run: M2fix-hum192-r2-L-1 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r2-L-1 rc=0 moves_per_s=90.5 move_p99_ms=292.49 push_p99_ms=2507.03 push_lost=1 errors_in_window=0 
+	
+[2026-12-13T15:46:19Z] run: M2fix-hum192-r2-L-1 end; spend 0.97 USD (this run about 0.090 USD, the metrics may still lag)
+[2026-12-13T15:46:27Z] cost: spent 0.97 USD; next hum96 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:46:27Z] run: M2fix-hum96-r2-L-1 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r2-L-1 rc=0 moves_per_s=45.2 move_p99_ms=303.80 push_p99_ms=2827.01 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T15:48:30Z] run: M2fix-hum96-r2-L-1 end; spend 1.03 USD (this run about 0.060 USD, the metrics may still lag)
+[2026-12-13T15:48:38Z] cost: spent 1.03 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:48:38Z] run: M2fix-sat192-r2-L-1 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r2-L-1 rc=0 moves_per_s=251.2 move_p99_ms=3113.01 push_p99_ms=3421.99 push_lost=9 errors_in_window=675 
+	
+[2026-12-13T15:50:49Z] run: M2fix-sat192-r2-L-1 end; spend 1.36 USD (this run about 0.330 USD, the metrics may still lag)
+[2026-12-13T15:51:01Z] cost: spent 1.38 USD; next sat96 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:51:01Z] run: M2fix-sat96-r2-L-1 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r2-L-1 rc=0 moves_per_s=250.9 move_p99_ms=2545.54 push_p99_ms=2709.82 push_lost=0 errors_in_window=243 
+	
+[2026-12-13T15:53:07Z] run: M2fix-sat96-r2-L-1 end; spend 1.64 USD (this run about 0.260 USD, the metrics may still lag)
+[2026-12-13T15:53:18Z] cost: spent 1.74 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:53:19Z] run: M2fix-hum192-r1-L-2 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r1-L-2 rc=0 moves_per_s=91.7 move_p99_ms=123.89 push_p99_ms=2081.87 push_lost=0 errors_in_window=10 
+	
+[2026-12-13T15:55:19Z] run: M2fix-hum192-r1-L-2 end; spend 1.84 USD (this run about 0.100 USD, the metrics may still lag)
+[2026-12-13T15:55:27Z] cost: spent 1.84 USD; next hum96 run bound 0.200 USD; cap 8 USD
+[2026-12-13T15:55:27Z] run: M2fix-hum96-r1-L-2 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r1-L-2 rc=0 moves_per_s=47.0 move_p99_ms=151.43 push_p99_ms=2517.63 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T15:57:25Z] run: M2fix-hum96-r1-L-2 end; spend 1.89 USD (this run about 0.050 USD, the metrics may still lag)
+[2026-12-13T15:57:33Z] cost: spent 1.90 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:57:33Z] run: M2fix-sat192-r1-L-2 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r1-L-2 rc=0 moves_per_s=334.3 move_p99_ms=2292.03 push_p99_ms=2436.39 push_lost=2 errors_in_window=379 
+	
+[2026-12-13T15:59:34Z] run: M2fix-sat192-r1-L-2 end; spend 2.25 USD (this run about 0.350 USD, the metrics may still lag)
+[2026-12-13T15:59:42Z] cost: spent 2.25 USD; next sat96 run bound 0.800 USD; cap 8 USD
+[2026-12-13T15:59:42Z] run: M2fix-sat96-r1-L-2 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r1-L-2 rc=0 moves_per_s=390.4 move_p99_ms=2012.51 push_p99_ms=2260.93 push_lost=5 errors_in_window=177 
+	
+[2026-12-13T16:01:54Z] run: M2fix-sat96-r1-L-2 end; spend 2.67 USD (this run about 0.420 USD, the metrics may still lag)
+[2026-12-13T16:02:03Z] cost: spent 2.68 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T16:02:03Z] run: M2fix-hum192-r2-L-2 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r2-L-2 rc=0 moves_per_s=90.7 move_p99_ms=295.79 push_p99_ms=2621.36 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T16:04:06Z] run: M2fix-hum192-r2-L-2 end; spend 2.79 USD (this run about 0.110 USD, the metrics may still lag)
+[2026-12-13T16:04:14Z] cost: spent 2.82 USD; next hum96 run bound 0.200 USD; cap 8 USD
+[2026-12-13T16:04:14Z] run: M2fix-hum96-r2-L-2 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r2-L-2 rc=0 moves_per_s=44.9 move_p99_ms=308.27 push_p99_ms=2582.47 push_lost=3 errors_in_window=0 
+	
+[2026-12-13T16:06:17Z] run: M2fix-hum96-r2-L-2 end; spend 2.88 USD (this run about 0.060 USD, the metrics may still lag)
+[2026-12-13T16:06:24Z] cost: spent 2.88 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T16:06:24Z] run: M2fix-sat192-r2-L-2 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r2-L-2 rc=0 moves_per_s=394.1 move_p99_ms=326.10 push_p99_ms=812.71 push_lost=12 errors_in_window=6 
+	
+[2026-12-13T16:12:28Z] cost: spent 3.32 USD; next sat96 run bound 0.800 USD; cap 20 USD
+[2026-12-13T16:12:28Z] run: M2fix-sat96-r2-L-2 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r2-L-2 rc=0 moves_per_s=401.3 move_p99_ms=379.10 push_p99_ms=554.71 push_lost=2 errors_in_window=8 
+	
+[2026-12-13T16:14:40Z] run: M2fix-sat96-r2-L-2 end; spend 3.70 USD (this run about 0.380 USD, the metrics may still lag)
+[2026-12-13T16:14:52Z] cost: spent 3.71 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T16:14:52Z] run: M2fix-hum192-r1-L-3 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r1-L-3 rc=0 moves_per_s=94.3 move_p99_ms=137.29 push_p99_ms=2242.02 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T16:17:03Z] run: M2fix-hum192-r1-L-3 end; spend 3.82 USD (this run about 0.110 USD, the metrics may still lag)
+[2026-12-13T16:17:13Z] cost: spent 3.84 USD; next hum96 run bound 0.200 USD; cap 8 USD
+[2026-12-13T16:17:13Z] run: M2fix-hum96-r1-L-3 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r1-L-3 rc=0 moves_per_s=46.7 move_p99_ms=163.28 push_p99_ms=2285.77 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T16:19:22Z] run: M2fix-hum96-r1-L-3 end; spend 3.89 USD (this run about 0.050 USD, the metrics may still lag)
+[2026-12-13T16:19:39Z] cost: spent 3.90 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T16:19:39Z] run: M2fix-sat192-r1-L-3 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r1-L-3 rc=0 moves_per_s=383.0 move_p99_ms=155.48 push_p99_ms=738.74 push_lost=5 errors_in_window=0 
+	
+[2026-12-13T16:21:40Z] run: M2fix-sat192-r1-L-3 end; spend 4.19 USD (this run about 0.290 USD, the metrics may still lag)
+[2026-12-13T16:21:49Z] cost: spent 4.20 USD; next sat96 run bound 0.800 USD; cap 8 USD
+[2026-12-13T16:21:49Z] run: M2fix-sat96-r1-L-3 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r1-L-3 rc=0 moves_per_s=383.9 move_p99_ms=155.62 push_p99_ms=394.70 push_lost=2 errors_in_window=2 
+	
+[2026-12-13T16:23:58Z] run: M2fix-sat96-r1-L-3 end; spend 4.53 USD (this run about 0.330 USD, the metrics may still lag)
+[2026-12-13T16:24:08Z] cost: spent 4.54 USD; next hum192 run bound 0.200 USD; cap 8 USD
+[2026-12-13T16:24:08Z] run: M2fix-hum192-r2-L-3 start (table ondemand, ceiling 0)
+load: M2fix-hum192-r2-L-3 rc=0 moves_per_s=91.0 move_p99_ms=297.06 push_p99_ms=2729.36 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T16:26:16Z] run: M2fix-hum192-r2-L-3 end; spend 4.68 USD (this run about 0.140 USD, the metrics may still lag)
+[2026-12-13T16:26:27Z] cost: spent 4.69 USD; next hum96 run bound 0.210 USD; cap 8 USD
+[2026-12-13T16:26:27Z] run: M2fix-hum96-r2-L-3 start (table ondemand, ceiling 0)
+load: M2fix-hum96-r2-L-3 rc=0 moves_per_s=45.4 move_p99_ms=300.70 push_p99_ms=2418.15 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T16:28:40Z] run: M2fix-hum96-r2-L-3 end; spend 4.75 USD (this run about 0.060 USD, the metrics may still lag)
+[2026-12-13T16:28:49Z] cost: spent 4.75 USD; next sat192 run bound 0.800 USD; cap 8 USD
+[2026-12-13T16:28:49Z] run: M2fix-sat192-r2-L-3 start (table ondemand, ceiling 500)
+load: M2fix-sat192-r2-L-3 rc=0 moves_per_s=393.2 move_p99_ms=289.74 push_p99_ms=789.90 push_lost=11 errors_in_window=0 
+	
+[2026-12-13T16:31:06Z] run: M2fix-sat192-r2-L-3 end; spend 5.04 USD (this run about 0.290 USD, the metrics may still lag)
+[2026-12-13T16:31:18Z] cost: spent 5.14 USD; next sat96 run bound 0.800 USD; cap 8 USD
+[2026-12-13T16:31:18Z] run: M2fix-sat96-r2-L-3 start (table ondemand, ceiling 500)
+load: M2fix-sat96-r2-L-3 rc=0 moves_per_s=395.6 move_p99_ms=290.04 push_p99_ms=459.78 push_lost=9 errors_in_window=0 
+	
+[2026-12-13T16:33:34Z] run: M2fix-sat96-r2-L-3 end; spend 5.50 USD (this run about 0.360 USD, the metrics may still lag)
+[2026-12-13T16:33:44Z] run: stack lambda pulled; 156 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/lambda1
+[2026-12-13T16:33:53Z] down: start stack=lambda dry=0
+[2026-12-13T16:33:56Z] down: stack foolish-bench-lambda-M2fix delete started (CloudFront takes 15 min or more)
+[2026-12-13T16:37:28Z] down: stack foolish-bench-lambda-M2fix deleted
+[2026-12-13T16:37:32Z] down: us-east-1 terminate i-0bbd736db430262fc (foolish-bench-lambda-load-r1), launched 2026-12-13T15:31:47+00:00
+[2026-12-13T16:38:04Z] down: us-east-1 boxes end (terminated) i-0bbd736db430262fc
+[2026-12-13T16:38:09Z] down: us-east-1 SG sg-08e5c6a0f5dae04ee (foolish-bench-lambda-load-63070f) deleted
+[2026-12-13T16:38:12Z] down: us-west-2 terminate i-0ff7a88edcebdfb04 (foolish-bench-lambda-load-r2), launched 2026-12-13T15:31:49+00:00
+[2026-12-13T16:38:45Z] down: us-west-2 boxes end (terminated) i-0ff7a88edcebdfb04
+[2026-12-13T16:38:50Z] down: us-west-2 SG sg-0c7490d1a9f8b0b02 (foolish-bench-lambda-load-63070f) deleted
+[2026-12-13T16:38:53Z] down: profile foolish-bench-lambda-role-63070f deleted
+[2026-12-13T16:38:56Z] down: role foolish-bench-lambda-role-63070f deleted
+[2026-12-13T16:39:00Z] down: bucket foolish-bench-lambda-63070f deleted
+[2026-12-13T16:41:01Z] down: done

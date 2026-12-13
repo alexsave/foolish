@@ -1,0 +1,2 @@
+run M2fix-sat192-r2-L-2 function foolish-bench-lambda-M2fix table ondemand window_epoch_s 1797177984 1797178078 (the whole run: sign-up, play and tail)
+note the function's CPU time cannot be seen; duration is wall time inside the function

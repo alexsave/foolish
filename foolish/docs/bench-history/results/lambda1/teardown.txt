@@ -1,4 +1,4 @@
-teardown 2026-12-13T00:16:46Z tag Project=foolish-bench stack=lambda dry=0
+teardown 2026-12-13T16:39:00Z tag Project=foolish-bench stack=lambda dry=0
 lambda us-east-1 instances 0
 lambda us-east-1 volumes 0
 lambda us-east-1 security_groups 0
@@ -69,16 +69,16 @@ s3 global iam_roles 0
 s3 global iam_instance_profiles 0
 s3 global s3_buckets 0
 s3 global cloudfront_distributions 0
-all us-east-1 instances 0
-all us-east-1 volumes 0
-all us-east-1 security_groups 0
-all us-east-1 enis 0
-all us-west-2 instances 0
-all us-west-2 volumes 0
-all us-west-2 security_groups 0
-all us-west-2 enis 0
-all global iam_roles 0
-all global iam_instance_profiles 0
-all global s3_buckets 0
+all us-east-1 instances 1
+all us-east-1 volumes 1
+all us-east-1 security_groups 1
+all us-east-1 enis 1
+all us-west-2 instances 1
+all us-west-2 volumes 1
+all us-west-2 security_groups 1
+all us-west-2 enis 1
+all global iam_roles 1
+all global iam_instance_profiles 1
+all global s3_buckets 1
 all global cloudfront_distributions 0
 TEARDOWN_OK
