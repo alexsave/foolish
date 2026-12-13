@@ -54,3 +54,22 @@ To end the trip without the last rows: run `sb_hosted.sh M-5 down` and `sb_hoste
 
 All rows ran or were dropped: M-2, M-1, M-5, M-4 and M-3 have 18 runs each; M0 and M1 were refused by CLI 3.1.0 and by their own CLI 2.116.0 (no Docker on r1, so API bundling).
 The teardown is done (teardown.txt, TEARDOWN_OK); nothing is kept.
+
+## The M0 and M1 retry (2026-12-13, Alex approved; stop at 5 USD)
+
+Cause of the first refusal: CLI 2.116.0 takes the git root as the source root and bundles with Docker when Docker runs.
+The commits' runner had both; the first trip's tree had no .git and r1 had no Docker.
+pkg/sb_deploy_box.sh now makes the tree a git checkout and runs Docker for the deploy only (stopped after).
+
+- Stack: bucket foolish-bench-sb-f34271, r1 i-0224b35b65d99635c (us-east-1), r2 i-0bccd34c2b3ba4088 (us-west-2). Driver: scratchpad sbt/row2.sh.
+- M0: done (cold, one1 failed on the first Realtime join, one2 played, 18 runs), project deleted 13:41Z, 90,599 function calls.
+- M1: project foolish-bench-M1 (ewvpfungbzpqxhtkfnbq), Docker deploy OK, cold done, one1 first-join failure, one2 played. Runs 1 to 5 from the Mac.
+- Runs 6 to 18 of M1: the boxes drive them (pkg/autoplan.sh, plan s3://foolish-bench-sb-f34271/auto/m1/plan.txt), so they go on while the Mac is offline.
+  Each box writes auto/m1/done-IDX ("RUN t0 t1 rc") and auto/m1/log-ARM.txt. The Mac wrote done-5.
+  The boxes halt 150 min after their last run start.
+
+To finish M1 after the Mac is back:
+1. Read auto/m1/log-r1.txt, log-r2.txt and the done-* markers.
+2. For each run 6 to 18: sb_hosted.sh M1 logs T0 T1+5 into the raw run dir (fn.txt), the conf.txt, and the usage.tsv line (as sb.sh one_sb does after a run).
+3. row2.sh M1 retire (pull, life totals, delete).
+4. Then the fixed rows (patches/M-5fix-start.patch, patches/M2fix-throttle.patch), if the Free quota leaves room, then down.sh and the teardown proof.
