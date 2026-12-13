@@ -1,0 +1,2 @@
+refusing to upload asset outside source root: foolish/sdk/ts/wasm/bots.wasm.gz (every function with static_files, the same file)
+deploy command: supabase functions deploy --remote=REF --use-api --yes --workdir TREE/foolish/server/impls/supabase (CLI 3.1.0)

@@ -326,3 +326,38 @@ load: M-2-sat40-r2-sb-3 rc=0 moves_per_s=55.0 move_p99_ms=3896.78 push_p99_ms=50
 [2026-12-13T01:49:49Z] run: M-2-sat40-r2-sb-3 end; fn calls 6264, Realtime messages 19267; spend 0.723 USD
 [2026-12-13T01:50:04Z] run: stack sb pulled; 38 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
 sb_hosted: foolish-bench-M-2 (mrkjxfzqpvusplklvxkw) deleted at 2026-12-13T01:50:41Z
+cold_target jdxozodkamkwdwqdlflg.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797126670071
+cold 3 400 376.088 25.439
+cold 5 400 376.622 24.113
+cold 1 400 376.787 36.962
+cold 6 400 376.946 27.159
+cold 9 400 377.752 27.804
+cold 16 400 381.253 32.018
+cold 8 400 383.189 34.540
+cold 0 400 383.651 25.660
+cold 19 400 383.709 23.153
+cold 4 400 384.997 28.222
+cold 7 400 385.722 30.062
+cold 14 400 387.634 36.038
+cold 13 400 387.805 28.632
+cold 18 400 387.923 27.524
+cold 12 400 387.959 34.155
+cold 15 400 388.229 23.374
+cold 11 400 388.933 23.677
+cold 10 400 389.062 27.699
+cold 17 400 389.763 28.418
+cold 2 400 406.503 31.554
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T01:52:13Z] run: cold M-1 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-1.txt
+load: M-1-sat1-r1-sb-one1 rc=0 moves_per_s=8.3 move_p99_ms=447.19 push_p99_ms=535.16 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:54:29Z] run: M-1-sat1-r1-sb-one1: moves_applied=291 refused=90 errors_in_window=0 games_over=6 
+[2026-12-13T01:54:48Z] spend: 0.772 USD of 10 USD
+[2026-12-13T01:55:04Z] quota: function calls 70316 + bound 8161 of 500000; Realtime messages 212630 + bound 25440 of 2000000
+[2026-12-13T01:55:05Z] run: M-1-hum96-r1-sb-1 start (ceiling 0)
+[2026-12-13T01:55:53Z] M0 dropped: CLI 3.1.0 --use-api refuses sdk/ts/wasm/bots.wasm.gz outside the source root (deploy-M0-failed.txt); the brief says stop on the row; project deleted
+load: M-1-hum96-r1-sb-1 rc=0 moves_per_s=27.4 move_p99_ms=1456.47 push_p99_ms=2445.55 push_lost=0 errors_in_window=32 
+	
+[2026-12-13T01:56:49Z] M1 dropped: the same refusal (foolish/sdk/ts/wasm/bots.wasm.gz outside the source root, deploy-M1-failed.txt); project deleted

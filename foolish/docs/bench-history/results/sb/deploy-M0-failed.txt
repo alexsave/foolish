@@ -1,0 +1,2 @@
+refusing to upload asset outside source root: sdk/ts/wasm/bots.wasm.gz (5 functions, the same file)
+deploy command: supabase functions deploy --remote=REF --use-api --yes --workdir TREE/server/impls/supabase (CLI 3.1.0)
