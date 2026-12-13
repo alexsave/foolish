@@ -205,8 +205,8 @@ for st in "$@"; do
         for L in $ROWS; do sb_publish "$L"; done
         ;;
     boxdeploy)
-        # M0 and M1: the functions go up from r1 with the CLI their deploy.yml pinned
-        # (pkg/sb_deploy_box.sh). The tree is the one build_sb_tree.sh made (git archive,
+        # M0 and M1: the functions go up from r1 with the CLI their deploy.yml pinned,
+        # bundled with Docker from a git checkout, as on the commits' runner (pkg/sb_deploy_box.sh). The tree is the one build_sb_tree.sh made (git archive,
         # the built wasm, the row's deviations). The CLI token goes to the bucket as a
         # 0600 env file that the box deletes; it is never printed.
         [ "$KIND" = sb ] || { echo "run: boxdeploy is for the Supabase trip"; exit 2; }
@@ -233,7 +233,7 @@ for st in "$@"; do
             O=$BH_WORK/sb/$L
             sed 's/^/functions deploy (r1) /' "$RAWROOT/deploy-$L/info.txt" >> "$O/conf.txt"
             if [ $rc = 0 ]; then
-                echo "functions deployed $(date -u +%Y-%m-%dT%H:%M:%SZ) from r1 with CLI 2.116.0 (deploy.yml: functions deploy --project-ref REF --workdir server/impls): $(BH_WORK=$BH_WORK "$BH/scripts/sb_hosted.sh" "$L" fns)" >> "$O/conf.txt"
+                echo "functions deployed $(date -u +%Y-%m-%dT%H:%M:%SZ) from r1 with CLI 2.116.0, Docker bundle, tree as a git checkout (as deploy.yml on its runner: functions deploy --project-ref REF --workdir server/impls): $(BH_WORK=$BH_WORK "$BH/scripts/sb_hosted.sh" "$L" fns)" >> "$O/conf.txt"
             else
                 echo "functions deploy FAILED on r1 with CLI 2.116.0 (raw deploy-$L/deploy.log)" >> "$O/conf.txt"
             fi
