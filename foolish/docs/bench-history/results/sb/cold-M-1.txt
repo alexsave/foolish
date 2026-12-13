@@ -1,0 +1,39 @@
+cold M-1: 20 first GETs at once to /functions/v1/create with the anon key, from r1 (us-east-1), right after a fresh deploy
+cold_target jdxozodkamkwdwqdlflg.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797126670071
+cold 3 400 376.088 25.439
+cold 5 400 376.622 24.113
+cold 1 400 376.787 36.962
+cold 6 400 376.946 27.159
+cold 9 400 377.752 27.804
+cold 16 400 381.253 32.018
+cold 8 400 383.189 34.540
+cold 0 400 383.651 25.660
+cold 19 400 383.709 23.153
+cold 4 400 384.997 28.222
+cold 7 400 385.722 30.062
+cold 14 400 387.634 36.038
+cold 13 400 387.805 28.632
+cold 18 400 387.923 27.524
+cold 12 400 387.959 34.155
+cold 15 400 388.229 23.374
+cold 11 400 388.933 23.677
+cold 10 400 389.062 27.699
+cold 17 400 389.763 28.418
+cold 2 400 406.503 31.554
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+# the function side (function_edge_logs of the probe's window): one row a call
+# edge function calls between 2026-12-13T01:51:07Z and 2026-12-13T01:51:17Z (function_edge_logs: one row a call; execution_time_ms is the function's wall time; the server's CPU cannot be seen on hosted Supabase)
+# per function
+{"calls":20,"fn":"/functions/v1/create","max_ms":380.0,"mean_ms":367.4,"p50_ms":370.5,"p90_ms":375.0,"p99_ms":379.0}
+{"calls":1,"fn":"/functions/v1/bot-heartbeat","max_ms":298.0,"mean_ms":298.0,"p50_ms":298.0,"p90_ms":298.0,"p99_ms":298.0}
+# all functions
+{"calls":21,"max_ms":380.0,"p50_ms":370.0,"p90_ms":375.0,"p99_ms":379.0,"sum_ms":7646.0}
+# status codes
+{"n":1,"status":200}
+{"n":20,"status":400}
+# the functions' REST broadcasts (edge_logs: 2xx POST /realtime/v1/api/broadcast through the API gateway)
+{"posts":0}
+# worker boots (function_logs "booted (time: N ms)"): one a new worker
+{"boot_max_ms":96.0,"boot_p50_ms":48.5,"boots":6}

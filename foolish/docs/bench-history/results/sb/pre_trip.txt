@@ -1,0 +1,5 @@
+# the org's projects before the trip (2026-12-13T00:24:11Z): ref name region status
+iocupdeuxvtvylwhdujc ScreenBreakers us-west-1 INACTIVE
+ypesaijdjerfgtqfifqm LLM-Branch us-west-1 INACTIVE
+ydzjzarpeogazkxtoxtw Amgi us-west-1 INACTIVE
+# org plan: free

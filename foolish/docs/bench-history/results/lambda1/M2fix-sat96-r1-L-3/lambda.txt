@@ -1,0 +1,20 @@
+run M2fix-sat96-r1-L-3 function foolish-bench-lambda-M2fix table ondemand window_epoch_s 1797178909 1797178999 (the whole run: sign-up, play and tail)
+note the function's CPU time cannot be seen; duration is wall time inside the function
+requests	38482
+billed_ms	2188283
+duration_ms	2169054.88
+duration_p50_ms	51.2817
+duration_p95_ms	99.3655
+duration_p99_ms	159.3791
+duration_max_ms	2102.23
+init_p50_ms	0
+max_memory_bytes	20000000
+insights_bytes_scanned 20952937.0
+lambda_throttles 0
+lambda_errors 0
+ddb foolish-bench-lambda-M2fix-table write_throttle_events 0
+ddb foolish-bench-lambda-M2fix-table read_throttle_events 0
+ddb foolish-bench-lambda-M2fix-table index_write_throttle_events 0
+ddb foolish-bench-lambda-M2fix-table-shipped write_throttle_events 0
+ddb foolish-bench-lambda-M2fix-table-shipped read_throttle_events 0
+ddb foolish-bench-lambda-M2fix-table-shipped index_write_throttle_events 0

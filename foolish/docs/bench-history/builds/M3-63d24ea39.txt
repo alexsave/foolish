@@ -1,0 +1,6 @@
+commit 63d24ea39be90747d9d328395bb88050221b0858
+script c_base/tools/build_bootstrap.sh (the commit's own)
+image alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+sha256 bootstrap.zip unpatched 89131d32975fd58dc8728525bf3e4823ca1342a2b8a065c3afdaf8c2a6d5c10c (equals milestones.txt LAMBDA_ZIP_SHA256)
+deviation M3-limits 4f4e45d38273eea558f71c5faf0d23ae1d66bcd9263c1a3c62fefba65b19955f
+sha256 bootstrap.zip deviated 2b1e7e3c7038e2fdc1d3fc9423a55942f414ccbb35221fa6fa22e55fd9114bdb

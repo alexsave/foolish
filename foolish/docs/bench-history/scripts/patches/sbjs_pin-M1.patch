@@ -1,0 +1,84 @@
+sbjs_pin-M1: the bench deviation of M1 (6dca797e6), approved by Alex on 2026-12-12.
+The functions import 'jsr:@supabase/supabase-js' with no version, so a deploy
+today would bundle the newest supabase-js, not the one the commit ran with.
+This patch pins each such import to 2.117.3, the last supabase-js 2.x on npm
+published before the commit (npm registry "time": 2.117.3 at 2026-10-07T12:34:46Z;
+commit date 2026-10-14T21:57:03-04:00). The same version exists on jsr.io. The patch changes the
+import specifier only, and nothing else. Applied by scripts/build_sb_tree.sh
+to the tree before the deploy (milestones.txt: deviations=).
+
+diff --git a/foolish/server/impls/supabase/functions/_shared/adapter/auth.ts b/foolish/server/impls/supabase/functions/_shared/adapter/auth.ts
+index 1767b52..e5b28c5 100644
+--- a/foolish/server/impls/supabase/functions/_shared/adapter/auth.ts
++++ b/foolish/server/impls/supabase/functions/_shared/adapter/auth.ts
+@@ -1,6 +1,6 @@
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+ import { ASK_WHY_AUTH } from '@sdk/ts/gen/game_layout.bots.ts';
+-import type { User } from 'jsr:@supabase/supabase-js'; // type-only → erased at compile time, no runtime/boot cost
++import type { User } from 'jsr:@supabase/supabase-js@2.117.3'; // type-only → erased at compile time, no runtime/boot cost
+ 
+ /**
+  * Authenticates a user from the request's Authorization header.
+@@ -64,7 +64,7 @@ export async function getAuthenticatedUser(req: Request): Promise<User> {
+     // supabase-js loads here, off the common cold path, not at module scope.
+     console.warn('[perf] auth local-verify MISS → supabase-js getUser fallback (slow)');
+     try {
+-        const { createClient } = await import('jsr:@supabase/supabase-js');
++        const { createClient } = await import('jsr:@supabase/supabase-js@2.117.3');
+         const client = createClient(
+             Deno.env.get('SUPABASE_URL') || '',
+             Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '',
+diff --git a/foolish/server/impls/supabase/functions/_shared/adapter/utils.ts b/foolish/server/impls/supabase/functions/_shared/adapter/utils.ts
+index 428064f..3cb21ef 100644
+--- a/foolish/server/impls/supabase/functions/_shared/adapter/utils.ts
++++ b/foolish/server/impls/supabase/functions/_shared/adapter/utils.ts
+@@ -3,8 +3,8 @@
+ // request's bytes, the refusal). Everything here is I/O; every body in or out
+ // is bytes the kernel reads or wrote.
+ import { corsHeaders, handleCors } from './cors.ts';
+-import { createClient } from 'jsr:@supabase/supabase-js';
+-import type { User } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.117.3';
++import type { User } from 'jsr:@supabase/supabase-js@2.117.3';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+ import * as L from '@sdk/ts/gen/game_layout.bots.ts';
+diff --git a/foolish/server/impls/supabase/functions/bot-heartbeat/index.ts b/foolish/server/impls/supabase/functions/bot-heartbeat/index.ts
+index 3f6e160..74124c7 100644
+--- a/foolish/server/impls/supabase/functions/bot-heartbeat/index.ts
++++ b/foolish/server/impls/supabase/functions/bot-heartbeat/index.ts
+@@ -29,7 +29,7 @@
+ // self-dispatch both present the service-role key, which passes. We never call
+ // getAuthenticatedUser (there is no user here).
+ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.117.3';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+ import { lockedBotLoop } from '@shared/adapter/bot_actions.ts';
+ import { corsHeaders } from '@shared/adapter/cors.ts';
+diff --git a/foolish/server/impls/supabase/functions/create/index.ts b/foolish/server/impls/supabase/functions/create/index.ts
+index f765541..9120fa1 100644
+--- a/foolish/server/impls/supabase/functions/create/index.ts
++++ b/foolish/server/impls/supabase/functions/create/index.ts
+@@ -4,7 +4,7 @@ import { getAuthenticatedUser } from "@shared/adapter/auth.ts";
+ import { refusalFor } from "@shared/adapter/utils.ts";
+ import { serverTable, tableCodeName } from "@sdk/ts/table/server_table.ts";
+ import { base64 } from "@shared/adapter/table_io.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.117.3';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+ 
+ const supabaseClient = createClient(
+diff --git a/foolish/server/impls/supabase/functions/delete-account/index.ts b/foolish/server/impls/supabase/functions/delete-account/index.ts
+index 7ec113c..4f5247d 100644
+--- a/foolish/server/impls/supabase/functions/delete-account/index.ts
++++ b/foolish/server/impls/supabase/functions/delete-account/index.ts
+@@ -4,7 +4,7 @@ import { corsHeaders, handleCors } from "@shared/adapter/cors.ts";
+ import { getAuthenticatedUser } from "@shared/adapter/auth.ts";
+ import { refusalFor, refused } from "@shared/adapter/utils.ts";
+ import { GameNotFound, runTableOp, TableRefusal } from "@shared/adapter/table_io.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.117.3';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+ 
+ // Account deletion (docs/ORACLE_MONETIZATION_ENGINEERING.md §4; App Store

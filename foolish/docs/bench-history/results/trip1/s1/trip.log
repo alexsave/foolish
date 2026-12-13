@@ -1,0 +1,472 @@
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:17:45Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:17:49Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 20 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-12T17:17:49Z] up: stack 1 start suffix=6561a2 dry=0
+[2026-12-12T17:17:50Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-12T17:18:29Z] up: stack 1 boxes start srv=i-025a59e4515821522 (t4g.nano us-east-1) load1=i-09b0916ab97bb4684 (c7g.2xlarge us-east-1) load2=i-0d1dc5ce2ec61a99e (c7g.2xlarge us-west-2)
+[2026-12-12T17:18:49Z] up: CloudFront E2NNHYW50PNNK1 d13t3dhwq8bh8p.cloudfront.net -> http://ec2-100-31-132-13.compute-1.amazonaws.com:8080 (waits for Deployed)
+[2026-12-12T17:21:50Z] up: done; state in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/trip1/s1/state.env
+[2026-12-12T17:21:53Z] run: stack 1 check
+6.18.65-133.195.amzn2023.aarch64
+2
+MemTotal:         422188 kB
+MemAvailable:     276904 kB
+d81e91af4af88ba5b45633f28a8ae702a793537eaaa54074c3d50a24672820fd  /opt/bh/bin/cbase-439020093
+ceaf5f1fcc8f01674a4c03bc2e6b956ed5df7fc4c440ec62e493edbf35516b92  /opt/bh/bin/cbase-9c5057b64
+b23d02e2ca3f25e5cc907338939aaf13715a6c928139ea6af87f071ffd420338  /opt/bh/bin/cbase-b347e977e
+3eefcd21fdd96cb310fc9b7bc646924378b3e6871dcd7d5703716d1b60c111d7  /opt/bh/bin/cbase-cef6bcb3b
+irq mode=show vcpus=2 irqbalance=active procs=1 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_FAILirqbalance running
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack 1
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack 1
+clients match SHA256SUMS
+READY
+	
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:22:11Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:22:11Z] run: M4-hum192-r1-s1-1 start
+srv: M4-hum192-r1-s1-1: M4 pid 2319 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-hum192-r1-s1-1 rc=0 moves_per_s=96.4 move_p99_ms=0.50 push_p99_ms=0.50 push_lost=0 errors_in_window=0 
+	
+srv: M4-hum192-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:23:55Z] run: M4-hum192-r1-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:24:00Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:24:00Z] run: M5-hum192-r1-s1-1 start
+srv: M5-hum192-r1-s1-1: M5 pid 2490 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-hum192-r1-s1-1 rc=0 moves_per_s=96.7 move_p99_ms=0.32 push_p99_ms=0.34 push_lost=0 errors_in_window=0 
+	
+srv: M5-hum192-r1-s1-1: stopped; 40K uploaded
+	
+[2026-12-12T17:25:46Z] run: M5-hum192-r1-s1-1 end
+[2026-12-12T17:25:46Z] run: M6-hum192-r1-s1-1 start
+srv: M6-hum192-r1-s1-1: M6 pid 2662 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+[2026-12-12T17:26:08Z] run: stack 1 pulled; 4 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/trip1
+load: M6-hum192-r1-s1-1 rc=0 moves_per_s=96.2 move_p99_ms=0.29 push_p99_ms=0.30 push_lost=0 errors_in_window=0 
+	
+srv: M6-hum192-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:27:49Z] run: M6-hum192-r1-s1-1 end
+[2026-12-12T17:27:49Z] run: M7-hum192-r1-s1-1 start
+srv: M7-hum192-r1-s1-1: M7 pid 2832 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-hum192-r1-s1-1 rc=0 moves_per_s=97.0 move_p99_ms=0.30 push_p99_ms=0.32 push_lost=0 errors_in_window=0 
+	
+srv: M7-hum192-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:29:50Z] run: M7-hum192-r1-s1-1 end
+[2026-12-12T17:29:50Z] run: M4-sat192-r1-s1-1 start
+srv: M4-sat192-r1-s1-1: M4 pid 3001 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-sat192-r1-s1-1 rc=0 moves_per_s=9098.3 move_p99_ms=73.42 push_p99_ms=73.12 push_lost=0 errors_in_window=0 
+	
+srv: M4-sat192-r1-s1-1: stopped; 708K uploaded
+	
+[2026-12-12T17:31:54Z] run: M4-sat192-r1-s1-1 end
+[2026-12-12T17:31:54Z] run: M5-sat192-r1-s1-1 start
+srv: M5-sat192-r1-s1-1: M5 pid 3232 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-sat192-r1-s1-1 rc=0 moves_per_s=19236.8 move_p99_ms=42.66 push_p99_ms=36.32 push_lost=0 errors_in_window=0 
+	
+srv: M5-sat192-r1-s1-1: stopped; 1.5M uploaded
+	
+[2026-12-12T17:34:12Z] run: M5-sat192-r1-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:34:17Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:34:17Z] run: M6-sat192-r1-s1-1 start
+srv: M6-sat192-r1-s1-1: M6 pid 3465 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-sat192-r1-s1-1 rc=0 moves_per_s=32210.8 move_p99_ms=12.63 push_p99_ms=15.96 push_lost=0 errors_in_window=0 
+	
+srv: M6-sat192-r1-s1-1: stopped; 2.0M uploaded
+	
+[2026-12-12T17:37:01Z] run: M6-sat192-r1-s1-1 end
+[2026-12-12T17:37:01Z] run: M7-sat192-r1-s1-1 start
+srv: M7-sat192-r1-s1-1: M7 pid 3637 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-sat192-r1-s1-1 rc=0 moves_per_s=50314.6 move_p99_ms=6.43 push_p99_ms=8.09 push_lost=0 errors_in_window=0 
+	
+srv: M7-sat192-r1-s1-1: stopped; 2.9M uploaded
+	
+[2026-12-12T17:40:12Z] run: M7-sat192-r1-s1-1 end
+[2026-12-12T17:40:12Z] run: M4-hum96-r1-s1-1 start
+srv: M4-hum96-r1-s1-1: M4 pid 3892 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-hum96-r1-s1-1 rc=0 moves_per_s=48.1 move_p99_ms=0.58 push_p99_ms=0.57 push_lost=0 errors_in_window=0 
+	
+srv: M4-hum96-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:41:52Z] run: M4-hum96-r1-s1-1 end
+[2026-12-12T17:41:52Z] run: M5-hum96-r1-s1-1 start
+srv: M5-hum96-r1-s1-1: M5 pid 4062 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-hum96-r1-s1-1 rc=0 moves_per_s=48.4 move_p99_ms=0.32 push_p99_ms=0.35 push_lost=0 errors_in_window=0 
+	
+srv: M5-hum96-r1-s1-1: stopped; 40K uploaded
+	
+[2026-12-12T17:43:27Z] run: M5-hum96-r1-s1-1 end
+[2026-12-12T17:43:27Z] run: M6-hum96-r1-s1-1 start
+srv: M6-hum96-r1-s1-1: M6 pid 4232 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-hum96-r1-s1-1 rc=0 moves_per_s=48.3 move_p99_ms=0.34 push_p99_ms=0.37 push_lost=0 errors_in_window=0 
+	
+srv: M6-hum96-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:45:14Z] run: M6-hum96-r1-s1-1 end
+[2026-12-12T17:45:14Z] run: M7-hum96-r1-s1-1 start
+srv: M7-hum96-r1-s1-1: M7 pid 4403 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-hum96-r1-s1-1 rc=0 moves_per_s=48.4 move_p99_ms=0.32 push_p99_ms=0.33 push_lost=0 errors_in_window=0 
+	
+srv: M7-hum96-r1-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:46:58Z] run: M7-hum96-r1-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:47:02Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:47:02Z] run: M4-sat96-r1-s1-1 start
+srv: M4-sat96-r1-s1-1: M4 pid 4570 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-sat96-r1-s1-1 rc=0 moves_per_s=9683.3 move_p99_ms=49.67 push_p99_ms=49.60 push_lost=0 errors_in_window=0 
+	
+srv: M4-sat96-r1-s1-1: stopped; 748K uploaded
+	
+[2026-12-12T17:48:53Z] run: M4-sat96-r1-s1-1 end
+[2026-12-12T17:48:53Z] run: M5-sat96-r1-s1-1 start
+srv: M5-sat96-r1-s1-1: M5 pid 4740 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-sat96-r1-s1-1 rc=0 moves_per_s=18657.8 move_p99_ms=14.37 push_p99_ms=13.89 push_lost=0 errors_in_window=0 
+	
+srv: M5-sat96-r1-s1-1: stopped; 1.5M uploaded
+	
+[2026-12-12T17:50:58Z] run: M5-sat96-r1-s1-1 end
+[2026-12-12T17:50:58Z] run: M6-sat96-r1-s1-1 start
+srv: M6-sat96-r1-s1-1: M6 pid 4916 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-sat96-r1-s1-1 rc=0 moves_per_s=33493.8 move_p99_ms=7.09 push_p99_ms=7.93 push_lost=0 errors_in_window=0 
+	
+srv: M6-sat96-r1-s1-1: stopped; 2.1M uploaded
+	
+[2026-12-12T17:53:26Z] run: M6-sat96-r1-s1-1 end
+[2026-12-12T17:53:26Z] run: M7-sat96-r1-s1-1 start
+srv: M7-sat96-r1-s1-1: M7 pid 5146 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-sat96-r1-s1-1 rc=0 moves_per_s=51988.1 move_p99_ms=2.67 push_p99_ms=3.31 push_lost=0 errors_in_window=0 
+	
+srv: M7-sat96-r1-s1-1: stopped; 3.1M uploaded
+	
+[2026-12-12T17:56:20Z] run: M7-sat96-r1-s1-1 end
+[2026-12-12T17:56:20Z] run: M4-hum192-r2-s1-1 start
+srv: M4-hum192-r2-s1-1: M4 pid 5374 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-hum192-r2-s1-1 rc=0 moves_per_s=93.8 move_p99_ms=75.35 push_p99_ms=75.14 push_lost=0 errors_in_window=0 
+	
+srv: M4-hum192-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T17:58:05Z] run: M4-hum192-r2-s1-1 end
+[2026-12-12T17:58:05Z] run: M5-hum192-r2-s1-1 start
+srv: M5-hum192-r2-s1-1: M5 pid 5542 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-hum192-r2-s1-1 rc=0 moves_per_s=93.5 move_p99_ms=74.95 push_p99_ms=75.25 push_lost=0 errors_in_window=0 
+	
+srv: M5-hum192-r2-s1-1: stopped; 40K uploaded
+	
+[2026-12-12T17:59:52Z] run: M5-hum192-r2-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T17:59:58Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T17:59:58Z] run: M6-hum192-r2-s1-1 start
+srv: M6-hum192-r2-s1-1: M6 pid 5715 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-hum192-r2-s1-1 rc=0 moves_per_s=94.4 move_p99_ms=75.59 push_p99_ms=75.38 push_lost=0 errors_in_window=0 
+	
+srv: M6-hum192-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T18:01:59Z] run: M6-hum192-r2-s1-1 end
+[2026-12-12T18:01:59Z] run: M7-hum192-r2-s1-1 start
+srv: M7-hum192-r2-s1-1: M7 pid 5887 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-hum192-r2-s1-1 rc=0 moves_per_s=93.7 move_p99_ms=75.45 push_p99_ms=75.77 push_lost=0 errors_in_window=0 
+	
+srv: M7-hum192-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T18:03:59Z] run: M7-hum192-r2-s1-1 end
+[2026-12-12T18:03:59Z] run: M4-sat192-r2-s1-1 start
+srv: M4-sat192-r2-s1-1: M4 pid 6057 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-sat192-r2-s1-1 rc=0 moves_per_s=3485.4 move_p99_ms=102.58 push_p99_ms=101.43 push_lost=0 errors_in_window=0 
+	
+srv: M4-sat192-r2-s1-1: stopped; 296K uploaded
+	
+[2026-12-12T18:05:57Z] run: M4-sat192-r2-s1-1 end
+[2026-12-12T18:05:57Z] run: M5-sat192-r2-s1-1 start
+srv: M5-sat192-r2-s1-1: M5 pid 6225 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-sat192-r2-s1-1 rc=0 moves_per_s=3529.4 move_p99_ms=75.38 push_p99_ms=75.20 push_lost=0 errors_in_window=0 
+	
+srv: M5-sat192-r2-s1-1: stopped; 300K uploaded
+	
+[2026-12-12T18:07:55Z] run: M5-sat192-r2-s1-1 end
+[2026-12-12T18:07:55Z] run: M6-sat192-r2-s1-1 start
+srv: M6-sat192-r2-s1-1: M6 pid 6399 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-sat192-r2-s1-1 rc=0 moves_per_s=3533.2 move_p99_ms=75.59 push_p99_ms=75.46 push_lost=0 errors_in_window=0 
+	
+srv: M6-sat192-r2-s1-1: stopped; 284K uploaded
+	
+[2026-12-12T18:10:10Z] run: M6-sat192-r2-s1-1 end
+[2026-12-12T18:10:10Z] run: M7-sat192-r2-s1-1 start
+srv: M7-sat192-r2-s1-1: M7 pid 6630 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-sat192-r2-s1-1 rc=0 moves_per_s=3522.7 move_p99_ms=75.69 push_p99_ms=75.63 push_lost=0 errors_in_window=0 
+	
+srv: M7-sat192-r2-s1-1: stopped; 280K uploaded
+	
+[2026-12-12T18:12:23Z] run: M7-sat192-r2-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T18:12:27Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T18:12:27Z] run: M4-hum96-r2-s1-1 start
+srv: M4-hum96-r2-s1-1: M4 pid 6798 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-hum96-r2-s1-1 rc=0 moves_per_s=47.4 move_p99_ms=75.90 push_p99_ms=76.16 push_lost=0 errors_in_window=0 
+	
+srv: M4-hum96-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T18:14:04Z] run: M4-hum96-r2-s1-1 end
+[2026-12-12T18:14:04Z] run: M5-hum96-r2-s1-1 start
+srv: M5-hum96-r2-s1-1: M5 pid 6966 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-hum96-r2-s1-1 rc=0 moves_per_s=46.8 move_p99_ms=75.51 push_p99_ms=75.61 push_lost=0 errors_in_window=0 
+	
+srv: M5-hum96-r2-s1-1: stopped; 40K uploaded
+	
+[2026-12-12T18:15:40Z] run: M5-hum96-r2-s1-1 end
+[2026-12-12T18:15:40Z] run: M6-hum96-r2-s1-1 start
+srv: M6-hum96-r2-s1-1: M6 pid 7138 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-hum96-r2-s1-1 rc=0 moves_per_s=47.1 move_p99_ms=77.19 push_p99_ms=76.67 push_lost=0 errors_in_window=0 
+	
+srv: M6-hum96-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T18:17:26Z] run: M6-hum96-r2-s1-1 end
+[2026-12-12T18:17:26Z] run: M7-hum96-r2-s1-1 start
+srv: M7-hum96-r2-s1-1: M7 pid 7307 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-hum96-r2-s1-1 rc=0 moves_per_s=46.6 move_p99_ms=77.19 push_p99_ms=76.93 push_lost=0 errors_in_window=0 
+	
+srv: M7-hum96-r2-s1-1: stopped; 44K uploaded
+	
+[2026-12-12T18:19:10Z] run: M7-hum96-r2-s1-1 end
+[2026-12-12T18:19:10Z] run: M4-sat96-r2-s1-1 start
+srv: M4-sat96-r2-s1-1: M4 pid 7474 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M4-sat96-r2-s1-1 rc=0 moves_per_s=1739.2 move_p99_ms=84.48 push_p99_ms=83.60 push_lost=0 errors_in_window=0 
+	
+srv: M4-sat96-r2-s1-1: stopped; 172K uploaded
+	
+[2026-12-12T18:21:03Z] run: M4-sat96-r2-s1-1 end
+[2026-12-12T18:21:03Z] run: M5-sat96-r2-s1-1 start
+srv: M5-sat96-r2-s1-1: M5 pid 7644 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M5-sat96-r2-s1-1 rc=0 moves_per_s=1751.4 move_p99_ms=75.89 push_p99_ms=75.90 push_lost=0 errors_in_window=0 
+	
+srv: M5-sat96-r2-s1-1: stopped; 172K uploaded
+	
+[2026-12-12T18:22:53Z] run: M5-sat96-r2-s1-1 end
+runs=32 run_s=153 box_hours=2.11 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.178
+2x c7g.2xlarge 1.220
+public IPv4 x3 0.032
+gp3 3x8GiB  0.006
+cloudfront requests 1.170 (8 sat runs, 8 hum runs through it)
+cloudfront data 0.546
+one stack 3.15
+stacks 3
+total_usd=9.45
+[2026-12-12T18:22:56Z] cost guard: 9.45 USD <= 20 USD
+[2026-12-12T18:22:56Z] run: M6-sat96-r2-s1-1 start
+srv: M6-sat96-r2-s1-1: M6 pid 7818 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M6-sat96-r2-s1-1 rc=0 moves_per_s=1742.6 move_p99_ms=75.94 push_p99_ms=75.99 push_lost=0 errors_in_window=0 
+	
+srv: M6-sat96-r2-s1-1: stopped; 164K uploaded
+	
+[2026-12-12T18:24:55Z] run: M6-sat96-r2-s1-1 end
+[2026-12-12T18:24:55Z] run: M7-sat96-r2-s1-1 start
+srv: M7-sat96-r2-s1-1: M7 pid 7988 listening on 8080
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
+	
+load: M7-sat96-r2-s1-1 rc=0 moves_per_s=1742.9 move_p99_ms=75.96 push_p99_ms=75.82 push_lost=0 errors_in_window=0 
+	
+srv: M7-sat96-r2-s1-1: stopped; 164K uploaded
+	
+[2026-12-12T18:26:52Z] run: M7-sat96-r2-s1-1 end
+[2026-12-12T18:27:29Z] run: stack 1 pulled; 64 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/trip1
+[2026-12-12T18:27:32Z] down: start stack=1 dry=0
+[2026-12-12T18:27:35Z] down: distribution E2NNHYW50PNNK1 disabled; waiting for Deployed
+[2026-12-12T18:30:37Z] down: distribution E2NNHYW50PNNK1 deleted
+[2026-12-12T18:30:39Z] down: us-east-1 terminate i-09b0916ab97bb4684 (foolish-bench-s1-load-r1), launched 2026-12-12T17:18:27+00:00
+[2026-12-12T18:30:40Z] down: us-east-1 terminate i-025a59e4515821522 (foolish-bench-s1-srv), launched 2026-12-12T17:18:25+00:00
+[2026-12-12T18:31:12Z] down: us-east-1 boxes end (terminated) i-09b0916ab97bb4684 i-025a59e4515821522
+[2026-12-12T18:32:02Z] down: us-east-1 SG sg-0e5b241166c848cf8 (foolish-bench-s1-srv-6561a2) deleted
+[2026-12-12T18:32:04Z] down: us-west-2 terminate i-0d1dc5ce2ec61a99e (foolish-bench-s1-load-r2), launched 2026-12-12T17:18:29+00:00
+[2026-12-12T18:32:36Z] down: us-west-2 boxes end (terminated) i-0d1dc5ce2ec61a99e
+[2026-12-12T18:32:40Z] down: us-west-2 SG sg-049a15b7aa49a877a (foolish-bench-s1-load-6561a2) deleted
+[2026-12-12T18:32:42Z] down: profile foolish-bench-s1-role-6561a2 deleted
+[2026-12-12T18:32:45Z] down: role foolish-bench-s1-role-6561a2 deleted
+[2026-12-12T18:32:50Z] down: bucket foolish-bench-s1-6561a2 deleted
+[2026-12-12T18:35:10Z] down: start stack=1 dry=1
+[2026-12-12T18:35:10Z] down: us-east-1 terminate i-DRY (foolish-bench-s1-dry), launched dry
+[2026-12-12T18:35:10Z] down: us-east-1 boxes end (terminated) i-DRY
+[2026-12-12T18:35:10Z] down: us-east-1 volume vol-DRY deleted
+[2026-12-12T18:35:10Z] down: us-east-1 ENI eni-DRY deleted
+[2026-12-12T18:35:10Z] down: us-east-1 SG sg-DRY (foolish-bench-s1-dry) deleted
+[2026-12-12T18:35:10Z] down: us-west-2 terminate i-DRY (foolish-bench-s1-dry), launched dry
+[2026-12-12T18:35:10Z] down: us-west-2 boxes end (terminated) i-DRY
+[2026-12-12T18:35:10Z] down: us-west-2 volume vol-DRY deleted
+[2026-12-12T18:35:10Z] down: us-west-2 ENI eni-DRY deleted
+[2026-12-12T18:35:10Z] down: us-west-2 SG sg-DRY (foolish-bench-s1-dry) deleted
+[2026-12-12T18:35:10Z] down: profile foolish-bench-s1-dry deleted
+[2026-12-12T18:35:11Z] down: role foolish-bench-s1-dry deleted
+[2026-12-12T18:35:11Z] down: bucket foolish-bench-s1-dry deleted
+[2026-12-12T18:35:12Z] down: done
+[2026-12-12T18:35:12Z] down: start stack=1 dry=0
+[2026-12-12T18:35:20Z] down: us-east-1 SG sg-068532bfa33d9a455 (foolish-bench-s1-load-6561a2) deleted
+[2026-12-12T18:36:26Z] down: done

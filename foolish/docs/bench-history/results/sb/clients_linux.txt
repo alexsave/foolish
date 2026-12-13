@@ -1,0 +1,22 @@
+host Linux 6.18.65-133.195.amzn2023.aarch64 aarch64 Amazon Linux 2023.12.20261211
+cc cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5)
+openssl OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)
+client 53955c78e sbjson: the c_base CB_CFLAGS of this tree
+client 9270d6361 sbpack: the c_base CB_CFLAGS of this tree, the kernel objects of the commit's cnitro/Makefile (CORE_OBJ)
+client 956918be2 sbjson: the c_base CB_CFLAGS of this tree
+client 30a38591b sbjson: the c_base CB_CFLAGS of this tree
+client 8ca788b16 sbjson: the c_base CB_CFLAGS of this tree
+client 2a2ec5974 sbm0: the c_base CB_CFLAGS of this tree, the kernel objects of the commit's c/Makefile (CORE_OBJ)
+client 6dca797e6 sbphoenix: the commit's c_base make build/cbase objects, its CB_CFLAGS, BH_DELTA=0
+c806347b52f3c16767ca07da2cb899b275b895efde37034beb2ec7c31977f43f  bh-client-2a2ec5974
+7d7a73d6c478193797a2d6134553be6a8ba0f2b3de7c81354d3f6c24b7333294  bh-client-30a38591b
+26aae44ed000890d54a024d320f234da69331a09944660335da3062bd6ca83eb  bh-client-53955c78e
+8b8d797d1245b33c554a06b1b776771d04dba0058c9e5ad8478ea4087765e6d8  bh-client-6dca797e6
+55e42d70002c6ebdcf534ac083cb652c5ffabb66d2130330160a3e7cb0fb0855  bh-client-8ca788b16
+fd69f6f5d7a64a2ed3bc8e835c32af9b3112657ff8699cec6c469a2e13509541  bh-client-9270d6361
+06cf20715cca2f5a5480df879ad45823f403f69b21376ba3300ee0b36f668c9c  bh-client-956918be2
+7c7a01ed02d39d7c899e81984d2fe68fdba4d3db88924e88818b61e8316be682  bh-cold
+28f583e58e8b13fe898f5c9376f0085b9f47aa4b3ad82522383e2a15a25d48ff  bh-cpu
+9f35143a11484914e3df8b2dd7722ddf599a52af3e5b3d9617a55e027f3e521c  bh-merge
+d5d79789a8cac59cbeedbc52b28140e2130ae7aa3881f13a781681137cf0f59f  bh-summary
+	

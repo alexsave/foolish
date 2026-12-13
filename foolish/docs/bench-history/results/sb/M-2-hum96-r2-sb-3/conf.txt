@@ -1,0 +1,27 @@
+run window 2026-12-13T01:33:55Z to 2026-12-13T01:35:32Z
+hosted_cli 3.1.0
+project foolish-bench-M-2 ref mrkjxfzqpvusplklvxkw region us-east-1 plan free (production ran in us-west-1)
+project created 2026-12-13T00:24:18Z healthy after 9 s
+project config auth rate_limit_otp 1000000 (config.toml [auth.rate_limit] sign_in_sign_ups; default refuses the bench's sign-ups from one address)
+project config auth mailer_autoconfirm true (the commit's config.toml [auth.email] enable_confirmations = false)
+project config edge runtime: hosted (the commit's [edge_runtime] policy is a local setting)
+sql order seed.sql, migrations in name order, deviations; pg_cron URL -> https://mrkjxfzqpvusplklvxkw.supabase.co
+project config auth read back: rate_limit_otp 1000000 mailer_autoconfirm true jwt_exp 3600
+sql via session pooler aws-2-us-east-1.pooler.supabase.com:5432
+sql seed errors 1
+sql seed psql:<stdin>:619: ERROR:  must be owner of table messages
+sql 20260615120000_reserve_bot_username_prefix errors 0
+sql 20260616030000_cas_concurrency errors 0
+sql 20260616030001_drop_lock_tables errors 0
+sql 20260616040000_bot_heartbeat_cron errors 0
+sql 20260616050000_renew_bot_lease errors 0
+sql 20260618120000_create_game_rpc errors 0
+sql deviation_sb-tmp_allow_all errors 0
+deviation sb-tmp_allow_all d3aca0bc02ad29e4ddd0e416215323dd6c2c19d1b58bbf45e4008cb1f3a52937 sql
+deviation sbjs_pin-M-2 783d80cd8211d614216b327dba1c122ba5000b69894cc6a87551f8d467bd17e8 patch (the tree)
+vault service_role_key created
+cron jobs bot-heartbeat 10 seconds
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T00:25:12Z in 11 s: action v1 verify_jwt=true, bot-heartbeat v1 verify_jwt=true, meta v1 verify_jwt=true, create v1 verify_jwt=true
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T00:45:59Z in 9 s: bot-heartbeat v2 verify_jwt=true, create v2 verify_jwt=true, meta v2 verify_jwt=true, action v2 verify_jwt=true

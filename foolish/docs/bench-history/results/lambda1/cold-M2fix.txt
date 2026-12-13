@@ -1,0 +1,134 @@
+cold M2fix ColdNonce 1797175950 (a new environment: Lambda starts new containers)
+cold_target wxvhq43hqyupvlnwz5unfcya7y0wzetu.lambda-url.us-east-1.on.aws:443 path /health n 20 epoch_ms 1797175988426
+cold 8 200 206.384 26.433
+cold 4 200 208.193 27.788
+cold 10 200 208.904 27.150
+cold 16 200 210.720 24.773
+cold 3 200 211.369 35.429
+cold 12 200 211.275 27.071
+cold 9 200 212.232 25.864
+cold 6 200 212.361 35.489
+cold 18 200 212.724 26.252
+cold 19 200 212.811 25.525
+cold 2 200 213.380 24.989
+cold 13 200 215.243 27.910
+cold 11 200 215.713 34.860
+cold 5 200 216.000 26.183
+cold 15 200 216.439 24.871
+cold 14 200 217.746 35.133
+cold 0 200 218.931 26.246
+cold 1 200 219.230 25.028
+cold 17 200 221.187 23.667
+cold 7 200 298.321 34.977
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+# the REPORT lines with an Init Duration in the probe's time (ms), one a new container:
+@timestamp	2026-12-13 15:33:08.669
+@initDuration	26.82
+@duration	1.77
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTIfMTc5NzE3NTk5MjA5MB81MzQ4MDczOTg5MDA4MTg2NzE3HzQfMTc5NzE3NTk4ODY2OQ==
+@timestamp	2026-12-13 15:33:08.670
+@initDuration	22.42
+@duration	1.49
+@billedDuration	24
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTAfMTc5NzE3NTk5MDExNR81NDIyNjE4MjExMzIwOTU5MTgzHzQfMTc5NzE3NTk4ODY3MA==
+@timestamp	2026-12-13 15:33:08.671
+@initDuration	26.93
+@duration	1.69
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5ODkfMTc5NzE3NTk4OTk2OB8zNjMwODAzMTE4NTc5Mzk3MDQ4HzQfMTc5NzE3NTk4ODY3MQ==
+@timestamp	2026-12-13 15:33:08.673
+@initDuration	26.42
+@duration	1.72
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTMfMTc5NzE3NTk5MzE2Nh80OTY1MzIxNDUwOTYxNzY1ODA5HzQfMTc5NzE3NTk4ODY3Mw==
+@timestamp	2026-12-13 15:33:08.673
+@initDuration	26.38
+@duration	1.85
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTMfMTc5NzE3NTk5MzIwOR84MDI3MDM3MDQ1NTgyNDAyNTE2HzQfMTc5NzE3NTk4ODY3Mw==
+@timestamp	2026-12-13 15:33:08.673
+@initDuration	26.31
+@duration	1.66
+@billedDuration	28
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTUfMTc5NzE3NTk5NTE1OR8yMjk3MzAwNDU2NjkxMTA0NjU5HzQfMTc5NzE3NTk4ODY3Mw==
+@timestamp	2026-12-13 15:33:08.673
+@initDuration	26.38
+@duration	1.91
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTAfMTc5NzE3NTk5MDYzOB8xOTYzNTc3MDQwNjUzODMzNDIzHzQfMTc5NzE3NTk4ODY3Mw==
+@timestamp	2026-12-13 15:33:08.674
+@initDuration	27.84
+@duration	1.7
+@billedDuration	30
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5ODkfMTc5NzE3NTk4OTA4OR8yNjM5OTUxMDA2MjU4NjMxMDgyHzQfMTc5NzE3NTk4ODY3NA==
+@timestamp	2026-12-13 15:33:08.675
+@initDuration	28.51
+@duration	1.86
+@billedDuration	31
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTUfMTc5NzE3NTk5NTQ0OR8xNjY5NzM2NjMxODA5OTMzODQzHzQfMTc5NzE3NTk4ODY3NQ==
+@timestamp	2026-12-13 15:33:08.675
+@initDuration	26.27
+@duration	1.77
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTcfMTc5NzE3NTk5NzAzOB8xNjUxNzYxMjgyNTQ4NjQyMzE5HzQfMTc5NzE3NTk4ODY3NQ==
+@timestamp	2026-12-13 15:33:08.676
+@initDuration	27.46
+@duration	1.75
+@billedDuration	30
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTMfMTc5NzE3NTk5MzUyMx81MjY1MTM1NTg1NzU0NDIzNTUzHzQfMTc5NzE3NTk4ODY3Ng==
+@timestamp	2026-12-13 15:33:08.677
+@initDuration	26.36
+@duration	1.95
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTEfMTc5NzE3NTk5MTY4NB81ODQzMzkxMjQ0MTc0MjgxNjIzHzQfMTc5NzE3NTk4ODY3Nw==
+@timestamp	2026-12-13 15:33:08.678
+@initDuration	27.42
+@duration	2.09
+@billedDuration	30
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTYfMTc5NzE3NTk5NjE1OB81MjEwNDM5NzU1ODE0MzgwNTEyHzQfMTc5NzE3NTk4ODY3OA==
+@timestamp	2026-12-13 15:33:08.678
+@initDuration	27.32
+@duration	1.74
+@billedDuration	30
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTIfMTc5NzE3NTk5Mjc5Nx83OTM4Njk0ODc0OTIzNDU0MTI4HzQfMTc5NzE3NTk4ODY3OA==
+@timestamp	2026-12-13 15:33:08.679
+@initDuration	26.2
+@duration	1.9
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5ODgfMTc5NzE3NTk4ODkwMR8zOTQ5NzMxNDA0NjQxMjUxNTQ4HzQfMTc5NzE3NTk4ODY3OQ==
+@timestamp	2026-12-13 15:33:08.680
+@initDuration	26.52
+@duration	1.89
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTYfMTc5NzE3NTk5Njk0Nx80MTc2ODgyNzQ3OTQ4NjE2MjU3HzQfMTc5NzE3NTk4ODY4MA==
+@timestamp	2026-12-13 15:33:08.681
+@initDuration	29.91
+@duration	1.74
+@billedDuration	32
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTMfMTc5NzE3NTk5MzkzNR82ODA5NTU5NzQ4NjQ5ODU4MDg2HzQfMTc5NzE3NTk4ODY4MQ==
+@timestamp	2026-12-13 15:33:08.681
+@initDuration	26.62
+@duration	1.61
+@billedDuration	29
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTYfMTc5NzE3NTk5NjI1OR8xMDQ1MjY3NjI2MjYwODI0MjY0HzQfMTc5NzE3NTk4ODY4MQ==
+@timestamp	2026-12-13 15:33:08.683
+@initDuration	31.48
+@duration	1.98
+@billedDuration	34
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTMfMTc5NzE3NTk5MzYzNB80ODI1Nzk5NTcwNDk2OTY4MTgxHzQfMTc5NzE3NTk4ODY4Mw==
+@timestamp	2026-12-13 15:33:08.760
+@initDuration	27.26
+@duration	1.8
+@billedDuration	30
+@ptr	hotstore:NDg3MzM3MjEwMDY1Oi9hd3MvbGFtYmRhL2Zvb2xpc2gtYmVuY2gtbGFtYmRhLU0yZml4HzE3OTcxNzU5OTcfMTc5NzE3NTk5NzUwMx82NzE3MzYzNzc1NTM5NDc5NTEyHzQfMTc5NzE3NTk4ODc2MA==
+insights_bytes_scanned 14659.0
+# their summary:
+cold_starts	20
+init_p50_ms	26.62
+init_max_ms	31.48
+duration_p50_ms	1.77
+duration_max_ms	2.09
+insights_bytes_scanned 14659.0

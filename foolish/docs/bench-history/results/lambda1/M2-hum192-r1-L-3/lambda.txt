@@ -1,0 +1,22 @@
+run M2-hum192-r1-L-3 function foolish-bench-lambda-M2 table ondemand window_epoch_s 1797118031 1797118120 (the whole run: sign-up, play and tail)
+note the function's CPU time cannot be seen; duration is wall time inside the function
+requests	3858
+billed_ms	685040
+duration_ms	679263.07
+duration_p50_ms	36.2648
+duration_p95_ms	930.0243
+duration_p99_ms	1445.4733
+duration_max_ms	2250.02
+cold_starts	151
+init_p50_ms	26.7185
+init_max_ms	30.29
+max_memory_bytes	19000000
+insights_bytes_scanned 2090202.0
+lambda_throttles 0
+lambda_errors 0
+ddb foolish-bench-lambda-M2-table write_throttle_events 3163
+ddb foolish-bench-lambda-M2-table read_throttle_events 0
+ddb foolish-bench-lambda-M2-table index_write_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped write_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped read_throttle_events 0
+ddb foolish-bench-lambda-M2-table-shipped index_write_throttle_events 0

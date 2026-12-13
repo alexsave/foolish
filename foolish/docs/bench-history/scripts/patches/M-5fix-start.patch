@@ -1,0 +1,23 @@
+--- a/supabase/functions/start/index.ts
++++ b/supabase/functions/start/index.ts
+@@ -26,11 +26,16 @@
+         // All players are ready - start the game!
+         animationEvents.addMagicTransitionEvent(`All players ready - starting game!`, game);
+         
+-        await start_game(game);
+-    } else {
+-        // Notify other players that this player is ready
+-        animationEvents.addMagicTransitionEvent(`${player?.name} is ready`, game);
++        // bench M-5fix: start_game adds every event before its first await, so read
++        // the worker's shared list before awaiting, while no other request can clear it
++        const started = start_game(game);
++        const events = animationEvents.getEvents();
++        animationEvents.clear();
++        await started;
++        return { game, events };
+     }
++    // Notify other players that this player is ready
++    animationEvents.addMagicTransitionEvent(`${player?.name} is ready`, game);
+ 
+     const events = animationEvents.getEvents();
+     animationEvents.clear();

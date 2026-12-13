@@ -1,0 +1,108 @@
+sbjs_pin-M-4: the bench deviation of M-4 (30a38591b), approved by Alex on 2026-12-12.
+The functions import 'jsr:@supabase/supabase-js' with no version, so a deploy
+today would bundle the newest supabase-js, not the one the commit ran with.
+This patch pins each such import to 2.90.1, the last supabase-js 2.x on npm
+published before the commit (npm registry "time": 2.90.1 at 2026-01-08T13:36:00Z;
+commit date 2026-01-11T16:42:04-05:00). The same version exists on jsr.io. The patch changes the
+import specifier only, and nothing else. Applied by scripts/build_sb_tree.sh
+to the tree before the deploy (milestones.txt: deviations=).
+
+diff --git a/supabase/functions/_shared/auth.ts b/supabase/functions/_shared/auth.ts
+index 06c16c0..6448e2d 100644
+--- a/supabase/functions/_shared/auth.ts
++++ b/supabase/functions/_shared/auth.ts
+@@ -1,4 +1,4 @@
+-import { createClient, User } from 'jsr:@supabase/supabase-js';
++import { createClient, User } from 'jsr:@supabase/supabase-js@2.90.1';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+ 
+ const supabaseClient = createClient(
+diff --git a/supabase/functions/_shared/auto_discard_loop.ts b/supabase/functions/_shared/auto_discard_loop.ts
+index c519b72..7e79af4 100644
+--- a/supabase/functions/_shared/auto_discard_loop.ts
++++ b/supabase/functions/_shared/auto_discard_loop.ts
+@@ -1,7 +1,7 @@
+ import { Game, GAME_STATUS, PLAYER_STATUS, AnimationEvent } from './types.ts';
+ import { executeWithGameLock } from './utils.ts';
+ import { executeRoundTransition } from './actions/good.ts';
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ 
+ const supabaseClient = createClient(
+     Deno.env.get('SUPABASE_URL') || '',
+diff --git a/supabase/functions/_shared/bot_actions.ts b/supabase/functions/_shared/bot_actions.ts
+index 0cdaa1b..719fb9f 100644
+--- a/supabase/functions/_shared/bot_actions.ts
++++ b/supabase/functions/_shared/bot_actions.ts
+@@ -1,7 +1,7 @@
+ import { PrivatePlayer, AnimationEvent, GAME_STATUS, PLAYER_STATUS, GAME_MOVE_TYPE } from './types.ts';
+ import { executeWithGameLock } from './utils.ts';
+ import { calculateLegalMoves } from './bot_strategy.ts';
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ import { processBotAction, shouldBotActCore } from './pure_bot_actions.ts';
+ 
+ const supabaseClient = createClient(
+diff --git a/supabase/functions/_shared/log_utils.ts b/supabase/functions/_shared/log_utils.ts
+index 4ed694a..892e8d6 100644
+--- a/supabase/functions/_shared/log_utils.ts
++++ b/supabase/functions/_shared/log_utils.ts
+@@ -1,5 +1,5 @@
+ import { GameLog, LOG_TYPE, Game, UnsavedGameLog } from './types.ts';
+-import type { SupabaseClient } from 'jsr:@supabase/supabase-js';
++import type { SupabaseClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ 
+ // =============================================================================
+ // GAME LOG UTILITIES
+diff --git a/supabase/functions/_shared/utils.ts b/supabase/functions/_shared/utils.ts
+index 39afe91..d226b0e 100644
+--- a/supabase/functions/_shared/utils.ts
++++ b/supabase/functions/_shared/utils.ts
+@@ -7,7 +7,7 @@ import {
+     other_player,
+ } from './common_utils.ts';
+ import { Card, Game, GAME_STATUS, PLAYER_STATUS, PersonalGame, PrivatePlayer, PublicGame, PlayerHand, UserEloRating, BotHand, AnimationEvent, PublicAnimationEvent, PersonalAnimationEvent, ANIMATION_EVENT_TYPE, GameLog, STRATEGY_KEY } from './types.ts';
+-import { createClient, User } from 'jsr:@supabase/supabase-js';
++import { createClient, User } from 'jsr:@supabase/supabase-js@2.90.1';
+ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
+ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+ import { getAuthenticatedUser } from './auth.ts';
+diff --git a/supabase/functions/add-bot/index.ts b/supabase/functions/add-bot/index.ts
+index 783be26..268da04 100644
+--- a/supabase/functions/add-bot/index.ts
++++ b/supabase/functions/add-bot/index.ts
+@@ -1,7 +1,7 @@
+ import { wrap400, ExecutionParams } from "../_shared/utils.ts";
+ import { ANIMATION_EVENT_TYPE, PLAYER_STATUS, AnimationEvent, GAME_STATUS, STRATEGY_KEY } from "../_shared/types.ts";
+ import { start_game } from "../_shared/common_utils.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ 
+ const supabaseClient = createClient(
+     Deno.env.get('SUPABASE_URL') || '',
+diff --git a/supabase/functions/create/index.ts b/supabase/functions/create/index.ts
+index 9c4cb86..b6dd08c 100644
+--- a/supabase/functions/create/index.ts
++++ b/supabase/functions/create/index.ts
+@@ -1,7 +1,7 @@
+ import { wrap400, ExecutionParams } from "../_shared/utils.ts";
+ import { Game, PlayerHand, AnimationEvent, ANIMATION_EVENT_TYPE, PLAYER_STATUS, GAME_STATUS, STRATEGY_KEY } from "../_shared/types.ts";
+ import { createId } from "../_shared/common_utils.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ 
+ const supabaseClient = createClient(
+     Deno.env.get('SUPABASE_URL') || '',
+diff --git a/supabase/functions/exit/index.ts b/supabase/functions/exit/index.ts
+index 71b153c..4c1109f 100644
+--- a/supabase/functions/exit/index.ts
++++ b/supabase/functions/exit/index.ts
+@@ -1,7 +1,7 @@
+ import { ExecutionParams, wrap400 } from "../_shared/utils.ts";
+ import { ANIMATION_EVENT_TYPE, GAME_STATUS } from "../_shared/types.ts";
+ import { verify_player_in_game } from "../_shared/common_utils.ts";
+-import { createClient } from 'jsr:@supabase/supabase-js';
++import { createClient } from 'jsr:@supabase/supabase-js@2.90.1';
+ 
+ const supabaseClient = createClient(
+     Deno.env.get('SUPABASE_URL') || '',

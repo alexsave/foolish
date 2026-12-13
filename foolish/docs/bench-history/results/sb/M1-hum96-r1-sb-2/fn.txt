@@ -1,0 +1,15 @@
+# edge function calls between 2026-12-13T14:09:40Z and 2026-12-13T14:11:16Z (function_edge_logs: one row a call; execution_time_ms is the function's wall time; the server's CPU cannot be seen on hosted Supabase)
+# per function
+{"calls":3087,"fn":"/functions/v1/action","max_ms":3217.0,"mean_ms":149.0,"p50_ms":51.0,"p90_ms":174.0,"p99_ms":2049.7}
+{"calls":480,"fn":"/functions/v1/meta","max_ms":5092.0,"mean_ms":1117.9,"p50_ms":623.0,"p90_ms":3090.5,"p99_ms":4052.7}
+{"calls":192,"fn":"/functions/v1/create","max_ms":2468.0,"mean_ms":1080.5,"p50_ms":414.5,"p90_ms":2285.8,"p99_ms":2465.0}
+# all functions
+{"calls":3759,"max_ms":5092.0,"p50_ms":56.0,"p90_ms":1182.2,"p99_ms":3276.4,"sum_ms":1203903.0}
+# status codes
+{"n":3759,"status":200}
+# the functions' REST broadcasts (edge_logs: 2xx POST /realtime/v1/api/broadcast through the API gateway)
+{"posts":2653}
+# worker boots (function_logs "booted (time: N ms)"): one a new worker
+{"boot_max_ms":65.0,"boot_p50_ms":42.5,"boots":44}
+# Realtime rate limits in realtime_logs
+{"n":0}

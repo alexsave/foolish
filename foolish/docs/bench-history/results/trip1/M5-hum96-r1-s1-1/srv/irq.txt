@@ -1,0 +1,2 @@
+irq mode=split vcpus=2 irqbalance=inactive procs=0 ena-mgmnt(irq 55) aff=1 eff=1 ens5-Tx-Rx-0(irq 56) aff=1 eff=1 ens5-Tx-Rx-1(irq 57) aff=0 eff=0
+IRQ_OK
