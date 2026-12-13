@@ -18,3 +18,11 @@ vault service_role_key created
 cron jobs pg-net-response-vacuum */15 * * * *; bot-heartbeat 10 seconds
 functions_secret JWT_VERIFY_KEYS the project's JWKS (ES256)
 functions deploy: from r1 with the commit's CLI (run.sh boxdeploy)
+functions deploy (r1) cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+functions deploy (r1) docker 25.0.18 started 2026-12-13T13:42:57Z; git 2.50.1
+functions deploy (r1) tree sha256 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b
+functions deploy (r1) tree is a git checkout: 1 commit, 3024 files, root /opt/bhdeploy/M1/tree
+functions deploy (r1) deploy rc 0
+functions deploy (r1) bundled with Docker: 5 bundling lines; images public.ecr.aws/supabase/edge-runtime:v1.74.3
+functions deploy (r1) docker stopped 2026-12-13T13:43:22Z; dockerd running: no
+functions deployed 2026-12-13T13:43:32Z from r1 with CLI 2.116.0, Docker bundle, tree as a git checkout (as deploy.yml on its runner: functions deploy --project-ref REF --workdir server/impls): action v1 verify_jwt=true, create v1 verify_jwt=true, bot-heartbeat v1 verify_jwt=true, meta v1 verify_jwt=true, delete-account v1 verify_jwt=true

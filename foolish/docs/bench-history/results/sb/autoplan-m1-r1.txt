@@ -1,0 +1,20 @@
+[2026-12-13T13:52:10Z] r1 start: 6 runs of 13
+[2026-12-13T14:09:40Z] r1 M1-hum96-r1-sb-2 start (ceiling 0)
+load: M1-hum96-r1-sb-2 rc=0 moves_per_s=44.4 move_p99_ms=3065.06 push_p99_ms=3043.73 push_lost=7 errors_in_window=0 
+[2026-12-13T14:11:11Z] r1 M1-hum96-r1-sb-2 end rc 0
+[2026-12-13T14:12:57Z] r1 M1-hum40-r1-sb-2 start (ceiling 0)
+load: M1-hum40-r1-sb-2 rc=0 moves_per_s=18.6 move_p99_ms=1256.79 push_p99_ms=2681.43 push_lost=1 errors_in_window=0 
+[2026-12-13T14:14:23Z] r1 M1-hum40-r1-sb-2 end rc 0
+[2026-12-13T14:15:59Z] r1 M1-sat40-r1-sb-2 start (ceiling 500)
+load: M1-sat40-r1-sb-2 rc=0 moves_per_s=152.4 move_p99_ms=1075.60 push_p99_ms=1366.35 push_lost=39 errors_in_window=0 
+[2026-12-13T14:17:26Z] r1 M1-sat40-r1-sb-2 end rc 0
+[2026-12-13T14:19:22Z] r1 M1-hum96-r1-sb-3 start (ceiling 0)
+load: M1-hum96-r1-sb-3 rc=0 moves_per_s=21.1 move_p99_ms=3723.62 push_p99_ms=3954.05 push_lost=5 errors_in_window=16 
+[2026-12-13T14:21:08Z] r1 M1-hum96-r1-sb-3 end rc 0
+[2026-12-13T14:22:54Z] r1 M1-hum40-r1-sb-3 start (ceiling 0)
+load: M1-hum40-r1-sb-3 rc=0 moves_per_s=18.8 move_p99_ms=913.90 push_p99_ms=2362.16 push_lost=1 errors_in_window=0 
+[2026-12-13T14:24:19Z] r1 M1-hum40-r1-sb-3 end rc 0
+[2026-12-13T14:26:05Z] r1 M1-sat40-r1-sb-3 start (ceiling 500)
+load: M1-sat40-r1-sb-3 rc=0 moves_per_s=150.0 move_p99_ms=1089.96 push_p99_ms=1349.16 push_lost=28 errors_in_window=0 
+[2026-12-13T14:28:38Z] r1 M1-sat40-r1-sb-3 end rc 0
+[2026-12-13T14:28:39Z] r1 all runs of r1 done

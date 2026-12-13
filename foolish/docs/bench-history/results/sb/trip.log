@@ -1164,3 +1164,120 @@ load: M0-sat40-r2-sb-3 rc=0 moves_per_s=79.1 move_p99_ms=701.14 push_p99_ms=1038
 [2026-12-13T13:40:25Z] run: M0-sat40-r2-sb-3 end; fn calls 6877, Realtime messages 21707; spend 0.708 USD
 [2026-12-13T13:40:39Z] run: stack sb pulled; 236 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb
 sb_hosted: foolish-bench-M0 (rbpwflvrfundoefsnpsk) deleted at 2026-12-13T13:41:24Z
+[2026-12-13T13:42:24Z] run: boxdeploy M1: tree 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b (192M), workdir foolish/server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+docker 25.0.18 started 2026-12-13T13:42:57Z; git 2.50.1
+tree sha256 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b
+tree is a git checkout: 1 commit, 3024 files, root /opt/bhdeploy/M1/tree
+deploy rc 0
+bundled with Docker: 5 bundling lines; images public.ecr.aws/supabase/edge-runtime:v1.74.3
+docker stopped 2026-12-13T13:43:22Z; dockerd running: no
+WARN: config section [inbucket] is deprecated. Please use [local_smtp] instead.
+Bundling Function: action
+Deploying Function: action (script size: 914 kB)
+Bundling Function: bot-heartbeat
+Deploying Function: bot-heartbeat (script size: 918 kB)
+Bundling Function: create
+Deploying Function: create (script size: 917 kB)
+Bundling Function: delete-account
+Deploying Function: delete-account (script size: 915 kB)
+Bundling Function: meta
+Deploying Function: meta (script size: 915 kB)
+Deployed Functions on project ewvpfungbzpqxhtkfnbq: action, bot-heartbeat, create, delete-account, meta
+You can inspect your deployment in the Dashboard: https://supabase.com/dashboard/project/ewvpfungbzpqxhtkfnbq/functions
+A new version of Supabase CLI is available: v3.6.0 (currently installed v2.116.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+	tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+delete failed: s3://foolish-bench-sb-f34271/secret/token-M1 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-f34271/i-0224b35b65d99635c is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-f34271/secret/token-M1" because no identity-based policy allows the s3:DeleteObject action
+
+[2026-12-13T13:43:32Z] run: boxdeploy M1 rc 0
+cold_target ewvpfungbzpqxhtkfnbq.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797169424907
+cold 2 400 683.231 36.746
+cold 5 400 683.673 35.385
+cold 18 400 683.789 24.662
+cold 12 400 683.845 35.016
+cold 3 400 684.136 27.732
+cold 11 400 684.138 30.521
+cold 15 400 684.431 24.599
+cold 0 400 684.459 34.890
+cold 16 400 684.605 23.289
+cold 7 400 684.620 32.717
+cold 19 400 684.640 23.064
+cold 1 400 684.608 32.164
+cold 14 400 684.647 27.157
+cold 8 400 684.816 23.938
+cold 10 400 684.830 29.298
+cold 4 400 685.149 28.010
+cold 13 400 685.034 31.297
+cold 17 400 685.984 27.487
+cold 6 400 695.043 24.372
+cold 9 400 703.196 23.818
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T13:44:51Z] run: cold M1 done; results in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb/cold-M1.txt
+load: M1-sat1-r1-sb-one1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=1 
+	
+[2026-12-13T13:46:45Z] run: M1-sat1-r1-sb-one1: moves_applied=0 refused=0 errors_in_window=1 games_over=0 
+load: M1-sat1-r1-sb-one2 rc=0 moves_per_s=7.0 move_p99_ms=294.76 push_p99_ms=409.78 push_lost=1 errors_in_window=0 
+	
+[2026-12-13T13:49:20Z] run: M1-sat1-r1-sb-one2: moves_applied=420 refused=109 errors_in_window=0 games_over=8 
+[2026-12-13T13:49:28Z] spend: 0.797 USD of 5 USD
+[2026-12-13T13:49:43Z] quota: function calls 320688 + bound 8161 of 500000; Realtime messages 1002273 + bound 25440 of 2000000
+[2026-12-13T13:49:43Z] run: M1-hum96-r1-sb-1 start (ceiling 0)
+load: M1-hum96-r1-sb-1 rc=0 moves_per_s=45.0 move_p99_ms=642.94 push_p99_ms=2405.61 push_lost=6 errors_in_window=0 
+	
+[2026-12-13T13:52:31Z] run: M1-hum96-r1-sb-1 end; fn calls 3910, Realtime messages 14137; spend 0.827 USD
+[2026-12-13T13:52:31Z] spend: 0.827 USD of 5 USD
+[2026-12-13T13:52:48Z] quota: function calls 324598 + bound 8161 of 500000; Realtime messages 1016410 + bound 25440 of 2000000
+[2026-12-13T13:52:48Z] run: M1-hum96-r2-sb-1 start (ceiling 0)
+load: M1-hum96-r2-sb-1 rc=0 moves_per_s=39.6 move_p99_ms=551.98 push_p99_ms=2958.08 push_lost=17 errors_in_window=0 
+	
+[2026-12-13T13:55:37Z] run: M1-hum96-r2-sb-1 end; fn calls 3611, Realtime messages 12493; spend 0.858 USD
+[2026-12-13T13:55:37Z] spend: 0.858 USD of 5 USD
+[2026-12-13T13:55:50Z] quota: function calls 328209 + bound 3319 of 500000; Realtime messages 1028903 + bound 12982 of 2000000
+[2026-12-13T13:55:50Z] run: M1-hum40-r1-sb-1 start (ceiling 0)
+load: M1-hum40-r1-sb-1 rc=0 moves_per_s=18.8 move_p99_ms=646.84 push_p99_ms=1899.47 push_lost=1 errors_in_window=0 
+	
+[2026-12-13T13:58:39Z] run: M1-hum40-r1-sb-1 end; fn calls 1676, Realtime messages 5979; spend 0.888 USD
+[2026-12-13T13:58:39Z] spend: 0.888 USD of 5 USD
+[2026-12-13T13:58:57Z] quota: function calls 329885 + bound 3319 of 500000; Realtime messages 1034882 + bound 12982 of 2000000
+[2026-12-13T13:58:57Z] run: M1-hum40-r2-sb-1 start (ceiling 0)
+load: M1-hum40-r2-sb-1 rc=0 moves_per_s=16.6 move_p99_ms=2445.37 push_p99_ms=3444.91 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T14:01:45Z] run: M1-hum40-r2-sb-1 end; fn calls 1518, Realtime messages 5213; spend 0.918 USD
+[2026-12-13T14:01:45Z] spend: 0.918 USD of 5 USD
+[2026-12-13T14:02:01Z] quota: function calls 331403 + bound 20193 of 500000; Realtime messages 1040095 + bound 66229 of 2000000
+[2026-12-13T14:02:01Z] run: M1-sat40-r1-sb-1 start (ceiling 500)
+load: M1-sat40-r1-sb-1 rc=0 moves_per_s=152.2 move_p99_ms=692.05 push_p99_ms=853.77 push_lost=49 errors_in_window=0 
+	
+[2026-12-13T14:06:18Z] run: M1-sat40-r1-sb-1 end; fn calls 13396, Realtime messages 43287; spend 0.963 USD
+[2026-12-13T15:23:35Z] autofinish: M1-sat40-r2-sb-1 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:24:07Z] run: M1-sat40-r2-sb-1 end; fn calls 6502, Realtime messages 20085; spend 1.728 USD
+[2026-12-13T15:24:08Z] autofinish: M1-hum96-r1-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:24:53Z] run: M1-hum96-r1-sb-2 end; fn calls 3759, Realtime messages 13269; spend 1.735 USD
+[2026-12-13T15:24:53Z] autofinish: M1-hum96-r2-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:25:24Z] run: M1-hum96-r2-sb-2 end; fn calls 3433, Realtime messages 11745; spend 1.740 USD
+[2026-12-13T15:25:25Z] autofinish: M1-hum40-r1-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:26:05Z] run: M1-hum40-r1-sb-2 end; fn calls 1674, Realtime messages 5968; spend 1.747 USD
+[2026-12-13T15:26:06Z] autofinish: M1-hum40-r2-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:26:51Z] run: M1-hum40-r2-sb-2 end; fn calls 1316, Realtime messages 4545; spend 1.755 USD
+[2026-12-13T15:26:52Z] autofinish: M1-sat40-r1-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:27:35Z] run: M1-sat40-r1-sb-2 end; fn calls 13790, Realtime messages 44746; spend 1.762 USD
+[2026-12-13T15:27:35Z] autofinish: M1-sat40-r2-sb-2 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:28:17Z] run: M1-sat40-r2-sb-2 end; fn calls 7482, Realtime messages 23059; spend 1.769 USD
+[2026-12-13T15:28:18Z] autofinish: M1-hum96-r1-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:28:56Z] run: M1-hum96-r1-sb-3 end; fn calls 1892, Realtime messages 6680; spend 1.775 USD
+[2026-12-13T15:28:56Z] autofinish: M1-hum96-r2-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:29:33Z] run: M1-hum96-r2-sb-3 end; fn calls 3427, Realtime messages 11711; spend 1.781 USD
+[2026-12-13T15:29:33Z] autofinish: M1-hum40-r1-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:30:13Z] run: M1-hum40-r1-sb-3 end; fn calls 1630, Realtime messages 5890; spend 1.788 USD
+[2026-12-13T15:30:14Z] autofinish: M1-hum40-r2-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:30:47Z] run: M1-hum40-r2-sb-3 end; fn calls 1515, Realtime messages 5317; spend 1.793 USD
+[2026-12-13T15:30:47Z] autofinish: M1-sat40-r1-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:31:35Z] run: M1-sat40-r1-sb-3 end; fn calls 12872, Realtime messages 41684; spend 1.801 USD
+[2026-12-13T15:31:36Z] autofinish: M1-sat40-r2-sb-3 (box rc 0, driven by autoplan.sh)
+[2026-12-13T15:32:17Z] run: M1-sat40-r2-sb-3 end; fn calls 6878, Realtime messages 21294; spend 1.808 USD
+[2026-12-13T15:32:35Z] run: stack sb pulled; 276 summaries in /Users/alex/Dev/foolish-wt-bench-history/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M1 (ewvpfungbzpqxhtkfnbq) deleted at 2026-12-13T15:33:14Z

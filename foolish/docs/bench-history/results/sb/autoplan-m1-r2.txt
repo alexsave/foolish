@@ -1,0 +1,23 @@
+[2026-12-13T13:52:24Z] r2 start: 7 runs of 13
+[2026-12-13T14:06:28Z] r2 M1-sat40-r2-sb-1 start (ceiling 500)
+load: M1-sat40-r2-sb-1 rc=0 moves_per_s=68.3 move_p99_ms=812.39 push_p99_ms=1067.43 push_lost=46 errors_in_window=0 
+[2026-12-13T14:09:31Z] r2 M1-sat40-r2-sb-1 end rc 0
+[2026-12-13T14:11:21Z] r2 M1-hum96-r2-sb-2 start (ceiling 0)
+load: M1-hum96-r2-sb-2 rc=0 moves_per_s=38.5 move_p99_ms=651.83 push_p99_ms=3098.17 push_lost=10 errors_in_window=1 
+[2026-12-13T14:12:57Z] r2 M1-hum96-r2-sb-2 end rc 0
+[2026-12-13T14:14:25Z] r2 M1-hum40-r2-sb-2 start (ceiling 0)
+load: M1-hum40-r2-sb-2 rc=0 moves_per_s=14.2 move_p99_ms=1637.92 push_p99_ms=2745.46 push_lost=2 errors_in_window=0 
+[2026-12-13T14:15:54Z] r2 M1-hum40-r2-sb-2 end rc 0
+[2026-12-13T14:17:33Z] r2 M1-sat40-r2-sb-2 start (ceiling 500)
+load: M1-sat40-r2-sb-2 rc=0 moves_per_s=81.2 move_p99_ms=651.10 push_p99_ms=1040.66 push_lost=36 errors_in_window=0 
+[2026-12-13T14:19:12Z] r2 M1-sat40-r2-sb-2 end rc 0
+[2026-12-13T14:21:12Z] r2 M1-hum96-r2-sb-3 start (ceiling 0)
+load: M1-hum96-r2-sb-3 rc=0 moves_per_s=39.0 move_p99_ms=907.22 push_p99_ms=3332.13 push_lost=15 errors_in_window=0 
+[2026-12-13T14:22:48Z] r2 M1-hum96-r2-sb-3 end rc 0
+[2026-12-13T14:24:27Z] r2 M1-hum40-r2-sb-3 start (ceiling 0)
+load: M1-hum40-r2-sb-3 rc=0 moves_per_s=17.3 move_p99_ms=719.26 push_p99_ms=2813.50 push_lost=2 errors_in_window=0 
+[2026-12-13T14:26:01Z] r2 M1-hum40-r2-sb-3 end rc 0
+[2026-12-13T14:28:44Z] r2 M1-sat40-r2-sb-3 start (ceiling 500)
+load: M1-sat40-r2-sb-3 rc=0 moves_per_s=76.9 move_p99_ms=1103.11 push_p99_ms=1745.39 push_lost=33 errors_in_window=0 
+[2026-12-13T14:31:17Z] r2 M1-sat40-r2-sb-3 end rc 0
+[2026-12-13T14:31:18Z] r2 all runs of r2 done
