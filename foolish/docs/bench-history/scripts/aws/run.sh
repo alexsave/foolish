@@ -204,6 +204,44 @@ for st in "$@"; do
         [ "$KIND" = sb ] || { echo "run: publish is for the Supabase trip"; exit 2; }
         for L in $ROWS; do sb_publish "$L"; done
         ;;
+    boxdeploy)
+        # M0 and M1: the functions go up from r1 with the CLI their deploy.yml pinned
+        # (pkg/sb_deploy_box.sh). The tree is the one build_sb_tree.sh made (git archive,
+        # the built wasm, the row's deviations). The CLI token goes to the bucket as a
+        # 0600 env file that the box deletes; it is never printed.
+        [ "$KIND" = sb ] || { echo "run: boxdeploy is for the Supabase trip"; exit 2; }
+        for L in $ROWS; do
+            T=${BH_WORK:?set BH_WORK}/sb/$L/tree
+            REF=$(sed -n 's/^REF=//p' "$OUT/project-$L.env")
+            [ -n "$REF" ] || { echo "run: boxdeploy: no project for $L"; exit 2; }
+            SUB=.; [ -d "$T/foolish/server/impls/supabase" ] && SUB=foolish
+            tmp=$(mktemp -d)
+            tar -C "$T" -cf - . | xz -T0 -6 > "$tmp/deploy-$L.tar.xz"
+            log "run: boxdeploy $L: tree $(shasum -a 256 < "$tmp/deploy-$L.tar.xz" | cut -d' ' -f1) ($(du -h "$tmp/deploy-$L.tar.xz" | cut -f1)), workdir $SUB/server/impls"
+            aws --region "$R1" s3 cp --only-show-errors "$tmp/deploy-$L.tar.xz" "s3://$BUCKET/pkg/deploy-$L.tar.xz"
+            aws --region "$R1" s3 cp --only-show-errors "$BH/scripts/aws/pkg/sb_deploy_box.sh" "s3://$BUCKET/pkg/sb_deploy_box.sh"
+            rm -rf "$tmp"
+            raw=$(security find-generic-password -s "Supabase CLI" -w)
+            case $raw in go-keyring-base64:*) tok=$(printf %s "${raw#go-keyring-base64:}" | base64 -d) ;; *) tok=$raw ;; esac
+            printf 'SUPABASE_ACCESS_TOKEN=%s\n' "$tok" | aws --region "$R1" s3 cp --only-show-errors --sse AES256 - "s3://$BUCKET/secret/token-$L"
+            unset raw tok
+            rc=0
+            on r1 "aws s3 cp --only-show-errors s3://$BUCKET/pkg/sb_deploy_box.sh /opt/sb_deploy_box.sh && bash /opt/sb_deploy_box.sh $BUCKET $L $REF $SUB" 900 || rc=1
+            aws --region "$R1" s3 rm --only-show-errors "s3://$BUCKET/secret/token-$L" || true
+            mkdir -p "$RAWROOT/deploy-$L"
+            aws --region "$R1" s3 sync --only-show-errors "s3://$BUCKET/res/deploy-$L/" "$RAWROOT/deploy-$L/"
+            O=$BH_WORK/sb/$L
+            sed 's/^/functions deploy (r1) /' "$RAWROOT/deploy-$L/info.txt" >> "$O/conf.txt"
+            if [ $rc = 0 ]; then
+                echo "functions deployed $(date -u +%Y-%m-%dT%H:%M:%SZ) from r1 with CLI 2.116.0 (deploy.yml: functions deploy --project-ref REF --workdir server/impls): $(BH_WORK=$BH_WORK "$BH/scripts/sb_hosted.sh" "$L" fns)" >> "$O/conf.txt"
+            else
+                echo "functions deploy FAILED on r1 with CLI 2.116.0 (raw deploy-$L/deploy.log)" >> "$O/conf.txt"
+            fi
+            cp "$O/conf.txt" "$OUT/conf-$L.txt"
+            log "run: boxdeploy $L rc $rc"
+            [ $rc = 0 ] || exit 5
+        done
+        ;;
     onegame)
         [ "$KIND" = sb ] || { echo "run: onegame is for the Supabase trip"; exit 2; }
         for L in $ROWS; do

@@ -135,7 +135,7 @@ logs|totals)
     } > "$OUTF"
     exit 0
     ;;
-up|deploy) ;;
+up|deploy|fns) ;;
 *) echo "sb_hosted: $OP is not up, deploy, down, logs or totals"; exit 2 ;;
 esac
 
@@ -165,6 +165,14 @@ deploy_fns() {
 SB=$(find "$T" -type f -name config.toml -path '*supabase/config.toml' -not -path '*/node_modules/*' | while read -r f; do d=$(dirname "$f"); [ -d "$d/functions" ] && echo "$d"; done | head -1)
 [ -n "$SB" ] || { echo "sb_hosted: no supabase/ with functions in the tree of $L"; exit 1; }
 WD=$(dirname "$SB")
+if [ "$OP" = fns ]; then   # the deployed functions, one line
+    REF=$(sed -n 's/^REF=//p' "$HE")
+    api GET "/v1/projects/$REF/functions" | jq -r '[.[] | "\(.slug) v\(.version) verify_jwt=\(.verify_jwt)"] | join(", ")'
+    exit 0
+fi
+if [ "$OP" = deploy ] && [ "${BH_SB_DEPLOY:-local}" = box ]; then
+    echo "sb_hosted: $NAME: BH_SB_DEPLOY=box, so run.sh boxdeploy deploys from r1"; exit 0
+fi
 if [ "$OP" = deploy ]; then
     REF=$(sed -n 's/^REF=//p' "$HE")
     guard_ref "$REF"
@@ -282,5 +290,9 @@ if grep -rqs "JWT_VERIFY_KEYS" "$SB/functions/_shared"; then
     echo "functions_secret JWT_VERIFY_KEYS $( [ "$KEYS" = gotrue ] && echo gotrue || echo "the project's JWKS ($(echo "$KEYS" | tr ',' '\n' | cut -d: -f2 | paste -sd, -))")" >> "$O/conf.txt"
 fi
 
-deploy_fns
+if [ "${BH_SB_DEPLOY:-local}" = box ]; then
+    echo "functions deploy: from r1 with the commit's CLI (run.sh boxdeploy)" >> "$O/conf.txt"
+else
+    deploy_fns
+fi
 echo "sb_hosted: $NAME up at $URL"
