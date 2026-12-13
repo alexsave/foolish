@@ -49,3 +49,8 @@ To resume, after `aws login`:
 4. Run the teardown: `BH_STACK=sb scripts/aws/down.sh`, the proof, and delete `~/.config/foolish-bench/origin_secret_19c5fd` and any `sb-*.env` left.
 
 To end the trip without the last rows: run `sb_hosted.sh M-5 down` and `sb_hosted.sh M-4 down` (these need only the Supabase token), then step 4.
+
+## Finished 2026-12-13T06:55Z
+
+All rows ran or were dropped: M-2, M-1, M-5, M-4 and M-3 have 18 runs each; M0 and M1 were refused by CLI 3.1.0 and by their own CLI 2.116.0 (no Docker on r1, so API bundling).
+The teardown is done (teardown.txt, TEARDOWN_OK); nothing is kept.

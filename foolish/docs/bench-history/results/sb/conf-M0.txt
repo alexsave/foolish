@@ -50,3 +50,7 @@ deviation sbjs_pin-M0 f46b3027c65edac0bac4aa24681f1523ca3d5b6a2c9bde0bad629def0f
 vault service_role_key created
 cron jobs bot-heartbeat 10 seconds; pg-net-response-vacuum */15 * * * *
 functions deploy: from r1 with the commit's CLI (run.sh boxdeploy)
+functions deploy (r1) cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+functions deploy (r1) tree sha256 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050
+functions deploy (r1) deploy rc 1
+functions deploy FAILED on r1 with CLI 2.116.0 (raw deploy-M0/deploy.log)

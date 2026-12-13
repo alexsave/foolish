@@ -901,3 +901,65 @@ load: M-3-sat40-r2-sb-3 rc=0 moves_per_s=25.6 move_p99_ms=4930.42 push_p99_ms=56
 [2026-12-13T06:44:48Z] run: M-3-sat40-r2-sb-3 end; fn calls 2912, Realtime messages 8602; spend 3.623 USD
 [2026-12-13T06:45:11Z] run: stack sb pulled; 196 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
 sb_hosted: foolish-bench-M-3 (ffnozzzmlfehilimjgcz) deleted at 2026-12-13T06:45:47Z
+[2026-12-13T06:46:04Z] run: boxdeploy M0: tree 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050 (128M), workdir ./server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+tree sha256 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050
+deploy rc 1
+Uploading asset (action): supabase/functions/action/deno.json
+Deploying Function: bot-heartbeat
+Uploading asset (bot-heartbeat): supabase/functions/bot-heartbeat/deno.json
+Deploying Function: create
+Uploading asset (create): supabase/functions/create/deno.json
+Deploying Function: delete-account
+Uploading asset (delete-account): supabase/functions/delete-account/deno.json
+Deploying Function: meta
+Uploading asset (meta): supabase/functions/meta/deno.json
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+Try rerunning the command with --debug to troubleshoot the error.
+	delete failed: s3://foolish-bench-sb-19c5fd/secret/token-M0 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-19c5fd/i-08e1b0c45c24c583e is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-19c5fd/secret/token-M0" because no identity-based policy allows the s3:DeleteObject action
+failed to run commands: exit status 1
+[2026-12-13T06:46:31Z] run: r1: Failed
+[2026-12-13T06:46:32Z] run: boxdeploy M0 rc 1
+[2026-12-13T06:47:24Z] sb: M1 published (foolish-bench-M1)
+[2026-12-13T06:47:51Z] run: boxdeploy M1: tree 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b (192M), workdir foolish/server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+tree sha256 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b
+deploy rc 1
+Uploading asset (action): supabase/functions/action/deno.json
+Deploying Function: bot-heartbeat
+Uploading asset (bot-heartbeat): supabase/functions/bot-heartbeat/deno.json
+Deploying Function: create
+Uploading asset (create): supabase/functions/create/deno.json
+Deploying Function: delete-account
+Uploading asset (delete-account): supabase/functions/delete-account/deno.json
+Deploying Function: meta
+Uploading asset (meta): supabase/functions/meta/deno.json
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+Try rerunning the command with --debug to troubleshoot the error.
+	tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+delete failed: s3://foolish-bench-sb-19c5fd/secret/token-M1 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-19c5fd/i-08e1b0c45c24c583e is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-19c5fd/secret/token-M1" because no identity-based policy allows the s3:DeleteObject action
+failed to run commands: exit status 1
+[2026-12-13T06:48:30Z] run: r1: Failed
+[2026-12-13T06:48:31Z] run: boxdeploy M1 rc 1
+[2026-12-13T06:49:22Z] M0 and M1 dropped again: CLI 2.116.0 on r1 refuses the same static_files wasm (no Docker on r1, so API bundling); projects deleted; CLI deleted from r1
+[2026-12-13T06:49:29Z] run: stack sb pulled; 196 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+[2026-12-13T06:49:47Z] down: start stack=sb dry=0
+[2026-12-13T06:49:49Z] down: us-east-1 terminate i-08e1b0c45c24c583e (foolish-bench-sb-load-r1), launched 2026-12-13T00:36:40+00:00
+[2026-12-13T06:50:22Z] down: us-east-1 boxes end (terminated) i-08e1b0c45c24c583e
+[2026-12-13T06:50:25Z] down: us-east-1 SG sg-0e390ca8806e7e055 (foolish-bench-sb-load-19c5fd) deleted
+[2026-12-13T06:50:28Z] down: us-west-2 terminate i-0b0f4148851e68028 (foolish-bench-sb-load-r2), launched 2026-12-13T00:36:42+00:00
+[2026-12-13T06:51:00Z] down: us-west-2 boxes end (terminated) i-0b0f4148851e68028
+[2026-12-13T06:51:05Z] down: us-west-2 SG sg-0b5cc38c97c68f5a7 (foolish-bench-sb-load-19c5fd) deleted
+[2026-12-13T06:51:08Z] down: profile foolish-bench-sb-role-19c5fd deleted
+[2026-12-13T06:51:12Z] down: role foolish-bench-sb-role-19c5fd deleted
+[2026-12-13T06:51:19Z] down: bucket foolish-bench-sb-19c5fd deleted
+[2026-12-13T06:52:05Z] down: done

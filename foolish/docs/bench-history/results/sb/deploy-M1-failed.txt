@@ -1,2 +1,5 @@
 refusing to upload asset outside source root: foolish/sdk/ts/wasm/bots.wasm.gz (every function with static_files, the same file)
 deploy command: supabase functions deploy --remote=REF --use-api --yes --workdir TREE/foolish/server/impls/supabase (CLI 3.1.0)
+try 2 (2026-12-13, Alex approved): CLI 2.116.0 from the release on r1 (cli_r1.txt), as deploy.yml ran it: functions deploy --project-ref REF --workdir server/impls
+result: the same refusal, "refusing to upload asset outside source root: .../sdk/ts/wasm/bots.wasm.gz"; r1 has no Docker, so the CLI bundled through the API
+raw: foolish-bench-history-raw/sb/deploy-M1/
