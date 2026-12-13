@@ -128,6 +128,8 @@ logs|totals)
         q "select toInt32OrZero(log_attributes['response.status_code']) as status, count() as n from logs where $FN group by status order by status"
         echo "# the functions' REST broadcasts (edge_logs: 2xx POST /realtime/v1/api/broadcast through the API gateway)"
         q "select count() as posts from logs where $BR"
+        echo "# worker boots (function_logs \"booted (time: N ms)\"): one a new worker"
+        q "select count() as boots, round(quantile(0.5)(toFloat64OrZero(extract(event_message, 'time: ([0-9]+)ms'))), 1) as boot_p50_ms, max(toFloat64OrZero(extract(event_message, 'time: ([0-9]+)ms'))) as boot_max_ms from logs where source = 'function_logs' and event_message like 'booted%' and $W"
         echo "# Realtime rate limits in realtime_logs"
         q "select count() as n from logs where source = 'realtime_logs' and event_message like '%RateLimit%' and $W"
     } > "$OUTF"

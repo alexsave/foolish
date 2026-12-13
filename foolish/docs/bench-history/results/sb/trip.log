@@ -166,3 +166,53 @@ arm r2 stack sb
 clients match SHA256SUMS
 READY
 	
+cold_target mrkjxfzqpvusplklvxkw.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797122761932
+cold 15 400 311.239 32.578
+cold 8 400 315.718 27.248
+cold 3 400 324.190 29.755
+cold 18 400 330.555 33.751
+cold 19 400 331.597 25.397
+cold 17 400 332.084 27.236
+cold 2 400 335.139 22.184
+cold 0 400 335.999 25.423
+cold 4 400 347.468 28.881
+cold 5 400 348.708 25.980
+cold 16 400 355.942 26.705
+cold 9 400 357.785 25.228
+cold 11 400 365.749 21.590
+cold 13 400 370.345 21.518
+cold 10 400 398.155 32.115
+cold 1 400 422.194 26.521
+cold 14 400 427.388 28.002
+cold 6 400 443.676 26.635
+cold 7 400 461.916 33.358
+cold 12 400 462.673 26.840
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T00:47:03Z] run: cold M-2 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-2.txt
+load: M-2-sat1-r1-sb-one1 rc=0 moves_per_s=8.5 move_p99_ms=309.31 push_p99_ms=485.49 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:50:10Z] run: M-2-sat1-r1-sb-one1: moves_applied=296 refused=121 errors_in_window=0 games_over=4 
+runs=18 run_s=153 box_hours=1.52 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.128
+2x c7g.2xlarge 0.879
+public IPv4 x3 0.023
+gp3 3x8GiB  0.004
+cloudfront requests 0.484 (3 sat runs, 6 hum runs through it)
+cloudfront data 0.220
+one stack 1.74
+stacks 3
+total_usd=5.22
+[2026-12-13T00:50:13Z] cost guard: 5.22 USD <= 10 USD
+[2026-12-13T00:50:13Z] spend: 0.138 USD of 10 USD
+[2026-12-13T00:50:26Z] quota: function calls 1070 + bound 6000 of 500000; Realtime messages 1699 + bound 60000 of 2000000
+[2026-12-13T00:50:26Z] run: M-2-hum96-r1-sb-1 start (ceiling 0)
+load: M-2-hum96-r1-sb-1 rc=0 moves_per_s=42.1 move_p99_ms=1167.24 push_p99_ms=1157.48 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:53:15Z] run: M-2-hum96-r1-sb-1 end; fn calls 5441, Realtime messages 16960; spend 0.167 USD
+[2026-12-13T00:53:15Z] spend: 0.167 USD of 10 USD
+[2026-12-13T00:53:28Z] quota: function calls 6519 + bound 8161 of 500000; Realtime messages 18659 + bound 25440 of 2000000
+[2026-12-13T00:53:28Z] run: M-2-hum96-r2-sb-1 start (ceiling 0)
+load: M-2-hum96-r2-sb-1 rc=0 moves_per_s=33.9 move_p99_ms=1177.40 push_p99_ms=1328.15 push_lost=0 errors_in_window=0 
+	
