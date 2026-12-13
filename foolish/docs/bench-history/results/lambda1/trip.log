@@ -399,3 +399,20 @@ load: M3-sat96-r2-L-3 rc=0 moves_per_s=391.4 move_p99_ms=242.69 push_p99_ms=262.
 	
 [2026-12-13T00:09:06Z] run: M3-sat96-r2-L-3 end; spend 7.89 USD (this run about 0.400 USD, the metrics may still lag)
 [2026-12-13T00:11:19Z] run: stack lambda pulled; 108 summaries in /Users/alex/Dev/foolish-wt-bench-lambda/foolish/docs/bench-history/results/lambda1
+[2026-12-13T00:11:32Z] down: start stack=lambda dry=0
+[2026-12-13T00:11:34Z] down: stack foolish-bench-lambda-M3 delete started (CloudFront takes 15 min or more)
+[2026-12-13T00:11:36Z] down: stack foolish-bench-lambda-M2 delete started (CloudFront takes 15 min or more)
+[2026-12-13T00:15:06Z] down: stack foolish-bench-lambda-M3 deleted
+[2026-12-13T00:15:08Z] down: stack foolish-bench-lambda-M2 deleted
+[2026-12-13T00:15:09Z] down: parameter /foolish-bench-lambda-m3/admin-token deleted
+[2026-12-13T00:15:10Z] down: parameter /foolish-bench-lambda-m3/jwt-secret deleted
+[2026-12-13T00:15:14Z] down: us-east-1 terminate i-0795b86fa72fbef88 (foolish-bench-lambda-load-r1), launched 2026-12-12T21:26:36+00:00
+[2026-12-13T00:15:46Z] down: us-east-1 boxes end (terminated) i-0795b86fa72fbef88
+[2026-12-13T00:15:50Z] down: us-east-1 SG sg-09b89cc9133f640b2 (foolish-bench-lambda-load-59dd39) deleted
+[2026-12-13T00:15:53Z] down: us-west-2 terminate i-0a4b5f3f4985b9291 (foolish-bench-lambda-load-r2), launched 2026-12-12T21:26:38+00:00
+[2026-12-13T00:16:26Z] down: us-west-2 boxes end (terminated) i-0a4b5f3f4985b9291
+[2026-12-13T00:16:31Z] down: us-west-2 SG sg-0ac9d2c1f84707f44 (foolish-bench-lambda-load-59dd39) deleted
+[2026-12-13T00:16:35Z] down: profile foolish-bench-lambda-role-59dd39 deleted
+[2026-12-13T00:16:40Z] down: role foolish-bench-lambda-role-59dd39 deleted
+[2026-12-13T00:16:46Z] down: bucket foolish-bench-lambda-59dd39 deleted
+[2026-12-13T00:17:59Z] down: done
