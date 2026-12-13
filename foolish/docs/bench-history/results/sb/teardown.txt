@@ -1,4 +1,4 @@
-teardown 2026-12-13T06:51:19Z tag Project=foolish-bench stack=sb dry=0
+teardown 2026-12-13T17:11:52Z tag Project=foolish-bench stack=sb dry=0
 sb us-east-1 instances 0
 sb us-east-1 instances_by_name 0
 sb us-east-1 volumes 0
@@ -66,7 +66,3 @@ all global iam_instance_profiles 0
 all global s3_buckets 0
 all global cloudfront_distributions 0
 TEARDOWN_OK
-kept: nothing. M0 and M1 are stopped, not pending (CLI 2.116.0 refused them, see deploy-M0-failed.txt), so the role, the instance profile and the bucket went too.
-r1: /opt/sbcli (CLI 2.116.0) and /opt/bhdeploy deleted by SSM before the teardown; the access token was in s3 secret/token-* and /opt/bhdeploy/*/tok.env only, and both are gone.
-info: cloudfront_distributions_all 5 is production's 5; vcpu_running 2 in us-east-1 is the production t4g.nano (the Lambda trip runs nothing now).
-secrets: ~/.config/foolish-bench/origin_secret_19c5fd and every sb-*.env deleted; the lambda-* and origin_secret_59dd39 files belong to the Lambda trip and stay.

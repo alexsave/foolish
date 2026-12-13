@@ -1,0 +1,23 @@
+run window 2026-12-13T16:28:30Z to 2026-12-13T16:30:03Z
+hosted_cli 3.1.0
+project foolish-bench-M-5fix ref bsmmyydicsuiuhygvdbs region us-east-1 plan free (production ran in us-west-1)
+project created 2026-12-13T15:38:17Z healthy after 9 s
+project config auth rate_limit_otp 1000000 (config.toml [auth.rate_limit] sign_in_sign_ups; default refuses the bench's sign-ups from one address)
+project config auth mailer_autoconfirm true (the commit's config.toml [auth.email] enable_confirmations = false)
+project config edge runtime: hosted (the commit's [edge_runtime] policy is a local setting)
+sql order seed.sql, migrations in name order, deviations; pg_cron URL -> https://bsmmyydicsuiuhygvdbs.supabase.co
+project config auth read back: rate_limit_otp 1000000 mailer_autoconfirm true jwt_exp 3600
+sql via session pooler aws-2-us-east-1.pooler.supabase.com:5432
+sql seed errors 1
+sql seed psql:<stdin>:388: ERROR:  must be owner of table messages
+sql 20250628051540_remote_schema errors 0
+sql deviation_sb-tmp_allow_all errors 0
+deviation sb-tmp_allow_all d3aca0bc02ad29e4ddd0e416215323dd6c2c19d1b58bbf45e4008cb1f3a52937 sql
+deviation sbjs_pin-M-5 465b6e9dd6de328d553792b0fa0370fc7150b7ee362c4eae3428d5fa5f55f6e1 patch (the tree)
+deviation M-5fix-start 26db740ed68cc71f82e942f5c11fcd57fe4f6cf06fb31f3ff42b37a24dbcd207 patch (the tree)
+vault service_role_key created
+cron jobs none
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T15:39:05Z in 28 s: add-bot v1 verify_jwt=true, start v1 verify_jwt=true, create v1 verify_jwt=true, rearrange-players v1 verify_jwt=true, bot_bump v1 verify_jwt=true, exit v1 verify_jwt=true, join v1 verify_jwt=true, rearrange-hand v1 verify_jwt=true, pickup v1 verify_jwt=true, update-name v1 verify_jwt=true, cover v1 verify_jwt=true, good v1 verify_jwt=true, pass v1 verify_jwt=true, continue v1 verify_jwt=true, attack v1 verify_jwt=true
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T15:39:56Z in 26 s: bot_bump v2 verify_jwt=true, exit v2 verify_jwt=true, join v2 verify_jwt=true, pickup v2 verify_jwt=true, good v2 verify_jwt=true, continue v2 verify_jwt=true, attack v2 verify_jwt=true, rearrange-hand v2 verify_jwt=true, update-name v2 verify_jwt=true, cover v2 verify_jwt=true, pass v2 verify_jwt=true, add-bot v2 verify_jwt=true, start v2 verify_jwt=true, create v2 verify_jwt=true, rearrange-players v2 verify_jwt=true

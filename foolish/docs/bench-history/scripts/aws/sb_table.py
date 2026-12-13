@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-ROWS = ["M-5", "M-4", "M-3", "M-2", "M-1", "M0", "M1"]
+ROWS = ["M-5", "M-5fix", "M-4", "M-3", "M-2", "M-1", "M0", "M1"]
 SHAPES = ["hum96", "hum40", "sat40"]
 ARMS = ["r1", "r2"]
 KEYS = [("moves_per_s", "moves/s", 1), ("move_p99_ms", "move p99 ms", 0), ("push_p50_ms", "push p50 ms", 0),
@@ -72,7 +72,7 @@ def main():
     res = sys.argv[1]
     runs = {}
     for name in sorted(os.listdir(res)):
-        m = re.match(r"^(M-?\d)-(hum96|hum40|sat40)-(r[12])-sb-(\d+)$", name)
+        m = re.match(r"^(M-?\d(?:fix)?)-(hum96|hum40|sat40)-(r[12])-sb-(\d+)$", name)
         if m:
             runs.setdefault((m.group(1), m.group(2), m.group(3)), []).append(os.path.join(res, name))
     out = ["# The Supabase trip: hosted Free projects (us-east-1), two load boxes", "",
