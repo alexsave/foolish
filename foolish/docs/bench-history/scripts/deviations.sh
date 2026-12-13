@@ -10,9 +10,13 @@
 #                               applies them to the archive at DIR, after the checkout and before the build,
 #                               checks that each patch touched only its own files, and writes DIR/.deviations
 
-bh_deviations() {
+bh_deviations() {   # bh_deviations LABEL|COMMIT: a row label first (two rows can share a commit, as M-5 and M-5fix)
     local d
     d=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    if awk -v l="$1" '$1 == l { f = 1 } END { exit !f }' "$d/milestones.txt"; then
+        awk -v l="$1" '$1 == l { for (i = 5; i <= NF; i++) if ($i ~ /^deviations=/) { sub(/^deviations=/, "", $i); print $i; exit } }' "$d/milestones.txt"
+        return 0
+    fi
     awk -v c="$1" '$2 == c || (length(c) >= 7 && index($2, c) == 1) || (length($2) >= 7 && index(c, $2) == 1) {
         for (i = 5; i <= NF; i++) if ($i ~ /^deviations=/) { sub(/^deviations=/, "", $i); print $i; exit }
     }' "$d/milestones.txt"

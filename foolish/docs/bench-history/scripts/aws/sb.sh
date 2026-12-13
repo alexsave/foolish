@@ -143,7 +143,7 @@ sb_cold() {   # sb_cold LABEL: run right after a fresh deploy (sb_hosted.sh LABE
 }
 
 one_sb() {   # one_sb ARM LABEL SHAPE RUN
-    local arm=$1 L=$2 S=$3 RUN=$4 ceil=0 t0 t1 R fnc posts rt
+    local arm=$1 L=$2 S=$3 RUN=$4 ceil=0 t0 t1
     sb_cost_guard || exit 7
     sb_quota_guard "$L" "$S" || exit 8
     [ "$S" != sat40 ] || ceil=$SB_CEILING
@@ -152,6 +152,12 @@ one_sb() {   # one_sb ARM LABEL SHAPE RUN
     on "$arm" "bash /opt/bh/load.sh run $L $S $RUN direct sb - $ceil" 600 || log "run: $RUN: the client reported a failure (kept, see its client.err)"
     t1=$(date +%s)
     sleep "${BH_LOG_SETTLE_S:-30}"
+    sb_after "$L" "$RUN" "$t0" "$t1"
+}
+# sb_after LABEL RUN T0 T1: the Mac's part after a run: the function logs of the run
+# window (fn.txt), conf.txt, the Realtime probe and the usage.tsv line.
+sb_after() {
+    local L=$1 RUN=$2 t0=$3 t1=$4 R fnc posts rt
     R=$RAWROOT/$RUN
     mkdir -p "$R/load"
     aws --region "$R1" s3 sync --only-show-errors "s3://$BUCKET/res/$RUN/load/" "$R/load/"
@@ -169,6 +175,19 @@ one_sb() {   # one_sb ARM LABEL SHAPE RUN
     read -r _ s_sent s_recv s_cs s_tot <<< "$rt"
     printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$RUN" "${fnc:-0}" "${posts:-0}" "$s_sent" "$s_recv" "$s_cs" "$s_tot" >> "$USAGE"
     log "run: $RUN end; fn calls $fnc, Realtime messages $s_tot; spend $(sb_spend) USD"
+}
+# sb_autofinish TAG: sb_after for every run the boxes drove (autoplan.sh), from their done markers.
+sb_autofinish() {
+    local tag=$1 f run t0 t1 rc
+    for f in $(aws --region "$R1" s3 ls "s3://$BUCKET/auto/$tag/" | awk '$4 ~ /^done-/ { print $4 }' | sort -t- -k2 -n); do
+        read -r run t0 t1 rc <<< "$(aws --region "$R1" s3 cp --only-show-errors "s3://$BUCKET/auto/$tag/$f" -)"
+        case $run in handoff) continue ;; esac
+        if grep -q "^run	$run	" "$USAGE" 2> /dev/null; then log "autofinish: $run already in usage.tsv"; continue; fi
+        log "autofinish: $run (box rc $rc, driven by autoplan.sh)"
+        sb_after "$(echo "$run" | sed -E 's/-(hum|sat)[0-9].*//')" "$run" "$t0" "$t1"
+    done
+    aws --region "$R1" s3 cp --only-show-errors "s3://$BUCKET/auto/$tag/log-r1.txt" "$OUT/autoplan-$tag-r1.txt"
+    aws --region "$R1" s3 cp --only-show-errors "s3://$BUCKET/auto/$tag/log-r2.txt" "$OUT/autoplan-$tag-r2.txt"
 }
 
 sb_plan() {   # one line a run: ARM ROUND LABEL SHAPE RUN

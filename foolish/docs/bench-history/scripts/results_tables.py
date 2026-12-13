@@ -19,16 +19,20 @@ import re
 import sys
 
 TRIPS = ["trip1", "m6", "lambda1", "sb"]
-ROW_ORDER = ["M-6", "M-5", "M-4", "M-3", "M-2", "M-1", "M0", "M1",
-             "M2", "M3", "M4", "M5", "M6", "M7"]
+ROW_ORDER = ["M-6", "M-5", "M-5fix", "M-4", "M-3", "M-2", "M-1", "M0", "M1",
+             "M2", "M2fix", "M3", "M4", "M5", "M6", "M7"]
 PLATFORM = {
     "M-6": "Express + ws, nano",
     "M-5": "Supabase Free",
+    "M-5fix": "Supabase Free, M-5 + start patch",
     "M-4": "Supabase Free",
     "M-3": "Supabase Free",
     "M-2": "Supabase Free",
     "M-1": "Supabase Free",
+    "M0": "Supabase Free",
+    "M1": "Supabase Free",
     "M2": "Lambda + DynamoDB",
+    "M2fix": "Lambda + DynamoDB, M2 + stage throttle raised",
     "M3": "Lambda + DynamoDB",
     "M4": "cbase VM, nano",
     "M5": "cbase VM, nano",
@@ -36,7 +40,7 @@ PLATFORM = {
     "M7": "cbase VM, nano",
 }
 RUN_RE = re.compile(
-    r"^(M-?\d+)-(hum|sat)(\d+)-(r[12])(-shipped)?-(s\d|L|sb)-(\d+)$")
+    r"^(M-?\d+(?:fix)?)-(hum|sat)(\d+)-(r[12])(-shipped)?-(s\d|L|sb)-(\d+)$")
 SHAPES = ["hum96", "sat96", "hum192", "sat192", "hum40", "sat40"]
 
 

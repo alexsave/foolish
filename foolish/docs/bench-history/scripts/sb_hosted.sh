@@ -13,7 +13,7 @@
 #   BH_WORK=<scratch> scripts/sb_hosted.sh LABEL totals T0    function calls and broadcast POSTs from T0 to now
 #
 # ISOLATION. The script makes, changes and deletes only projects named
-# foolish-bench-<LABEL> (LABEL M-5..M-1, M0, M1). It refuses any other name,
+# foolish-bench-<LABEL> (LABEL M-5..M-1, M0, M1, M-5fix). It refuses any other name,
 # and it never acts on the production ref (PROD below), whatever its name.
 # At most two foolish-bench-* projects may be active at once (up refuses a third).
 #
@@ -62,7 +62,7 @@ op=${1:?usage: sb_hosted.sh list | LABEL up|down|logs}
 if [ "$op" = list ]; then projects | awk '$2 ~ /^foolish-bench-/'; exit 0; fi
 L=$op
 OP=${2:?usage: sb_hosted.sh LABEL up|down|logs}
-case $L in M-[1-5]|M[01]) ;; *) echo "sb_hosted: $L is not a Supabase-era label"; exit 2 ;; esac
+case $L in M-[1-5]|M[01]|M-5fix) ;; *) echo "sb_hosted: $L is not a Supabase-era label"; exit 2 ;; esac
 NAME=foolish-bench-$L
 O=$BH_WORK/sb/$L
 T=$O/tree
@@ -258,7 +258,7 @@ else apply "$SB/seed.sql" seed; migrations; fi
 # shellcheck source=deviations.sh
 . "$D/deviations.sh"
 COMMIT=$(awk -v l="$L" '$1 == l { print $2 }' "$D/milestones.txt")
-for dv in $(bh_deviations "$COMMIT" | tr ',' ' '); do
+for dv in $(bh_deviations "$L" | tr ',' ' '); do
     p=$D/patches/$dv.sql
     if [ -f "$p" ]; then
         apply "$p" "deviation_$dv"

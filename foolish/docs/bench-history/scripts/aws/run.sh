@@ -262,6 +262,10 @@ for st in "$@"; do
             log "run: $RUN: $(grep -E '^(games_over|moves_applied|errors_in_window|refused)=' "$R/load/summary.txt" | tr '\n' ' ')"
         done
         ;;
+    autofinish)
+        [ "$KIND" = sb ] || { echo "run: autofinish is for the Supabase trip"; exit 2; }
+        sb_autofinish "${BH_AUTO_TAG:?set BH_AUTO_TAG}"
+        ;;
     retire)
         [ "$KIND" = sb ] || { echo "run: retire is for the Supabase trip"; exit 2; }
         for L in $ROWS; do

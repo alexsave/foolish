@@ -51,6 +51,7 @@ M-6 e4245f12e express hum192,sat192,hum96,sat96
 # M0: the C game shape before the binary ask (pre-monorepo tree: c/, server/, sdk/ at the top).
 # Its functions import @sdk/ and @api/ from outside functions/: sb_stack.sh serves them locally.
 M-5 956918be2 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-5
+M-5fix 956918be2 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-5,M-5fix-start
 M-4 30a38591b sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-4
 M-3 8ca788b16 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-3
 M-2 53955c78e sbjson hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_all,sbjs_pin-M-2

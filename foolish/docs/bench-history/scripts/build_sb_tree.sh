@@ -86,7 +86,7 @@ elif [ -d "$T/foolish/server/impls/supabase" ] && [ ! -f "$T/foolish/sdk/ts/wasm
 fi
 # shellcheck source=deviations.sh
 . "$D/deviations.sh"
-bh_apply_deviations "$COMMIT" "$T"
+bh_apply_deviations "$L" "$T"
 if [ -s "$T/.deviations" ]; then sed 's/^/deviation /' "$T/.deviations" >> "$O/tree_info.txt"; else echo "deviation none" >> "$O/tree_info.txt"; fi
 echo "$FULL" > "$O/.complete"
 cat "$O/tree_info.txt"
