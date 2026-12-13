@@ -1,6 +1,7 @@
 # bench-history
 
 One load client that benchmarks foolish's backend across its history with the same game flow and the same metrics.
+The results are in RESULTS.md.
 
 ## Quick start
 
