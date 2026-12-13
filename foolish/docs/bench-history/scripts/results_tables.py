@@ -9,6 +9,9 @@ The one-game checks (sat1) and the laptop runs (results/local) are not read.
 Each cell is the mean of the runs, then the smallest and largest run: "mean [min, max]".
 The mean is derived; min and max are measured runs.
 lost, refused and errors are sums over the runs.
+A run in which no move finished has no latency: its bound is the window
+(">60 s"), and its rate is below one move in the window ("<1/60").
+A latency cell averages the runs that moved and counts the others ("+1 >60 s").
 """
 
 import os
@@ -72,6 +75,41 @@ def cell(vals, digits):
     return "%s [%s, %s]" % (fmt % mean, fmt % min(vals), fmt % max(vals))
 
 
+def window_s(runs):
+    w = [num(s, "window_s") for s in runs]
+    w = [v for v in w if v]
+    return int(max(w)) if w else 60
+
+
+def moved(s):
+    return (num(s, "moves_applied") or 0) > 0
+
+
+def rate_cell(runs):
+    w = window_s(runs)
+    if not any(moved(s) for s in runs):
+        return "<1/%d" % w
+    vals = [num(s, "moves_per_s") for s in runs]
+    c = cell(vals, 1)
+    still = sum(1 for s in runs if not moved(s))
+    if still:
+        c = c.replace("[0.0,", "[<1/%d," % w)
+    return c
+
+
+def lat_cell(runs, key):
+    w = window_s(runs)
+    live = [s for s in runs if moved(s)]
+    still = len(runs) - len(live)
+    if not live:
+        return ">%d s" % w
+    vals = [num(s, key) for s in live]
+    c = cell(vals, ms_digits(vals))
+    if still:
+        c += " (+%d >%d s)" % (still, w)
+    return c
+
+
 def ms_digits(vals):
     vals = [v for v in vals if v is not None]
     if not vals:
@@ -123,11 +161,10 @@ def main():
             for r in rows:
                 runs = groups[(shape, arm, variant, r)]
                 cells = [r, PLATFORM.get(r, ""), str(len(runs)),
-                         cell([num(s, "moves_per_s") for s in runs], 1)]
+                         rate_cell(runs)]
                 for pre in ("move", "push"):
                     for q in ("p50", "p95", "p99", "max"):
-                        vals = [num(s, "%s_%s_ms" % (pre, q)) for s in runs]
-                        cells.append(cell(vals, ms_digits(vals)))
+                        cells.append(lat_cell(runs, "%s_%s_ms" % (pre, q)))
                 for k in ("push_lost", "refused", "errors_in_window"):
                     cells.append("%d" % sum(int(num(s, k) or 0) for s in runs))
                 cpu = [num(s, "server_cpu_us_per_move") for s in runs]
