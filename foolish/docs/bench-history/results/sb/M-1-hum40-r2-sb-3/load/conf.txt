@@ -1,0 +1,17 @@
+format bh-ev-3
+adapter supabase-packed
+label M-1-hum40-r2-sb-3
+games 40
+seats 80
+think_min_us 2000000
+think_max_us 4000000
+seed 0x5eed00000000b1e1
+duration_s 75.000
+grace_s 3.000
+seat_model process
+host jdxozodkamkwdwqdlflg.supabase.co
+port 443
+tls on
+origin_header none
+ceiling_moves_per_s 0
+seats_failed 0
