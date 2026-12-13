@@ -1,0 +1,10 @@
+rt_seats_reported 192
+rt_recv 2296
+rt_sent 3683 (kong broadcast POSTs 3683 x 1)
+moves_applied_run 930
+rt_sent_per_move 3.960
+rt_recv_per_move 2.469
+rt_per_move 6.429
+moves_per_s_per_game 0.1615
+rt_msgs_per_s_at_safe 99.7
+safe_games 96 (min 99 for 200 connections, 100 messages/s)

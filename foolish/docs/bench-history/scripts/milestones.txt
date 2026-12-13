@@ -27,9 +27,45 @@
 #
 # DEVIATIONS: a row field "deviations=NAME[,NAME]"; each NAME is scripts/patches/NAME.patch,
 # whose header says what it changes and why. RESULTS.md quotes the field.
+# RT_SENT: a Supabase-era row's "rt_sent=RULE" field tells sb_probe.sh how to count the
+# messages the server sends into Realtime (kong:N: N messages in each 2xx broadcast POST).
+# M1 sends 3 a commit: one to each human seat's gu- topic and one to the spectator topic.
+# The Supabase rows run hum96 (it shows the Free plan's 100 messages/s throttle), hum40
+# and sat40 (40 games, 80 seats under Free's 200 connections; sat40 at most 500 moves/s,
+# client side). M1 and M0 ran sat96 and hum16 before this choice; their results stay.
+# The Supabase JSON eras (M-5 to M-2, adapter sbjson) carry deviations=sb-tmp_allow_all:
+# their seed.sql never authorizes the gu- join (patches/sb-tmp_allow_all.sql says why).
+# Their seed.sql is the base schema and their migrations alter it (e2e/harness.ts of
+# 8ca788b16 on: "seed.sql is the single source of truth"), so the SQL goes in the
+# default order, seed.sql first. rt_sent: M-5 to M-3 send one REST broadcast a message
+# (kong:1: one to each human seat and one to the spectator topic, three POSTs a commit);
+# M-2 sends the three in one POST (#17, kong:3).
+# SBJS_PIN (approved by Alex, 2026-12-12): every Supabase row's functions import
+# 'jsr:@supabase/supabase-js' with no version, so a deploy today would bundle the newest.
+# patches/sbjs_pin-LABEL.patch pins each import to the last supabase-js 2.x on npm
+# published before the commit (npm "time"): M-5 2.54.0, M-4 2.90.1, M-3 and M-2 2.108.2,
+# M-1 2.110.1, M0 2.116.0, M1 2.117.3. build_sb_tree.sh applies it to the tree.
 # M-6: the Express + ws server of textVersion/network (HTTP JSON :3009, ws :3001), e4245f12e of 2025-06-26.
 # No CBASE knob; the server's node and npm are in the build record (build_server_express.sh).
 M-6 e4245f12e express hum192,sat192,hum96,sat96
+# M0: the C game shape before the binary ask (pre-monorepo tree: c/, server/, sdk/ at the top).
+# Its functions import @sdk/ and @api/ from outside functions/: sb_stack.sh serves them locally.
+M-5 956918be2 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-5
+M-4 30a38591b sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-4
+M-3 8ca788b16 sbjson hum96,hum40,sat40 rt_sent=kong:1 deviations=sb-tmp_allow_all,sbjs_pin-M-3
+M-2 53955c78e sbjson hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_all,sbjs_pin-M-2
+# M-1: the packed wire (adapter sbpack, the commit's cnitro kernel). It needs the same
+# deviation: its gu- policy compares split_part(topic, '-', 3) with auth.uid(), and a
+# user id has hyphens, so no seat can join. rt_sent: one POST of three messages a
+# commit, as M-2 (kong:3); the player_views postgres_changes frames come from the
+# database, not Kong, and only the seats' rt_recv counts them.
+# M-1 is 9270d6361 (approved by Alex, 2026-12-12), moved from c3077229a: at c3077229a
+# the web's Create button reads data.id from the packed (Blob) answer and fails, so no
+# game starts from the web. Its child 9270d6361 (#52, the same day) fixes only
+# src/components/Dashboard/CreateGameButton.tsx; the server is the same at both commits.
+M-1 9270d6361 sbpack hum96,hum40,sat40 rt_sent=kong:3 deviations=sb-tmp_allow_all,sbjs_pin-M-1
+M0 2a2ec5974 sbm0 hum96,hum40,sat40 rt_sent=kong:3 sql_order=cli deviations=sbjs_pin-M0
+M1 6dca797e6 sbphoenix hum96,hum40,sat40 rt_sent=kong:3 deviations=sbjs_pin-M1
 M2 bea9d1976 phoenix hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-
 M3 63d24ea39 mqtt hum96,sat96 CBASE_REQ_WORKERS=1 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=- deviations=M3-limits
 M4 cef6bcb3b ws hum192,sat192,hum96,sat96 CBASE_REQ_WORKERS=2 CBASE_LOOP_CPU=- CBASE_BG_CPU=- CBASE_CAST_DELTA=-

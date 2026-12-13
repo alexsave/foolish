@@ -65,6 +65,7 @@
 // with TLS (-S): BH_WS_PORT=443, and BH_WS_PATH (for example /ws) is the path the
 // front door sends to the ws origin. The ws server takes any path; the default is "/".
 #include "bh.h"
+#include "bh_hist.h"
 #include "bh_json.h"
 #include "bh_net.h"
 #include "bh_rand.h"
@@ -82,10 +83,7 @@
 
 #define BODY_MAX (1 << 18)
 #define WSIN_MAX (1 << 18)
-#define HIST_LINE 17
-#define HIST_READ (HIST_LINE * 4096)
 #define DECK_FULL_MIN 1
-#define MOVER_LINES 2
 #define FNV0 0xcbf29ce484222325ull
 
 // ---- the view ----
@@ -223,40 +221,8 @@ struct BhAd {
 
 const char *ad_name(void) { return "express-http-ws-json"; }
 
-// ---- the history file (see the header) ----
-// Number of the line for FP. LATEST: the move's own state, a line of its own unless it
-// is the last line; else the latest line of FP, appended when there is none.
-static uint32_t hist_mark(BhAd *a, uint64_t fp, int mover) {
-    char path[640], want[24];
-    snprintf(path, sizeof path, "%s/%s", a->hist, a->gid);
-    snprintf(want, sizeof want, "%016llx\n", (unsigned long long)fp);
-    int fd = open(path, O_RDWR | O_CREAT | O_APPEND, 0644);
-    if (fd < 0) { bh_note_err(a->seat, "http_io", errno); return 0; }
-    flock(fd, LOCK_EX);
-    struct stat st;
-    uint32_t n = 0, idx = 0;
-    if (fstat(fd, &st) == 0) {
-        n = (uint32_t)(st.st_size / HIST_LINE);
-        uint32_t rd = n > HIST_READ / HIST_LINE ? HIST_READ / HIST_LINE : n;
-        char *buf = malloc(HIST_READ);
-        if (buf && rd && pread(fd, buf, (size_t)rd * HIST_LINE, (off_t)(n - rd) * HIST_LINE) == (ssize_t)rd * HIST_LINE) {
-            // A push takes the latest line of its fp. A mover takes it among the last MOVER_LINES lines only: a state
-            // that comes back is a line of its own, and the line of the mover's own state may be there already (a seat's
-            // push appended it) or have a later state behind it (the mover's append came late).
-            uint32_t from = mover && rd > MOVER_LINES ? rd - MOVER_LINES : 0;
-            for (uint32_t i = rd; i > from; i--)
-                if (memcmp(buf + (size_t)(i - 1) * HIST_LINE, want, HIST_LINE) == 0) { idx = n - rd + i; break; }
-        }
-        free(buf);
-    }
-    if (!idx) {
-        if (write(fd, want, HIST_LINE) == HIST_LINE) idx = n + 1;
-        else bh_note_err(a->seat, "http_io", errno);
-    }
-    flock(fd, LOCK_UN);
-    close(fd);
-    return idx;
-}
+// ---- the history file (see the header; bh_hist.h) ----
+static uint32_t hist_mark(BhAd *a, uint64_t fp, int mover) { return bh_hist_mark(a->hist, a->gid, a->seat, fp, mover); }
 
 // ---- HTTP ----
 static int post(BhAd *a, const char *path, const char *json, size_t *rl) {

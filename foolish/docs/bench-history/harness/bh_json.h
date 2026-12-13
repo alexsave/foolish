@@ -10,7 +10,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+// An adapter whose pushes are larger (the Supabase JSON eras carry a game state
+// in every event) defines TOK_MAX before it includes this file.
+#ifndef TOK_MAX
 #define TOK_MAX 4096
+#endif
 
 typedef struct { char t; int s, e, nx; } Tok;   // t: o a s p; [s,e) the text; nx: the token after this subtree
 

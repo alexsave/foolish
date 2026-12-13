@@ -3,7 +3,7 @@
 # machine and the bench-history client linked against that milestone's own
 # kernel client. ADAPTER (milestones.txt's column, default ws) picks the
 # harness file: ws ad_ws.c (#391 on), mqtt ad_mqtt.c (M3), phoenix
-# ad_phoenix.c (M2).
+# ad_phoenix.c (M2), sbphoenix ad_phoenix.c -DBH_SB_HOSTED (M1).
 #
 #   BH_WORK=<scratch dir> scripts/build_client.sh cef6bcb3b
 #   BH_WORK=<scratch dir> scripts/build_client.sh 63d24ea39 mqtt
@@ -24,7 +24,11 @@
 set -euo pipefail
 C=${1:?usage: build_client.sh COMMIT [ADAPTER]}
 AD=${2:-ws}
-case $AD in ws|mqtt|phoenix) ;; *) echo "build_client: adapter $AD is not one of ws, mqtt, phoenix"; exit 2 ;; esac
+case $AD in ws|mqtt|phoenix|sbphoenix) ;; *) echo "build_client: adapter $AD is not one of ws, mqtt, phoenix, sbphoenix"; exit 2 ;; esac
+# sbphoenix: ad_phoenix.c built with -DBH_SB_HOSTED (M1 on a Supabase stack: the browser's preflight and headers).
+SRC=$AD
+ADEF=()
+if [ "$AD" = sbphoenix ]; then SRC=phoenix; ADEF=(-DBH_SB_HOSTED=1); fi
 : "${BH_WORK:?set BH_WORK to a scratch directory}"
 H=$(cd "$(dirname "${BASH_SOURCE[0]}")/../harness" && pwd)
 REPO=$(git -C "$H" rev-parse --show-toplevel)
@@ -84,13 +88,14 @@ case $AD in
 ws) ERA=$( [ $DELTA = 1 ] && echo ws-netwire-delta || echo ws-netwire) ;;
 mqtt) ERA=mqtt-netwire ;;
 phoenix) ERA=phoenix-supabase ;;
+sbphoenix) ERA=phoenix-supabase-hosted ;;
 esac
 echo "build_client: client $C (adapter $AD, BH_DELTA=$DELTA)"
 
 # The harness's own files: c_base's flags, -Werror included.
 objs=()
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/bh_core.c" -o "$O/obj/bh_core.o")
-(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA -c "$H/ad_$AD.c" -o "$O/obj/ad_$AD.o")
+(cd "$CB" && cc "${CBF_A[@]}" -I"$H" -DBH_DELTA=$DELTA ${ADEF[@]+"${ADEF[@]}"} -c "$H/ad_$SRC.c" -o "$O/obj/ad_$AD.o")
 (cd "$CB" && cc "${CBF_A[@]}" -I"$H" -c "$H/bh_net.c" -o "$O/obj/bh_net.o")
 objs+=("$O/obj/bh_core.o" "$O/obj/ad_$AD.o" "$O/obj/bh_net.o")
 

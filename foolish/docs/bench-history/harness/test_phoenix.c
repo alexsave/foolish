@@ -2,6 +2,9 @@
 // the matching rule (which board is a receipt, at which version) and how an
 // action's answer is counted. The envelopes and casts are M2's own kernel's
 // (test_table.h), sent as the facade sends them (base64 in a broadcast).
+// Built with -DBH_SB_HOSTED against M1's kernel (6dca797e6), it is the test of
+// the sbphoenix adapter: the same checks with M1's kernel, and the browser's
+// preflight cache (7200 s on /functions/v1, 5 s elsewhere).
 //   BH_WORK=<scratch dir> scripts/test_adapters.sh
 #include "ad_phoenix.c"
 #include "test_table.h"
@@ -24,7 +27,8 @@ void bh_note_ack(int seat, int applied, int why, int status, int code, uint32_t 
 }
 void bh_note_err(int seat, const char *kind, int code) { (void)seat; n_err++; snprintf(err_kind, sizeof err_kind, "%s", kind); err_code = code; }
 void bh_note_conn(int seat, int64_t a, int64_t b, int64_t c, int tls) { (void)seat; (void)a; (void)b; (void)c; (void)tls; }
-int64_t bh_now_us(void) { return 1000000; }
+static int64_t now_us = 1000000;
+int64_t bh_now_us(void) { return now_us; }
 
 static void reset_notes(void) { n_recv = n_ack = n_err = 0; last_recv = 0; err_kind[0] = 0; }
 
@@ -149,7 +153,35 @@ int main(void) {
     answer(a, 0, body, 0, 6);
     CHECK(n_ack == 1 && ack_applied == 0 && ack_why == ASK_WHY_INTERNAL);
 
+#ifdef BH_SB_HOSTED
+    // The browser's preflight cache (nothing listens: each preflight that goes out is a "preflight" error).
+    CHECK(strcmp(ad_name(), "phoenix-supabase-hosted") == 0 && a->browser == 1);
+    int pre_errs = 0;
+    #define PRE(path) do { reset_notes(); preflight(a, "POST", path, 1); pre_errs = strcmp(err_kind, "preflight") == 0; } while (0)
+    PRE("/functions/v1/action");
+    CHECK(pre_errs == 1);
+    PRE("/rest/v1/player_views?select=view&game_id=eq.g");
+    CHECK(pre_errs == 1);
+    now_us += 4000000;   // 4 s: both are held
+    PRE("/functions/v1/action");
+    CHECK(pre_errs == 0);
+    PRE("/rest/v1/player_views?select=view&game_id=eq.g");
+    CHECK(pre_errs == 0);
+    now_us += 2000000;   // 6 s: the REST entry (5 s, Chrome's default) expired; the function's (7200 s) holds
+    PRE("/rest/v1/player_views?select=view&game_id=eq.g");
+    CHECK(pre_errs == 1);
+    PRE("/functions/v1/action");
+    CHECK(pre_errs == 0);
+    now_us += 7200000000LL;   // past Access-Control-Max-Age 7200
+    PRE("/functions/v1/action");
+    CHECK(pre_errs == 1);
+    #undef PRE
+#endif
     ad_free(a);
+#ifdef BH_SB_HOSTED
+    puts(fails ? "test_sbphoenix: FAILED" : "test_sbphoenix: ok");
+    return fails != 0;
+#endif
     puts(fails ? "test_phoenix: FAILED" : "test_phoenix: ok");
     return fails != 0;
 }

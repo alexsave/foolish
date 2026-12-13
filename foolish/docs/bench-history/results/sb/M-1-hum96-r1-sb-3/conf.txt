@@ -1,0 +1,43 @@
+run window 2026-12-13T02:34:53Z to 2026-12-13T02:36:30Z
+hosted_cli 3.1.0
+project foolish-bench-M-1 ref jdxozodkamkwdwqdlflg region us-east-1 plan free (production ran in us-west-1)
+project created 2026-12-13T00:29:03Z healthy after 9 s
+project config auth rate_limit_otp 1000000 (config.toml [auth.rate_limit] sign_in_sign_ups; default refuses the bench's sign-ups from one address)
+project config auth mailer_autoconfirm true (the commit's config.toml [auth.email] enable_confirmations = false)
+project config edge runtime: hosted (the commit's [edge_runtime] policy is a local setting)
+sql order seed.sql, migrations in name order, deviations; pg_cron URL -> https://jdxozodkamkwdwqdlflg.supabase.co
+project config auth read back: rate_limit_otp 1000000 mailer_autoconfirm true jwt_exp 3600
+sql via session pooler aws-2-us-east-1.pooler.supabase.com:5432
+sql seed errors 1
+sql seed psql:<stdin>:759: ERROR:  must be owner of table messages
+sql 20250628051540_remote_baseline errors 0
+sql 20260615120000_reserve_bot_username_prefix errors 0
+sql 20260616030000_cas_concurrency errors 0
+sql 20260616030001_drop_lock_tables errors 0
+sql 20260616040000_bot_heartbeat_cron errors 0
+sql 20260616050000_renew_bot_lease errors 0
+sql 20260618120000_create_game_rpc errors 0
+sql 20260701120000_game_logs_seq errors 1
+sql 20260701120000_game_logs_seq psql:<stdin>:17: ERROR:  relation "game_logs" does not exist
+sql 20260702090000_drop_auto_discard_locks errors 0
+sql 20260702090001_game_snapshots_table errors 0
+sql 20260702090002_leaderboard_usernames errors 0
+sql 20260702100000_commit_game_logs errors 0
+sql 20260702110000_heartbeat_scan_index errors 0
+sql 20260707120000_game_state_blob errors 0
+sql 20260707140000_hide_state_blob errors 0
+sql 20260707150000_packed_session_log errors 0
+sql 20260708120000_drop_game_logs errors 0
+sql 20260708130000_migrate_state_blobs_v2 errors 0
+sql 20260708140000_game_seed_column errors 0
+sql 20260708160000_player_views errors 0
+sql 20260709050000_spectator_views errors 0
+sql deviation_sb-tmp_allow_all errors 0
+deviation sb-tmp_allow_all d3aca0bc02ad29e4ddd0e416215323dd6c2c19d1b58bbf45e4008cb1f3a52937 sql
+deviation sbjs_pin-M-1 04f1133aea7463947f322f85beaba5da39df892f6529a27231235e7953274d20 patch (the tree)
+vault service_role_key created
+cron jobs bot-heartbeat 10 seconds
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T00:29:39Z in 9 s: action v1 verify_jwt=true, create v1 verify_jwt=true, bot-heartbeat v1 verify_jwt=true, meta v1 verify_jwt=true
+functions deploy config.toml copy with [inbucket] renamed [local_smtp] (CLI 3.1.0 refuses the old name; local-only section)
+functions deployed 2026-12-13T01:51:07Z in 9 s: create v2 verify_jwt=true, bot-heartbeat v2 verify_jwt=true, meta v2 verify_jwt=true, action v2 verify_jwt=true

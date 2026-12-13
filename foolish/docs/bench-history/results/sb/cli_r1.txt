@@ -1,0 +1,5 @@
+# Supabase CLI for M0 and M1 (their deploy.yml pins 2.116.0), on r1 only, installed 2026-12-13 between runs
+source https://github.com/supabase/cli/releases/download/v2.116.0/supabase_2.116.0_linux_arm64.tar.gz
+tarball_sha256 015a45756bb8459716a4b44b020605adc11956cd7d0bd5824aec2ed1c8287933 (equal to the release's checksums.txt line)
+binary /opt/sbcli/supabase sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+version 2.116.0 (supabase --version)

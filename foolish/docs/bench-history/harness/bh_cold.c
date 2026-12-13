@@ -4,7 +4,11 @@
 // The processes connect first, then wait at one go (a pipe the launcher
 // closes), then each sends one GET and times it from the send to the answer.
 //
-//   bh-cold -H HOST [-p 443] [-S] [-C CAFILE] [-O SECRETFILE] [-n 20] [-P /health]
+//   bh-cold -H HOST [-p 443] [-S] [-C CAFILE] [-O SECRETFILE] [-A KEYFILE] [-n 20] [-P /health]
+//
+// -A KEYFILE (the Supabase eras): sends the key in the file (a project's anon key)
+// as "apikey" and "Authorization: Bearer", as supabase-js does, so the gateway's
+// JWT check passes and the GET reaches the edge function (which boots for it).
 //
 // One line a request on stdout: "cold I STATUS REQUEST_MS CONNECT_MS"
 // (CONNECT_MS: TCP and TLS, before the go). The Lambda side (Init Duration,
@@ -37,35 +41,46 @@ int64_t bh_now_us(void) { return mono_us(); }
 void bh_note_err(int seat, const char *kind, int code) { fprintf(stderr, "bh-cold: request %d: %s %d\n", seat, kind, code); }
 
 static void usage(void) {
-    fprintf(stderr, "usage: bh-cold -H HOST [-p PORT] [-S] [-C CAFILE] [-O SECRETFILE] [-n N] [-P PATH]\n");
+    fprintf(stderr, "usage: bh-cold -H HOST [-p PORT] [-S] [-C CAFILE] [-O SECRETFILE] [-A KEYFILE] [-n N] [-P PATH]\n");
     exit(2);
 }
 
 int main(int argc, char **argv) {
     BnTarget t = { .port = 443, .extra = "" };
-    const char *path = "/health", *secret_file = NULL;
+    const char *path = "/health", *secret_file = NULL, *key_file = NULL;
     int n = 20, c;
-    while ((c = getopt(argc, argv, "H:p:SC:O:n:P:")) != -1) {
+    while ((c = getopt(argc, argv, "H:p:SC:O:A:n:P:")) != -1) {
         switch (c) {
         case 'H': t.host = optarg; break;
         case 'p': t.port = atoi(optarg); break;
         case 'S': t.tls = 1; break;
         case 'C': t.ca_file = optarg; break;
         case 'O': secret_file = optarg; break;
+        case 'A': key_file = optarg; break;
         case 'n': n = atoi(optarg); break;
         case 'P': path = optarg; break;
         default: usage();
         }
     }
     if (!t.host || n < 1 || n > MAX_N || path[0] != '/') usage();
-    static char extra[160];
+    static char extra[4608];
+    int xn = 0;
     if (secret_file) {
         char secret[256];
         FILE *f = fopen(secret_file, "r");
         if (!f || !fgets(secret, sizeof secret, f)) { fprintf(stderr, "bh-cold: cannot read the secret file\n"); return 2; }
         fclose(f);
         secret[strcspn(secret, "\r\n")] = 0;
-        snprintf(extra, sizeof extra, "X-Cbase-Origin: %s\r\n", secret);
+        xn += snprintf(extra + xn, sizeof extra - (size_t)xn, "X-Cbase-Origin: %s\r\n", secret);
+        t.extra = extra;
+    }
+    if (key_file) {
+        char key[2048];
+        FILE *f = fopen(key_file, "r");
+        if (!f || !fgets(key, sizeof key, f)) { fprintf(stderr, "bh-cold: cannot read the key file\n"); return 2; }
+        fclose(f);
+        key[strcspn(key, "\r\n")] = 0;
+        xn += snprintf(extra + xn, sizeof extra - (size_t)xn, "apikey: %s\r\nAuthorization: Bearer %s\r\n", key, key);
         t.extra = extra;
     }
     int ready[2], go[2], out[2];

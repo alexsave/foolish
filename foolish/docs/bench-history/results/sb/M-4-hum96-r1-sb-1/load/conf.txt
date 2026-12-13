@@ -1,0 +1,17 @@
+format bh-ev-3
+adapter supabase-json
+label M-4-hum96-r1-sb-1
+games 96
+seats 192
+think_min_us 2000000
+think_max_us 4000000
+seed 0x5eed00000000b1e1
+duration_s 75.000
+grace_s 3.000
+seat_model process
+host uzmtrbjhikmmsqchdhmf.supabase.co
+port 443
+tls on
+origin_header none
+ceiling_moves_per_s 0
+seats_failed 0

@@ -1,0 +1,965 @@
+[2026-12-13T00:36:10Z] up: sbsrc.tar.xz a8b9d904b9d2a42d1123d881659f9967c32311d593a47919e51b7f104aaedbb4 rows M-2 M-1 M-5 M-4 M-3 M0 M1
+[2026-12-13T00:36:12Z] vcpu guard: us-east-1 limit 32.0 running 2, free after the launch 22 (needs >= 10); us-west-2 limit 32.0 running 0, after the launch 8
+[2026-12-13T00:36:13Z] up: stack sb start suffix=19c5fd dry=0
+[2026-12-13T00:36:14Z] up: AL2023 arm64 AMI us-east-1=ami-0a4f5cb3e01fbae04 us-west-2=ami-04ad3697fd1373ba8
+[2026-12-13T00:36:42Z] up: stack sb boxes start srv=i-04598ecc47d1cc839 (t4g.nano us-east-1) load1=i-08e1b0c45c24c583e (c7g.2xlarge us-east-1) load2=i-0b0f4148851e68028 (c7g.2xlarge us-west-2)
+[2026-12-13T00:36:59Z] up: done (the Supabase trip has no nano and no distribution; the boxes build the clients at boot); state in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/state.env
+[2026-12-13T00:37:41Z] up: the nano i-04598ecc47d1cc839 and SG sg-0164d8b1a8428a5aa that up.sh made by mistake (no sb case yet) are terminated and deleted; up.sh fixed
+[2026-12-13T00:37:46Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:37:50Z] run: r1: Failed
+[2026-12-13T00:38:10Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:38:13Z] run: r1: Failed
+[2026-12-13T00:38:33Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:38:37Z] run: r1: Failed
+[2026-12-13T00:38:57Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:01Z] run: r1: Failed
+[2026-12-13T00:39:21Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:24Z] run: r1: Failed
+[2026-12-13T00:39:44Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:39:48Z] run: r1: Failed
+[2026-12-13T00:40:08Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:12Z] run: r1: Failed
+[2026-12-13T00:40:32Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:35Z] run: r1: Failed
+[2026-12-13T00:40:50Z] sb: M-2 published (foolish-bench-M-2)
+[2026-12-13T00:40:51Z] sb: M-1 published (foolish-bench-M-1)
+[2026-12-13T00:40:55Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:40:59Z] run: r1: Failed
+[2026-12-13T00:41:19Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:41:22Z] run: r1: Failed
+[2026-12-13T00:41:42Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:41:46Z] run: r1: Failed
+[2026-12-13T00:42:06Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:09Z] run: r1: Failed
+[2026-12-13T00:42:29Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:33Z] run: r1: Failed
+[2026-12-13T00:42:35Z] up: the boxes take foolish/c as pkg/foolish-c.tar.xz (sha256 703d40ede4f799cd2d8e9771e69172858ab55a214fc81e17a284d683ecd363f1): the first source pack lacked it; up.sh now packs it
+[2026-12-13T00:42:53Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:42:56Z] run: r1: Failed
+[2026-12-13T00:43:17Z] run: stack sb check
+[2026-12-13T00:43:19Z] up: the boxes take the harness again as pkg/harness.tar.xz (sha256 3bfb557b42614ae1609de1e7844e3a99dcd1ec3c683a530a5ea2ced7e1492435): bh_core.c bounds g_games for GCC 11's -Walloc-size-larger-than
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:43:20Z] run: r1: Failed
+[2026-12-13T00:43:33Z] up: harness.tar.xz again (sha256 bdf6b552c4d6b71f08153aba13bbcd17035066c25b103b1ca6731d0c42ed2b1a): the calloc size from an unsigned count
+[2026-12-13T00:43:40Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:43:44Z] run: r1: Failed
+[2026-12-13T00:44:04Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:08Z] run: r1: Failed
+[2026-12-13T00:44:13Z] up: harness.tar.xz again (sha256 e1e2999cf8a06a072f7d1dbce9244a2b639a0403b4c9c3b91ebfd083c2596a21): ad_phoenix.c TOPIC_MAX 160 for GCC 11's -Wformat-truncation
+[2026-12-13T00:44:28Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:32Z] run: r1: Failed
+[2026-12-13T00:44:46Z] up: harness.tar.xz again (sha256 4f849f39fc1268fd59ea6dd3bcf0ec275e4a89d862885daf55a097cf17db108d): bh_summary.c conf_copy for GCC 11's -Wformat-truncation
+[2026-12-13T00:44:52Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:44:56Z] run: r1: Failed
+[2026-12-13T00:45:14Z] up: harness.tar.xz again (sha256 0c480e5285f4c1321ae24b2a839bd1e15de1ca6573ab987fe81441157c8c2175): bh_cpu.c path[320]
+[2026-12-13T00:45:16Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+	sha256sum: SHA256SUMS: no properly formatted SHA256 checksum lines found
+failed to run commands: exit status 1
+[2026-12-13T00:45:19Z] run: r1: Failed
+[2026-12-13T00:45:39Z] run: stack sb check
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r1 stack sb
+clients match SHA256SUMS
+READY
+	
+6.18.65-133.195.amzn2023.aarch64
+8
+arm r2 stack sb
+clients match SHA256SUMS
+READY
+	
+cold_target mrkjxfzqpvusplklvxkw.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797122761932
+cold 15 400 311.239 32.578
+cold 8 400 315.718 27.248
+cold 3 400 324.190 29.755
+cold 18 400 330.555 33.751
+cold 19 400 331.597 25.397
+cold 17 400 332.084 27.236
+cold 2 400 335.139 22.184
+cold 0 400 335.999 25.423
+cold 4 400 347.468 28.881
+cold 5 400 348.708 25.980
+cold 16 400 355.942 26.705
+cold 9 400 357.785 25.228
+cold 11 400 365.749 21.590
+cold 13 400 370.345 21.518
+cold 10 400 398.155 32.115
+cold 1 400 422.194 26.521
+cold 14 400 427.388 28.002
+cold 6 400 443.676 26.635
+cold 7 400 461.916 33.358
+cold 12 400 462.673 26.840
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T00:47:03Z] run: cold M-2 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-2.txt
+load: M-2-sat1-r1-sb-one1 rc=0 moves_per_s=8.5 move_p99_ms=309.31 push_p99_ms=485.49 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:50:10Z] run: M-2-sat1-r1-sb-one1: moves_applied=296 refused=121 errors_in_window=0 games_over=4 
+runs=18 run_s=153 box_hours=1.52 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.128
+2x c7g.2xlarge 0.879
+public IPv4 x3 0.023
+gp3 3x8GiB  0.004
+cloudfront requests 0.484 (3 sat runs, 6 hum runs through it)
+cloudfront data 0.220
+one stack 1.74
+stacks 3
+total_usd=5.22
+[2026-12-13T00:50:13Z] cost guard: 5.22 USD <= 10 USD
+[2026-12-13T00:50:13Z] spend: 0.138 USD of 10 USD
+[2026-12-13T00:50:26Z] quota: function calls 1070 + bound 6000 of 500000; Realtime messages 1699 + bound 60000 of 2000000
+[2026-12-13T00:50:26Z] run: M-2-hum96-r1-sb-1 start (ceiling 0)
+load: M-2-hum96-r1-sb-1 rc=0 moves_per_s=42.1 move_p99_ms=1167.24 push_p99_ms=1157.48 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:53:15Z] run: M-2-hum96-r1-sb-1 end; fn calls 5441, Realtime messages 16960; spend 0.167 USD
+[2026-12-13T00:53:15Z] spend: 0.167 USD of 10 USD
+[2026-12-13T00:53:28Z] quota: function calls 6519 + bound 8161 of 500000; Realtime messages 18659 + bound 25440 of 2000000
+[2026-12-13T00:53:28Z] run: M-2-hum96-r2-sb-1 start (ceiling 0)
+load: M-2-hum96-r2-sb-1 rc=0 moves_per_s=33.9 move_p99_ms=1177.40 push_p99_ms=1328.15 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:56:35Z] run: M-2-hum96-r2-sb-1 end; fn calls 4487, Realtime messages 13628; spend 0.200 USD
+[2026-12-13T00:56:35Z] spend: 0.200 USD of 10 USD
+[2026-12-13T00:56:53Z] quota: function calls 11015 + bound 2500 of 500000; Realtime messages 32287 + bound 25000 of 2000000
+[2026-12-13T00:56:53Z] run: M-2-hum40-r1-sb-1 start (ceiling 0)
+load: M-2-hum40-r1-sb-1 rc=0 moves_per_s=17.4 move_p99_ms=1207.03 push_p99_ms=1392.45 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T00:59:36Z] run: M-2-hum40-r1-sb-1 end; fn calls 2213, Realtime messages 6840; spend 0.230 USD
+[2026-12-13T00:59:36Z] spend: 0.230 USD of 10 USD
+[2026-12-13T00:59:51Z] quota: function calls 13237 + bound 3319 of 500000; Realtime messages 39127 + bound 10260 of 2000000
+[2026-12-13T00:59:51Z] run: M-2-hum40-r2-sb-1 start (ceiling 0)
+load: M-2-hum40-r2-sb-1 rc=0 moves_per_s=14.0 move_p99_ms=901.86 push_p99_ms=1081.37 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:02:46Z] run: M-2-hum40-r2-sb-1 end; fn calls 1879, Realtime messages 5618; spend 0.261 USD
+runs=18 run_s=153 box_hours=1.52 (every box up for the whole trip)
+t4g.nano + unlimited credits 0.128
+2x c7g.2xlarge 0.879
+public IPv4 x3 0.023
+gp3 3x8GiB  0.004
+cloudfront requests 0.484 (3 sat runs, 6 hum runs through it)
+cloudfront data 0.220
+one stack 1.74
+stacks 3
+total_usd=5.22
+[2026-12-13T01:03:17Z] cost guard: 5.22 USD <= 10 USD
+[2026-12-13T01:03:17Z] spend: 0.266 USD of 10 USD
+[2026-12-13T01:03:33Z] quota: function calls 15128 + bound 40000 of 500000; Realtime messages 44745 + bound 400000 of 2000000
+[2026-12-13T01:03:33Z] run: M-2-sat40-r1-sb-1 start (ceiling 500)
+load: M-2-sat40-r1-sb-1 rc=0 moves_per_s=55.0 move_p99_ms=8136.30 push_p99_ms=9356.48 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:06:24Z] run: M-2-sat40-r1-sb-1 end; fn calls 5777, Realtime messages 19043; spend 0.297 USD
+[2026-12-13T01:06:24Z] spend: 0.297 USD of 10 USD
+[2026-12-13T01:06:41Z] quota: function calls 20913 + bound 8665 of 500000; Realtime messages 63788 + bound 28564 of 2000000
+[2026-12-13T01:06:41Z] run: M-2-sat40-r2-sb-1 start (ceiling 500)
+load: M-2-sat40-r2-sb-1 rc=0 moves_per_s=64.1 move_p99_ms=3162.09 push_p99_ms=4165.27 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:09:33Z] run: M-2-sat40-r2-sb-1 end; fn calls 7038, Realtime messages 21765; spend 0.328 USD
+[2026-12-13T01:09:33Z] spend: 0.328 USD of 10 USD
+[2026-12-13T01:09:53Z] quota: function calls 27961 + bound 8161 of 500000; Realtime messages 85553 + bound 25440 of 2000000
+[2026-12-13T01:09:53Z] run: M-2-hum96-r1-sb-2 start (ceiling 0)
+load: M-2-hum96-r1-sb-2 rc=0 moves_per_s=25.9 move_p99_ms=4159.52 push_p99_ms=3994.46 push_lost=0 errors_in_window=19 
+	
+[2026-12-13T01:12:45Z] run: M-2-hum96-r1-sb-2 end; fn calls 3351, Realtime messages 10393; spend 0.359 USD
+[2026-12-13T01:12:45Z] spend: 0.359 USD of 10 USD
+[2026-12-13T01:13:01Z] quota: function calls 31321 + bound 8161 of 500000; Realtime messages 95946 + bound 25440 of 2000000
+[2026-12-13T01:13:01Z] run: M-2-hum96-r2-sb-2 start (ceiling 0)
+load: M-2-hum96-r2-sb-2 rc=0 moves_per_s=31.9 move_p99_ms=4041.11 push_p99_ms=4131.72 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:15:50Z] run: M-2-hum96-r2-sb-2 end; fn calls 4343, Realtime messages 12931; spend 0.389 USD
+[2026-12-13T01:16:07Z] spend: 0.392 USD of 10 USD
+[2026-12-13T01:16:24Z] quota: function calls 35673 + bound 3319 of 500000; Realtime messages 108877 + bound 10260 of 2000000
+[2026-12-13T01:16:24Z] run: M-2-hum40-r1-sb-2 start (ceiling 0)
+load: M-2-hum40-r1-sb-2 rc=0 moves_per_s=15.8 move_p99_ms=6861.11 push_p99_ms=6680.35 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:19:03Z] run: M-2-hum40-r1-sb-2 end; fn calls 2070, Realtime messages 6354; spend 0.421 USD
+[2026-12-13T01:19:03Z] spend: 0.421 USD of 10 USD
+[2026-12-13T01:19:26Z] quota: function calls 37752 + bound 3319 of 500000; Realtime messages 115231 + bound 10260 of 2000000
+[2026-12-13T01:19:26Z] run: M-2-hum40-r2-sb-2 start (ceiling 0)
+load: M-2-hum40-r2-sb-2 rc=0 moves_per_s=14.4 move_p99_ms=2953.73 push_p99_ms=2939.08 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:22:22Z] run: M-2-hum40-r2-sb-2 end; fn calls 1904, Realtime messages 5718; spend 0.454 USD
+[2026-12-13T01:22:22Z] spend: 0.454 USD of 10 USD
+[2026-12-13T01:22:41Z] quota: function calls 39666 + bound 10557 of 500000; Realtime messages 120949 + bound 32647 of 2000000
+[2026-12-13T01:22:41Z] run: M-2-sat40-r1-sb-2 start (ceiling 500)
+load: M-2-sat40-r1-sb-2 rc=0 moves_per_s=31.9 move_p99_ms=7459.22 push_p99_ms=8535.52 push_lost=17 errors_in_window=0 
+	
+[2026-12-13T01:25:37Z] run: M-2-sat40-r1-sb-2 end; fn calls 3435, Realtime messages 10638; spend 0.486 USD
+[2026-12-13T01:25:37Z] spend: 0.486 USD of 10 USD
+[2026-12-13T01:25:57Z] quota: function calls 43110 + bound 10557 of 500000; Realtime messages 131587 + bound 32647 of 2000000
+[2026-12-13T01:25:57Z] run: M-2-sat40-r2-sb-2 start (ceiling 500)
+load: M-2-sat40-r2-sb-2 rc=0 moves_per_s=51.5 move_p99_ms=4521.77 push_p99_ms=5347.77 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:28:52Z] run: M-2-sat40-r2-sb-2 end; fn calls 5962, Realtime messages 18488; spend 0.518 USD
+[2026-12-13T01:28:56Z] spend: 0.518 USD of 10 USD
+[2026-12-13T01:29:14Z] quota: function calls 49081 + bound 8161 of 500000; Realtime messages 150075 + bound 25440 of 2000000
+[2026-12-13T01:29:14Z] run: M-2-hum96-r1-sb-3 start (ceiling 0)
+load: M-2-hum96-r1-sb-3 rc=0 moves_per_s=25.5 move_p99_ms=19650.05 push_p99_ms=19727.39 push_lost=1 errors_in_window=6 
+	
+[2026-12-13T01:33:41Z] run: M-2-hum96-r1-sb-3 end; fn calls 3580, Realtime messages 10779; spend 0.565 USD
+[2026-12-13T01:33:41Z] spend: 0.565 USD of 10 USD
+[2026-12-13T01:33:55Z] quota: function calls 52669 + bound 8161 of 500000; Realtime messages 160854 + bound 25440 of 2000000
+[2026-12-13T01:33:55Z] run: M-2-hum96-r2-sb-3 start (ceiling 0)
+load: M-2-hum96-r2-sb-3 rc=0 moves_per_s=28.6 move_p99_ms=5927.28 push_p99_ms=5948.75 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:36:51Z] run: M-2-hum96-r2-sb-3 end; fn calls 4128, Realtime messages 12078; spend 0.596 USD
+[2026-12-13T01:36:51Z] spend: 0.596 USD of 10 USD
+[2026-12-13T01:37:15Z] quota: function calls 56806 + bound 3319 of 500000; Realtime messages 172932 + bound 10260 of 2000000
+[2026-12-13T01:37:15Z] run: M-2-hum40-r1-sb-3 start (ceiling 0)
+load: M-2-hum40-r1-sb-3 rc=0 moves_per_s=14.8 move_p99_ms=7746.83 push_p99_ms=8138.25 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:40:02Z] run: M-2-hum40-r1-sb-3 end; fn calls 1935, Realtime messages 5866; spend 0.627 USD
+[2026-12-13T01:40:02Z] spend: 0.627 USD of 10 USD
+[2026-12-13T01:40:19Z] quota: function calls 58750 + bound 3319 of 500000; Realtime messages 178798 + bound 10260 of 2000000
+[2026-12-13T01:40:19Z] run: M-2-hum40-r2-sb-3 start (ceiling 0)
+load: M-2-hum40-r2-sb-3 rc=0 moves_per_s=2.8 move_p99_ms=2373.88 push_p99_ms=2365.27 push_lost=0 errors_in_window=5 
+	
+[2026-12-13T01:43:20Z] run: M-2-hum40-r2-sb-3 end; fn calls 558, Realtime messages 1586; spend 0.660 USD
+[2026-12-13T01:43:37Z] spend: 0.662 USD of 10 USD
+[2026-12-13T01:43:57Z] quota: function calls 59319 + bound 10557 of 500000; Realtime messages 180384 + bound 32647 of 2000000
+[2026-12-13T01:43:57Z] run: M-2-sat40-r1-sb-3 start (ceiling 500)
+load: M-2-sat40-r1-sb-3 rc=0 moves_per_s=30.1 move_p99_ms=6395.02 push_p99_ms=18958.63 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:46:49Z] run: M-2-sat40-r1-sb-3 end; fn calls 3324, Realtime messages 10477; spend 0.694 USD
+[2026-12-13T01:46:49Z] spend: 0.694 USD of 10 USD
+[2026-12-13T01:47:04Z] quota: function calls 62652 + bound 10557 of 500000; Realtime messages 190861 + bound 32647 of 2000000
+[2026-12-13T01:47:04Z] run: M-2-sat40-r2-sb-3 start (ceiling 500)
+load: M-2-sat40-r2-sb-3 rc=0 moves_per_s=55.0 move_p99_ms=3896.78 push_p99_ms=5082.90 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:49:49Z] run: M-2-sat40-r2-sb-3 end; fn calls 6264, Realtime messages 19267; spend 0.723 USD
+[2026-12-13T01:50:04Z] run: stack sb pulled; 38 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-2 (mrkjxfzqpvusplklvxkw) deleted at 2026-12-13T01:50:41Z
+cold_target jdxozodkamkwdwqdlflg.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797126670071
+cold 3 400 376.088 25.439
+cold 5 400 376.622 24.113
+cold 1 400 376.787 36.962
+cold 6 400 376.946 27.159
+cold 9 400 377.752 27.804
+cold 16 400 381.253 32.018
+cold 8 400 383.189 34.540
+cold 0 400 383.651 25.660
+cold 19 400 383.709 23.153
+cold 4 400 384.997 28.222
+cold 7 400 385.722 30.062
+cold 14 400 387.634 36.038
+cold 13 400 387.805 28.632
+cold 18 400 387.923 27.524
+cold 12 400 387.959 34.155
+cold 15 400 388.229 23.374
+cold 11 400 388.933 23.677
+cold 10 400 389.062 27.699
+cold 17 400 389.763 28.418
+cold 2 400 406.503 31.554
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T01:52:13Z] run: cold M-1 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-1.txt
+load: M-1-sat1-r1-sb-one1 rc=0 moves_per_s=8.3 move_p99_ms=447.19 push_p99_ms=535.16 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T01:54:29Z] run: M-1-sat1-r1-sb-one1: moves_applied=291 refused=90 errors_in_window=0 games_over=6 
+[2026-12-13T01:54:48Z] spend: 0.772 USD of 10 USD
+[2026-12-13T01:55:04Z] quota: function calls 70316 + bound 8161 of 500000; Realtime messages 212630 + bound 25440 of 2000000
+[2026-12-13T01:55:05Z] run: M-1-hum96-r1-sb-1 start (ceiling 0)
+[2026-12-13T01:55:53Z] M0 dropped: CLI 3.1.0 --use-api refuses sdk/ts/wasm/bots.wasm.gz outside the source root (deploy-M0-failed.txt); the brief says stop on the row; project deleted
+load: M-1-hum96-r1-sb-1 rc=0 moves_per_s=27.4 move_p99_ms=1456.47 push_p99_ms=2445.55 push_lost=0 errors_in_window=32 
+	
+[2026-12-13T01:56:49Z] M1 dropped: the same refusal (foolish/sdk/ts/wasm/bots.wasm.gz outside the source root, deploy-M1-failed.txt); project deleted
+[2026-12-13T01:57:53Z] sb: M-5 published (foolish-bench-M-5)
+[2026-12-13T01:58:03Z] run: M-1-hum96-r1-sb-1 end; fn calls 3479, Realtime messages 14782; spend 0.804 USD
+[2026-12-13T01:58:03Z] spend: 0.804 USD of 10 USD
+[2026-12-13T01:58:20Z] quota: function calls 73806 + bound 8161 of 500000; Realtime messages 227412 + bound 25440 of 2000000
+[2026-12-13T01:58:20Z] run: M-1-hum96-r2-sb-1 start (ceiling 0)
+load: M-1-hum96-r2-sb-1 rc=0 moves_per_s=18.7 move_p99_ms=667.74 push_p99_ms=3173.37 push_lost=0 errors_in_window=38 
+	
+[2026-12-13T02:01:14Z] run: M-1-hum96-r2-sb-1 end; fn calls 2545, Realtime messages 12115; spend 0.836 USD
+[2026-12-13T02:01:14Z] spend: 0.836 USD of 10 USD
+[2026-12-13T02:01:30Z] quota: function calls 76360 + bound 3319 of 500000; Realtime messages 239527 + bound 10260 of 2000000
+[2026-12-13T02:01:30Z] run: M-1-hum40-r1-sb-1 start (ceiling 0)
+load: M-1-hum40-r1-sb-1 rc=0 moves_per_s=14.1 move_p99_ms=1249.88 push_p99_ms=2371.01 push_lost=0 errors_in_window=8 
+	
+[2026-12-13T02:04:55Z] run: M-1-hum40-r1-sb-1 end; fn calls 1743, Realtime messages 8655; spend 0.872 USD
+[2026-12-13T02:04:55Z] spend: 0.872 USD of 10 USD
+[2026-12-13T02:05:11Z] quota: function calls 78111 + bound 3319 of 500000; Realtime messages 248182 + bound 12982 of 2000000
+[2026-12-13T02:05:11Z] run: M-1-hum40-r2-sb-1 start (ceiling 0)
+load: M-1-hum40-r2-sb-1 rc=0 moves_per_s=5.7 move_p99_ms=778.71 push_p99_ms=2905.03 push_lost=0 errors_in_window=27 
+	
+[2026-12-13T02:07:54Z] run: M-1-hum40-r2-sb-1 end; fn calls 827, Realtime messages 3835; spend 0.901 USD
+[2026-12-13T02:08:39Z] M-1 note: failed joins are the server answer 400 "Error loading complete game: PGRST116 0 rows" (function_logs, 24 in hum96-r2-sb-1); executeWithGameLock waits up to 6.7 s; each failed join counts twice in err_run_join (ad_sbpack.c and bh_core.c)
+[2026-12-13T02:08:39Z] spend: 0.909 USD of 10 USD
+[2026-12-13T02:09:01Z] quota: function calls 78950 + bound 10557 of 500000; Realtime messages 252017 + bound 32647 of 2000000
+[2026-12-13T02:09:01Z] run: M-1-sat40-r1-sb-1 start (ceiling 500)
+load: M-1-sat40-r1-sb-1 rc=0 moves_per_s=21.4 move_p99_ms=20192.94 push_p99_ms=25234.96 push_lost=0 errors_in_window=4 
+	
+[2026-12-13T02:11:41Z] run: M-1-sat40-r1-sb-1 end; fn calls 2703, Realtime messages 11068; spend 0.938 USD
+[2026-12-13T02:11:42Z] spend: 0.938 USD of 10 USD
+[2026-12-13T02:11:59Z] quota: function calls 81662 + bound 10557 of 500000; Realtime messages 263085 + bound 32647 of 2000000
+[2026-12-13T02:11:59Z] run: M-1-sat40-r2-sb-1 start (ceiling 500)
+load: M-1-sat40-r2-sb-1 rc=0 moves_per_s=49.1 move_p99_ms=3778.16 push_p99_ms=5166.77 push_lost=0 errors_in_window=8 
+	
+[2026-12-13T02:14:47Z] run: M-1-sat40-r2-sb-1 end; fn calls 5534, Realtime messages 19201; spend 0.969 USD
+[2026-12-13T02:14:47Z] spend: 0.969 USD of 10 USD
+[2026-12-13T02:15:13Z] quota: function calls 87206 + bound 8161 of 500000; Realtime messages 282286 + bound 25440 of 2000000
+[2026-12-13T02:15:13Z] run: M-1-hum96-r1-sb-2 start (ceiling 0)
+load: M-1-hum96-r1-sb-2 rc=0 moves_per_s=21.0 move_p99_ms=4014.54 push_p99_ms=4383.79 push_lost=0 errors_in_window=20 
+	
+[2026-12-13T02:17:59Z] run: M-1-hum96-r1-sb-2 end; fn calls 2945, Realtime messages 11976; spend 1.000 USD
+[2026-12-13T02:17:59Z] spend: 1.000 USD of 10 USD
+[2026-12-13T02:18:12Z] quota: function calls 90160 + bound 8161 of 500000; Realtime messages 294262 + bound 25440 of 2000000
+[2026-12-13T02:18:12Z] run: M-1-hum96-r2-sb-2 start (ceiling 0)
+load: M-1-hum96-r2-sb-2 rc=0 moves_per_s=16.9 move_p99_ms=2816.66 push_p99_ms=4455.43 push_lost=0 errors_in_window=31 
+	
+[2026-12-13T02:21:07Z] run: M-1-hum96-r2-sb-2 end; fn calls 2411, Realtime messages 11313; spend 1.031 USD
+[2026-12-13T02:21:09Z] spend: 1.031 USD of 10 USD
+[2026-12-13T02:21:24Z] quota: function calls 92578 + bound 3319 of 500000; Realtime messages 305575 + bound 12982 of 2000000
+[2026-12-13T02:21:24Z] run: M-1-hum40-r1-sb-2 start (ceiling 0)
+load: M-1-hum40-r1-sb-2 rc=0 moves_per_s=5.2 move_p99_ms=2387.01 push_p99_ms=2687.79 push_lost=4 errors_in_window=20 
+	
+[2026-12-13T02:24:48Z] run: M-1-hum40-r1-sb-2 end; fn calls 872, Realtime messages 3747; spend 1.067 USD
+[2026-12-13T02:24:48Z] spend: 1.067 USD of 10 USD
+[2026-12-13T02:25:12Z] quota: function calls 93458 + bound 3319 of 500000; Realtime messages 309322 + bound 12982 of 2000000
+[2026-12-13T02:25:12Z] run: M-1-hum40-r2-sb-2 start (ceiling 0)
+load: M-1-hum40-r2-sb-2 rc=0 moves_per_s=12.0 move_p99_ms=3499.06 push_p99_ms=4056.62 push_lost=0 errors_in_window=2 
+	
+[2026-12-13T02:28:01Z] run: M-1-hum40-r2-sb-2 end; fn calls 1688, Realtime messages 7842; spend 1.099 USD
+[2026-12-13T02:28:01Z] spend: 1.099 USD of 10 USD
+[2026-12-13T02:28:27Z] quota: function calls 95156 + bound 10557 of 500000; Realtime messages 317164 + bound 32647 of 2000000
+[2026-12-13T02:28:27Z] run: M-1-sat40-r1-sb-2 start (ceiling 500)
+load: M-1-sat40-r1-sb-2 rc=0 moves_per_s=35.1 move_p99_ms=5054.34 push_p99_ms=7546.64 push_lost=0 errors_in_window=3 
+	
+[2026-12-13T02:31:19Z] run: M-1-sat40-r1-sb-2 end; fn calls 4001, Realtime messages 14696; spend 1.131 USD
+[2026-12-13T02:31:19Z] spend: 1.131 USD of 10 USD
+[2026-12-13T02:31:33Z] quota: function calls 99167 + bound 10557 of 500000; Realtime messages 331860 + bound 32647 of 2000000
+[2026-12-13T02:31:33Z] run: M-1-sat40-r2-sb-2 start (ceiling 500)
+load: M-1-sat40-r2-sb-2 rc=0 moves_per_s=38.3 move_p99_ms=3148.55 push_p99_ms=4148.60 push_lost=9 errors_in_window=7 
+	
+[2026-12-13T02:34:36Z] run: M-1-sat40-r2-sb-2 end; fn calls 3953, Realtime messages 13687; spend 1.164 USD
+[2026-12-13T02:34:39Z] spend: 1.164 USD of 10 USD
+[2026-12-13T02:34:53Z] quota: function calls 103129 + bound 8161 of 500000; Realtime messages 345547 + bound 25440 of 2000000
+[2026-12-13T02:34:53Z] run: M-1-hum96-r1-sb-3 start (ceiling 0)
+load: M-1-hum96-r1-sb-3 rc=0 moves_per_s=14.7 move_p99_ms=10909.38 push_p99_ms=12334.84 push_lost=0 errors_in_window=14 
+	
+[2026-12-13T02:37:41Z] run: M-1-hum96-r1-sb-3 end; fn calls 2580, Realtime messages 9878; spend 1.194 USD
+[2026-12-13T02:37:41Z] spend: 1.194 USD of 10 USD
+[2026-12-13T02:37:58Z] quota: function calls 105717 + bound 8161 of 500000; Realtime messages 355425 + bound 25440 of 2000000
+[2026-12-13T02:37:58Z] run: M-1-hum96-r2-sb-3 start (ceiling 0)
+load: M-1-hum96-r2-sb-3 rc=0 moves_per_s=16.2 move_p99_ms=10240.32 push_p99_ms=11889.83 push_lost=0 errors_in_window=27 
+	
+[2026-12-13T02:40:58Z] run: M-1-hum96-r2-sb-3 end; fn calls 2358, Realtime messages 10836; spend 1.226 USD
+[2026-12-13T02:40:58Z] spend: 1.226 USD of 10 USD
+[2026-12-13T02:41:14Z] quota: function calls 108085 + bound 3319 of 500000; Realtime messages 366261 + bound 12982 of 2000000
+[2026-12-13T02:41:14Z] run: M-1-hum40-r1-sb-3 start (ceiling 0)
+load: M-1-hum40-r1-sb-3 rc=0 moves_per_s=13.5 move_p99_ms=4008.80 push_p99_ms=4634.81 push_lost=0 errors_in_window=6 
+	
+[2026-12-13T02:44:04Z] run: M-1-hum40-r1-sb-3 end; fn calls 1692, Realtime messages 8191; spend 1.257 USD
+[2026-12-13T02:44:04Z] spend: 1.257 USD of 10 USD
+[2026-12-13T02:44:20Z] quota: function calls 109785 + bound 3319 of 500000; Realtime messages 374452 + bound 12982 of 2000000
+[2026-12-13T02:44:20Z] run: M-1-hum40-r2-sb-3 start (ceiling 0)
+load: M-1-hum40-r2-sb-3 rc=0 moves_per_s=7.1 move_p99_ms=2070.10 push_p99_ms=3090.66 push_lost=0 errors_in_window=21 
+	
+[2026-12-13T02:47:03Z] run: M-1-hum40-r2-sb-3 end; fn calls 995, Realtime messages 4661; spend 1.286 USD
+[2026-12-13T02:47:14Z] spend: 1.288 USD of 10 USD
+[2026-12-13T02:47:28Z] quota: function calls 110790 + bound 10557 of 500000; Realtime messages 379113 + bound 32647 of 2000000
+[2026-12-13T02:47:28Z] run: M-1-sat40-r1-sb-3 start (ceiling 500)
+load: M-1-sat40-r1-sb-3 rc=0 moves_per_s=26.7 move_p99_ms=12856.69 push_p99_ms=18437.95 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T02:50:11Z] run: M-1-sat40-r1-sb-3 end; fn calls 3123, Realtime messages 12885; spend 1.317 USD
+[2026-12-13T02:50:11Z] spend: 1.317 USD of 10 USD
+[2026-12-13T02:50:23Z] quota: function calls 113922 + bound 10557 of 500000; Realtime messages 391998 + bound 32647 of 2000000
+[2026-12-13T02:50:23Z] run: M-1-sat40-r2-sb-3 start (ceiling 500)
+load: M-1-sat40-r2-sb-3 rc=0 moves_per_s=20.8 move_p99_ms=4949.41 push_p99_ms=5940.70 push_lost=24 errors_in_window=1 
+	
+[2026-12-13T02:53:35Z] run: M-1-sat40-r2-sb-3 end; fn calls 2428, Realtime messages 8549; spend 1.350 USD
+[2026-12-13T02:53:54Z] run: stack sb pulled; 76 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-1 (jdxozodkamkwdwqdlflg) deleted at 2026-12-13T02:54:33Z
+cold_target jcglkeyuzjojmpjpykbl.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797130504894
+cold 15 400 848.847 25.319
+cold 14 400 851.762 29.517
+cold 4 400 852.032 25.470
+cold 8 400 852.453 27.210
+cold 9 400 852.569 22.195
+cold 7 400 852.546 34.785
+cold 10 400 852.551 35.473
+cold 13 400 853.060 21.932
+cold 3 400 853.085 23.750
+cold 0 400 853.269 18.262
+cold 19 400 854.236 29.257
+cold 18 400 856.072 27.722
+cold 6 400 856.075 26.825
+cold 17 400 856.335 25.948
+cold 12 400 856.458 25.293
+cold 1 400 856.948 27.177
+cold 5 400 857.093 34.587
+cold 16 400 859.122 27.873
+cold 2 400 859.827 26.598
+cold 11 400 875.752 35.240
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T02:56:08Z] run: cold M-5 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-5.txt
+load: M-5-sat1-r1-sb-one1 rc=0 moves_per_s=2.4 move_p99_ms=1139.66 push_p99_ms=1271.61 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T02:57:40Z] sb: M-4 published (foolish-bench-M-4)
+[2026-12-13T02:58:07Z] run: M-5-sat1-r1-sb-one1: moves_applied=83 refused=28 errors_in_window=0 games_over=0 
+load: M-5-sat1-r1-sb-one2 rc=0 moves_per_s=2.0 move_p99_ms=1509.27 push_p99_ms=2239.61 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T03:02:27Z] run: M-5-sat1-r1-sb-one2: moves_applied=307 refused=105 errors_in_window=0 games_over=4 
+[2026-12-13T03:02:39Z] spend: 1.439 USD of 10 USD
+[2026-12-13T03:02:51Z] quota: function calls 117141 + bound 8161 of 500000; Realtime messages 402758 + bound 25440 of 2000000
+[2026-12-13T03:02:51Z] run: M-5-hum96-r1-sb-1 start (ceiling 0)
+load: M-5-hum96-r1-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=15 
+	
+[2026-12-13T03:06:08Z] run: M-5-hum96-r1-sb-1 end; fn calls 1525, Realtime messages 2104; spend 1.474 USD
+[2026-12-13T03:06:09Z] spend: 1.474 USD of 10 USD
+[2026-12-13T03:06:27Z] quota: function calls 118666 + bound 8161 of 500000; Realtime messages 404862 + bound 25440 of 2000000
+[2026-12-13T03:06:27Z] run: M-5-hum96-r2-sb-1 start (ceiling 0)
+load: M-5-hum96-r2-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=8 
+	
+[2026-12-13T03:10:04Z] run: M-5-hum96-r2-sb-1 end; fn calls 1461, Realtime messages 1884; spend 1.512 USD
+[2026-12-13T03:10:04Z] spend: 1.512 USD of 10 USD
+[2026-12-13T03:10:19Z] quota: function calls 120128 + bound 3319 of 500000; Realtime messages 406746 + bound 12982 of 2000000
+[2026-12-13T03:10:19Z] run: M-5-hum40-r1-sb-1 start (ceiling 0)
+load: M-5-hum40-r1-sb-1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=3 
+	
+[2026-12-13T03:13:40Z] run: M-5-hum40-r1-sb-1 end; fn calls 586, Realtime messages 780; spend 1.548 USD
+[2026-12-13T03:13:40Z] spend: 1.548 USD of 10 USD
+[2026-12-13T03:13:51Z] quota: function calls 120718 + bound 3319 of 500000; Realtime messages 407526 + bound 12982 of 2000000
+[2026-12-13T03:13:51Z] run: M-5-hum40-r2-sb-1 start (ceiling 0)
+load: M-5-hum40-r2-sb-1 rc=0 moves_per_s=0.9 move_p99_ms=4014.30 push_p99_ms=4592.65 push_lost=0 errors_in_window=6 
+	
+[2026-12-13T03:16:34Z] run: M-5-hum40-r2-sb-1 end; fn calls 829, Realtime messages 1327; spend 1.576 USD
+[2026-12-13T03:17:16Z] M-5 note: under hum96 and hum40 the functions take up to 88 s (start p99 65 s, bot_bump p99 45 s); few games start inside the 60 s window, so moves/s is near 0. The one game (2 seats) played. Between runs the db is idle (pg_stat_activity); games left by earlier runs: 249 playing, 25 waiting
+[2026-12-13T03:17:16Z] spend: 1.583 USD of 10 USD
+[2026-12-13T03:17:30Z] quota: function calls 121547 + bound 10557 of 500000; Realtime messages 408853 + bound 32647 of 2000000
+[2026-12-13T03:17:30Z] run: M-5-sat40-r1-sb-1 start (ceiling 500)
+load: M-5-sat40-r1-sb-1 rc=0 moves_per_s=8.6 move_p99_ms=9285.16 push_p99_ms=13402.53 push_lost=0 errors_in_window=12 
+	
+[2026-12-13T03:20:12Z] run: M-5-sat40-r1-sb-1 end; fn calls 1909, Realtime messages 4617; spend 1.612 USD
+[2026-12-13T03:20:12Z] spend: 1.612 USD of 10 USD
+[2026-12-13T03:20:24Z] quota: function calls 123457 + bound 10557 of 500000; Realtime messages 413470 + bound 32647 of 2000000
+[2026-12-13T03:20:24Z] run: M-5-sat40-r2-sb-1 start (ceiling 500)
+load: M-5-sat40-r2-sb-1 rc=0 moves_per_s=3.1 move_p99_ms=3237.28 push_p99_ms=5211.26 push_lost=0 errors_in_window=18 
+	
+[2026-12-13T03:23:06Z] run: M-5-sat40-r2-sb-1 end; fn calls 1061, Realtime messages 2077; spend 1.640 USD
+[2026-12-13T03:23:06Z] spend: 1.640 USD of 10 USD
+[2026-12-13T03:23:21Z] quota: function calls 124518 + bound 8161 of 500000; Realtime messages 415547 + bound 25440 of 2000000
+[2026-12-13T03:23:21Z] run: M-5-hum96-r1-sb-2 start (ceiling 0)
+load: M-5-hum96-r1-sb-2 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=4 
+	
+[2026-12-13T03:30:05Z] run: M-5-hum96-r1-sb-2 end; fn calls 748, Realtime messages 1032; spend 1.709 USD
+[2026-12-13T03:30:05Z] spend: 1.709 USD of 10 USD
+[2026-12-13T03:30:22Z] quota: function calls 125266 + bound 8161 of 500000; Realtime messages 416579 + bound 25440 of 2000000
+[2026-12-13T03:30:22Z] run: M-5-hum96-r2-sb-2 start (ceiling 0)
+load: M-5-hum96-r2-sb-2 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=0 
+	
+[2026-12-13T03:34:19Z] run: M-5-hum96-r2-sb-2 end; fn calls 955, Realtime messages 1168; spend 1.751 USD
+[2026-12-13T03:34:26Z] spend: 1.752 USD of 10 USD
+[2026-12-13T03:34:43Z] quota: function calls 126225 + bound 3319 of 500000; Realtime messages 417747 + bound 12982 of 2000000
+[2026-12-13T03:34:43Z] run: M-5-hum40-r1-sb-2 start (ceiling 0)
+load: M-5-hum40-r1-sb-2 rc=0 moves_per_s=0.1 move_p99_ms=34630.83 push_p99_ms=34578.60 push_lost=0 errors_in_window=5 
+	
+[2026-12-13T03:37:28Z] run: M-5-hum40-r1-sb-2 end; fn calls 737, Realtime messages 1321; spend 1.782 USD
+[2026-12-13T03:37:28Z] spend: 1.782 USD of 10 USD
+[2026-12-13T03:37:45Z] quota: function calls 126963 + bound 3319 of 500000; Realtime messages 419068 + bound 12982 of 2000000
+[2026-12-13T03:37:45Z] run: M-5-hum40-r2-sb-2 start (ceiling 0)
+load: M-5-hum40-r2-sb-2 rc=0 moves_per_s=0.4 move_p99_ms=2535.49 push_p99_ms=2450.52 push_lost=0 errors_in_window=13 
+	
+[2026-12-13T03:40:33Z] run: M-5-hum40-r2-sb-2 end; fn calls 793, Realtime messages 1147; spend 1.812 USD
+[2026-12-13T03:40:43Z] spend: 1.813 USD of 10 USD
+[2026-12-13T03:40:58Z] quota: function calls 127760 + bound 10557 of 500000; Realtime messages 420215 + bound 32647 of 2000000
+[2026-12-13T03:40:58Z] run: M-5-sat40-r1-sb-2 start (ceiling 500)
+load: M-5-sat40-r1-sb-2 rc=0 moves_per_s=3.5 move_p99_ms=5076.27 push_p99_ms=6571.28 push_lost=2 errors_in_window=9 
+	
+[2026-12-13T03:43:48Z] run: M-5-sat40-r1-sb-2 end; fn calls 1167, Realtime messages 2313; spend 1.844 USD
+[2026-12-13T03:43:48Z] spend: 1.844 USD of 10 USD
+[2026-12-13T03:44:03Z] quota: function calls 128928 + bound 10557 of 500000; Realtime messages 422528 + bound 32647 of 2000000
+[2026-12-13T03:44:03Z] run: M-5-sat40-r2-sb-2 start (ceiling 500)
+load: M-5-sat40-r2-sb-2 rc=0 moves_per_s=1.2 move_p99_ms=15131.55 push_p99_ms=29988.15 push_lost=7 errors_in_window=10 
+	
+[2026-12-13T03:46:57Z] run: M-5-sat40-r2-sb-2 end; fn calls 812, Realtime messages 1329; spend 1.875 USD
+[2026-12-13T03:47:03Z] spend: 1.876 USD of 10 USD
+[2026-12-13T03:47:22Z] quota: function calls 129740 + bound 8161 of 500000; Realtime messages 423857 + bound 25440 of 2000000
+[2026-12-13T03:47:22Z] run: M-5-hum96-r1-sb-3 start (ceiling 0)
+load: M-5-hum96-r1-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=5 
+	
+[2026-12-13T03:50:37Z] run: M-5-hum96-r1-sb-3 end; fn calls 1022, Realtime messages 1280; spend 1.911 USD
+[2026-12-13T03:50:37Z] spend: 1.911 USD of 10 USD
+[2026-12-13T03:50:52Z] quota: function calls 130764 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
+[2026-12-13T03:50:52Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)
+[2026-12-13T04:02:40Z] paused: the AWS CLI session expired (aws login needs Alex); run.sh stopped during M-5-hum96-r2-sb-3; M-5 and M-4 projects stay active; boxes self-terminate about 06:21Z
+[2026-12-13T04:08:52Z] spend: 2.090 USD of 10 USD
+[2026-12-13T04:09:07Z] quota: function calls 130765 + bound 8161 of 500000; Realtime messages 425137 + bound 25440 of 2000000
+[2026-12-13T04:09:07Z] run: M-5-hum96-r2-sb-3 start (ceiling 0)
+load: M-5-hum96-r2-sb-3 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=4 
+	
+[2026-12-13T04:12:29Z] run: M-5-hum96-r2-sb-3 end; fn calls 1059, Realtime messages 1406; spend 2.126 USD
+[2026-12-13T04:12:29Z] spend: 2.126 USD of 10 USD
+[2026-12-13T04:12:42Z] quota: function calls 131824 + bound 3319 of 500000; Realtime messages 426543 + bound 12982 of 2000000
+[2026-12-13T04:12:42Z] run: M-5-hum40-r1-sb-3 start (ceiling 0)
+load: M-5-hum40-r1-sb-3 rc=0 moves_per_s=9.1 move_p99_ms=5160.22 push_p99_ms=5153.65 push_lost=0 errors_in_window=6 
+	
+[2026-12-13T04:15:26Z] run: M-5-hum40-r1-sb-3 end; fn calls 1627, Realtime messages 4179; spend 2.155 USD
+[2026-12-13T04:16:01Z] spend: 2.160 USD of 10 USD
+[2026-12-13T04:16:18Z] quota: function calls 133451 + bound 3319 of 500000; Realtime messages 430722 + bound 12982 of 2000000
+[2026-12-13T04:16:18Z] run: M-5-hum40-r2-sb-3 start (ceiling 0)
+load: M-5-hum40-r2-sb-3 rc=0 moves_per_s=1.7 move_p99_ms=3960.78 push_p99_ms=4081.32 push_lost=0 errors_in_window=14 
+	
+[2026-12-13T04:19:05Z] run: M-5-hum40-r2-sb-3 end; fn calls 861, Realtime messages 1650; spend 2.191 USD
+[2026-12-13T04:19:05Z] spend: 2.191 USD of 10 USD
+[2026-12-13T04:19:19Z] quota: function calls 134312 + bound 10557 of 500000; Realtime messages 432372 + bound 32647 of 2000000
+[2026-12-13T04:19:19Z] run: M-5-sat40-r1-sb-3 start (ceiling 500)
+load: M-5-sat40-r1-sb-3 rc=0 moves_per_s=3.8 move_p99_ms=13616.78 push_p99_ms=14766.87 push_lost=0 errors_in_window=14 
+	
+[2026-12-13T04:22:07Z] run: M-5-sat40-r1-sb-3 end; fn calls 1139, Realtime messages 2212; spend 2.220 USD
+[2026-12-13T04:22:16Z] spend: 2.222 USD of 10 USD
+[2026-12-13T04:22:30Z] quota: function calls 135451 + bound 10557 of 500000; Realtime messages 434584 + bound 32647 of 2000000
+[2026-12-13T04:22:30Z] run: M-5-sat40-r2-sb-3 start (ceiling 500)
+load: M-5-sat40-r2-sb-3 rc=0 moves_per_s=6.1 move_p99_ms=4949.08 push_p99_ms=7095.23 push_lost=0 errors_in_window=10 
+	
+[2026-12-13T04:25:16Z] run: M-5-sat40-r2-sb-3 end; fn calls 1557, Realtime messages 3277; spend 2.251 USD
+[2026-12-13T04:25:30Z] run: stack sb pulled; 116 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-5 (jcglkeyuzjojmpjpykbl) deleted at 2026-12-13T04:26:20Z
+[2026-12-13T04:26:53Z] sb: M-3 published (foolish-bench-M-3)
+cold_target uzmtrbjhikmmsqchdhmf.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797136051011
+cold 6 400 775.214 22.106
+cold 15 400 775.547 26.322
+cold 19 400 775.842 32.088
+cold 10 400 775.904 21.750
+cold 2 400 776.081 26.784
+cold 16 400 776.322 33.222
+cold 9 400 776.500 23.066
+cold 11 400 776.695 22.891
+cold 0 400 776.939 26.571
+cold 4 400 777.582 30.266
+cold 18 400 777.749 31.804
+cold 7 400 778.290 21.992
+cold 12 400 778.258 29.739
+cold 8 400 778.528 31.802
+cold 14 400 779.102 27.945
+cold 17 400 782.479 24.876
+cold 13 400 782.878 25.766
+cold 1 400 785.304 25.015
+cold 5 400 790.274 22.256
+cold 3 400 792.501 31.003
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T04:28:33Z] run: cold M-4 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-4.txt
+load: M-4-sat1-r1-sb-one1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=3 
+	
+[2026-12-13T04:32:21Z] run: M-4-sat1-r1-sb-one1: moves_applied=0 refused=0 errors_in_window=3 games_over=0 
+load: M-4-sat1-r1-sb-one2 rc=0 moves_per_s=1.0 move_p99_ms=2138.51 push_p99_ms=40021.47 push_lost=0 errors_in_window=1 
+	
+[2026-12-13T04:36:19Z] run: M-4-sat1-r1-sb-one2: moves_applied=144 refused=54 errors_in_window=1 games_over=2 
+[2026-12-13T04:37:36Z] r1: Supabase CLI 2.116.0 installed in /opt/sbcli, tarball sha256 015a4575... equal to the release checksums.txt (cli_r1.txt)
+[2026-12-13T04:37:49Z] spend: 2.375 USD of 10 USD
+[2026-12-13T04:38:01Z] quota: function calls 137331 + bound 8161 of 500000; Realtime messages 438713 + bound 25440 of 2000000
+[2026-12-13T04:38:01Z] run: M-4-hum96-r1-sb-1 start (ceiling 0)
+load: M-4-hum96-r1-sb-1 rc=0 moves_per_s=10.9 move_p99_ms=29524.55 push_p99_ms=29939.30 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T04:40:44Z] run: M-4-hum96-r1-sb-1 end; fn calls 2434, Realtime messages 6741; spend 2.403 USD
+[2026-12-13T04:40:44Z] spend: 2.403 USD of 10 USD
+[2026-12-13T04:41:01Z] quota: function calls 139766 + bound 8161 of 500000; Realtime messages 445454 + bound 25440 of 2000000
+[2026-12-13T04:41:01Z] run: M-4-hum96-r2-sb-1 start (ceiling 0)
+load: M-4-hum96-r2-sb-1 rc=0 moves_per_s=16.0 move_p99_ms=18393.78 push_p99_ms=19546.65 push_lost=3 errors_in_window=0 
+	
+[2026-12-13T04:44:02Z] run: M-4-hum96-r2-sb-1 end; fn calls 3071, Realtime messages 7934; spend 2.436 USD
+[2026-12-13T04:44:11Z] spend: 2.437 USD of 10 USD
+[2026-12-13T04:44:25Z] quota: function calls 142837 + bound 3319 of 500000; Realtime messages 453388 + bound 12982 of 2000000
+[2026-12-13T04:44:25Z] run: M-4-hum40-r1-sb-1 start (ceiling 0)
+load: M-4-hum40-r1-sb-1 rc=0 moves_per_s=11.5 move_p99_ms=4636.74 push_p99_ms=4745.15 push_lost=4 errors_in_window=0 
+	
+[2026-12-13T04:47:34Z] run: M-4-hum40-r1-sb-1 end; fn calls 1752, Realtime messages 4830; spend 2.471 USD
+[2026-12-13T04:47:34Z] spend: 2.471 USD of 10 USD
+[2026-12-13T04:47:52Z] quota: function calls 144589 + bound 3319 of 500000; Realtime messages 458218 + bound 12982 of 2000000
+[2026-12-13T04:47:52Z] run: M-4-hum40-r2-sb-1 start (ceiling 0)
+load: M-4-hum40-r2-sb-1 rc=0 moves_per_s=9.4 move_p99_ms=9900.84 push_p99_ms=10041.37 push_lost=1 errors_in_window=0 
+	
+[2026-12-13T04:50:40Z] run: M-4-hum40-r2-sb-1 end; fn calls 1624, Realtime messages 4230; spend 2.501 USD
+[2026-12-13T04:50:40Z] spend: 2.501 USD of 10 USD
+[2026-12-13T04:50:56Z] quota: function calls 146213 + bound 10557 of 500000; Realtime messages 462448 + bound 32647 of 2000000
+[2026-12-13T04:50:56Z] run: M-4-sat40-r1-sb-1 start (ceiling 500)
+load: M-4-sat40-r1-sb-1 rc=0 moves_per_s=12.1 move_p99_ms=14603.28 push_p99_ms=19728.85 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T04:53:53Z] run: M-4-sat40-r1-sb-1 end; fn calls 2349, Realtime messages 5588; spend 2.533 USD
+[2026-12-13T04:54:03Z] spend: 2.534 USD of 10 USD
+[2026-12-13T04:54:21Z] quota: function calls 148562 + bound 10557 of 500000; Realtime messages 468036 + bound 32647 of 2000000
+[2026-12-13T04:54:21Z] run: M-4-sat40-r2-sb-1 start (ceiling 500)
+load: M-4-sat40-r2-sb-1 rc=0 moves_per_s=17.9 move_p99_ms=5432.71 push_p99_ms=6082.08 push_lost=4 errors_in_window=0 
+	
+[2026-12-13T04:57:12Z] run: M-4-sat40-r2-sb-1 end; fn calls 2769, Realtime messages 6834; spend 2.565 USD
+[2026-12-13T04:57:12Z] spend: 2.565 USD of 10 USD
+[2026-12-13T04:57:32Z] quota: function calls 151331 + bound 8161 of 500000; Realtime messages 474870 + bound 25440 of 2000000
+[2026-12-13T04:57:32Z] run: M-4-hum96-r1-sb-2 start (ceiling 0)
+load: M-4-hum96-r1-sb-2 rc=0 moves_per_s=11.9 move_p99_ms=12923.42 push_p99_ms=13984.67 push_lost=6 errors_in_window=0 
+	
+[2026-12-13T05:00:26Z] run: M-4-hum96-r1-sb-2 end; fn calls 2373, Realtime messages 6507; spend 2.597 USD
+[2026-12-13T05:00:26Z] spend: 2.597 USD of 10 USD
+[2026-12-13T05:00:45Z] quota: function calls 153705 + bound 8161 of 500000; Realtime messages 481377 + bound 25440 of 2000000
+[2026-12-13T05:00:45Z] run: M-4-hum96-r2-sb-2 start (ceiling 0)
+load: M-4-hum96-r2-sb-2 rc=0 moves_per_s=5.1 move_p99_ms=31610.94 push_p99_ms=33293.82 push_lost=0 errors_in_window=2 
+	
+[2026-12-13T05:03:35Z] run: M-4-hum96-r2-sb-2 end; fn calls 1752, Realtime messages 4939; spend 2.628 USD
+[2026-12-13T05:03:45Z] spend: 2.630 USD of 10 USD
+[2026-12-13T05:04:01Z] quota: function calls 155457 + bound 3319 of 500000; Realtime messages 486316 + bound 12982 of 2000000
+[2026-12-13T05:04:01Z] run: M-4-hum40-r1-sb-2 start (ceiling 0)
+load: M-4-hum40-r1-sb-2 rc=0 moves_per_s=4.5 move_p99_ms=21809.96 push_p99_ms=22225.11 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:06:49Z] run: M-4-hum40-r1-sb-2 end; fn calls 1035, Realtime messages 2814; spend 2.660 USD
+[2026-12-13T05:06:49Z] spend: 2.660 USD of 10 USD
+[2026-12-13T05:07:05Z] quota: function calls 156493 + bound 3319 of 500000; Realtime messages 489130 + bound 12982 of 2000000
+[2026-12-13T05:07:05Z] run: M-4-hum40-r2-sb-2 start (ceiling 0)
+load: M-4-hum40-r2-sb-2 rc=0 moves_per_s=8.8 move_p99_ms=6465.93 push_p99_ms=7675.55 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:09:55Z] run: M-4-hum40-r2-sb-2 end; fn calls 1542, Realtime messages 4113; spend 2.690 USD
+[2026-12-13T05:09:55Z] spend: 2.690 USD of 10 USD
+[2026-12-13T05:10:10Z] quota: function calls 158035 + bound 10557 of 500000; Realtime messages 493243 + bound 32647 of 2000000
+[2026-12-13T05:10:10Z] run: M-4-sat40-r1-sb-2 start (ceiling 500)
+load: M-4-sat40-r1-sb-2 rc=0 moves_per_s=1.5 move_p99_ms=10281.01 push_p99_ms=11839.42 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:12:55Z] run: M-4-sat40-r1-sb-2 end; fn calls 644, Realtime messages 1699; spend 2.720 USD
+[2026-12-13T05:13:01Z] spend: 2.721 USD of 10 USD
+[2026-12-13T05:13:19Z] quota: function calls 158679 + bound 10557 of 500000; Realtime messages 494942 + bound 32647 of 2000000
+[2026-12-13T05:13:19Z] run: M-4-sat40-r2-sb-2 start (ceiling 500)
+load: M-4-sat40-r2-sb-2 rc=0 moves_per_s=17.2 move_p99_ms=9846.39 push_p99_ms=12334.00 push_lost=5 errors_in_window=0 
+	
+[2026-12-13T05:16:02Z] run: M-4-sat40-r2-sb-2 end; fn calls 2730, Realtime messages 6399; spend 2.750 USD
+[2026-12-13T05:16:02Z] spend: 2.750 USD of 10 USD
+[2026-12-13T05:16:17Z] quota: function calls 161410 + bound 8161 of 500000; Realtime messages 501341 + bound 25440 of 2000000
+[2026-12-13T05:16:17Z] run: M-4-hum96-r1-sb-3 start (ceiling 0)
+load: M-4-hum96-r1-sb-3 rc=0 moves_per_s=3.8 move_p99_ms=1472.96 push_p99_ms=1885.02 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:19:25Z] run: M-4-hum96-r1-sb-3 end; fn calls 1457, Realtime messages 3989; spend 2.784 USD
+[2026-12-13T05:19:25Z] spend: 2.784 USD of 10 USD
+[2026-12-13T05:19:50Z] quota: function calls 162869 + bound 8161 of 500000; Realtime messages 505330 + bound 25440 of 2000000
+[2026-12-13T05:19:50Z] run: M-4-hum96-r2-sb-3 start (ceiling 0)
+load: M-4-hum96-r2-sb-3 rc=0 moves_per_s=3.1 move_p99_ms=36754.53 push_p99_ms=43613.26 push_lost=0 errors_in_window=3 
+	
+[2026-12-13T05:22:50Z] run: M-4-hum96-r2-sb-3 end; fn calls 1368, Realtime messages 3959; spend 2.817 USD
+[2026-12-13T05:22:55Z] spend: 2.818 USD of 10 USD
+[2026-12-13T05:23:13Z] quota: function calls 164239 + bound 3319 of 500000; Realtime messages 509289 + bound 12982 of 2000000
+[2026-12-13T05:23:13Z] run: M-4-hum40-r1-sb-3 start (ceiling 0)
+load: M-4-hum40-r1-sb-3 rc=0 moves_per_s=10.1 move_p99_ms=10185.82 push_p99_ms=10518.96 push_lost=3 errors_in_window=0 
+	
+[2026-12-13T05:26:04Z] run: M-4-hum40-r1-sb-3 end; fn calls 1623, Realtime messages 4439; spend 2.849 USD
+[2026-12-13T05:26:04Z] spend: 2.849 USD of 10 USD
+[2026-12-13T05:26:17Z] quota: function calls 165862 + bound 3319 of 500000; Realtime messages 513728 + bound 12982 of 2000000
+[2026-12-13T05:26:17Z] run: M-4-hum40-r2-sb-3 start (ceiling 0)
+load: M-4-hum40-r2-sb-3 rc=0 moves_per_s=7.2 move_p99_ms=11687.89 push_p99_ms=12293.45 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T05:29:11Z] run: M-4-hum40-r2-sb-3 end; fn calls 1345, Realtime messages 3515; spend 2.880 USD
+[2026-12-13T05:29:12Z] spend: 2.880 USD of 10 USD
+[2026-12-13T05:29:29Z] quota: function calls 167207 + bound 10557 of 500000; Realtime messages 517243 + bound 32647 of 2000000
+[2026-12-13T05:29:29Z] run: M-4-sat40-r1-sb-3 start (ceiling 500)
+load: M-4-sat40-r1-sb-3 rc=0 moves_per_s=8.0 move_p99_ms=11425.02 push_p99_ms=17144.70 push_lost=15 errors_in_window=0 
+	
+[2026-12-13T05:32:19Z] run: M-4-sat40-r1-sb-3 end; fn calls 1539, Realtime messages 3596; spend 2.910 USD
+[2026-12-13T05:32:29Z] spend: 2.912 USD of 10 USD
+[2026-12-13T05:32:47Z] quota: function calls 168747 + bound 10557 of 500000; Realtime messages 520839 + bound 32647 of 2000000
+[2026-12-13T05:32:47Z] run: M-4-sat40-r2-sb-3 start (ceiling 500)
+load: M-4-sat40-r2-sb-3 rc=0 moves_per_s=11.5 move_p99_ms=11612.55 push_p99_ms=16577.89 push_lost=5 errors_in_window=0 
+	
+[2026-12-13T05:35:39Z] run: M-4-sat40-r2-sb-3 end; fn calls 2087, Realtime messages 4773; spend 2.943 USD
+[2026-12-13T05:35:45Z] run: stack sb pulled; 156 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-4 (uzmtrbjhikmmsqchdhmf) deleted at 2026-12-13T05:36:17Z
+cold_target ffnozzzmlfehilimjgcz.supabase.co:443 path /functions/v1/create (GET, anon key) n 20 epoch_ms 1797140207904
+cold 2 400 393.283 23.533
+cold 13 400 395.379 24.472
+cold 5 400 396.228 34.881
+cold 1 400 400.286 22.384
+cold 19 400 400.487 31.029
+cold 14 400 400.884 21.510
+cold 12 400 406.411 22.836
+cold 4 400 413.816 26.487
+cold 10 400 416.116 30.173
+cold 11 400 418.128 34.317
+cold 0 400 418.556 33.582
+cold 8 400 421.911 27.490
+cold 9 400 422.370 26.601
+cold 3 400 422.444 26.118
+cold 15 400 422.493 25.857
+cold 7 400 422.615 25.596
+cold 17 400 423.214 21.523
+cold 6 400 424.362 33.110
+cold 16 400 427.578 30.735
+cold 18 400 443.850 21.386
+	bh-cold: 20 of 20 connected; go
+bh-cold: 0 of 20 requests failed
+
+[2026-12-13T05:37:15Z] sb: M0 published (foolish-bench-M0)
+[2026-12-13T05:37:53Z] run: cold M-3 done; results in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb/cold-M-3.txt
+load: M-3-sat1-r1-sb-one1 rc=0 moves_per_s=0.0 move_p99_ms=nan push_p99_ms=nan push_lost=0 errors_in_window=3 
+	
+[2026-12-13T05:41:43Z] run: M-3-sat1-r1-sb-one1: moves_applied=0 refused=0 errors_in_window=3 games_over=0 
+load: M-3-sat1-r1-sb-one2 rc=0 moves_per_s=7.7 move_p99_ms=345.14 push_p99_ms=664.41 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:45:54Z] run: M-3-sat1-r1-sb-one2: moves_applied=1150 refused=476 errors_in_window=0 games_over=14 
+[2026-12-13T05:46:07Z] note: on a fresh project the first Realtime phx_join can fail (M-2, M-4 and M-3 one game try 1); try 2 plays every time
+[2026-12-13T05:46:07Z] spend: 3.046 USD of 10 USD
+[2026-12-13T05:46:20Z] quota: function calls 173146 + bound 8161 of 500000; Realtime messages 531747 + bound 25440 of 2000000
+[2026-12-13T05:46:20Z] run: M-3-hum96-r1-sb-1 start (ceiling 0)
+load: M-3-hum96-r1-sb-1 rc=0 moves_per_s=40.7 move_p99_ms=835.41 push_p99_ms=824.15 push_lost=0 errors_in_window=1 
+	
+[2026-12-13T05:49:09Z] run: M-3-hum96-r1-sb-1 end; fn calls 5103, Realtime messages 15894; spend 3.076 USD
+[2026-12-13T05:49:09Z] spend: 3.076 USD of 10 USD
+[2026-12-13T05:49:24Z] quota: function calls 178257 + bound 8161 of 500000; Realtime messages 547641 + bound 25440 of 2000000
+[2026-12-13T05:49:24Z] run: M-3-hum96-r2-sb-1 start (ceiling 0)
+load: M-3-hum96-r2-sb-1 rc=0 moves_per_s=25.5 move_p99_ms=5035.55 push_p99_ms=12156.00 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:53:14Z] run: M-3-hum96-r2-sb-1 end; fn calls 3763, Realtime messages 11006; spend 3.116 USD
+[2026-12-13T05:53:14Z] spend: 3.116 USD of 10 USD
+[2026-12-13T05:53:33Z] quota: function calls 182027 + bound 3319 of 500000; Realtime messages 558647 + bound 12982 of 2000000
+[2026-12-13T05:53:33Z] run: M-3-hum40-r1-sb-1 start (ceiling 0)
+load: M-3-hum40-r1-sb-1 rc=0 moves_per_s=15.1 move_p99_ms=7657.99 push_p99_ms=7991.14 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:56:18Z] run: M-3-hum40-r1-sb-1 end; fn calls 1951, Realtime messages 5989; spend 3.146 USD
+[2026-12-13T05:56:22Z] spend: 3.147 USD of 10 USD
+[2026-12-13T05:56:34Z] quota: function calls 183988 + bound 3319 of 500000; Realtime messages 564636 + bound 12982 of 2000000
+[2026-12-13T05:56:34Z] run: M-3-hum40-r2-sb-1 start (ceiling 0)
+load: M-3-hum40-r2-sb-1 rc=0 moves_per_s=15.3 move_p99_ms=1927.99 push_p99_ms=2049.25 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T05:59:17Z] run: M-3-hum40-r2-sb-1 end; fn calls 2065, Realtime messages 6241; spend 3.175 USD
+[2026-12-13T05:59:17Z] spend: 3.175 USD of 10 USD
+[2026-12-13T05:59:34Z] quota: function calls 186061 + bound 10557 of 500000; Realtime messages 570877 + bound 32647 of 2000000
+[2026-12-13T05:59:34Z] run: M-3-sat40-r1-sb-1 start (ceiling 500)
+load: M-3-sat40-r1-sb-1 rc=0 moves_per_s=30.2 move_p99_ms=6104.49 push_p99_ms=7610.30 push_lost=19 errors_in_window=0 
+	
+[2026-12-13T06:02:28Z] run: M-3-sat40-r1-sb-1 end; fn calls 3481, Realtime messages 10451; spend 3.207 USD
+[2026-12-13T06:02:28Z] spend: 3.207 USD of 10 USD
+[2026-12-13T06:02:45Z] quota: function calls 189552 + bound 10557 of 500000; Realtime messages 581328 + bound 32647 of 2000000
+[2026-12-13T06:02:45Z] run: M-3-sat40-r2-sb-1 start (ceiling 500)
+load: M-3-sat40-r2-sb-1 rc=0 moves_per_s=40.6 move_p99_ms=7094.48 push_p99_ms=10184.42 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:05:29Z] run: M-3-sat40-r2-sb-1 end; fn calls 5070, Realtime messages 15046; spend 3.236 USD
+[2026-12-13T06:05:32Z] spend: 3.237 USD of 10 USD
+[2026-12-13T06:05:44Z] quota: function calls 194630 + bound 8161 of 500000; Realtime messages 596374 + bound 25440 of 2000000
+[2026-12-13T06:05:44Z] run: M-3-hum96-r1-sb-2 start (ceiling 0)
+load: M-3-hum96-r1-sb-2 rc=0 moves_per_s=26.9 move_p99_ms=8580.86 push_p99_ms=9574.04 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:08:32Z] run: M-3-hum96-r1-sb-2 end; fn calls 3908, Realtime messages 11581; spend 3.266 USD
+[2026-12-13T06:08:32Z] spend: 3.266 USD of 10 USD
+[2026-12-13T06:08:54Z] quota: function calls 198546 + bound 8161 of 500000; Realtime messages 607955 + bound 25440 of 2000000
+[2026-12-13T06:08:54Z] run: M-3-hum96-r2-sb-2 start (ceiling 0)
+load: M-3-hum96-r2-sb-2 rc=0 moves_per_s=26.3 move_p99_ms=7936.98 push_p99_ms=8775.02 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:11:55Z] run: M-3-hum96-r2-sb-2 end; fn calls 3893, Realtime messages 11134; spend 3.300 USD
+[2026-12-13T06:11:55Z] spend: 3.300 USD of 10 USD
+[2026-12-13T06:12:09Z] quota: function calls 202449 + bound 3319 of 500000; Realtime messages 619089 + bound 12982 of 2000000
+[2026-12-13T06:12:09Z] run: M-3-hum40-r1-sb-2 start (ceiling 0)
+load: M-3-hum40-r1-sb-2 rc=0 moves_per_s=14.7 move_p99_ms=6942.55 push_p99_ms=7074.98 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:14:52Z] run: M-3-hum40-r1-sb-2 end; fn calls 1994, Realtime messages 5994; spend 3.329 USD
+[2026-12-13T06:15:02Z] spend: 3.330 USD of 10 USD
+[2026-12-13T06:15:18Z] quota: function calls 204453 + bound 3319 of 500000; Realtime messages 625083 + bound 12982 of 2000000
+[2026-12-13T06:15:18Z] run: M-3-hum40-r2-sb-2 start (ceiling 0)
+load: M-3-hum40-r2-sb-2 rc=0 moves_per_s=13.6 move_p99_ms=2744.56 push_p99_ms=2983.33 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:18:05Z] run: M-3-hum40-r2-sb-2 end; fn calls 1869, Realtime messages 5482; spend 3.360 USD
+[2026-12-13T06:18:05Z] spend: 3.360 USD of 10 USD
+[2026-12-13T06:18:20Z] quota: function calls 206331 + bound 10557 of 500000; Realtime messages 630565 + bound 32647 of 2000000
+[2026-12-13T06:18:20Z] run: M-3-sat40-r1-sb-2 start (ceiling 500)
+load: M-3-sat40-r1-sb-2 rc=0 moves_per_s=25.4 move_p99_ms=5509.08 push_p99_ms=7295.56 push_lost=15 errors_in_window=0 
+	
+[2026-12-13T06:21:15Z] run: M-3-sat40-r1-sb-2 end; fn calls 3046, Realtime messages 8646; spend 3.391 USD
+[2026-12-13T06:21:15Z] spend: 3.391 USD of 10 USD
+[2026-12-13T06:21:34Z] quota: function calls 209385 + bound 10557 of 500000; Realtime messages 639211 + bound 32647 of 2000000
+[2026-12-13T06:21:34Z] run: M-3-sat40-r2-sb-2 start (ceiling 500)
+load: M-3-sat40-r2-sb-2 rc=0 moves_per_s=29.3 move_p99_ms=3163.41 push_p99_ms=4516.38 push_lost=2 errors_in_window=0 
+	
+[2026-12-13T06:25:22Z] run: M-3-sat40-r2-sb-2 end; fn calls 3359, Realtime messages 10053; spend 3.432 USD
+[2026-12-13T06:25:33Z] spend: 3.434 USD of 10 USD
+[2026-12-13T06:25:51Z] quota: function calls 212754 + bound 8161 of 500000; Realtime messages 649264 + bound 25440 of 2000000
+[2026-12-13T06:25:51Z] run: M-3-hum96-r1-sb-3 start (ceiling 0)
+load: M-3-hum96-r1-sb-3 rc=0 moves_per_s=17.8 move_p99_ms=24384.47 push_p99_ms=24436.93 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:28:34Z] run: M-3-hum96-r1-sb-3 end; fn calls 2976, Realtime messages 8768; spend 3.463 USD
+[2026-12-13T06:28:34Z] spend: 3.463 USD of 10 USD
+[2026-12-13T06:28:53Z] quota: function calls 215738 + bound 8161 of 500000; Realtime messages 658032 + bound 25440 of 2000000
+[2026-12-13T06:28:53Z] run: M-3-hum96-r2-sb-3 start (ceiling 0)
+load: M-3-hum96-r2-sb-3 rc=0 moves_per_s=23.9 move_p99_ms=4549.36 push_p99_ms=5520.48 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:31:48Z] run: M-3-hum96-r2-sb-3 end; fn calls 3615, Realtime messages 10477; spend 3.495 USD
+[2026-12-13T06:31:48Z] spend: 3.495 USD of 10 USD
+[2026-12-13T06:32:05Z] quota: function calls 219361 + bound 3319 of 500000; Realtime messages 668509 + bound 12982 of 2000000
+[2026-12-13T06:32:05Z] run: M-3-hum40-r1-sb-3 start (ceiling 0)
+load: M-3-hum40-r1-sb-3 rc=0 moves_per_s=15.4 move_p99_ms=3801.32 push_p99_ms=4146.39 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:34:48Z] run: M-3-hum40-r1-sb-3 end; fn calls 2008, Realtime messages 6117; spend 3.525 USD
+[2026-12-13T06:34:53Z] spend: 3.525 USD of 10 USD
+[2026-12-13T06:35:11Z] quota: function calls 221378 + bound 3319 of 500000; Realtime messages 674626 + bound 12982 of 2000000
+[2026-12-13T06:35:11Z] run: M-3-hum40-r2-sb-3 start (ceiling 0)
+load: M-3-hum40-r2-sb-3 rc=0 moves_per_s=13.7 move_p99_ms=2571.27 push_p99_ms=2730.79 push_lost=0 errors_in_window=0 
+	
+[2026-12-13T06:38:06Z] run: M-3-hum40-r2-sb-3 end; fn calls 1871, Realtime messages 5539; spend 3.557 USD
+[2026-12-13T06:38:06Z] spend: 3.557 USD of 10 USD
+[2026-12-13T06:38:20Z] quota: function calls 223259 + bound 10557 of 500000; Realtime messages 680165 + bound 32647 of 2000000
+[2026-12-13T06:38:20Z] run: M-3-sat40-r1-sb-3 start (ceiling 500)
+load: M-3-sat40-r1-sb-3 rc=0 moves_per_s=24.0 move_p99_ms=4369.72 push_p99_ms=5309.88 push_lost=14 errors_in_window=0 
+	
+[2026-12-13T06:41:23Z] run: M-3-sat40-r1-sb-3 end; fn calls 2887, Realtime messages 8225; spend 3.589 USD
+[2026-12-13T06:41:23Z] spend: 3.589 USD of 10 USD
+[2026-12-13T06:41:37Z] quota: function calls 226154 + bound 10557 of 500000; Realtime messages 688390 + bound 32647 of 2000000
+[2026-12-13T06:41:37Z] run: M-3-sat40-r2-sb-3 start (ceiling 500)
+load: M-3-sat40-r2-sb-3 rc=0 moves_per_s=25.6 move_p99_ms=4930.42 push_p99_ms=5696.59 push_lost=14 errors_in_window=0 
+	
+[2026-12-13T06:44:48Z] run: M-3-sat40-r2-sb-3 end; fn calls 2912, Realtime messages 8602; spend 3.623 USD
+[2026-12-13T06:45:11Z] run: stack sb pulled; 196 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+sb_hosted: foolish-bench-M-3 (ffnozzzmlfehilimjgcz) deleted at 2026-12-13T06:45:47Z
+[2026-12-13T06:46:04Z] run: boxdeploy M0: tree 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050 (128M), workdir ./server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+tree sha256 738dc26a8b05f18033c730fcad83f94c72a8e2b1328fbd6a59d4c8f5024ef050
+deploy rc 1
+Uploading asset (action): supabase/functions/action/deno.json
+Deploying Function: bot-heartbeat
+Uploading asset (bot-heartbeat): supabase/functions/bot-heartbeat/deno.json
+Deploying Function: create
+Uploading asset (create): supabase/functions/create/deno.json
+Deploying Function: delete-account
+Uploading asset (delete-account): supabase/functions/delete-account/deno.json
+Deploying Function: meta
+Uploading asset (meta): supabase/functions/meta/deno.json
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M0/tree/sdk/ts/wasm/bots.wasm.gz
+Try rerunning the command with --debug to troubleshoot the error.
+	delete failed: s3://foolish-bench-sb-19c5fd/secret/token-M0 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-19c5fd/i-08e1b0c45c24c583e is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-19c5fd/secret/token-M0" because no identity-based policy allows the s3:DeleteObject action
+failed to run commands: exit status 1
+[2026-12-13T06:46:31Z] run: r1: Failed
+[2026-12-13T06:46:32Z] run: boxdeploy M0 rc 1
+[2026-12-13T06:47:24Z] sb: M1 published (foolish-bench-M1)
+[2026-12-13T06:47:51Z] run: boxdeploy M1: tree 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b (192M), workdir foolish/server/impls
+cli 2.116.0 sha256 d34c1b1c880d15142d4641068d96db342b739b25c37beecf3455a0112457d9ce
+tree sha256 12b238b072067c55d6d7127761ee2f9addc67f9a662e29bbdb88fae0553e547b
+deploy rc 1
+Uploading asset (action): supabase/functions/action/deno.json
+Deploying Function: bot-heartbeat
+Uploading asset (bot-heartbeat): supabase/functions/bot-heartbeat/deno.json
+Deploying Function: create
+Uploading asset (create): supabase/functions/create/deno.json
+Deploying Function: delete-account
+Uploading asset (delete-account): supabase/functions/delete-account/deno.json
+Deploying Function: meta
+Uploading asset (meta): supabase/functions/meta/deno.json
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+refusing to upload asset outside source root: /opt/bhdeploy/M1/tree/foolish/sdk/ts/wasm/bots.wasm.gz
+Try rerunning the command with --debug to troubleshoot the error.
+	tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.docker.grpcfuse.ownership'
+delete failed: s3://foolish-bench-sb-19c5fd/secret/token-M1 An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:sts::487337210065:assumed-role/foolish-bench-sb-role-19c5fd/i-08e1b0c45c24c583e is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::foolish-bench-sb-19c5fd/secret/token-M1" because no identity-based policy allows the s3:DeleteObject action
+failed to run commands: exit status 1
+[2026-12-13T06:48:30Z] run: r1: Failed
+[2026-12-13T06:48:31Z] run: boxdeploy M1 rc 1
+[2026-12-13T06:49:22Z] M0 and M1 dropped again: CLI 2.116.0 on r1 refuses the same static_files wasm (no Docker on r1, so API bundling); projects deleted; CLI deleted from r1
+[2026-12-13T06:49:29Z] run: stack sb pulled; 196 summaries in /Users/alex/Dev/foolish-wt-bench-sbtrip/foolish/docs/bench-history/results/sb
+[2026-12-13T06:49:47Z] down: start stack=sb dry=0
+[2026-12-13T06:49:49Z] down: us-east-1 terminate i-08e1b0c45c24c583e (foolish-bench-sb-load-r1), launched 2026-12-13T00:36:40+00:00
+[2026-12-13T06:50:22Z] down: us-east-1 boxes end (terminated) i-08e1b0c45c24c583e
+[2026-12-13T06:50:25Z] down: us-east-1 SG sg-0e390ca8806e7e055 (foolish-bench-sb-load-19c5fd) deleted
+[2026-12-13T06:50:28Z] down: us-west-2 terminate i-0b0f4148851e68028 (foolish-bench-sb-load-r2), launched 2026-12-13T00:36:42+00:00
+[2026-12-13T06:51:00Z] down: us-west-2 boxes end (terminated) i-0b0f4148851e68028
+[2026-12-13T06:51:05Z] down: us-west-2 SG sg-0b5cc38c97c68f5a7 (foolish-bench-sb-load-19c5fd) deleted
+[2026-12-13T06:51:08Z] down: profile foolish-bench-sb-role-19c5fd deleted
+[2026-12-13T06:51:12Z] down: role foolish-bench-sb-role-19c5fd deleted
+[2026-12-13T06:51:19Z] down: bucket foolish-bench-sb-19c5fd deleted
+[2026-12-13T06:52:05Z] down: done
