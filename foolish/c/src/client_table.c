@@ -82,7 +82,7 @@ static void view_board(TableView *v, const Game *g, int viewer, int status) {
     v->has_flipped = g->has_flipped;
     v->has_good_timestamp = g->has_good_timestamp;
     v->flipped = g->has_flipped ? g->flipped : CARD_NONE;
-    v->good_mask = g->good_players_mask;
+    v->good_mask = game_viewer_good_mask(g, viewer);
     memcpy(v->battles, g->table_battles, sizeof(Battle) * (size_t)g->num_battles);
     memcpy(v->elimination, g->elimination_order, (size_t)g->num_eliminated);
     for (int s = 0; s < g->num_players; s++) {

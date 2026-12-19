@@ -36,7 +36,7 @@ static int state_put_rules(const Game *g, int viewer, int rules, unsigned char *
     // {0,0} no-flip value -> WIRE_CARD_HIDDEN) or stayed kernel-resident.
     // Decoders ignore this byte when has_flipped is 0.
     *q++ = g->has_flipped ? wire_from_card(g->flipped) : (unsigned char)WIRE_CARD_HIDDEN;
-    le_put_u32(q, g->good_players_mask); q += 4;
+    le_put_u32(q, unmasked ? g->good_players_mask : game_viewer_good_mask(g, viewer)); q += 4;
     *q++ = (unsigned char)(g->has_good_timestamp ? 1 : 0);
     le_put_u16(q, (uint16_t)g->deck_count); q += 2;
     // Hoist the loop-invariant `unmasked` test out of the per-card loop. A

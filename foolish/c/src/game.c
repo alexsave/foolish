@@ -1510,6 +1510,11 @@ uint32_t game_shown_good_mask(const Game *g) {
     return g->good_players_mask;
 }
 
+uint32_t game_viewer_good_mask(const Game *g, int viewer) {
+    const uint32_t own = viewer >= 0 && viewer < g->num_players ? 1u << viewer : 0u;
+    return count_uncovered(g) > 0 ? g->good_players_mask & own : g->good_players_mask;
+}
+
 bool handle_good(Game *g, int player_idx) {
     engine_last_reject = ENGINE_REJECT_NONE;
     if (!in_play(g)) REJECT(ENGINE_REJECT_NOT_PLAYING);

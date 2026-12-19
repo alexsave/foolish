@@ -818,6 +818,11 @@ bool handle_good(Game *g, int player_idx);
 // raw one, so the two can never disagree about which goods are silent.
 uint32_t game_shown_good_mask(const Game *g);
 
+// The goods `viewer` (a seat, or negative for a spectator) may read off a board
+// sent to them: while an attack is uncovered only their own, otherwise all. An
+// empty table keeps them: the sweep that closes a bout still wears its checks.
+uint32_t game_viewer_good_mask(const Game *g, int viewer);
+
 // Is `seat` expected to attack or throw in: the bout asked it to
 // (Player.awaiting_attack), it is still in, it is not the defender, and it has
 // not said good. The one reading of the flag: state_put (view.c) writes this,

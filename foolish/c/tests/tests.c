@@ -15996,7 +15996,7 @@ static int ct_view_is(const TableView *v, const Game *g, const Roster *r, int vi
           && v->first_attacker == ct_shown_lead(g) && v->defender == g->defender && v->num_battles == g->num_battles
           && v->deck_count == g->deck_count && v->discard_pile_length == g->discard_pile_length
           && v->has_flipped == g->has_flipped && (!g->has_flipped || card_eq(v->flipped, g->flipped))
-          && v->good_mask == g->good_players_mask && v->num_eliminated == g->num_eliminated && v->my_seat == viewer;
+          && v->good_mask == game_viewer_good_mask(g, viewer) && v->num_eliminated == g->num_eliminated && v->my_seat == viewer;
     for (int i = 0; ok && i < g->num_battles; i++)
         ok = card_eq(v->battles[i].attack, g->table_battles[i].attack) && card_eq(v->battles[i].defense, g->table_battles[i].defense);
     for (int i = 0; ok && i < g->num_eliminated; i++) ok = v->elimination[i] == g->elimination_order[i];
@@ -16013,6 +16013,33 @@ static int ct_view_is(const TableView *v, const Game *g, const Roster *r, int vi
         for (int i = 0; ok && i < v->my_hand_count; i++) ok = card_eq(v->my_hand[i], g->players[viewer].hand[i]);
     }
     return ok && (viewer >= 0 || v->my_hand_count == 0) && v->title_len == r->title_len && memcmp(v->title, r->title, r->title_len) == 0;
+}
+
+// A good over an uncovered attack is a bot declining to throw in. Nobody else
+// may see it: not in the board, not in the good ids the trailer names.
+static void test_uncovered_good_is_hidden_from_other_viewers(void) {
+    static uint8_t before[4][sizeof(ct_env)];
+    int len[4];
+    tb_fixture(3, 1u << 2, 131);
+    table_init(&tb, &tb_game, &tb_snaps);
+    CHECK(table_load(&tb, tb_state, tb_state_len, tb_roster, rl_of(tb_roster)) == TABLE_OK, "the table loads");
+    const int fa = tb_game.first_attacker;
+    const Card lead = tb_game.players[fa].hand[0];
+    CHECK(handle_attack(&tb_game, fa, &lead, 1), "a card is on the table");
+    for (int viewer = -1; viewer < 3; viewer++)
+        len[viewer + 1] = table_envelope(&tb, RS("g-7"), viewer, 42, before[viewer + 1], sizeof(ct_env));
+    CHECK(handle_good(&tb_game, fa), "a good over an uncovered attack is taken");
+    client_init(&ct, &ct_slot);
+    for (int viewer = -1; viewer < 3; viewer++) {
+        const int n = table_envelope(&tb, RS("g-7"), viewer, 42, ct_env, sizeof(ct_env));
+        CHECK(client_adopt_envelope(&ct, ct_env, n) == CLIENT_OK, "the envelope is adopted");
+        CHECK(ct.view.good_mask == (viewer == fa ? 1u << fa : 0u), "only its own seat reads the good");
+        if (viewer != fa)
+            CHECK(n == len[viewer + 1] && memcmp(ct_env, before[viewer + 1], (size_t)n) == 0,
+                  "another viewer's envelope does not change at all");
+    }
+    tb_game.num_battles = 0;   // a closing bout's swept step
+    CHECK(game_viewer_good_mask(&tb_game, -1) == 1u << fa, "an empty table keeps its goods");
 }
 
 static void test_client_adopts_envelopes(void) {
@@ -20310,7 +20337,7 @@ static void test_every_push_is_leak_free_and_mirrors_the_commit(void) {
                 const TableView *f = &ct.view;
                 leak_free &= f->my_seat == viewer && f->my_hand_count == (viewer < 0 ? 0 : f->seats[viewer].hand_count);
                 mirrors &= f->status == tb_game.status && f->deck_count == tb_game.deck_count
-                        && f->discard_pile_length == tb_game.discard_pile_length && f->good_mask == tb_game.good_players_mask;
+                        && f->discard_pile_length == tb_game.discard_pile_length && f->good_mask == game_viewer_good_mask(&tb_game, viewer);
             }
             moves++;
             if (c.ended) {
@@ -21077,7 +21104,9 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // over and counted the session's. The memory counts the session's records here too.
 // With the old progress term put back, this test gives 0xd0f12e4e again, so the
 // seeds are the whole of that change: no move, record or envelope moved otherwise.
-#define PRODUCTS_DIGEST_GOLDEN 0xdc6a515au
+// It was 0xdc6a515a until a viewer's envelope stopped carrying other seats' goods over an
+// uncovered table (game_viewer_good_mask); with the raw mask put back both digests return.
+#define PRODUCTS_DIGEST_GOLDEN 0x1ee9785bu
 // The bytes as written: the state as this kernel writes it (view.h: the sections and their
 // count). It was 0x2758e01d until a table whose brains read no log kept a counts-only block
 // (table.c mem_wanted), and 0xd39a060c until the writer went to v7 (the repetition ring as
@@ -21085,7 +21114,7 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // byte are the whole of each change. It was 0x6670b4f1 until the durable roster went to format 2
 // (roster.h); the digest above folds the roster as format 1 (roster_as_v1) and did not move, so the
 // roster's layout is the whole of that change.
-#define PRODUCTS_DIGEST_GOLDEN_V6 0x05552f5fu
+#define PRODUCTS_DIGEST_GOLDEN_V6 0x04f35280u
 static void test_products_are_the_bytes_they_were(void) {
     uint8_t w[128];
     char id[16], ab[2 * FOOLISH_SEED_LEN + 1];
@@ -24088,6 +24117,7 @@ int main(void) {
     test_repetition_draw_survives_the_replay();
     test_table_a_bots_good_is_a_move();
     test_table_composed_boards_round_trip();
+    test_uncovered_good_is_hidden_from_other_viewers();
     test_client_adopts_envelopes();
     test_rating_stamp_rides_the_row_and_the_envelope();
     test_table_rates_the_game_it_ends();
