@@ -240,7 +240,7 @@ extension MessageTableView {
         // takeoff slot would be computed against a layout nobody is looking at.
         HandLayout.laidOut(hand: HandLayout.fanCards(view.me?.hand ?? [], holding: fanHoldback),
                            deferred: handSlotDeferred,
-                           order: MessageGameStore.shared.handOrder(gameId: controller.gameIdString))
+                           order: MessageGameStore.shared.handOrder(gameId: controller.handOrderKey))
     }
 
     /// - `crop` (round-5 M5b, made continuous in round-6): how much of each hand
@@ -272,9 +272,9 @@ extension MessageTableView {
                  // renders it in this order) and persist every reorder back.
                  // The rows die with the game (MessageTurnController clears
                  // them when a chain finishes).
-                 initialOrder: MessageGameStore.shared.handOrder(gameId: controller.gameIdString),
-                 onOrderChanged: { [gameId = controller.gameIdString] in
-                     MessageGameStore.shared.setHandOrder($0, gameId: gameId)
+                 initialOrder: MessageGameStore.shared.handOrder(gameId: controller.handOrderKey),
+                 onOrderChanged: { [key = controller.handOrderKey] in
+                     MessageGameStore.shared.setHandOrder($0, gameId: key)
                  },
                  reflow: animator.tween)
             .padding(.horizontal, FSpace.s)
@@ -301,7 +301,7 @@ extension MessageTableView {
         // log as a phantom geometry mismatch here.
         let display = FHandFan.displayOrder(
             cards: hand,
-            order: MessageGameStore.shared.handOrder(gameId: controller.gameIdString))
+            order: MessageGameStore.shared.handOrder(gameId: controller.handOrderKey))
         let rects = FHandFan.slotRects(cards: display, width: handFrame.width)
 
         var worst = 0.0, worstId = ""

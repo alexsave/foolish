@@ -212,7 +212,7 @@ extension MessageTableView {
         // The old hand's own layout, read BEFORE the veil (see above). Nothing is
         // deferred in it: the board this undo is leaving was settled.
         let wasLaidOut = HandLayout.laidOut(hand: old.me?.hand ?? [], deferred: [],
-                                            order: MessageGameStore.shared.handOrder(gameId: controller.gameIdString))
+                                            order: MessageGameStore.shared.handOrder(gameId: controller.handOrderKey))
         var sources: [String: CGRect] = [:]
         for (card, _) in targets {
             if let r = handLandingSlot(card, laidOut: wasLaidOut) { sources[card.identity] = r }

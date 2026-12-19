@@ -597,7 +597,9 @@ extension HarnessModel {
               let env = try? await MessageEnvelope.decode(payload: bytes, viewer: -1),
               let hand = await MessageKernel.shared.residentView(viewer: localIndex)?.me?.hand
         else { return }
-        MessageGameStore.shared.setHandOrder(hand.reversed().map(\.identity), gameId: env.gameId)
+        MessageGameStore.shared.setHandOrder(
+            hand.reversed().map(\.identity),
+            gameId: MessageTurnController.handOrderKey(gameId: env.gameId, dealTag: env.dealTag))
         openBubble(latest)
     }
 
