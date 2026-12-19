@@ -15985,7 +15985,7 @@ static int ct_envelope(const uint8_t *state, int slen, int seat, const Roster *r
 // The lead a view shows (client_table.c shown_lead): off a seat that defends.
 static int ct_shown_lead(const Game *g) {
     int lead = g->first_attacker;
-    if (g->status != GAME_STATUS_PLAYING || lead < 0 || lead != g->defender) return lead;
+    if (g->status != GAME_STATUS_PLAYING || lead < 0 || lead != g->defender || game_done(g) >= 0) return lead;
     do lead = (lead + g->num_players - 1) % g->num_players;
     while (lead != g->defender && g->players[lead].status != PLAYER_STATUS_IN);
     return lead;

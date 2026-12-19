@@ -49,7 +49,9 @@ static void view_unrate(TableView *v) {
 // defender wears no sword: the board shows the lead on the seat before them, who
 // passed to them. The draw order does not read this.
 static int8_t shown_lead(const Game *g) {
-    if (g->status != GAME_STATUS_PLAYING || g->first_attacker < 0 || g->first_attacker != g->defender)
+    // A finished game is left alone: its status can still say playing, and the one
+    // seat left would otherwise be given a sword.
+    if (g->status != GAME_STATUS_PLAYING || g->first_attacker < 0 || g->first_attacker != g->defender || game_done(g) >= 0)
         return g->first_attacker;
     for (int back = 1; back < g->num_players; back++) {
         const int s = (g->defender - back + g->num_players) % g->num_players;
