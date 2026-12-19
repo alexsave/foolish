@@ -327,3 +327,48 @@ final class CuePlayerTests: XCTestCase {
         XCTAssertLessThan(Double(loaded.bytes) / 1_048_576, 10, "every cue's own takes stay under 10 MB of samples")
     }
 }
+
+// THE SOUND OF MY OWN MOVE. A live placement flies outside the event stream
+// every other sound comes from, and shipped silent for that reason: you heard
+// your card only when you reopened the bubble. What is pinned is the plan the
+// flight now opens (MessageTableView.livePlayPlan).
+@MainActor
+final class LivePlayCueTests: XCTestCase {
+
+    private let ace = Card(s: 1, v: 13)
+    private let king = Card(s: 1, v: 12)
+
+    private var view: GameView {
+        GameView(status: 1, numPlayers: 2, powerSuit: 3, deckCount: 10, discardCount: 0,
+                 hasFlipped: true, firstAttacker: 0, defender: 1, viewer: 0,
+                 goodMask: 0, gameOver: -1, flipped: Card(s: 3, v: 6),
+                 battles: [BattleView(attack: ace, defense: nil)], eliminationOrder: [],
+                 players: (0..<2).map { PlayerView(seat: $0, name: "", status: 2, handCount: 4,
+                                                   awaitingAttack: false, strategyKey: 0, hand: nil) })
+    }
+
+    private func ev(_ kind: EventType, _ card: Card?) -> GameEvent {
+        GameEvent(type: kind.rawValue, seat: 0, msg: 0, from: 1, to: 2,
+                  cards: card.map { [Optional($0)] } ?? [], target: nil, battle: nil, state: nil)
+    }
+
+    private func kinds(_ turn: [GameEvent], on: Bool = true) -> [Int] {
+        MessageTableView.livePlayPlan(turn, placing: [ace.identity], view: view, on: on).cues.map(\.kind)
+    }
+
+    func testMyThrowInAndMyCoverAreHeard() {
+        XCTAssertTrue(kinds([ev(.attackPass, ace)]).contains(Int(ANIM_CUE_PLACE)))
+        XCTAssertTrue(kinds([ev(.cover, ace)]).contains(Int(ANIM_CUE_COVER)))
+    }
+
+    func testOnlyThisPlacementSoundsNotTheRestOfTheTurn() {
+        let alone = kinds([ev(.attackPass, ace)])
+        XCTAssertEqual(kinds([ev(.attackPass, king), ev(.attackPass, ace), ev(.discard, nil)]), alone,
+                       "an earlier play was already heard, and a held settlement is heard on Send")
+    }
+
+    func testTheFlagOffLeavesTheFlightSilentAndItShipsOn() {
+        XCTAssertEqual(kinds([ev(.attackPass, ace)], on: false), [])
+        XCTAssertTrue(MessageTableView.livePlaySoundByDefault)
+    }
+}

@@ -104,8 +104,46 @@ extension MessageTableView {
                 // sequence has pre-hidden but not yet flown (round-6 bug 9).
                 animator.reveal(ids)
             }
-            await playStep { _ in self.placementFlights(pp, view: view) }
+            // …AND IT IS HEARD. A live play has no stream of its own to run
+            // (`runEventStream` is where every other sound comes from), so it
+            // asks the kernel for the plan of just these cards and opens it
+            // with the flight.
+            let plan = Self.livePlayPlan(await controller.turnEvents(), placing: ids, view: view)
+            let sound = CueSequence(plan, viewer: controller.mySeat, seats: view.players.count)
+            await playStep(onOpen: { sound.opens(0..<plan.steps.count, paint: $0, empty: $1) }) { _ in
+                self.placementFlights(pp, view: view)
+            }
         }
+    }
+
+    /// My own move is heard as I make it. Ships on; `sound.liveplay=0` in
+    /// `dev.flags` puts back the silent flight.
+    static let livePlaySoundByDefault = true
+
+    static var livePlaySound: Bool {
+        #if DEBUG || SOLO_TESTING
+        return MessageDevBoard.flag("sound.liveplay", shipping: livePlaySoundByDefault)
+        #else
+        return livePlaySoundByDefault
+        #endif
+    }
+
+    /// The plan of the placement alone, out of the turn's whole stream: my play
+    /// of the cards in `ids`, and the seat going out on it. Not the earlier
+    /// plays of the turn (already heard), nor a settlement this board is
+    /// holding back (heard when Send releases it).
+    static func livePlayPlan(_ turn: [GameEvent], placing ids: Set<String>, view: GameView,
+                             on: Bool = livePlaySound) -> AnimPlan {
+        guard on else { return .empty }
+        var mine: [GameEvent] = []
+        var following = false
+        for e in turn {
+            let play = (e.kind == .attackPass || e.kind == .cover)
+                && e.cards.contains { c in c.map { ids.contains($0.identity) } ?? false }
+            if play || (following && e.kind == .out) { mine.append(e) }
+            following = play || (following && e.kind == .out)
+        }
+        return AnimPlan(mine, finalView: view)
     }
 
     /// The flights for one placement: each card from where it left to the battle
