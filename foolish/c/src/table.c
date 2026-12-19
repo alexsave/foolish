@@ -371,7 +371,7 @@ static int envelope_put(const Table *t, const char *game_id, int gid_len, int vi
         memcpy(out + at, trailer, (size_t)trailer_len);
         return at + trailer_len;
     }
-    const int n = roster_trailer_write(&t->r, game_id, gid_len, game_status_byte(g), g->good_players_mask, game_pass_allowed(g),
+    const int n = roster_trailer_write(&t->r, game_id, gid_len, game_status_byte(g), game_viewer_good_mask(g, -1), game_pass_allowed(g),
                                        out + at, cap - at);
     if (n < 0) return n == ROSTER_E_CAP ? TABLE_E_CAP : TABLE_E_ROSTER;
     return at + n;
@@ -466,7 +466,7 @@ int table_push(const Table *t, const char *game_id, int gid_len, int viewer, uin
     const bool trailer = t->roster_changed || t->rules_changed;
     out[seq] = trailer ? EVW_AS3_ROSTER : 0;
     if (!trailer) return seq + 1;
-    const int tr = roster_trailer_write(&t->r, game_id, gid_len, game_status_byte(g), g->good_players_mask, game_pass_allowed(g),
+    const int tr = roster_trailer_write(&t->r, game_id, gid_len, game_status_byte(g), game_viewer_good_mask(g, -1), game_pass_allowed(g),
                                         out + seq + 1, cap - seq - 1);
     if (tr < 0) return tr == ROSTER_E_CAP ? TABLE_E_CAP : TABLE_E_ROSTER;
     return seq + 1 + tr;
@@ -619,7 +619,7 @@ int table_commit_products_flags(const Table *t, const char *game_id, int gid_len
 
     // The trailer is the same for every viewer: written once, copied into each envelope.
     uint8_t trailer[ROSTER_TRAILER_MAX];
-    const int tl = roster_trailer_write_validated(&t->r, game_id, gid_len, game_status_byte(g), g->good_players_mask,
+    const int tl = roster_trailer_write_validated(&t->r, game_id, gid_len, game_status_byte(g), game_viewer_good_mask(g, -1),
                                                   roster_bot_mask(&t->r), game_pass_allowed(g), trailer, (int)sizeof trailer);
     if (tl < 0) return tl == ROSTER_E_CAP ? TABLE_E_CAP : TABLE_E_ROSTER;
     for (int s = 0; s < g->num_players; s++) {
