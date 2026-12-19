@@ -946,11 +946,11 @@ int anim_pass_hand_off(AnimRoles shown, unsigned attack_pass_seats,
     if (!out || final_defender == shown.defender) return 0;
     if (shown.defender < 0 || shown.defender >= 32) return 0;
     if (!(attack_pass_seats & (1u << shown.defender))) return 0;
-    // Only the defender moves. A pass never touches first_attacker, so taking
-    // the final board wholesale would let a stream that ALSO ended a bout hand
-    // the opening sword over with the transfer card instead of at its own beat.
+    // The lead moves only when the transfer lands on it, to the passer (a board
+    // never shows a defender leading). Taking the final board's lead instead
+    // would let a stream that ALSO ended a bout hand the sword over early.
     out->defender = final_defender;
-    out->first_attacker = shown.first_attacker;
+    out->first_attacker = final_defender == shown.first_attacker ? shown.defender : shown.first_attacker;
     out->good_mask = shown.good_mask;
     return 1;
 }

@@ -899,12 +899,13 @@ typedef struct { int defender; int first_attacker; int good_mask; } AnimRoles;
 // Each returns 1 and fills `out` when the marks change, 0 when nothing does.
 // A good mask of ANIM_NO_MASK ("this step carried no board") is always 0.
 // Only the named bits move; the seats are carried over untouched, so nothing
-// flies for a goods change and only the shield flies for a hand-off.
+// flies for a goods change.
 int anim_goods_opening(AnimRoles shown, int first_good_mask, AnimRoles *out);
 int anim_goods_cleared(AnimRoles shown, int step_good_mask, AnimRoles *out);
 // A transfer is told from an attack by the RULES, not by the wire: the two are
 // the same event type, and a defender may not attack, so cards laid by the seat
-// currently wearing the shield can only be a pass.
+// currently wearing the shield can only be a pass. A pass onto the lead seat
+// shows the lead on the passer, so the sword flies with the shield.
 int anim_pass_hand_off(AnimRoles shown, unsigned attack_pass_seats,
                        int final_defender, AnimRoles *out);
 
