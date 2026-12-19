@@ -678,12 +678,12 @@ int fio_roles_goods_cleared(int shown_defender, int shown_first_attacker,
 
 int fio_roles_pass_hand_off(int shown_defender, int shown_first_attacker,
                             int shown_good_mask, int attack_pass_seats,
-                            int final_defender, int *out) {
+                            int final_defender, int final_first_attacker, int *out) {
     if (!out) return FIO_EBADARG;
     const AnimRoles shown = { shown_defender, shown_first_attacker, shown_good_mask };
     AnimRoles r;
     return fio_roles_answer(
-        anim_pass_hand_off(shown, (unsigned)attack_pass_seats, final_defender, &r), &r, out);
+        anim_pass_hand_off(shown, (unsigned)attack_pass_seats, final_defender, final_first_attacker, &r), &r, out);
 }
 
 int fio_role_cue(int shown_defender, int shown_first_attacker, int shown_good_mask,

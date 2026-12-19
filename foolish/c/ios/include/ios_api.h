@@ -427,7 +427,7 @@ int fio_roles_goods_cleared(int shown_defender, int shown_first_attacker,
                             int shown_good_mask, int step_good_mask, int *out);
 int fio_roles_pass_hand_off(int shown_defender, int shown_first_attacker,
                             int shown_good_mask, int attack_pass_seats,
-                            int final_defender, int *out);
+                            int final_defender, int final_first_attacker, int *out);
 
 // ---------- sound cues (anim_plan.h "sound cues") ---------------------------
 // What a sequence sounds like is in its plan (AnimPlan.cues, read through the

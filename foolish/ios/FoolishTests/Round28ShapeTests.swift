@@ -263,7 +263,7 @@ final class Round28ShapeTests: XCTestCase {
         let shown = MessageTableView.RoleState(defender: 1, firstAttacker: 0, goodMask: 0b100)
         let group = [ev(.attackPass, seat: 1, cards: [c(0, 6)])]
         let handOff = RoleBeat.passHandOff(shown: shown, beat: beat(group),
-                                           finalDefender: 2)
+                                           finalDefender: 2, finalFirstAttacker: 0)
         XCTAssertEqual(handOff?.defender, 2)
         XCTAssertEqual(handOff?.firstAttacker, 0, "a transfer does not move the opening sword")
         // The goods a transfer clears are `goodsCleared`'s business, fired in
@@ -286,12 +286,12 @@ final class Round28ShapeTests: XCTestCase {
         // even though the defence really does move on later in the same bubble.
         XCTAssertNil(RoleBeat.passHandOff(
             shown: shown, beat: beat([ev(.attackPass, seat: 0, cards: [c(0, 6)])]),
-            finalDefender: 2))
+            finalDefender: 2, finalFirstAttacker: 0))
         // …and no other step is a transfer either, whoever made it.
         for kind: EventType in [.cover, .pickup, .refill, .discard, .out, .defenderMove] {
             XCTAssertNil(RoleBeat.passHandOff(
                 shown: shown, beat: beat([ev(kind, seat: 1, cards: [c(0, 6)])]),
-                finalDefender: 2), "\(kind) handed the shield over")
+                finalDefender: 2, finalFirstAttacker: 0), "\(kind) handed the shield over")
         }
     }
 
@@ -304,14 +304,14 @@ final class Round28ShapeTests: XCTestCase {
         let shown = MessageTableView.RoleState(defender: 1, firstAttacker: 0)
         let group = [ev(.attackPass, seat: 1, cards: [c(0, 6)])]
         XCTAssertNil(RoleBeat.passHandOff(shown: shown, beat: beat(group),
-                                          finalDefender: 1),
+                                          finalDefender: 1, finalFirstAttacker: 0),
                      "the defence did not move, so this was an attack after all")
         let after = MessageTableView.RoleState(defender: 2, firstAttacker: 0)
         XCTAssertNil(RoleBeat.passHandOff(shown: after, beat: beat(group),
-                                          finalDefender: 2),
+                                          finalDefender: 2, finalFirstAttacker: 0),
                      "the hand-off replayed itself on a second look")
         // A board with no marks yet has nothing to hand over FROM.
-        XCTAssertNil(RoleBeat.passHandOff(shown: nil, beat: beat(group), finalDefender: 2))
+        XCTAssertNil(RoleBeat.passHandOff(shown: nil, beat: beat(group), finalDefender: 2, finalFirstAttacker: 0))
     }
 
     /// AND EXACTLY ONE MARK TRAVELS. The owner: "shield should always fly, my
@@ -331,7 +331,7 @@ final class Round28ShapeTests: XCTestCase {
         let shown = MessageTableView.RoleState(defender: 1, firstAttacker: 0)
         let handOff = try XCTUnwrap(RoleBeat.passHandOff(
             shown: shown, beat: beat([ev(.attackPass, seat: 1, cards: [c(0, 6)])]),
-            finalDefender: 2))
+            finalDefender: 2, finalFirstAttacker: 0))
         let flights = MessageTableView.roleFlights(from: shown, to: handOff, pads: pads)
         XCTAssertEqual(flights.count, 1, "a transfer throws exactly one mark")
         XCTAssertEqual(flights.first?.kind, .shield)
@@ -378,14 +378,16 @@ final class Round28ShapeTests: XCTestCase {
 
         let shown = MessageTableView.RoleState(found.before)
         let handOff = try XCTUnwrap(RoleBeat.passHandOff(
-            shown: shown, beat: pass, finalDefender: found.after.defender))
+            shown: shown, beat: pass, finalDefender: found.after.defender,
+            finalFirstAttacker: found.after.firstAttacker))
         XCTAssertEqual(handOff.defender, found.after.defender)
         XCTAssertEqual(handOff.firstAttacker, found.before.firstAttacker,
                        "the opening sword moved on a transfer")
         // …and the same stream read the way the trap would read it says nothing.
         XCTAssertNil(RoleBeat.passHandOff(
             shown: shown, beat: pass,
-            finalDefender: passEvents.last?.state?.defender ?? -1))
+            finalDefender: passEvents.last?.state?.defender ?? -1,
+            finalFirstAttacker: passEvents.last?.state?.firstAttacker ?? -1))
     }
 
     /// A real transfer, and the two boards either side of it: what the passer

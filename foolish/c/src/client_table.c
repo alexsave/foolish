@@ -727,6 +727,9 @@ int client_optimistic_apply(ClientTable *c, TableView *v, const uint8_t *awire, 
             if (v->num_battles + n > MAX_BATTLES) return CLIENT_E_CAP;
             for (int i = 0; i < n; i++) v->battles[v->num_battles++] = (Battle){ .attack = fresh[i], .defense = CARD_NONE };
             hand_without(v, a.cards, a.n);
+            // handle_pass: with two seats left the lead goes to the passer.
+            if (a.kind == AWIRE_PASS && defender == v->first_attacker
+                && get_next_player_index(rules_game(c), defender) == v->defender) v->first_attacker = v->defender;
             v->defender = (int8_t)defender;
             return CLIENT_OK;
         }

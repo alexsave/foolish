@@ -580,7 +580,7 @@ export const AnimationProvider = ({ children }: { children: React.ReactNode }) =
             if (step.type === 'attack_pass' && step.seat !== undefined) {
                 const final = sequenceFinalRef.current;
                 const handOff = final
-                    ? animRolesPassHandOff(shown.roles, 1 << step.seat, rolesOf(final).defender)
+                    ? animRolesPassHandOff(shown.roles, 1 << step.seat, rolesOf(final).defender, rolesOf(final).firstAttacker)
                     : null;
                 // The two swords need no line of their own: the coins turn them
                 // off the departing / arriving seats this sync publishes.

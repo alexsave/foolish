@@ -1390,6 +1390,11 @@ bool handle_pass(Game *g, int player_idx, const Card *cards, int n_cards) {
         SNAP(g, ENGINE_HOOK_OUT, player_idx);
     }
 
+    // With two seats left a transfer lands on the seat that leads the bout, so
+    // the lead is the passer's. Only there: the refill walk starts at the lead,
+    // and with a third seat in, moving it would change who draws first.
+    if (next == g->first_attacker && def->status == PLAYER_STATUS_IN
+        && get_next_player_index(g, next) == player_idx) g->first_attacker = (int8_t)player_idx;
     g->defender = (int8_t)next;
     GameLog *dc = log_alloc(g, LOG_DEFENDER_CHANGE, -1);
     dc->defender_index = g->defender;
