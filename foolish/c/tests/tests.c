@@ -967,6 +967,34 @@ static void test_cover_clears_hand_wins(void) {
     CHECK(g.num_eliminated >= 1, "cover-win: elimination recorded");
 }
 
+// A transfer round onto the lead seat: the board shows the sword on the passer,
+// while the deal order stays the engine's. `np` seats, seat 0 leading, passed
+// on by every seat from 1 until it is back on seat 0.
+static void test_pass_onto_the_lead_shows_it_on_the_passer(void) {
+    for (int np = 2; np <= 3; np++) {
+        Game g; setup_playing_2p(&g);
+        g.num_players = (int8_t)np;
+        for (int s = 0; s < np; s++) {
+            g.players[s].status = PLAYER_STATUS_IN;
+            g.players[s].hand_count = 6;
+            for (int i = 0; i < 6; i++) g.players[s].hand[i] = (Card){ (int8_t)((s * 6 + i) % 4), (int8_t)(8 + (s * 6 + i) / 4) };
+            g.players[s].hand[0] = (Card){ (int8_t)s, 7 };
+        }
+        g.num_battles = 1;
+        g.table_battles[0].attack = (Card){ 3, 7 };
+        g.table_battles[0].defense = CARD_NONE;
+        static ClientSlot slot; static ClientTable ct;
+        client_init(&ct, &slot);
+        for (int s = 1; s < np; s++) {
+            const Card seven = g.players[s].hand[0];
+            CHECK(handle_pass(&g, s, &seven, 1), "lead: the transfer is legal");
+            CHECK(client_adopt_board(&ct, &g, 0) == CLIENT_OK, "lead: the board is read");
+            CHECK(ct.view.first_attacker == (g.defender == 0 ? s : 0), "lead: shown off the defender, and only then");
+        }
+        CHECK(g.first_attacker == 0, "lead: the engine's own lead, the deal order, is untouched");
+    }
+}
+
 static void test_pass_rejects_and_success(void) {
     Card p7h = { SUIT_HEARTS, 7 }, p8c = { SUIT_CLUBS, 8 };
     Card notin = { SUIT_DIAMONDS, 9 };
@@ -7313,8 +7341,10 @@ static void test_role_beat_leads_runs_parallel_and_follows(void) {
     CHECK(anim_pass_hand_off(passer, 1u << 1, 2, &out) == 1, "the defender's own throw is a pass");
     CHECK(out.defender == 2, "the shield goes to the seat the final board defends with");
     CHECK(out.first_attacker == 0,
-          "the opening sword is NOT taken from the final board - a pass never moves it");
+          "the opening sword stays: the transfer did not land on the lead");
     CHECK(out.good_mask == 0b100, "and the goods are goodsCleared's business, not this one");
+    CHECK(anim_pass_hand_off(passer, 1u << 1, 0, &out) == 1 && out.first_attacker == 1,
+          "a transfer onto the lead seat hands the lead sword to the passer");
     CHECK(anim_pass_hand_off(passer, 1u << 0, 2, &out) == 0,
           "an ATTACKER laying cards is an attack, whatever else the turn did");
     CHECK(anim_pass_hand_off(passer, 0, 2, &out) == 0, "a beat that laid nothing is no transfer");
@@ -15952,9 +15982,18 @@ static int ct_envelope(const uint8_t *state, int slen, int seat, const Roster *r
 }
 
 // The view a board and roster must read as, for `viewer`.
+// The lead a view shows (client_table.c shown_lead): off a seat that defends.
+static int ct_shown_lead(const Game *g) {
+    int lead = g->first_attacker;
+    if (g->status != GAME_STATUS_PLAYING || lead < 0 || lead != g->defender || game_done(g) >= 0) return lead;
+    do lead = (lead + g->num_players - 1) % g->num_players;
+    while (lead != g->defender && g->players[lead].status != PLAYER_STATUS_IN);
+    return lead;
+}
+
 static int ct_view_is(const TableView *v, const Game *g, const Roster *r, int viewer) {
     int ok = v->status == g->status && v->num_players == g->num_players && v->power_suit == g->power_suit
-          && v->first_attacker == g->first_attacker && v->defender == g->defender && v->num_battles == g->num_battles
+          && v->first_attacker == ct_shown_lead(g) && v->defender == g->defender && v->num_battles == g->num_battles
           && v->deck_count == g->deck_count && v->discard_pile_length == g->discard_pile_length
           && v->has_flipped == g->has_flipped && (!g->has_flipped || card_eq(v->flipped, g->flipped))
           && v->good_mask == g->good_players_mask && v->num_eliminated == g->num_eliminated && v->my_seat == viewer;
@@ -23863,6 +23902,7 @@ int main(void) {
     test_cover_clears_hand_round_advance();
     test_cover_clears_hand_wins();
     test_pass_rejects_and_success();
+    test_pass_onto_the_lead_shows_it_on_the_passer();
     test_podkidnoy();
     test_pickup_rejects_and_success();
     test_good_rejects_and_success();
