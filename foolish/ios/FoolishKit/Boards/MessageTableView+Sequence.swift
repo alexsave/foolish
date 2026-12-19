@@ -547,8 +547,7 @@ extension MessageTableView {
             // DO replay a stream - a receiver opening the bubble cold, and an
             // arrival landing on an open board.
             if let handOff = RoleBeat.passHandOff(shown: ledger.roles, beat: beat,
-                                                  finalDefender: view.defender,
-                                                  finalFirstAttacker: view.firstAttacker) {
+                                                  finalDefender: view.defender) {
                 AnimLog.say("stream#\(run) pass: the shield flies with the card d\(ledger.roles?.defender ?? -1) -> d\(handOff.defender)")
                 syncRoles(to: handOff, in: view, animated: true)
             }

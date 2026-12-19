@@ -44,6 +44,20 @@ static void view_unrate(TableView *v) {
     memset(v->rating_after, 0, sizeof(v->rating_after));
 }
 
+// THE LEAD A BOARD SHOWS. The engine's first_attacker is where the refill starts
+// and stays put through a bout, so a transfer can leave that seat defending. A
+// defender wears no sword: the board shows the lead on the seat before them, who
+// passed to them. The draw order does not read this.
+static int8_t shown_lead(const Game *g) {
+    if (g->status != GAME_STATUS_PLAYING || g->first_attacker < 0 || g->first_attacker != g->defender)
+        return g->first_attacker;
+    for (int back = 1; back < g->num_players; back++) {
+        const int s = (g->defender - back + g->num_players) % g->num_players;
+        if (g->players[s].status == PLAYER_STATUS_IN) return (int8_t)s;
+    }
+    return g->first_attacker;
+}
+
 // A board's game fields, as `viewer` sees it: everything but who sits where, the
 // table's name and the version. Only what the counts cover is ever read, so
 // nothing past them is cleared.
@@ -51,7 +65,7 @@ static void view_board(TableView *v, const Game *g, int viewer, int status) {
     v->status = (int8_t)status;
     v->num_players = g->num_players;
     v->power_suit = g->power_suit;
-    v->first_attacker = g->first_attacker;
+    v->first_attacker = shown_lead(g);
     v->defender = g->defender;
     v->num_battles = g->num_battles;
     v->num_eliminated = g->num_eliminated;
@@ -727,9 +741,7 @@ int client_optimistic_apply(ClientTable *c, TableView *v, const uint8_t *awire, 
             if (v->num_battles + n > MAX_BATTLES) return CLIENT_E_CAP;
             for (int i = 0; i < n; i++) v->battles[v->num_battles++] = (Battle){ .attack = fresh[i], .defense = CARD_NONE };
             hand_without(v, a.cards, a.n);
-            // handle_pass: with two seats left the lead goes to the passer.
-            if (a.kind == AWIRE_PASS && defender == v->first_attacker
-                && get_next_player_index(rules_game(c), defender) == v->defender) v->first_attacker = v->defender;
+            if (a.kind == AWIRE_PASS && defender == v->first_attacker) v->first_attacker = v->defender;   // shown_lead
             v->defender = (int8_t)defender;
             return CLIENT_OK;
         }

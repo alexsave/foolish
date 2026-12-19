@@ -942,16 +942,15 @@ int anim_goods_cleared(AnimRoles shown, int step_good_mask, AnimRoles *out) {
 }
 
 int anim_pass_hand_off(AnimRoles shown, unsigned attack_pass_seats,
-                       int final_defender, int final_first_attacker, AnimRoles *out) {
+                       int final_defender, AnimRoles *out) {
     if (!out || final_defender == shown.defender) return 0;
     if (shown.defender < 0 || shown.defender >= 32) return 0;
     if (!(attack_pass_seats & (1u << shown.defender))) return 0;
-    // The lead moves only when the transfer lands on it and the final board says
-    // the passer leads. Taking the final board's lead wholesale would let a
-    // stream that ALSO ended a bout hand the sword over with the transfer card.
+    // The lead moves only when the transfer lands on it, to the passer (a board
+    // never shows a defender leading). Taking the final board's lead instead
+    // would let a stream that ALSO ended a bout hand the sword over early.
     out->defender = final_defender;
-    out->first_attacker = final_defender == shown.first_attacker && final_first_attacker == shown.defender
-                        ? final_first_attacker : shown.first_attacker;
+    out->first_attacker = final_defender == shown.first_attacker ? shown.defender : shown.first_attacker;
     out->good_mask = shown.good_mask;
     return 1;
 }

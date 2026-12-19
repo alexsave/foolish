@@ -967,6 +967,34 @@ static void test_cover_clears_hand_wins(void) {
     CHECK(g.num_eliminated >= 1, "cover-win: elimination recorded");
 }
 
+// A transfer round onto the lead seat: the board shows the sword on the passer,
+// while the deal order stays the engine's. `np` seats, seat 0 leading, passed
+// on by every seat from 1 until it is back on seat 0.
+static void test_pass_onto_the_lead_shows_it_on_the_passer(void) {
+    for (int np = 2; np <= 3; np++) {
+        Game g; setup_playing_2p(&g);
+        g.num_players = (int8_t)np;
+        for (int s = 0; s < np; s++) {
+            g.players[s].status = PLAYER_STATUS_IN;
+            g.players[s].hand_count = 6;
+            for (int i = 0; i < 6; i++) g.players[s].hand[i] = (Card){ (int8_t)((s * 6 + i) % 4), (int8_t)(8 + (s * 6 + i) / 4) };
+            g.players[s].hand[0] = (Card){ (int8_t)s, 7 };
+        }
+        g.num_battles = 1;
+        g.table_battles[0].attack = (Card){ 3, 7 };
+        g.table_battles[0].defense = CARD_NONE;
+        static ClientSlot slot; static ClientTable ct;
+        client_init(&ct, &slot);
+        for (int s = 1; s < np; s++) {
+            const Card seven = g.players[s].hand[0];
+            CHECK(handle_pass(&g, s, &seven, 1), "lead: the transfer is legal");
+            CHECK(client_adopt_board(&ct, &g, 0) == CLIENT_OK, "lead: the board is read");
+            CHECK(ct.view.first_attacker == (g.defender == 0 ? s : 0), "lead: shown off the defender, and only then");
+        }
+        CHECK(g.first_attacker == 0, "lead: the engine's own lead, the deal order, is untouched");
+    }
+}
+
 static void test_pass_rejects_and_success(void) {
     Card p7h = { SUIT_HEARTS, 7 }, p8c = { SUIT_CLUBS, 8 };
     Card notin = { SUIT_DIAMONDS, 9 };
@@ -1015,18 +1043,10 @@ static void test_pass_rejects_and_success(void) {
 
     // Success: defender passes 7♥ to the next seat, who becomes defender.
     g.players[0].hand_count = 6;
-    g.players[1].hand[1] = p8c;
-    g.players[1].hand_count = 2;
     bool ok = handle_pass(&g, 1, &p7h, 1);
     CHECK(ok, "pass: success returns true");
     CHECK(g.defender == 0, "pass: defender advances to next seat");
     CHECK(g.num_battles == 2, "pass: passed card joins the table");
-    // The transfer landed on the seat that opened the bout: it is defending now,
-    // so the lead is the passer's. A lead left on the defender draws no lead
-    // sword at the passer, then "moves" it there when the table is picked up.
-    CHECK(g.first_attacker == 1, "pass: a lead that became the defender goes to the passer");
-    CHECK(handle_pickup(&g, 0), "pass: the passed-to seat picks up");
-    CHECK(g.first_attacker == 1 && g.defender == 0, "pass: the pickup then moves neither mark");
 }
 
 // ---------------------------------------------------------------------------
@@ -7318,23 +7338,23 @@ static void test_role_beat_leads_runs_parallel_and_follows(void) {
     // A PASS hands the shield over WITH the transfer card. Seat 1 is defending
     // and laid cards, which a defender may only do as a transfer.
     const AnimRoles passer = { 1, 0, 0b100 };
-    CHECK(anim_pass_hand_off(passer, 1u << 1, 2, 0, &out) == 1, "the defender's own throw is a pass");
+    CHECK(anim_pass_hand_off(passer, 1u << 1, 2, &out) == 1, "the defender's own throw is a pass");
     CHECK(out.defender == 2, "the shield goes to the seat the final board defends with");
     CHECK(out.first_attacker == 0,
-          "the opening sword is NOT taken from the final board - the lead did not land on the passer");
+          "the opening sword stays: the transfer did not land on the lead");
     CHECK(out.good_mask == 0b100, "and the goods are goodsCleared's business, not this one");
-    CHECK(anim_pass_hand_off(passer, 1u << 1, 0, 1, &out) == 1 && out.first_attacker == 1,
+    CHECK(anim_pass_hand_off(passer, 1u << 1, 0, &out) == 1 && out.first_attacker == 1,
           "a transfer onto the lead seat hands the lead sword to the passer");
-    CHECK(anim_pass_hand_off(passer, 1u << 0, 2, 0, &out) == 0,
+    CHECK(anim_pass_hand_off(passer, 1u << 0, 2, &out) == 0,
           "an ATTACKER laying cards is an attack, whatever else the turn did");
-    CHECK(anim_pass_hand_off(passer, 0, 2, 0, &out) == 0, "a beat that laid nothing is no transfer");
-    CHECK(anim_pass_hand_off(passer, 1u << 1, 1, 0, &out) == 0,
+    CHECK(anim_pass_hand_off(passer, 0, 2, &out) == 0, "a beat that laid nothing is no transfer");
+    CHECK(anim_pass_hand_off(passer, 1u << 1, 1, &out) == 0,
           "and a final board that still defends with the passer is no hand-off");
 
     // A bout end also changes the defender, and it is NOT a pass: nobody wearing
     // the shield laid a card, so this waits for the closing beat.
     const AnimRoles defending = { 1, 0, 0 };
-    CHECK(anim_pass_hand_off(defending, 1u << 0, 0, 0, &out) == 0,
+    CHECK(anim_pass_hand_off(defending, 1u << 0, 0, &out) == 0,
           "a bout end's rotation is the closing beat's, not the transfer card's");
 }
 
@@ -7354,9 +7374,9 @@ static void test_role_beat_reads_the_beats_own_attack_pass_seats(void) {
 
     AnimRoles out;
     const AnimRoles shown = { 1, 0, 0b100 };
-    CHECK(anim_pass_hand_off(shown, b.beats[0].attack_pass_seats, 2, shown.first_attacker, &out) == 1
+    CHECK(anim_pass_hand_off(shown, b.beats[0].attack_pass_seats, 2, &out) == 1
           && out.defender == 2, "the transfer beat hands the shield over");
-    CHECK(anim_pass_hand_off(shown, b.beats[1].attack_pass_seats, 2, shown.first_attacker, &out) == 0,
+    CHECK(anim_pass_hand_off(shown, b.beats[1].attack_pass_seats, 2, &out) == 0,
           "the cover behind it does not");
     // The good the throw-in cleared turns with that same beat.
     CHECK(anim_goods_cleared(shown, b.beats[1].good_mask, &out) == 1 && out.good_mask == 0,
@@ -15962,9 +15982,18 @@ static int ct_envelope(const uint8_t *state, int slen, int seat, const Roster *r
 }
 
 // The view a board and roster must read as, for `viewer`.
+// The lead a view shows (client_table.c shown_lead): off a seat that defends.
+static int ct_shown_lead(const Game *g) {
+    int lead = g->first_attacker;
+    if (g->status != GAME_STATUS_PLAYING || lead < 0 || lead != g->defender) return lead;
+    do lead = (lead + g->num_players - 1) % g->num_players;
+    while (lead != g->defender && g->players[lead].status != PLAYER_STATUS_IN);
+    return lead;
+}
+
 static int ct_view_is(const TableView *v, const Game *g, const Roster *r, int viewer) {
     int ok = v->status == g->status && v->num_players == g->num_players && v->power_suit == g->power_suit
-          && v->first_attacker == g->first_attacker && v->defender == g->defender && v->num_battles == g->num_battles
+          && v->first_attacker == ct_shown_lead(g) && v->defender == g->defender && v->num_battles == g->num_battles
           && v->deck_count == g->deck_count && v->discard_pile_length == g->discard_pile_length
           && v->has_flipped == g->has_flipped && (!g->has_flipped || card_eq(v->flipped, g->flipped))
           && v->good_mask == g->good_players_mask && v->num_eliminated == g->num_eliminated && v->my_seat == viewer;
@@ -21048,7 +21077,7 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // over and counted the session's. The memory counts the session's records here too.
 // With the old progress term put back, this test gives 0xd0f12e4e again, so the
 // seeds are the whole of that change: no move, record or envelope moved otherwise.
-#define PRODUCTS_DIGEST_GOLDEN 0xa5c51f8eu
+#define PRODUCTS_DIGEST_GOLDEN 0xdc6a515au
 // The bytes as written: the state as this kernel writes it (view.h: the sections and their
 // count). It was 0x2758e01d until a table whose brains read no log kept a counts-only block
 // (table.c mem_wanted), and 0xd39a060c until the writer went to v7 (the repetition ring as
@@ -21056,7 +21085,7 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // byte are the whole of each change. It was 0x6670b4f1 until the durable roster went to format 2
 // (roster.h); the digest above folds the roster as format 1 (roster_as_v1) and did not move, so the
 // roster's layout is the whole of that change.
-#define PRODUCTS_DIGEST_GOLDEN_V6 0xae3f45ceu
+#define PRODUCTS_DIGEST_GOLDEN_V6 0x05552f5fu
 static void test_products_are_the_bytes_they_were(void) {
     uint8_t w[128];
     char id[16], ab[2 * FOOLISH_SEED_LEN + 1];
@@ -23873,6 +23902,7 @@ int main(void) {
     test_cover_clears_hand_round_advance();
     test_cover_clears_hand_wins();
     test_pass_rejects_and_success();
+    test_pass_onto_the_lead_shows_it_on_the_passer();
     test_podkidnoy();
     test_pickup_rejects_and_success();
     test_good_rejects_and_success();

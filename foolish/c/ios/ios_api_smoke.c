@@ -1376,13 +1376,13 @@ static int beats_wire_check(void) {
     // The role beat, answered off that same beat: seat 0 is defending in the
     // board the badges are WEARING and laid a card, so it is a transfer.
     int roles[FIO_ROLES_OUT];
-    if (fio_roles_pass_hand_off(0, 3, 0x04, (int)b0->attack_pass_seats, 1, 3, roles) != 1) {
+    if (fio_roles_pass_hand_off(0, 3, 0x04, (int)b0->attack_pass_seats, 1, roles) != 1) {
         printf("FAIL hand-off not seen\n"); return 1;
     }
     if (roles[0] != 1 || roles[1] != 3 || roles[2] != 0x04) {
         printf("FAIL hand-off roles %d/%d/%d\n", roles[0], roles[1], roles[2]); return 1;
     }
-    if (fio_roles_pass_hand_off(2, 3, 0x04, (int)b0->attack_pass_seats, 1, 3, roles) != 0) {
+    if (fio_roles_pass_hand_off(2, 3, 0x04, (int)b0->attack_pass_seats, 1, roles) != 0) {
         printf("FAIL an attacker's throw read as a transfer\n"); return 1;
     }
     if (fio_roles_goods_cleared(1, 3, 0x04, b1->good_mask, roles) != 1 || roles[2] != 0) {

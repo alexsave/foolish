@@ -905,10 +905,9 @@ int anim_goods_cleared(AnimRoles shown, int step_good_mask, AnimRoles *out);
 // A transfer is told from an attack by the RULES, not by the wire: the two are
 // the same event type, and a defender may not attack, so cards laid by the seat
 // currently wearing the shield can only be a pass. A pass onto the lead seat
-// hands the lead to the passer too (handle_pass, two seats left), and the
-// final board says so: then the sword flies with the shield.
+// shows the lead on the passer, so the sword flies with the shield.
 int anim_pass_hand_off(AnimRoles shown, unsigned attack_pass_seats,
-                       int final_defender, int final_first_attacker, AnimRoles *out);
+                       int final_defender, AnimRoles *out);
 
 // WHAT A CHANGE OF THE MARKS SOUNDS LIKE: the cue for the badges going from
 // `shown` to `next`, whichever of the three rules above (or the closing beat)

@@ -422,10 +422,10 @@ export function animRolesGoodsCleared(shown: AnimRoles, stepGoodMask: number): A
  *  `finalDefender` is the stream's FINAL board's defender, the only place a
  *  pass's new defender ever appears. */
 export function animRolesPassHandOff(shown: AnimRoles, attackPassSeats: number,
-                                     finalDefender: number, finalFirstAttacker: number): AnimRoles | null {
+                                     finalDefender: number): AnimRoles | null {
     const ex = bots();
     return rolesAnswer(ex, ex.wasm_anim_roles_pass_hand_off(
-        shown.defender, shown.firstAttacker, shown.goodMask, attackPassSeats, finalDefender, finalFirstAttacker));
+        shown.defender, shown.firstAttacker, shown.goodMask, attackPassSeats, finalDefender));
 }
 
 /** WHAT A CHANGE OF THE MARKS SOUNDS LIKE (anim_role_cue): the ANIM_CUE_* for

@@ -196,14 +196,13 @@ public enum RoleBeat {
     /// who laid cards; the kernel decides which of them was a transfer, because
     /// an attack and a pass are the same event type and only the rules tell them
     /// apart. `finalDefender` is the bubble's FINAL board, the only place in a
-    /// stream the new defender ever appears (and the lead a two-seat pass moves).
+    /// stream the new defender ever appears.
     public static func passHandOff(shown: RoleMarks?, beat: AnimBeats.Beat,
-                                   finalDefender: Int,
-                                   finalFirstAttacker: Int) -> RoleMarks? {
+                                   finalDefender: Int) -> RoleMarks? {
         ask(shown) { s, out in
             fio_roles_pass_hand_off(Int32(s.defender), Int32(s.firstAttacker),
                                     Int32(s.goodMask), Int32(beat.attackPassSeats),
-                                    Int32(finalDefender), Int32(finalFirstAttacker), out)
+                                    Int32(finalDefender), out)
         }
     }
 

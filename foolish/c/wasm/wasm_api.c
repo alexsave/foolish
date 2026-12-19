@@ -896,10 +896,10 @@ int wasm_anim_roles_goods_cleared(int shown_defender, int shown_first_attacker,
 // hand-over and writes no event for it.
 int wasm_anim_roles_pass_hand_off(int shown_defender, int shown_first_attacker,
                                   int shown_good_mask, int attack_pass_seats,
-                                  int final_defender, int final_first_attacker) {
+                                  int final_defender) {
     const AnimRoles shown = { shown_defender, shown_first_attacker, shown_good_mask };
     return wasm_roles_answer(anim_pass_hand_off(shown, (unsigned)attack_pass_seats,
-                                                final_defender, final_first_attacker, &g_anim_roles));
+                                                final_defender, &g_anim_roles));
 }
 
 // MAY THIS WRITER TOUCH THE SHOWN BADGES (anim_plan.h anim_shown_ledger_allows)?

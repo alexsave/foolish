@@ -343,8 +343,6 @@ static void sim_apply_pass(SimState *s, int p_idx, const uint8_t *ids, int n) {
     s->good_mask = 0;
     if (sim_no_cards_left(s) && sim_hand_count(s, p_idx) == 0) {
         sim_eliminate(s, p_idx);
-    } else if (next == s->first_attacker && sim_next_player(s, next) == p_idx) {
-        s->first_attacker = p_idx;   // handle_pass: the lead never defends
     }
     s->defender = next;
 }
