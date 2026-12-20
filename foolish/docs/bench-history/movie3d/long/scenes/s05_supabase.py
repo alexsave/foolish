@@ -6,7 +6,10 @@ ID = "S05"
 CHEST = V((0, -1.02, 1.30))             # where a card waits at the doll
 FAR = V((4.25, .80, 1.12))              # beside the padlocks, in front of the drum
 GATE = V((0, 0, .24))                  # under the beam of Kong, over the caption
+BACK = V((-.38, .70, .02))              # phone B stands here for most of the scene, so that the note has its corner
 SQL = V((2.85, .75, 1.35))              # the same for the crowd, left of the numbers
+WAIVE = [("G4", "phoneB", 73.0, 79.0, "the build card touches the corner of phone B in the stage-left frame; the layout is the kit's"),
+         ("G4", "phoneB", 27.4, 32.0, "in the close shot of the open doll the small note passes over the dark foot of phone B, and it reads")]
 HOLD = .30                              # the part of a trip that the card waits at the far end
 LAND = ("kong", "gotrue", "postgrest", "postgres", "realtime")
 
@@ -29,10 +32,11 @@ def hourglass(kit):
 
 def tray(kit):
     """The one list of the worker, with a place for three messages."""
+    from kit import town
     a = kit.actor("shared list", (2.35, -3.05, 0), rot=(0, 0, .30)); e = a.e; c = kit.mats
     for s in (-1, 1): kit.lathe("lg", [(.07, 0), (.07, .02), (.025, .05), (.02, .42), (.03, .46)], e, [c.GOLD], (s * .38, .05, 0), 20)
     b = kit.empty("bd", e); b.location = (0, 0, .42); b.rotation_euler = (-.42, 0, 0); a.bd = b
-    kit.box("b1", 1.02, .05, .92, b, c.WOOD, (0, .03, 0), .015); kit.box("b2", 1.08, .035, .98, b, c.GOLD, (0, .05, -.03), .015); kit.box("b3", .94, .02, .84, b, c.DKGREEN, (0, -.002, .04), .008)
+    kit.box("b1", 1.02, .05, .92, b, c.WOOD, (0, .03, 0), .015); kit.box("b2", 1.08, .035, .98, b, c.GOLD, (0, .05, -.03), .015); kit.box("b3", .94, .02, .84, b, town.DULL, (0, -.002, .04), .008)
     kit.text("shared list", .115, b, c.LABEL, (0, -.018, .79), depth=.005)
     for i in range(3): kit.box("sl", .80, .05, .022, b, c.GOLD, (0, -.028, .075 + i * .21), .006)
     a.slips = []
@@ -55,7 +59,7 @@ def keys(row):
     """The keys of story.py, with a closer view of the drum for the trips that work there."""
     drum = (1.95, -.60, .78); K = [tuple(k) for k in row.keys if not 16.5 < k[0] < 28 and not 31 < k[0] < 42 and not 45 < k[0] < 73]
     return sorted(K + [(18.6, 2, 36, 9.1, (.3, .2, .6), 30), (20.2, 5, 34, 6.7, drum, 30), (27.2, 11, 34, 6.5, drum, 30), (32.2, 9, 34, 6.7, drum, 30), (37.8, 5, 34, 6.6, drum, 30),
-                       (45.8, 0, 38, 8.1, (.75, -.25, .7), 30), (52.4, 2, 38, 8.1, (.75, -.25, .7), 30), (55.5, 0, 50, 10.8, (0, -1.85, .3), 30), (64.4, 0, 50, 10.6, (0, -1.85, .3), 30), (67.0, 14, 27, 5.3, (3.05, -2.75, .80), 36), (72.4, 11, 27, 5.2, (3.05, -2.75, .80), 36)], key=lambda k: k[0])
+                       (45.8, 0, 38, 8.1, (.75, -.25, .7), 30), (52.4, 2, 38, 8.1, (.75, -.25, .7), 30), (55.5, 0, 50, 10.8, (0, -1.85, .3), 30), (64.4, 0, 50, 10.6, (0, -1.85, .3), 30), (67.0, 14, 27, 5.4, (3.28, -2.75, .50), 36), (72.4, 11, 27, 5.3, (3.28, -2.75, .50), 36)], key=lambda k: k[0])
 
 
 # ---------------------------------------------------------------- build
@@ -70,13 +74,13 @@ def build(k):
         return kit.trip(CHEST + o, to + o, [kit.port(v) + o + (GATE if v == "kong" else V()) for v in h.via], back=True, color=h.colour, t0=h.t0, t1=h.t1, hop=h)
     hops = [h for h in s.hops if h.colour == "red"]; red = [trip(h, i, len(hops), 0, 1) for i, h in enumerate(hops)]
     loop = [h for h in s.hops if h.colour == "amber"]; amber = [trip(h, i, len(loop), .14, 1) for i, h in enumerate(loop)]
-    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm), kit.port(h.to), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
+    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm), kit.port(h.to) + (BACK if h.to == "phoneB" else V()), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
     boards = [kit.board("A", own=("9S", "JC", "7D", "QS", "TH"), other=6), kit.board("B", own=("6C", "TS", "8H", "KD", "JS", "QH"), other=5)]
     sheets = [town.sheet(f"sheet {n}", n) for n in town.TABLES]; copies = [town.sheet(f"copy {i}", "", True) for i in range(4)]
     token = town.coin("bot loop", "bot loop", kit.mats.GREY); glass = hourglass(kit); room = town.study(); lst = tray(kit); rope = lanes(kit)
-    arrive = P(kit.port("phoneA"), CHEST, [kit.port("kong")]); into = kit.paths.arc(CHEST, V((0, -.16, 1.15)), 2.4); out = kit.paths.arc(V((0, -.16, 1.15)), CHEST, 2.0)
+    arrive = P(kit.port("phoneA") + V((.1, .4, 1.0)), CHEST, [kit.port("kong") + GATE * 2]); into = kit.paths.arc(CHEST, V((0, -.16, 1.15)), 2.4); out = kit.paths.arc(V((0, -.16, 1.15)), CHEST, 2.0)
     acts = []
-    for i, w in enumerate(("attack", "cover", "pass")): a = kit.actor("action " + w, (-1.50, -.35, 2.02 - i * .38)); a.lsize, a.plate_at, a.tilt = .19, (0, 0, 0), .35; a.make_plate(-1, w); acts.append(a)
+    for i, w in enumerate(("attack", "cover", "pass")): a = kit.actor("action " + w, (-2.35, -1.75, 1.60 - i * .48)); a.lsize, a.plate_at, a.tilt = .25, (0, 0, 0), .35; a.make_plate(-1, w); acts.append(a)
     pts = [(0, -2.75, 0), (0, -3.05, 0), (.25, -3.25, 0), (2.45, -3.25, 0), (2.70, -3.38, 0), (2.70, -3.67, 0), (2.45, -3.80, 0), (-2.45, -3.80, 0), (-2.70, -3.93, 0), (-2.70, -4.22, 0), (-2.45, -4.35, 0), (6, -4.35, 0)]
     queue = town.line("queue", 34, pts, gap=.46, h=.30, size=1.75)
     roam = [kit.hidden(kit.mesh.obj(f"roam {i}", kit.cards.small("6S"), kit.RIG)) for i in range(5)]
@@ -140,7 +144,14 @@ def pose(t):
         for n in ("padlock", "padlock2"):
             x = kit.seg(t, T[n] - .3, T[n]); kit.town(n).put(kit.town(n).loc + V((0, -1.3 * (1 - x) ** 2, .5 * (1 - x))), s=kit.sm(x * 2))
         mechanism(t, T)
-    three(t); ace(t, m); papers(t, m); phones(t, R); after(t, m, R); crowd(t, R); patch(t, R)
+    stand(t); three(t); ace(t, m); papers(t, m); phones(t, R); after(t, m, R); crowd(t, R); patch(t, R)
+
+
+def stand(t):
+    """The places of the phones. Both leave the picture while the queue stands there."""
+    x = kit.smer(kit.seg(t, 2.2, 3.8)) * (t < 60) + kit.smer(kit.seg(t, 72.8, 74.6)) - kit.smer(kit.seg(t, 81.9, 82.9)); gone = kit.span(t, 53.2, 67.0, .7, .8); p = kit.phone("B")
+    far = V((0, .55 - .33 * kit.smer(kit.seg(t, 15.2, 17)) - .22 * kit.smer(kit.seg(t, 32, 36)), 0))    # the cameras before trip 4 look at it from nearer
+    p.put(p.loc + (BACK + far) * kit.cl(x), s=1 - gone); p = kit.phone("A"); p.put(s=1 - gone)
 
 
 def mechanism(t, T):

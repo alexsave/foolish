@@ -70,6 +70,7 @@ PAPER = mat("paper", hexc("#d9c69c"), 0, .7)
 DEEP = mat("deep red", hexc("#7c0f07"), 0, .3, 1)
 TEAL = mat("teal", hexc("#0a6f69"), 0, .3, 1)
 DULL = mat("dull green", hexc("#03241a"), 0, .85); DULL.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .15      # flat tops: they do not mirror the rim light
+SLAB = mat("slab", (.004, .005, .004), 0, .6); SLAB.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .2
 LIT = mat("lit window", (0, 0, 0), emit=(1, .48, .10), es=3.4)
 
 
@@ -237,7 +238,7 @@ def kong(at, wide=1.4, high=1.5, label="Kong", tilt=TILT):
     L = wide - .30; box("kb", L, .20, .15, e, DKGREEN, (0, 0, high - .17)); box("kb2", L + .06, .25, .035, e, WGOLD, (0, 0, high - .025), .01); box("kb3", L + .04, .23, .022, e, WGOLD, (0, 0, high - .182), .008)
     for s in (-1, 1): strip(e, L, .120, V_INK, (0, s * .102, high - .155), 8, s)
     for i, (x, hh) in enumerate(((-.38, .12), (-.19, .15), (0, .20), (.19, .15), (.38, .12))): arch("kg", .18, hh, .05, e, WGOLD, (x, .025, high + .008), point=.035); arch("ki", .125, hh * .74, .012, e, RED if i % 2 == 0 else DKGREEN, (x, -.023, high + .014), point=.025, bev=0)
-    box("kf", wide - .34, .5, .03, e, DULL, (0, 0, 0), .008); [box("kn", wide - .34, .016, .012, e, WGOLD, (0, s * .25, .022), 0) for s in (-1, 1)]
+    box("kf", wide - .34, .5, .03, e, SLAB, (0, 0, 0), .008); [box("kn", wide - .34, .016, .012, e, WGOLD, (0, s * .25, .022), 0) for s in (-1, 1)]
     fuse(e); return a
 
 
@@ -376,17 +377,17 @@ class Dial(Actor):
 
 def dial(at, tilt=TILT):
     """The version of the game row: two number wheels in a gold frame on the front of the drum."""
-    a = Dial("dial", at, (0, -1.05, 0), (0, -.86, 0), lsize=.115, plate_at=(0, -.97, -.52), tilt=tilt); e = a.e; R = a.R; c = R / math.cos(math.pi / 10); f, H, W = -.86, .17, .30
+    a = Dial("dial", at, (0, -1.05, 0), (0, -.80, 0), lsize=.115, plate_at=(0, -.93, -.52), tilt=tilt); e = a.e; R = a.R; c = R / math.cos(math.pi / 10); f, H, W = -.79, .17, .30
     cream = mat("wheel", hexc("#e9d8ae"), 0, .42, .3)
     for nm, x in (("tens", -.135), ("units", .135)):
-        w = empty(nm, e); w.location = (x, -.39, 0); setattr(a, nm, w)
+        w = empty(nm, e); w.location = (x, -.28, 0); setattr(a, nm, w)
         o = lathe("wh", [(1e-4, -.122), (c - .012, -.122), (c, -.110), (c, .110), (c - .012, .122), (1e-4, .122)], w, [cream], n=10, smooth=False); o.data.transform(Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi / 10, 4, "Z"))
         for i in range(10): q = -i / 10 * math.tau; text(str(i), .34, w, INK, (0, -math.cos(q) * (R + .004), -math.sin(q) * (R + .004)), (math.pi / 2 + q, 0, 0), depth=.004)       # digit i faces -y when the wheel has turned by i tenths
         fuse(w)
     # The frame: bars around a window that shows one number of each wheel.
     for z in (H, -H - .09): box("fh", 2 * W + .18, .20, .09, e, WGOLD, (0, f + .07, z), .018)
     for s in (-1, 1):
-        box("fv", .09, .20, 2 * H + .04, e, WGOLD, (s * (W + .045), f + .07, -H - .02), .018); box("fs", .05, .45, 2 * H + .18, e, DEEP, (s * (W + .07), -.63, -H - .09), .012); box("ft", 2 * W + .18, .45, .04, e, DEEP, (0, -.63, s * (H + .08) - .02), .012)
+        box("fv", .09, .20, 2 * H + .04, e, WGOLD, (s * (W + .045), f + .07, -H - .02), .018); box("fs", .05, .45, 2 * H + .18, e, DEEP, (s * (W + .07), -.56, -H - .09), .012); box("ft", 2 * W + .18, .45, .04, e, DEEP, (0, -.56, s * (H + .08) - .02), .012)
         for z in (-.215, .215): ball("fr", .018, e, GOLD, (s * (W + .045), f - .03, z))
     for nm, x, col in (("ok", -.17, (.05, 1, .25)), ("no", .17, (1, .03, .02))): m = mat("lamp " + nm, (.02, .02, .02), 0, .12, 1, emit=col, es=.04); ball("lp", .048, e, m, (x, f + .02, H + .125)); ring("lr", .050, .012, e, WGOLD, (x, f + .02, H + .100), n=24); setattr(a, nm, mats.dial(m))
     arch("fg", .20, .13, .05, e, WGOLD, (0, f + .05, H + .085), point=.03); arch("fi", .13, .09, .012, e, RED, (0, f - .001, H + .09), point=.02, bev=0)

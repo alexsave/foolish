@@ -4,7 +4,7 @@ from mathutils import Vector as V
 
 ID = "S07"
 CHEST = V((0, -1.02, 1.30))
-FAR = V((4.22, .80, 1.12))              # beside the dial, in front of the drum
+FAR = V((4.08, .80, 1.12))              # beside the dial, in front of the drum
 HOLD = .30
 OFF = V((.9, -2.6, 2.3))                # where the two cards come from and go to: the side of the doll, out of the picture
 TRY = V((2.86, .62, 1.02))              # a card in front of the padlock game_locks
@@ -12,6 +12,9 @@ WAIT = V((2.28, .10, 1.12))             # the seven, when it must wait
 WORK = V((4.32, .90, 1.06))             # the ace, when it works on the game
 PA, PS = V((4.62, .30, 1.02)), V((2.36, .16, 1.06))         # demo B: where the two cards stand before they commit
 CA, CS = V((4.50, .62, .98)), V((2.50, .62, .98))           # and beside the dial
+WAIVE = [("G3", "check", 34.0, 37.8, "the seal lies on the floor inside the open doll"),
+         ("G4", "phoneB", 47.5, 52.0, "the build card touches the corner of phone B in the stage-left frame; the layout is the kit's"),
+         ("G4", "ace", 35.3, 35.5, "the card passes the edge of the caption for a tenth of a second on its way through the gateway")]
 TAG = .40                               # from the middle of a card to its number
 
 
@@ -30,7 +33,7 @@ def loose(kit, key, n):
 
 def sign(kit, key, same):
     """Equal in green, or not equal in red."""
-    a = kit.actor(key); e = a.e; e.rotation_mode = "QUATERNION"; m = kit.mats.mat(key, (0, 0, 0), emit=(.04, 1, .22) if same else (1, .03, .015), es=5); from kit import town
+    a = kit.actor(key); e = a.e; e.rotation_mode = "QUATERNION"; m = kit.mats.mat(key, (0, 0, 0), emit=(.04, 1, .22) if same else (1, .03, .015), es=3 if same else 2); from kit import town
     for y in (-.045, .045): kit.box("sb", .20, .042, .02, e, m, (0, y, 0), .006)
     if not same: kit.box("ss", .040, .27, .022, e, m, (0, 0, 0), .006).rotation_euler = (0, 0, -.5)
     town.fuse(e); return a
@@ -54,9 +57,9 @@ def gold_key(kit):
 
 def keys(row):
     """The keys of story.py. The drum stands more in front, the doll with its key and the dark booth get a nearer view, and the clock has a fixed target."""
-    drum = (3.36, .95, .98); cron = (-3.0, 2.5, 1.0); K = [tuple(k) for k in row.keys if k[0] < 1.6 or k[0] > 47.3]
-    return sorted(K + [(4.4, 15, 29, 4.9, drum, 36), (19.0, 11, 29, 4.7, drum, 36), (32.7, 8, 29, 4.7, drum, 36), (34.3, -5, 35, 5.7, (-1.30, .05, 1.15), 30), (35.1, -5, 35, 5.7, (-1.30, .05, 1.15), 30),
-                   (36.6, 0, 36, 9.2, (.3, .2, .6), 30), (43.6, 2, 36, 9.0, (.5, .2, .6), 30), (45.1, -34, 27, 5.8, cron, 34), (46.9, -34, 27, 5.8, cron, 34)], key=lambda k: k[0])
+    drum = (3.34, .88, .90); cron = (-3.0, 2.5, 1.0); K = [tuple(k) for k in row.keys if k[0] < 1.6 or k[0] > 47.3]
+    return sorted(K + [(4.4, 14, 29, 4.5, drum, 36), (19.0, 10, 29, 4.25, drum, 36), (32.7, 6, 29, 4.2, drum, 36), (34.3, -5, 35, 5.7, (-1.30, .05, 1.15), 30), (34.95, -5, 35, 5.7, (-1.30, .05, 1.15), 30),
+                   (35.85, 0, 36, 9.4, (.65, .2, .6), 30), (43.6, 2, 36, 9.3, (.75, .2, .6), 30), (45.1, -34, 27, 5.8, cron, 34), (46.9, -34, 27, 5.8, cron, 34)], key=lambda k: k[0])
 
 
 # ---------------------------------------------------------------- build
@@ -139,14 +142,14 @@ def lock_way(t, m):
     a, b, c, d, done, op, go = (m[x] for x in ("padlock_shut", "bounce", "bounce2", "bounce3", "ace_done", "padlock_open", "seven_in")); lock, drum = kit.town("padlock"), kit.town("postgres"); ring = kit.ring_down
     if t < 4.2: return
     p = way(t, [(4.3, 5.7, WAIT + V((.35, .1, .15))), (a - .55, a, TRY), (a + .25, a + 1.0, WORK), (done - .45, op - .02, TRY + V((.05, 0, .05))), (op + .25, op + 1.2, OFF + V((0, 0, .6)))])
-    if t < op + 1.2: show(hero, p + idle(t), q_cam(p) @ kit.Euler((0, 0, .06 * kit.math.sin(t * 2))).to_quaternion(), .78 * kit.seg(t, 4.2, 4.6) * (1 - kit.seg(t, op + 1.0, op + 1.2)))
+    if t < op + 1.2: show(hero, p + idle(t), q_cam(p) @ kit.Euler((0, 0, .06 * kit.math.sin(t * 2))).to_quaternion(), .78 * kit.seg(t, 4.2, 4.6) * (1 - kit.sm(kit.seg(t, op + .30, op + .58))))
     # The seven: a short run, the hit at the time of the mark, and a jump back.
     q = way(t, [(4.7, 6.1, WAIT)]); hits = (b, c, d); tilt = 0.0; away = V((-.10, -.14, .06))
     for h in hits:
         if h - .42 <= t < h: x = kit.seg(t, h - .42, h); q = WAIT.lerp(TRY + V((-.08, 0, -.05)), x * x) - V((.10, .10, 0)) * kit.bump(kit.seg(x, 0, .35))
         elif h <= t < h + 1.0: x = kit.outc(kit.seg(t, h, h + .55)); q = (TRY + V((-.08, 0, -.05))).lerp(WAIT + away * (1 - kit.sm(kit.seg(t, h + .5, h + 1))), x) + V((0, 0, .32 * kit.bump(x))); tilt = .55 * kit.math.exp(-(t - h) * 3) * kit.math.sin((t - h) * 13)
     if t >= go - .5: q = way(t, [(0, .1, WAIT), (go - .5, go, TRY), (go + .25, go + .9, WORK), (go + 1.6, go + 2.3, OFF + V((2.6, 0, .6)))])
-    if 4.6 < t: show(seven, q + idle(t, 2), q_cam(q) @ kit.Euler((0, 0, tilt)).to_quaternion(), .78 * kit.seg(t, 4.6, 5.0) * (1 - kit.seg(t, go + 2.1, go + 2.4)))
+    if 4.6 < t: show(seven, q + idle(t, 2), q_cam(q) @ kit.Euler((0, 0, tilt)).to_quaternion(), .78 * kit.seg(t, 4.6, 5.0) * (1 - kit.sm(kit.seg(t, go + 1.65, go + 1.98))))
     for i, (t0, r) in enumerate(tries):
         on = t0 <= t < (tries[i + 1][0] if i < 2 else go + .3)
         if on: kit.grow(r, kit.outb(kit.seg(t, t0, t0 + .3)))
@@ -193,10 +196,10 @@ def number_way(t, m):
     p = way(t, [(up + .2, up + 1.2, PA), (c42 - 1.5, c42 - .75, CA), (c42 + .75, c42 + 1.9, OFF + V((4.6, .4, .8)))]); q = way(t, [(up + .4, up + 1.4, PS), (no - .85, no - .02, CS), (no + .16, no + .75, PS + V((-.10, -.12, .02))), (no + .8, no + 1.4, PS), (c43 - 1.45, c43 - .7, CS), (c43 + .6, c43 + 1.7, OFF)])
     r = t - no; tilt = .5 * kit.math.exp(-r * 3) * kit.math.sin(r * 13) if 0 < r < 2 else 0
     if up + .1 < t < c42 + 2: show(hero, p + idle(t), None, .78 * kit.seg(t, up + .1, up + .4) * (1 - kit.seg(t, c42 + 1.7, c42 + 1.95)))
-    if up + .3 < t < c43 + 1.8: show(seven, q + idle(t, 2), q_cam(q) @ kit.Euler((0, 0, tilt)).to_quaternion(), .78 * kit.seg(t, up + .3, up + .6) * (1 - kit.seg(t, c43 + 1.5, c43 + 1.75)))
+    if up + .3 < t < c43 + 1.8: show(seven, q + idle(t, 2), q_cam(q) @ kit.Euler((0, 0, tilt)).to_quaternion(), .78 * kit.seg(t, up + .3, up + .6) * (1 - kit.sm(kit.seg(t, c43 + .75, c43 + 1.15))))
     pa, ps = p + V((-TAG, -.06, -.10)) + idle(t), q + V((TAG, -.06, -.10)) + idle(t, 2)
     L0, L1 = up + 1.5, up + 1.8                           # the two loads
-    for f, tag, t0, at, end in ((f41a, n41a, L0, pa, c42 + 1.95), (f41s, n41s, L1, ps, no + .95), (f42, n42, again, ps, c43 + 1.75)):
+    for f, tag, t0, at, end in ((f41a, n41a, L0, pa, c42 + 1.95), (f41s, n41s, L1, ps, no + .95), (f42, n42, again, ps, c43 + 1.1)):
         x = kit.smer(kit.seg(t, t0, t0 + .75)); fly = win.lerp(at + V((0, -.03, -.04)), x) + V((0, -.45, .30)) * 4 * x * (1 - x)
         if t0 <= t < t0 + .78: show(f, fly, None, kit.outb(kit.seg(t, t0, t0 + .2)))
         g = kit.outb(kit.seg(t, t0 + .68, t0 + .95))
@@ -206,9 +209,9 @@ def number_way(t, m):
     for sg, t0, t1, at in ((eq, c42 - .62, c42 + .55, pa), (ne, no - .02, no + 1.15, ps if t < no + .1 else CS + V((TAG, -.06, -.10))), (eq, c43 - .62, c43 + .5, ps)):
         if t0 < t < t1: show(sg, at + V((0, -.04, .40)), None, 1.15 * kit.outb(kit.seg(t, t0, t0 + .2)) * (1 - kit.sm(kit.seg(t, t1 - .2, t1))))
     glow = 0
-    for h, S, c in ((c42, sheets, CA), (c43, late, CS)):                     # one transaction: all tables at the same time
+    for h, S, c in ((c42, sheets, CA + V((-TAG, -.10, -.42))), (c43, late, CS + V((TAG, -.10, -.42)))):                     # one transaction: all tables at the same time
         for i in range(3):
-            if h - .1 < t < h + .95: save(S[i], c + V((0, 0, .1)), t, h - .1, i); glow = max(glow, kit.span(t, h + .1, h + .8, .2, .3))
+            if h - .1 < t < h + .95: save(S[i], c, t, h - .1, i); glow = max(glow, kit.span(t, h + .1, h + .8, .2, .3))
     drum.glow(glow)
 
 
@@ -258,5 +261,5 @@ def clock(t):
     if t < T + 1: q = 1 - .13 * kit.math.exp(-d * 8) * kit.math.cos(d * 19) if d > 0 else 1.05; a.put(a.loc + V((0, 0, 4.6 * (1 - u * u))), s=(1 / q ** .5, 1 / q ** .5, q))
     a.hand.rotation_euler = (0, 0, kit.math.tau / 6 * (1 - kit.outb(kit.seg(t, tick, tick + .28))))             # 10 seconds of 60
     if t > 44.75:
-        bed = V((-2.55, 2.15, .30)); x = kit.smer(kit.seg(t, tick + .35, tick + 1.5)); j = kit.bump(kit.seg(t, tick, tick + .35)); p = bed.lerp(V((-.5, -.2, 1.7)), x) + V((0, 0, .9 * kit.bump(x) + .22 * j)); w = kit.sm(kit.seg(t, tick - .02, tick + .2))
+        bed = V((-3.98, 2.86, .30)); x = kit.smer(kit.seg(t, tick + .35, tick + 1.5)); j = kit.bump(kit.seg(t, tick, tick + .35)); p = bed.lerp(V((-.5, -.2, 1.7)), x) + V((0, 0, .9 * kit.bump(x) + .22 * j)); w = kit.sm(kit.seg(t, tick - .02, tick + .2))
         show(token, p, q_cam(p) @ kit.Euler((0, 0, (1 - w) * (.75 + .03 * kit.math.sin(t * 2)))).to_quaternion(), 1.0 * kit.outb(kit.seg(t, 44.75, 45.05)) * (1 - kit.sm(kit.seg(x, .85, 1))))
