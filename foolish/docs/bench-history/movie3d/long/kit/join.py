@@ -1,5 +1,5 @@
 """Puts the frames of all scenes in one sequence for grade.sh: join.py WORKDIR STEP [SCENE ...]. Runs without Blender.
-Makes WORKDIR/seq/f/000000.png (and seq/h for the lettering pass) as links, and prints the fades at the black borders as an ffmpeg filter.
+Makes WORKDIR/seq/f/000000.png or .jpg (and seq/h for the lettering pass) as links, and prints the fades at the black borders as an ffmpeg filter.
 It stops with a list when a frame is missing or not whole."""
 import os
 import shutil
@@ -15,18 +15,19 @@ passes = [p for p in "fh" if os.path.isdir(os.path.join(W, p))]; seq = os.path.j
 
 def whole(p):
     try:
-        with open(p, "rb") as f: f.seek(-12, 2); return f.read()[4:8] == b"IEND"
+        with open(p, "rb") as f: f.seek(-12, 2); t = f.read(); return t[4:8] == b"IEND" or (p.endswith(".jpg") and t[-2:] == b"\xff\xd9")
     except OSError: return False
 
 
-n, fades, missing = 0, [], []
+n, fades, missing = 0, [], []; ext = {"f": "png", "h": "png"}
+if any(os.path.exists(os.path.join(W, "f", s.id, "00000.jpg")) for s in scenes): ext["f"] = "jpg"       # the presets prelim and fast
 for p in passes: os.makedirs(os.path.join(seq, p))
 for s in scenes:
     t0 = n / fps
     for i in range(0, s.frames, step):
         for p in passes:
-            src = os.path.join(W, p, s.id, f"{i:05d}.png")
-            if whole(src): os.symlink(src, os.path.join(seq, p, f"{n:06d}.png"))
+            src = os.path.join(W, p, s.id, f"{i:05d}.{ext[p]}")
+            if whole(src): os.symlink(src, os.path.join(seq, p, f"{n:06d}.{ext[p]}"))
             else: missing.append(f"{p}/{s.id}/{i:05d}")
         n += 1
     t1, d = n / fps, story.DIP

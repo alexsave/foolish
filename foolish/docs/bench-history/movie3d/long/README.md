@@ -83,9 +83,9 @@ Call `kit.own_plates("stack")` when your scene makes them itself.
 ## Render and join
 
 ```
-./render.sh WORKDIR --scale 50 --step 2    # review cut
+./render.sh WORKDIR --preset prelim         # review cut: 960x540, 30 frames a second, about an hour
 ./grade.sh WORKDIR OUT.mp4 2
-./render.sh WORKDIR2                        # final
+./render.sh WORKDIR2 --preset fast          # final (--preset full: 12 samples, about 3 times the hours)
 ./grade.sh WORKDIR2 OUT.mp4
 ```
 
