@@ -475,7 +475,7 @@ s.key(74.4, LEFT_T)
 s.key(79.0, LEFT_T)
 s.key(83.0, HANDOVER)
 s.head()
-s.text("NOTE", 1.8, 82.4, "Shown with one patch. As shipped, no game started under this load.", colour="cream")
+s.text("NOTE", 1.8, 82.4, "Shown with one patch. As shipped, no game started.", colour="cream")
 for t, obj, words in ((2.0, "doll", "edge function (Deno)"), (3.0, "kong", "Kong: the gateway"), (5.2, "gotrue", "GoTrue: checks tokens"),
                       (7.4, "postgrest", "PostgREST: HTTP to SQL"), (9.6, "postgres", "Postgres: the game, in {F53}"),
                       (10.4, "padlock", "game_locks"), (10.8, "padlock2", "bot_locks"), (12.2, "realtime", "Realtime: the push")):
@@ -931,7 +931,7 @@ s.key(50.0, LEFT)
 s.key(53.0, LEFT)
 s.key(59.0, HANDOVER)
 s.head()
-s.text("NOTE", 2.0, 23.0, "{F43.name}, on demand, October 2026: about {F106}. The disk adds {F106.disk:n}.", colour="cream")
+s.text("NOTE", 2.0, 23.0, "{F43.name}, October 2026: about {F106}, plus {F106.disk:n} for disk.", colour="cream")
 s.cap(2.0, "M10 is one process on one small computer: {F43.cpus}, half a gigabyte.")
 s.cap(6.2, "The database is a file on its own disk. The pushes leave from the same process.")
 for t, obj, words in ((7.2, "door", "port {F80}"), (7.8, "loop", "the loop: owns every socket"), (8.4, "worker1", "{F84}"),
@@ -1300,7 +1300,7 @@ for _k in range(14):
     s.plate(17.6 + 0.12 * _k, f"stack{_k}", "M%d {F%d.crank:n}" % (_k, 10 + _k))
 s.cap(16.5, "The same type of small computer ran M0 and M13: {F10.crank:n} moves a second, then {F23.crank:n}.")
 s.cap(22.4, "The beads are the trips for one move. The tall stacks have none.")
-s.text("NOTE", 28.2, 37.0, "Full load is {F03.games}, or forty on Supabase (free plan limits). The test's own ceiling is near M9.", colour="cream")
+s.text("NOTE", 28.2, 37.0, "Full load is {F03.games}, or forty on Supabase. The test's own ceiling is near M9.", colour="cream")
 s.cap(28.2, "CPU for one move: {F10.cpu} on M0, {F23.cpu} on M13.")
 s.must(*((t, f"stack{_k}") for t in (20, 25) for _k in range(14)))
 s.sound(0.2, "held chord")
