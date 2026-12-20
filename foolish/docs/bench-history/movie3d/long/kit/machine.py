@@ -144,9 +144,9 @@ class Loop(Actor):
     """The event loop: a wheel with a carriage on its rim. turn(a) sets the wheel and its train. One turn is one pass."""
     def __init__(self, st):
         super().__init__("loop", M["loop"], (0, -pr(N_LOOP), .10), (0, 0, .03), parent=st.e, lsize=.062, plate_at=(-.10, -.40, 0), tilt=.6); self.st = st; e = self.e
-        self.wheel = gear("lw", N_LOOP, e, BRASS, (0, 0, .030), h=.040, spokes=5, bore=.052, jewel=False)
+        self.wheel = gear("lw", N_LOOP, e, BRASS, (0, 0, .030), h=.040, spokes=5, bore=.070, jewel=False)
         w = self.wheel; ring("lg", pr(N_LOOP) * .86, .006, w, GLOWB, (0, 0, .042), n=72)
-        lathe("la", [(.050, -.03), (.050, .060), (.034, .075), (1e-4, .075)], e, [STEEL], n=32); self.arbor = D.objects["la"]
+        lathe("la", [(.068, -.03), (.068, .060), (.046, .078), (1e-4, .078)], e, [STEEL], n=32); self.arbor = D.objects["la"]
         c = self.carriage = empty("carriage", w); c.location = (0, -pr(N_LOOP) * .90, .040); state.name("carriage", c)
         box("cb", .135, .070, .022, c, GOLD, (0, 0, 0), .006); box("cs", .120, .012, .050, c, GOLD, (0, .014, .018), .004); box("cs", .120, .012, .030, c, GOLD, (0, -.014, .018), .004)
         for x in (-.058, .058): ball("cl", .012, c, GLOW, (x, -.024, .024))
@@ -360,7 +360,7 @@ class Post(Actor):
     """CPU 0 goes through the bearing of the loop wheel. CPU 1 is a round bench; slot(i) is a place on it. up(x) raises a post out of the plate."""
     def __init__(self, st, n):
         self.n = n; super().__init__(f"post{n}", M[f"post{n}"], (0, 0, .3), (0, 0, .2), parent=st.e, lsize=.075, plate_at=((0, -.075, .25), (0, -.05, .50))[n], tilt=.35); e = self.e; g = self.g = empty("pog", e); h = (.30, .55)[n]
-        lathe("po", [(.049, -.06), (.049, h * .55), (.040, h * .6), (.040, h - .05), (.062, h - .035), (.066, h - .02), (.066, h), (.055, h + .012), (1e-4, h + .016)], g, [GOLD], n=40); ball("poj", .022, g, RUBY, (0, 0, h + .020))
+        lathe("po", ([(.049, -.06), (.049, h * .55)] if n else [(.068, -.06), (.068, .085), (.046, .105), (.046, h * .55)]) + [(.046, h * .56), (.040, h * .6), (.040, h - .05), (.062, h - .035), (.066, h - .02), (.066, h), (.055, h + .012), (1e-4, h + .016)], g, [GOLD], n=40); ball("poj", .022, g, RUBY, (0, 0, h + .020))
         if n: lathe("pob", [(1e-4, .046), (.285, .046), (.298, .040), (.302, .030), (.302, -.06)], g, [INK], n=64); ring("pobr", .297, .010, g, GOLD, (0, 0, .040), n=64)
         else: p = self.pin = state.hidden(empty("pin", e)); lathe("pin", [(1e-4, 0), (.011, 0), (.011, .135), (.024, .14), (.024, .165), (1e-4, .17)], p, [RED], n=20)
     def up(self, x): self.g.location = (0, 0, -(.36, .62)[self.n] * (1 - x)); state.vis(self.e, x > .01); return self

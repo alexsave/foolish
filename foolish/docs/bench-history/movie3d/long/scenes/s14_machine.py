@@ -8,6 +8,7 @@ from kit import cam, machine, state
 
 ID = "S14"
 TAU = math.tau
+WAIVE = [("G3", "card_tray2", 33.0, 34.0, "the refused card lies on its tray and goes out with it")]
 HOLD = .34                                                                      # the size of a card that a figure carries
 H1, H2, K, B0, B1, B2, LV = (.45, .08), (.68, .20), (.26, .07), (-.56, -.02), (-.36, -.04), (-.28, -.20), (-.05, .07)
 TOYS = (("url", "door", 1.80, .17, "gold"), ("dynamodb", "drum", 2.55, .16, "red"), ("iot", "hub", 3.40, .18, "amber"))      # name, the part on its landing place, launch, size at the end, rope
@@ -15,7 +16,7 @@ TOYS = (("url", "door", 1.80, .17, "gold"), ("dynamodb", "drum", 2.55, .16, "red
 # t, az, el, dist, target, focal
 KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (4.7, -5, 19, 7.2, (.1, .1, 1.15), 33), (5.6, -5, 19, 7.2, (.1, .1, 1.15), 33),
         (7.3, -8, 34, 3.5, (0, -.04, 1.30), 42), (11, -8, 34, 3.5, (0, -.04, 1.30), 42), (22.2, 6, 34, 3.5, (0, -.04, 1.30), 42), (24.0, -20, 30, 2.85, (-.38, .12, 1.36), 50), (36.2, -14, 30, 2.8, (-.38, .12, 1.36), 50),
-        (38.0, -36, 35, 2.55, (-.44, .06, 1.24), 50), (42.2, -32, 35, 2.5, (-.44, .06, 1.24), 50), (44.2, -8, 34, 3.5, (0, -.04, 1.30), 42), (48.6, -6, 34, 3.5, (0, -.04, 1.30), 42),
+        (38.0, -36, 35, 2.55, (-.46, .02, 1.17), 50), (42.2, -32, 35, 2.5, (-.46, .02, 1.17), 50), (44.2, -8, 34, 3.5, (0, -.04, 1.30), 42), (48.6, -6, 34, 3.5, (0, -.04, 1.30), 42),
         (50.2, 16, 24, 5.2, (1.2, 0, 1.3), 38), (53, 16, 24, 5.2, (1.2, 0, 1.3), 38), (59, -4, 13, 7.8, (.1, .3, 1.2), 33)]
 
 # The strokes of the press that stand alone: the worker takes the lever, the plate goes down, it is down, it goes up, it is up.
@@ -36,7 +37,7 @@ def build(k):
     global kit, st, P, hero, trips, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, sign, WK, track, S1, S2
     kit = k; mats, mesh = kit.mats, kit.mesh; P = kit.machine; st = P("stage"); st.make(10); WK = wheel_keys()
     old = kit._parts(9)
-    hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
+    hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045, lift=.25) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
     gcards = [kit.card("QS", "g1", mats.GOLD), kit.card("7D", "g2", mats.BLUE)]; rcards = [kit.card("TH", "r1", mats.GOLD), kit.card("8S", "r2", mats.BLUE)]; ccards = [kit.card(c, "c" + c) for c in CYCLE]
     hid = kit.hidden
     ropes = []
@@ -161,12 +162,12 @@ def leftovers(t):
 def one_move(t):
     """The hero move, 11.0 to 21.0."""
     if not 10.9 < t < 21.3: return
-    h1 = machine.hands(P("worker1")); press = P("press"); loop = P("loop"); seat = loop.seat()
+    h1 = machine.hands(P("worker1")); press = P("press"); loop = P("loop"); seat = loop.seat(z=.25)
     door = st.at(-.64, -.60, .22); out = st.at(-.80, -.83, .34); far = kit.port("phoneA"); seed = st.at(.16, .30, .46); p, flat, spin, s = seat, 0.0, 0.0, HOLD
     if t < 11.55: u = kit.outc(kit.seg(t, 10.95, 11.55)); p = arc(far, out, u, .5)
     elif t < 11.9: u = kit.sm(kit.seg(t, 11.55, 11.9)); p = out.lerp(door, u).lerp(door.lerp(seat, u), u)
     elif t < 13.05: pass
-    elif t < 14.0: p = arc(loop.seat(machine.STOP["worker1"]), h1, kit.sm(kit.seg(t, 13.05, 13.35)), .10)
+    elif t < 14.0: p = arc(loop.seat(machine.STOP["worker1"], .25), h1, kit.sm(kit.seg(t, 13.05, 13.35)), .10)
     elif t < 15.4:      # the kernel reads the card and plays it
         u = kit.sm(kit.seg(t, 14.0, 14.4)) * (1 - kit.sm(kit.seg(t, 15.05, 15.4))); p = h1.lerp(seed, u); spin = TAU * kit.smer(kit.seg(t, 14.4, 15.05)); s = HOLD * (1 + .25 * kit.bump(kit.seg(t, 14.4, 15.1)))
     elif t < 16.4: p = h1
@@ -183,7 +184,7 @@ def one_move(t):
         if t < 15.0 or t > 20.25: continue
         s = .30 * kit.outb(born); p = st.at(.16, .38, .55).lerp(home, kit.sm(born))
         if t > 18.2: u = kit.sm(kit.seg(t, 18.2, 18.5)); p = arc(home, seat + kit.Vector((.03 * (2 * i - 1), .03 + .02 * i, .02 + .02 * i)), u, .05)
-        if t >= 19.2: trips[i].draw(t, 20.6); p = trips[i].at(t); s = .30 + .25 * kit.seg(t, 19.2, 19.7)
+        if t >= 19.2: trips[i].draw(t, 20.6); p = trips[i].at(t); s = .30
         kit.face(b, p, (0, 0, .08 - .16 * i), s)
     for f in trips[:2]:
         if 20.2 <= t: f.draw(t, 20.4)
