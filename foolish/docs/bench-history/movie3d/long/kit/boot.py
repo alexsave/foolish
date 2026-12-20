@@ -24,7 +24,7 @@ FPS = 60
 # prelim judges story, pace, text and sound. At 1 sample the floor has no mirror image: EEVEE traces it from the sample before.
 PRESETS = {
     "prelim": dict(scale=50, samples=1, shadow=.25, smooth=True, jpeg=92),
-    "fast": dict(scale=100, samples=4, shadow=.5, smooth=True, jpeg=98),
+    "fast": dict(scale=100, samples=4, shadow=.5, smooth=False, jpeg=98),
     "full": dict(scale=100, samples=12, shadow=1.0, smooth=False, jpeg=0),
 }
 PRESET = PRESETS[opt("--preset", "full")]
