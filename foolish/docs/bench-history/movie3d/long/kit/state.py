@@ -7,6 +7,8 @@ Visibility is collected during the pose and written once at the end, only where 
 rest() covers: transforms of all objects, curve bevel factors, text bodies, the mesh of each object, lights,
 the camera, the main Principled inputs, and the outputs of Value and RGB nodes.
 A pose that changes another thing (mesh points, a material slot, a modifier) must set it in every frame."""
+import math
+
 import bpy
 import numpy as np
 
@@ -93,15 +95,24 @@ def snap():
     _want.clear()
 
 
+def _sign_differs(a, b): return isinstance(b, float) and b == 0 and math.copysign(1, a) != math.copysign(1, b)
+
+
+def _differ(x, v):
+    """Is x not bit for bit the stored value v? Python finds -0.0 equal to 0.0, but the digest does not: a pose that sets -0.0 must not leak."""
+    if x != v: return True
+    return any(_sign_differs(a, b) for a, b in zip(x, v)) if isinstance(v, tuple) else _sign_differs(x, v)
+
+
 def rest():
-    """Puts everything back to the state that snap() stored."""
+    """Puts everything back, bit for bit, to the state that snap() stored. The compare is bitwise, so a -0.0 from a pose goes back to 0.0."""
     _want.clear()
     for p, n in PROPS:
         now, was = _get(p, n), _rest["tr"][p]
-        for i in np.nonzero((now != was).any(1))[0]: setattr(D.objects[int(i)], p, was[i])
+        for i in np.nonzero((now.view(np.uint32) != was.view(np.uint32)).any(1))[0]: setattr(D.objects[int(i)], p, was[i])
     for o, a, v in _rest["dials"]:
         x = getattr(o, a)
-        if (tuple(x) if isinstance(v, tuple) else x) != v: setattr(o, a, v)
+        if _differ(tuple(x) if isinstance(v, tuple) else x, v): setattr(o, a, v)
 
 
 def finish():
