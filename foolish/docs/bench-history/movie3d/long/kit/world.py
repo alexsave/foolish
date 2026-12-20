@@ -60,7 +60,6 @@ def floor():
     ln.new(M("MULTIPLY", fade, .5), b.inputs["Specular IOR Level"]); air = nd.new("ShaderNodeRGB"); ln.new(air.outputs[0], b.inputs["Emission Color"]); AIR.append(air.outputs[0]); ln.new(M("SUBTRACT", 1.0, fade), b.inputs["Emission Strength"])
     return obj("floor", me, None, [m]), far
 
-FLOOR, FAR = floor()
 
 def world():
     w = D.worlds.new("w"); scene.world = w; w.use_nodes = True; nt = w.node_tree; nd, ln = nt.nodes, nt.links
