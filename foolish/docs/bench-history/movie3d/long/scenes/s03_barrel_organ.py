@@ -52,7 +52,7 @@ def pose(t):
     up = outb(seg(t, 1.0, 2.6)); organ.put((organ.loc[0], organ.loc[1], -1.8 * (1 - up)), show=up > .01)
     for j, r in enumerate(grid.rows):
         v = outb(seg(t, 2.3 + .28 * j, 3.3 + .28 * j)); r.location = (r.location.x, r.location.y, -.5 * (1 - v)); kit.vis(r, v > .01)
-    grid.put(show=True)
+    grid.put(show=True); roll.put()
     tc = turns(t); sp = speed(t)
     breath = sm(seg(t, 2.4, 5.6)); glow = .12 + 2.4 * sm(seg(t, 27.8, 30.0))
     organ.set(tc, breath, glow)
@@ -73,7 +73,7 @@ def pose(t):
     rise = np.array([outb(seg(t, 2.3 + .28 * (i // 12), 3.3 + .28 * (i // 12))) for i in range(96)])
     pos[:, 2] += -.5 * (1 - rise)
     rot = np.stack([np.where(a, 1, -1) * math.tau * q, np.zeros(96), .25 * np.sin(p * math.pi) * np.where(a, 1, -1)], 1).astype(np.float32)
-    swarm.set(pos, rot, np.ones(96, np.float32) * (rise > .02))
+    swarm.set(pos, rot, np.ones(96, np.float32) * (rise > .02) * (1 - sm(seg(t, 28.0, 28.6))))
 
     # the lanterns and the road
     for lan, t0 in ((near, 21.6), (far, 24.0)):

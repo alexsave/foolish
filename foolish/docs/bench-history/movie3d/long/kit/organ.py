@@ -178,7 +178,7 @@ class Organ(Actor):
         k = int(math.floor(u * STEPS)) % STEPS; f = u * STEPS - math.floor(u * STEPS)
         for i, ((p, h), dial) in enumerate(zip(self.pipes, self.pipe_dial)):
             now = float(self.B[i, k]); prev = float(self.B[i, (k - 1) % STEPS]); g = now * sm(f * 3) + prev * (1 - sm(f * 3)) if now != prev else now
-            p.location = (p.location.x, -.62, .16 + .03 * g); dial.default_value = 2.2 * g
+            p.location = (p.location.x, -.62, .16 + .03 * g); dial.default_value = 1.1 * g
         return u
 
 
