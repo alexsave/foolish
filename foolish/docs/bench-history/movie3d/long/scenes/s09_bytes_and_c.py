@@ -356,7 +356,7 @@ def kernel(t):
     # the kernel
     stand = V((0, .05, DESK)); first = V((-.22, .0, DESK)); x = sg(t, 14.0, land); out = m["stud_in_seed"]; q = 1.0
     if t > land: q = 1 - .16 * math.exp(-(t - land) * 7) * math.cos((t - land) * 17)
-    h = 2.3 * (1 - sm(x)) ** 1.35; p = first.lerp(stand, sm(sg(t, 17.2, 17.9))) + V((0, 0, h + .10 * kit.bump(sg(t, 17.2, 17.9)))); p.x += .42 * (1 - sm(x)); turn = -TAU * 1.5 * (1 - kit.smer(sg(t, 14.0, land + .15)))
+    h = 2.3 * (1 - sm(x)) ** 1.35; p = first.lerp(stand, sm(sg(t, 17.2, 17.9))) + V((0, 0, h + .10 * kit.bump(sg(t, 17.2, 17.9)))); p.x += .52 * (1 - sm(x)); turn = -TAU * 1.5 * (1 - kit.smer(sg(t, 14.0, land + .15)))
     if t > 19: r, sq = work(kit, t, out - .75, out - .12); turn += r
     else: sq = (1 / q ** .5, 1 / q ** .5, q)
     if t > 14.0: seed.put(p, (0, 0, turn), tuple(SEED * v for v in sq))

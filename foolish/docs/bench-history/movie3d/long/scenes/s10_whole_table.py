@@ -50,15 +50,15 @@ class Table:
 
 
 def tower_key(k):
-    """The shot of the tower looks a little lower, so that the line of boards stands over the caption."""
-    return (*k[:3], 6.7, (2.30, -1.15, .66), k[5]) if tuple(k[4]) == (2.2, -1.0, 1.0) else k
+    """The shot of the tower has the line of boards over the caption, and the kernel under the date."""
+    return (*k[:3], 6.7, (2.27, -1.15, .88), k[5]) if tuple(k[4]) == (2.2, -1.0, 1.0) else k
 
 
 def keys(row):
     """Own keys for the close shots; the hero move, the build card and the border keep the keys of story.py."""
     K = {k.t: tuple(k) for k in row.keys}; H = row.keys[0][1:]
     return [(0, *H), (1.5, *H), (3.0, 6, 31, 3.35, (0, -.10, 1.12), 42), (5.4, 4, 31, 3.25, (0, -.10, 1.12), 42), (8.8, 1, 30, 3.7, (0, 0, 1.22), 42), (11.2, 0, 30, 3.7, (0, 0, 1.22), 42),
-            (13.4, 4, 33, 3.1, (2.86, 1.20, .62), 38), (17.4, 8, 33, 3.0, (2.86, 1.20, .62), 38), (19.2, 6, 30, 3.9, (0, 0, 1.36), 42), (23.2, 4, 30, 3.9, (0, 0, 1.36), 42)] + [tower_key(five.rest_key(k)) for t, k in sorted(K.items()) if t > 24]
+            (13.4, 4, 33, 3.45, (2.86, 1.20, .70), 38), (17.4, 8, 33, 3.35, (2.86, 1.20, .70), 38), (19.2, 6, 30, 3.9, (0, 0, 1.36), 42), (23.2, 4, 30, 3.9, (0, 0, 1.36), 42)] + [tower_key(five.rest_key(k)) for t, k in sorted(K.items()) if t > 24]
 
 
 def build(k):
