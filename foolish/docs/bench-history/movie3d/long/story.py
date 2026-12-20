@@ -1160,7 +1160,7 @@ s.key(9.4, (-5, 9, 8.2, (-2.2, -0.9, 1.15), 45))
 s.key(18.9, (-5, 9, 7.9, (-2.2, -0.9, 1.15), 45))
 s.key(20.4, (-3, 8, 5.8, (-1.0, -1.4, 1.2), 45))
 s.key(23.4, (-3, 8, 5.7, (-1.0, -1.4, 1.2), 45))
-s.key(25.6, (0, 24, 9.3, (-0.45, -1.4, 0.7), 40))
+s.key(24.9, (0, 24, 9.3, (-0.45, -1.4, 0.7), 40))
 s.key(30.8, (0, 24, 9.1, (-0.45, -1.4, 0.7), 40))
 s.key(32.5, (0, 24, 9.0, (0, -1.4, 0.98), 40))
 s.key(37.4, (0, 24, 8.9, (0, -1.4, 0.98), 40))
@@ -1169,8 +1169,8 @@ s.key(41.4, (0, 18, 8.8, (0, -1.4, 1.08), 40))
 s.key(43.2, (0, 24, 10.6, (0, 0, 0.75), 32))
 s.key(45.8, (0, 24, 10.4, (0, 0, 0.75), 32))
 s.key(47.6, (8, 13, 6.7, (3.6, -0.8, 0.88), 45))
-s.key(53.8, (6, 13, 6.5, (3.6, -0.8, 0.88), 45))
-s.key(55.7, (0, 8, 7.4, (1.4, -0.6, 1.05), 40))
+s.key(54.3, (6, 13, 6.5, (3.6, -0.8, 0.88), 45))
+s.key(56.2, (0, 8, 7.4, (1.4, -0.6, 1.05), 40))
 s.key(63.0, (0, 8, 7.4, (1.4, -0.6, 1.05), 40))
 s.text("TITLE", 0.8, 62.6, s.title)
 s.cap(0.5, "An interlude: the same card game, inside iMessage.")
@@ -1195,22 +1195,22 @@ s.plate(39.9, "bubble", "the link")
 s.cap(41.8, "Apple carries the message. Trips to our server: {F117}.")
 s.plate(42.6, "carrier", "Apple")
 s.cap(47.2, "Phone B holds the same kernel. It plays all {F111.moves} again.")
-s.num(1, 48.2, 53.8, "{F111.moves}", "played again in phone B", roll=4.9)
+s.num(1, 48.2, 54.3, "{F111.moves}", "played again in phone B", roll=4.9)
 s.cap(51.1, "A move against the rules stops the replay.")
 s.cap(54.2, "Now both phones show the same board.")
 s.build_card("no accounts: friends in one chat", "the C kernel, in each phone", "the message holds the game", "Apple carries the message", "{F117} to our server", name="iMessage")
 # The choice takes place, the parts light, the wheels come up, turn to their choice, shut, and print the number; the message; the replay.
-s.marks = {"ace_up": 8.3, "menu": 12.1, "chosen": 14.4, "ace_down": 14.7, "dial": 15.9, "turn": 17.4, "click": 18.2, "parts": 19.9, "dock": 23.5, "up": 24.2, "align": 25.4,
+s.marks = {"ace_up": 8.3, "menu": 12.1, "chosen": 14.4, "ace_down": 14.7, "dial": 15.9, "turn": 17.4, "click": 18.2, "parts": 19.9, "dock": 23.5, "up": 24.3, "align": 25.5,
            "shut": 28.5, "print": 31.0, "printed": 32.3, "blocks": 32.6, "head": 38.0, "bubble": 39.3, "to_a": 41.6, "to_box": 42.7, "out": 44.7, "at_b": 46.2, "opens": 46.9,
-           "replay": 48.45, "meet": 54.0}
+           "replay": 48.45, "meet": 54.4}
 s.must((5, "no_server"), (6, "kernelA"), (6, "kernelB"), (10, "ace10"), (14, "menu"), (17, "wheel10"), (18.6, "wheel10"), (22, "wheel10"), (27.5, "wheels"), (33, "number"), (36, "number"), (36, "code_blocks"),
-       (39, "head_blocks"), (41, "bubble"), (43.8, "carrier"), (49, "kernelB"), (50, "boardB"), (53, "boardB"), (56, "boardA"), (56, "boardB"), (60, "boardA"), (60, "boardB"))
+       (39, "head_blocks"), (41, "bubble"), (43.8, "carrier"), (49, "kernelB"), (50, "boardB"), (53, "boardB"), (56.6, "boardA"), (56.6, "boardB"), (60, "boardA"), (60, "boardB"))
 s.sound(8.3, "card play")
 s.sound(12.1, "tick", 4, 0.35)
 s.sound(14.7, "card place")
 s.sound(18.2, "chime")
 s.sound(19.9, "tick", 4, 0.8)
-s.sound(24.2, "tick", 27, 0.1)
+s.sound(24.3, "tick", 27, 0.1)
 s.sound(28.5, "tick", 40, 0.06)
 s.sound(31.0, "wheel")
 s.sound(32.3, "chime")
@@ -1228,7 +1228,7 @@ for _i in range(1, 82):
     if _t - _last >= 0.07:
         s.sound(_t, "card deal")
         _last = _t
-s.sound(55.2, "chime")
+s.sound(55.8, "chime")
 
 # ==== act VI =========================================================================================
 

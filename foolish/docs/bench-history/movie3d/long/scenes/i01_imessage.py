@@ -212,7 +212,7 @@ def build(k):
     signs = machine.Signs(kit, at={
         "no_server": (V((0, 0, .03)), (0, 1.15)), "kernelA": up("A"), "kernelB": up("B"), "wheel10": (DIAL + V((.45, -.1, -.45)), (.6, -1.25)),
         "gold_line": (on_axle(home(24), -R * math.sin(LINE), R * math.cos(LINE)), (1.4, 2.3)), "head_blocks": (V((2.6, -1.75, .15)), (1.6, 1.5)), "bubble": (BUBBLE + V((1.8, 0, .85)), (1.6, .75)), "carrier": (V((0, 1.55, .75)), (0, 1.75))},
-        until={"kernelA": 7.4, "kernelB": 7.4, "wheel10": 19.2, "head_blocks": 39.6, "gold_line": 28.4})
+        until={"kernelA": 7.4, "kernelB": 7.4, "wheel10": 19.2, "head_blocks": 39.6, "bubble": 41.5, "gold_line": 28.4})
 
 
 # ---------------------------------------------------------------- the row
