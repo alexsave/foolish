@@ -15,7 +15,7 @@ class Actor:
         self.parent = parent or RIG
         self.key, self.loc, self.rot = key, Vector(loc), Euler(rot)
         self.e = e or state.hidden(empty(key, self.parent))
-        self.e.location = loc; self.e.rotation_euler = rot
+        if e is None: self.e.location = loc; self.e.rotation_euler = rot
         self.offset = Vector(port); self.mid = Vector(centre if centre is not None else port)
         self.label, self.lsize, self.plate_at, self.tilt = label, lsize, plate_at, tilt     # build() may change these four
         self.plates = []                # (from time, root); the facade makes them after build()

@@ -1,0 +1,270 @@
+"""The gates of STORYBOARD section 10 that need the stage. check.sh runs them through the driver:
+    film.py -- TEXDIR OUTDIR SCENE 0 0 --gates G2,G3,G4,G5,G8
+Screen boxes are (x0, y0, x1, y1) in lettering units: 16 x 9, centre origin.
+
+A scene may hold WAIVE = [("G4", "phoneB", 12.0, 14.0, "the reason")]. A waived fault is printed and does not fail."""
+import math
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+from . import boot, cam, mesh, paths, props, state, zones
+
+FRAME = (-8, -4.5, 8, 4.5)
+SEEN, INSIDE = .60, .80                 # G3: this part of the object is not covered, this part of its box is in the action area
+STEP = 6                                # G4 looks at each 6th frame: 0.1 s
+JUMP, REST = .004, .0004                # G2: the largest change of speed in one frame, and the largest speed at a border
+TOUCH = .02                             # G4: an overlap below this part of the smaller box is a touch, not a crossing
+
+
+# ---------------------------------------------------------------- boxes
+def area(b): return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
+def cut(a, b): return (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+def crosses(a, b): return area(cut(a, b)) > TOUCH * max(1e-9, min(area(a), area(b)))
+
+
+def tree(o):
+    out, todo = [], [o]
+    while todo: x = todo.pop(); out.append(x); todo += x.children
+    return out
+
+
+def solid(o): return [x for x in tree(o) if x.type in ("MESH", "FONT", "CURVE") and not x.hide_render and x.name not in state.GHOSTLY]
+
+
+_pts = {}
+def points(o):
+    """Some points of an object in its own frame: all of a small mesh, a part of a large one."""
+    if o.type != "MESH": return np.array(o.bound_box)
+    k = o.data.name
+    if k not in _pts:
+        a = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", a); a = a.reshape(-1, 3); _pts[k] = a[::max(1, len(a) // 400)]
+    return _pts[k]
+
+
+def project(p):
+    """World points (n, 3) as (n, 3): x, y and depth in lettering units."""
+    c = cam.CAM; R = np.array(c.rotation_quaternion.to_matrix()); q = (np.asarray(p) - np.array(c.location)) @ R; d = -q[:, 2]
+    k = cam.CAMD.lens / cam.CAMD.sensor_width * 16 / np.maximum(d, 1e-5)
+    return np.stack([q[:, 0] * k, q[:, 1] * k, d], 1)
+
+
+def screen_box(o):
+    """The box of everything in sight under o, or None."""
+    P = []
+    for x in solid(o):
+        m = np.array(x.matrix_world); P.append(points(x) @ m[:3, :3].T + m[:3, 3])
+    if not P: return None
+    q = project(np.concatenate(P)); q = q[q[:, 2] > .01]
+    return (*q[:, :2].min(0), *q[:, :2].max(0)) if len(q) else None
+
+
+_wide = {}
+def text_box(s, x, y, size, align):
+    """The box of a line of lettering, measured with the font itself."""
+    if s not in _wide:
+        o = mesh.text(s, 1.0, None, mesh.LABEL, rot=(0, 0, 0), depth=0); _wide[s] = mesh.width(o); c = o.data; bpy.data.objects.remove(o); bpy.data.curves.remove(c)
+    w = _wide[s] * size; x0 = x - w * (align + 1) / 2
+    return x0, y - size * .42, x0 + w, y + size * .42
+
+
+def measure(row):
+    """Measures every line before the first pose; a pose may not see a new object."""
+    tag = next((x.text for x in row.texts if x.zone == "TAG"), "")
+    return [(x, [(f"{x.zone} \"{l[0]}\"", text_box(*l)) for l in zones.lines(x, tag)]) for x in row.texts]
+
+
+def texts_at(f, t):
+    """The lettering on screen at time t: [(what, box, owner)]."""
+    if not hasattr(f, "boxes"): f.boxes = measure(f.row)
+    out = [(a, b, x) for x, L in f.boxes if x.t0 <= t < x.t1 for a, b in L]
+    c = getattr(f.row, "card", None)
+    if c and c.t0 <= t < c.t1: out.append((f"CARD {c.name}", zones.CARD_BOX, c))
+    r = getattr(f.row, "rail", None)
+    if r and r[0] <= t < r[1]: out.append(("BEADS", (zones.RAIL["x0"], zones.RAIL["y"] - .09, zones.RAIL["x1"], zones.RAIL["y"] + .09), r))
+    return out
+
+
+class Report:
+    """Collects faults; the same fault at following times is one line."""
+    def __init__(self, gate, film): self.gate, self.film, self.faults, self.waived, self.notes = gate, film, {}, {}, []
+
+    def fault(self, t, key, detail=""):
+        for g, what, a, b, why in getattr(self.film.mod, "WAIVE", ()):
+            if g == self.gate and what in key and a <= t <= b: self.waived.setdefault((what, why), []).append(t); return
+        self.faults.setdefault(key, []).append((t, detail))
+
+    def close(self, ok):
+        print(f"{self.gate} {'PASS' if not self.faults else 'FAIL'} {self.film.id}: {ok if not self.faults else str(len(self.faults)) + ' faults'}")
+        for k, v in list(self.faults.items())[:20]:
+            a, b = v[0][0], v[-1][0]; worst = v[len(v) // 2][1]
+            print(f"    {a:.2f}" + (f" to {b:.2f}" if b > a else "") + f" s: {k} {worst}")
+        for (w, why), ts in self.waived.items(): print(f"    waived {ts[0]:.2f} to {ts[-1]:.2f} s: {w}: {why}")
+        for n in self.notes: print("    note:", n)
+        return not self.faults
+
+
+def see_all(f, n):
+    """Poses frame n and makes the viewport show what the render shows, so that rays hit the right things."""
+    f.pose(n)
+    for o in bpy.data.objects:
+        if o.hide_viewport != o.hide_render: o.hide_viewport = o.hide_render
+    bpy.context.view_layer.update()
+
+
+# ---------------------------------------------------------------- the gates
+def clear(o):
+    """Glass does not block sight."""
+    ms = [s.material for s in o.material_slots if s.material]
+    return bool(ms) and all(m.surface_render_method == "BLENDED" and m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value < .5 for m in ms)
+
+
+def sight(root, box, n=26):
+    """Rays from the camera through a grid over the box: (the part of the object that nothing covers, what covers it)."""
+    dg = bpy.context.evaluated_depsgraph_get(); V, F = [], []
+    for x in solid(root):
+        e = x.evaluated_get(dg); me = e.to_mesh()
+        if me is None: continue
+        b = len(V); V += [x.matrix_world @ v.co for v in me.vertices]; F += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+    if not F: return 0.0, {}
+    bvh = BVHTree.FromPolygons(V, F); mine = {x.name for x in tree(root)}; c = cam.CAM.location.copy(); b = cut(box, FRAME); own = ok = 0; over = {}
+    for i in range(n):
+        for j in range(n):
+            w = cam.unscreen(b[0] + (i + .5) / n * (b[2] - b[0]), b[1] + (j + .5) / n * (b[3] - b[1]), 1.0); d = (w - c).normalized()
+            hit = bvh.ray_cast(c, d)
+            if hit[0] is None: continue
+            own += 1; p, far = c, hit[3]; block = None
+            for _ in range(12):
+                got, loc, _n, _i, o, _m = boot.scene.ray_cast(dg, p, d)
+                if not got or (loc - c).length > far * .999 or o.name in mine: break
+                if o.name in state.GHOSTLY or clear(o): p = loc + d * 1e-4; continue
+                block = o; break
+            if block is None: ok += 1; continue
+            while block.parent and block.parent.name != "rig": block = block.parent
+            over[block.name] = over.get(block.name, 0) + 1
+    return (ok / own if own else 0.0), over
+
+
+def g3(f):
+    """Each MUST_SEE object is in sight and in the action area; staging rules 1 and 2."""
+    r = Report("G3", f); row, kit = f.row, f.kit; town = bool(row.k and 1 <= row.k <= 9)
+    for s in row.see:
+        t = s.t; T = [x for _, x, _ in texts_at(f, t)]; see_all(f, min(f.frames - 1, round(t * boot.FPS)))
+        try: o = kit.obj(s.obj)
+        except KeyError as e: r.fault(t, e.args[0]); continue
+        o = getattr(o, "e", o); b = screen_box(o)
+        if b is None: r.fault(t, f"{s.obj} is not on the stage"); continue
+        if area(cut(b, FRAME)) <= 0: r.fault(t, f"{s.obj} is outside the frame"); continue
+        if min(b[2] - b[0], b[3] - b[1]) < .12: r.fault(t, f"{s.obj} is too small or edge-on", f"({b[2] - b[0]:.2f} x {b[3] - b[1]:.2f} units)"); continue
+        part, over = sight(o, b)
+        if part < SEEN: r.fault(t, f"{s.obj} is hidden behind {max(over, key=over.get) if over else 'nothing'}", f"(only {part:.0%} in sight)")
+        n, inside = 30, 0
+        for i in range(n):
+            for j in range(n):
+                x, y = b[0] + (i + .5) / n * (b[2] - b[0]), b[1] + (j + .5) / n * (b[3] - b[1])
+                inside += FRAME[0] <= x <= FRAME[2] and FRAME[1] <= y <= FRAME[3] and not any(q[0] <= x <= q[2] and q[1] <= y <= q[3] for q in T)
+        if inside < INSIDE * n * n: r.fault(t, f"{s.obj} is not in the action area", f"(only {inside / n / n:.0%} inside)")
+        for a in state.ACTORS.values() if town else ():
+            if a.plates and a.e.parent and a.e.parent.name == "rig" and not a.e.hide_render and abs(a.e.location.x) < 1.3 and .3 < a.e.location.y < 3.5:
+                r.fault(t, f"{a.key} stands behind the doll (staging rule 1)", f"(x {a.e.location.x:.1f}, y {a.e.location.y:.1f})")
+    for h in row.hops if town else ():
+        t = (h.t0 + h.t1) / 2; f.pose(round(t * boot.FPS)); d = cam.CAM.rotation_quaternion @ Vector((0, 0, -1)); el = -math.degrees(math.asin(d.z))
+        if el < 23.9: r.fault(t, "the camera is too low while a card flies (staging rule 2)", f"(elevation {el:.0f}, not 24)")
+    return r.close(f"{len(row.see)} sights")
+
+
+def g4(f):
+    """Lettering is inside the margin, text does not cross text, and no flying card, phone or label crosses it."""
+    r = Report("G4", f); n_t = 0; texts_at(f, 0)
+    for n in range(0, f.frames, STEP):
+        t = n / boot.FPS; f.pose(n); bpy.context.view_layer.update(); T = texts_at(f, t); n_t += 1
+        for i, (a, p, x) in enumerate(T):
+            if p[0] < -zones.MARGIN[0] or p[2] > zones.MARGIN[0] or p[1] < -zones.MARGIN[1] or p[3] > zones.MARGIN[1]: r.fault(t, f"{a} leaves the margin", f"(x {p[0]:.2f} to {p[2]:.2f}, y {p[1]:.2f} to {p[3]:.2f})")
+            for b, q, y in T[i + 1:]:
+                if y is not x and crosses(p, q): r.fault(t, f"{a} crosses {b}")
+        for o in dict.fromkeys(state.FLYERS + state.GUARDS):
+            if o.hide_render: continue
+            b = screen_box(o)
+            if b is None or area(cut(b, FRAME)) <= 0: continue
+            for a, p, _ in T:
+                if crosses(p, b): r.fault(t, f"{a} crosses {state.canon(o.name)}", f"({area(cut(p, b)) / area(p):.0%} of the text)")
+        for c in state.CLOUDS:
+            if c.e.hide_render or not T: continue
+            q = project(c.pos[c.sc > .15]); q = q[q[:, 2] > .01]
+            for a, p, _ in T:
+                k = int(((q[:, 0] > p[0]) & (q[:, 0] < p[2]) & (q[:, 1] > p[1]) & (q[:, 1] < p[3])).sum())
+                if k: r.fault(t, f"{a} crosses the swarm {c.e.name}", f"({k} cards)")
+        L = []
+        for o, s, root in state.LABELS:
+            if o.hide_render: continue
+            m = np.array(o.matrix_world); q = project(np.array(o.bound_box) @ m[:3, :3].T + m[:3, 3])
+            if q[:, 2].min() < .01: continue
+            b = (*q[:, :2].min(0), *q[:, :2].max(0))
+            if area(cut(b, FRAME)) > .5 * area(b): L.append((s, b, root))
+        for i, (a, p, ra) in enumerate(L):
+            for b, q, rb in L[i + 1:]:
+                if ra is not None and rb is not None: continue        # two plates on two objects may pass in depth
+                if crosses(p, q): r.fault(t, f"label \"{a}\" crosses label \"{b}\"")
+            if ra is None:
+                for b, q, _ in T:
+                    if crosses(p, q): r.fault(t, f"{b} crosses label \"{a}\"")
+                for d in f.kit._dolls.values():
+                    q = None if d.e.hide_render else face_box(d)
+                    if q and crosses(p, q): r.fault(t, f"label \"{a}\" crosses the face of doll {d.k}")
+    return r.close(f"{n_t} times, {len(f.row.texts)} texts")
+
+
+def face_box(d):
+    """The painted face of a doll on the screen, or None when it looks away."""
+    w = d.top.matrix_world
+    if (w.to_3x3() @ Vector((0, -1, 0))).dot(cam.CAM.location - w.translation) <= 0: return None
+    m = np.array(w); q = project(np.array([(x, -.52, z) for x in (-.36, .36) for z in (1.50, 2.12)]) @ m[:3, :3].T + m[:3, 3])
+    return None if q[:, 2].min() < .01 else (*q[:, :2].min(0), *q[:, :2].max(0))
+
+
+def g2(f):
+    """No jump of the camera inside the scene, and no speed at a border that must join. check.sh compares the border frames."""
+    r = Report("G2", f); V = []
+    for n in range(f.frames):
+        f.pose(n); c = cam.CAM; d = c.rotation_quaternion @ Vector((0, 0, -1)); V.append((*c.location, *d, math.log(cam.CAMD.lens), cam.CAMD.dof.focus_distance / .96))
+    V = np.array(V); place = np.diff(V[:, :3], axis=0) / V[1:, 7:8]; aim, zoom = np.diff(V[:, 3:6], axis=0), np.diff(V[:, 6:7], axis=0); cuts = {round(x * boot.FPS) for x in getattr(f.mod, "CUTS", ())}
+    worst = []
+    for nm, s in (("place", place), ("aim", aim), ("zoom", zoom)):
+        j = np.linalg.norm(np.diff(s, axis=0), axis=1); worst.append(f"{nm} {j.max():.4f}")
+        for i in np.nonzero(j > JUMP)[0]:
+            if not cuts & {i, i + 1, i + 2}: r.fault((i + 1) / boot.FPS, f"the camera jumps in {nm}", f"(change of speed {j[i]:.4f} in one frame)")
+        for which, i in (("start", 0), ("end", -1)):
+            b = (getattr(f.row, which, None) or ("black",))[0]; v = float(np.linalg.norm(s[i]))
+            if b != "black" and v > REST: r.fault(0 if i == 0 else f.row.len, f"the camera moves at the {which} border ({nm})", f"(speed {v:.4f})")
+    return r.close("largest change of speed " + ", ".join(worst))
+
+
+def g5(f):
+    """Byte blocks hold the counts of facts.BLOCKS. Digits in stage lettering that no fact or plate holds are listed."""
+    r = Report("G5", f); fa, st = f.kit.facts, f.kit.story; B = getattr(fa, "BLOCKS", {}); n = 0
+    known = " ".join([x.num for x in getattr(fa, "F", {}).values()] + [p.text for s in getattr(st, "SCENES", ()) for p in s.plates] + list(getattr(fa, "NAMES", [])))
+    for a in state.ACTORS.values():
+        if isinstance(a, props.Blocks):
+            n += 1; k = a.key[7:]
+            if k not in B: r.fault(0, f"the blocks \"{k}\" have no fact in facts.BLOCKS")
+            elif [tuple(x) for x in a.groups] != [tuple(x) for x in B[k]] or len(a.cubes) != sum(c for _, c in B[k]): r.fault(0, f"the blocks \"{k}\" are {a.groups}, the fact is {B[k]}")
+    for s in sorted({s for _, s, _ in state.LABELS}):
+        if any(any(c.isdigit() for c in w) and w not in known for w in s.split()): r.notes.append(f"stage lettering with a number of its own: \"{s}\"")
+    return r.close(f"{n} rows of blocks")
+
+
+def g8(f):
+    """The stage flies every counted trip: at the middle of each hop of story.py its own thread is in sight."""
+    r = Report("G8", f)
+    for h in f.row.hops:
+        t = (h.t0 + h.t1) / 2; f.pose(round(t * boot.FPS))
+        if not any(x.hop is h and not x.e.hide_render for x in paths.TRIPS): r.fault(t, f"{h.colour} trip {h.n} ({h.name}) does not fly", f"({h.frm} to {h.to})")
+    return r.close(f"{len(f.row.hops)} trips")
+
+
+def run(f, names):
+    """True when every gate passes."""
+    every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G8=g8)
+    return all([every[n](f) for n in names])

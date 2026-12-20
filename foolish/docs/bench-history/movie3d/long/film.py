@@ -1,6 +1,7 @@
 """The driver of the main pass: one scene, one range of frames. Run by Blender:
     Blender -b --factory-startup -P film.py -- TEXDIR OUTDIR SCENE FROM TO [--scale 50] [--samples 12] [--step 2] [--at 1.5,7] [--force]
     Blender -b --factory-startup -P film.py -- TEXDIR OUTDIR SCENE 0 0 --gates G2,G3,G4
+    --digest prints a hash of the scene of each frame and renders nothing (gate G1).
 A frame is a pure function of its number. A finished frame is skipped, so a stopped run continues where it was.
 Frames are OUTDIR/SCENE/00000.png, numbered from the scene start. TO 0 means the end of the scene."""
 import glob
@@ -36,10 +37,10 @@ class Film:
         spec = importlib.util.spec_from_file_location("scene_" + os.path.basename(sid).split(".")[0], scene_file(sid))
         self.mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.mod)
         story, facts = module("story"), module("facts")
-        self.row = getattr(self.mod, "ROW", None) or story.scene(self.mod.ID)       # ROW: an example or a test brings its own data
+        self.row = getattr(self.mod, "ROW", None) or story.scene(self.mod.ID)       # ROW: an example or a test brings its own row
         self.id = self.mod.ID; self.frames = round(self.row.len * boot.FPS)
-        self.kit = Kit(self.row, None if hasattr(self.mod, "ROW") else story, facts)
-        self.mod.build(self.kit); self.kit.make_plates(); state.snap()
+        self.kit = Kit(self.row, story, facts)
+        self.mod.build(self.kit); self.kit._reset(); self.kit.make_plates(); self.kit.sealed = True; state.snap()
 
     def pose(self, n):
         """Sets frame n. The only input is n."""
@@ -54,8 +55,12 @@ def main():
     if boot.flag("--gates"):
         from kit import gates
         raise SystemExit(0 if gates.run(f, boot.argv[boot.argv.index("--gates") + 1].split(",")) else 1)
-    if boot.flag("--at"): frames = [min(f.frames - 1, round(float(x) * boot.FPS)) for x in boot.opt("--at", "").split(",")]
+    if boot.flag("--frames"): frames = [int(x) for x in boot.opt("--frames", "").split(",")]       # in this order
+    elif boot.flag("--at"): frames = [min(f.frames - 1, round(float(x) * boot.FPS)) for x in boot.opt("--at", "").split(",")]
     else: frames = range(a, min(b or f.frames, f.frames), boot.opt("--step", 1))
+    if boot.flag("--digest"):
+        for n in frames: f.pose(n); print("digest", n, state.digest(), flush=True)
+        return
     out = os.path.join(boot.OUT, f.id); os.makedirs(out, exist_ok=True); boot.sweep(out); n_new, old = 0, 0; newest = os.path.getmtime(scene_file(sid))
     for n in frames:
         fp = boot.frame_file(out, n)

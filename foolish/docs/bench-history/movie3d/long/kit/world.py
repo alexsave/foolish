@@ -110,7 +110,7 @@ _c = D.collections.new("dry floor"); _c.objects.link(FLOOR); _c.collection_objec
 DRY = [D.objects["rim"], D.objects["cool"]]
 for _o in DRY: _o.light_linking.receiver_collection = _c
 # The floor gets one very wide light in the rim colour instead: a soft sheen without an edge.
-LIGHTS.append(area("sheen", (3.0, 9.0, 7.0), 13.0, 280, (1, .5, .22), (0, 0, 0)))
+LIGHTS.append(area("sheen", (3.0, 9.0, 7.0), 13.0, 150, (1, .5, .22), (0, 0, 0)))
 _f = D.collections.new("floor only"); _f.objects.link(FLOOR); D.objects["sheen"].light_linking.receiver_collection = _f
 
 

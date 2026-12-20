@@ -20,7 +20,7 @@ class Kit:
     for _m, _n in ((ease, "cl seg sm smer outb outc inc lerp span bump ring_down"), (mesh, "empty obj box ring ball lathe text plate"), (state, "vis grow hidden name"), (rng, "rng nrng"), (cam, "screen unscreen"), (cards, "stacks seat_of"), (dolls, "spot opened")):
         for _k in _n.split(): locals()[_k] = staticmethod(getattr(_m, _k))
 
-    def __init__(self, row, story=None, facts=None):
+    def __init__(self, row, story, facts):
         """row is the scene of story.py."""
         self.s, self.story, self.facts, self.k = row, story, facts, getattr(row, "k", None)
         self._one, self._dolls, self.t = {}, {}, 0.0
@@ -35,17 +35,20 @@ class Kit:
 
     def _border(self, which): return tuple(getattr(self.s, which, None) or ("black",))
 
+    sealed = False          # the driver sets it after build()
+    def _new(self, what):
+        if self.sealed: raise RuntimeError(f"pose() asks for \"{what}\", which build() did not make; call the same getter in build()")
+
     def _once(self, key, make):
-        if key not in self._one: self._one[key] = make()
+        if key not in self._one: self._new(key); self._one[key] = make()
         return self._one[key]
 
     # ------------------------------------------------------------ shared objects
     def doll(self, k):
         if k not in self._dolls:
-            n = self.facts.TRIPS[k] if self.facts else None
-            self._dolls[k] = dolls.Doll(k, *(map(len, n) if n else ()))
+            self._new(f"doll {k}"); red, amber = self.facts.TRIPS[k]; self._dolls[k] = dolls.Doll(k, len(red), len(amber))
         return self._dolls[k]
-    def necklace(self, k, red=None, amber=None): return self.doll(k).neck
+    def necklace(self, k): return self.doll(k).neck
     def phone(self, who): return self._once("phone" + who, lambda: props.Phone(who, PHONES[who][0], math.radians(PHONES[who][1]), PHONES[who][2]))
     def hero(self): return self._once("hero", cards.Hero)
     def card(self, c, key=None, edge=None):
@@ -58,10 +61,17 @@ class Kit:
         return self._once(key, make)
     def board(self, key, **kw): return self._once("board" + key, lambda: props.Board(key, **kw))
     def seed(self, key="seed"): return self._once(key, lambda: props.Seed(key))
-    def blocks(self, n, groups=None, key="blocks", **kw): return self._once(key, lambda: props.Blocks(key, n, groups, **kw))
+    def blocks(self, name, groups=None, **kw):
+        """The byte blocks of one fact, as blocks("request"); the counts come from facts.BLOCKS. With your own groups the name must not be a fact."""
+        if groups is None: groups = self.facts.BLOCKS[name]
+        return self._once("blocks " + name, lambda: props.Blocks("blocks " + name, sum(c for _, c in groups), groups, **kw))
     def icon(self, job): return self._once("icon " + job, lambda: props.icon(job))
     def figure(self, kind, n=0): return self._once(f"figure {kind} {n}", lambda: props.figure(kind, n))
     def swarm(self, key, n): return self._once("swarm" + key, lambda: cards.Swarm(key, n))
+    def finale(self, **kw):
+        """The stacks, the swarm and the camera ride of the short cut, for S22 (finale.py)."""
+        from .finale import Finale
+        kw.setdefault("start", (0, 10, 7.4, (0, 0, 1.2), 35)); return self._once("finale", lambda: Finale(self, self.story.N, **kw))
     def glass(self, key="glass", **kw): return self._once(key, lambda: mats.glass(key, **kw))
     def actor(self, key, loc=(0, 0, 0), **kw):
         """A new named thing of this scene: an empty root that you fill with kit.box(..., a.e, ...)."""
@@ -107,7 +117,7 @@ class Kit:
 
     def _doll_no(self, name):
         n = state.canon(name)
-        if n == "doll" and n not in state.NAMED: return self.k
+        if n == "doll" and n not in state.NAMED: return self.k if self._st["k"] is None else self._st["k"]
         return int(n[5:]) if n.startswith("doll ") and n[5:].isdigit() else None
 
     def place(self, name, t=None):
@@ -115,8 +125,9 @@ class Kit:
         if not isinstance(name, str): return Vector(name)
         j = self._doll_no(name)
         if j is not None:
-            if j == self.k or j not in self._dolls: return Vector((0, 0, 1.2 + self._st["hover"]))
-            return RIG.matrix_basis.inverted() @ (dolls.spot(j) + Vector((0, 0, 1.2 * Q ** j)))
+            st = self._st; z = st["heights"](j) if st["heights"] else 0
+            if j == st["k"]: return Vector((0, 0, 1.2 + st["hover"] + z / Q ** st["rig"]))
+            return RIG.matrix_basis.inverted() @ (dolls.spot(j) + Vector((0, 0, 1.2 * Q ** j + z)))
         o = self.obj(name)
         return o.centre if isinstance(o, actor.Actor) else actor.in_rig(getattr(o, "e", o)).translation
 
@@ -164,7 +175,7 @@ class Kit:
     # ------------------------------------------------------------ the stage
     def _reset(self):
         self._faces, self._cam = [], None
-        self._st = dict(k=self.k, rig=0.0 if self.k is None else float(self.k), open=0.0, hover=0.0, s=1.0, sq=1.0, yaw=None, top=None, top_rot=None, neck=0.0, show=True, past=True, air=None, gain=1.0, light={}, heights=None, on=False, floor=True, dust=True)
+        self._st = dict(k=self.k, rig=0.0 if self.k is None else float(self.k), open=0.0, hover=0.0, s=1.0, sq=1.0, yaw=None, top=None, top_rot=None, neck=None, show=True, past=True, air=None, gain=1.0, light={}, heights=None, beads=True, on=False, floor=True, dust=True)
 
     def stage(self, t, **kw):
         """The base of a frame: the rig, the dolls of the builds so far on the spiral, this doll at the origin, the air and the lights.
@@ -172,11 +183,11 @@ class Kit:
         open    0 to 1: the top half goes up and back     hover   height of the doll over the floor
         s, sq   scale and squash of the doll              yaw     its turn in the rig, degrees
         top, top_rot   your own place and turn of the top half, for a move that open does not give
-        neck    0 to 1: the beads fly from the rail to the necklace of this doll
+        neck    0 to 1: the beads fly from the rail to the necklace of this doll; by default from marks["necklace"] to 0.6 s before the end
         show    False hides this doll                     past    False hides the spiral, or a list of the builds to show
         air     an era number 0 to 4, or (era, era, x)    gain    brightness of the air
         light   dict(key=1, rim=1, cool=1, fill=1, lk=None, turn=0, lift=0)
-        heights a function j -> z: the stacks under the dolls"""
+        heights a function j -> z: the stacks under the dolls            beads   False hides the necklaces of the used dolls"""
         self._st.update(kw, on=True); st = self._st; k = st["k"]
         st["rig"] = float(k or 0)
         if self.k0 is not None and t < 2.6: st["rig"] = k + dolls.unpack_rig(t) if k != self.k0 else float(k)
@@ -205,6 +216,10 @@ class Kit:
         """Your own camera for this frame, in rig units. target and focus are points or names. Without a call, the camera follows s.keys."""
         self._cam = (az, el, dist, target, mm, focus, blur, roll)
 
+    def look_world(self, pos, target, mm, focus=None, blur=1.0):
+        """The same from a place and a target in the world; focus is a distance."""
+        self._cam = (Vector(pos), Vector(target), mm, focus, blur)
+
     def keyed(self, t, keys=None):
         """The camera of the keys at time t: (az, el, dist, target, mm)."""
         K = keys or self.s.keys
@@ -215,10 +230,12 @@ class Kit:
         """The driver calls this after pose(): camera, then everything that depends on it, then visibility."""
         st = self._st; rs, ra = Q ** st["rig"], st["rig"] * DELTA
         c = self._cam or (*self.keyed(t), None, 1.0, 0.0)
-        az, el, dist, target, mm, focus, blur, roll = c
-        rot = Matrix.Rotation(ra, 3, "Z"); tg = self.place(target)
-        pos = rot @ ((tg + cam.ball(az, el, dist)) * rs)
-        pos, tg, foc = cam.place(pos, rot @ (tg * rs), mm, None if focus is None else (rot @ (self.place(focus) * rs) - pos).length, blur, roll)
+        if len(c) == 5: pos, tg, foc = cam.place(*c)
+        else:
+            az, el, dist, target, mm, focus, blur, roll = c
+            rot = Matrix.Rotation(ra, 3, "Z"); tg = self.place(target)
+            pos = rot @ ((tg + cam.ball(az, el, dist)) * rs)
+            pos, tg, foc = cam.place(pos, rot @ (tg * rs), mm, None if focus is None else (rot @ (self.place(focus) * rs) - pos).length, blur, roll)
         self.cam_pos = pos
         face = lambda p: math.atan2(pos.x - p.x, -(pos.y - p.y))
         world.FAR.outputs[0].default_value = 26 * max(rs, foc / 7.2 * .9)
@@ -241,8 +258,11 @@ class Kit:
         for a in state.ACTORS.values():
             show = None
             for t0, root in a.plates:
-                if t >= t0: show = root
-            if show: state.vis(show, True)
+                if t >= t0: show, since = root, t - t0
+            if show:
+                x = ease.outb(ease.seg(since, 0, .35)) if a.plates[0][0] > 0 else 1.0
+                if a.e in getattr(self, "leaving", ()): x *= 1 - ease.sm(ease.seg(t, self.s.len - 3.0, self.s.len - 2.5))
+                state.grow(show, x)
         state.finish()
         self._reset()
 
@@ -256,7 +276,7 @@ class Kit:
             else:
                 p = dolls.spot(j); z = st["heights"](j) if st["heights"] else 0
                 d.set(p + Vector((0, 0, z)), face(p))
-            d.neck.wear()
+            if st["beads"]: d.neck.wear()
         d = self._dolls.get(k)
         if d is None: return
         hop, sq = dolls.jump(t) if un else (0.0, 1.0)
@@ -267,7 +287,8 @@ class Kit:
         yaw = k * DELTA + math.radians(st["yaw"] or 0) if st["heights"] is None else face(Vector((0, 0, 0)))
         # In the first frames the new doll is inside the old one, which is closed, so it stays hidden.
         d.set((0, 0, z), yaw, st["s"], sq * st["sq"], top, tr, st["show"] and not (un and t < .02))
-        u = st["neck"]
+        u = st["neck"]; m = (getattr(self.s, "marks", None) or {}).get("necklace")
+        if u is None: u = 0.0 if m is None else ease.seg(t, m, min(m + 2.4, self.s.len - .6))
         if u >= 1: d.neck.wear()
         elif u > 0: d.neck.wear(u, self._rail(d, rs))
 
@@ -280,21 +301,30 @@ class Kit:
         return out
 
     # ------------------------------------------------------------ used by the driver
+    def own_plates(self, *starts):
+        """Names (or their beginnings) whose plates the scene makes itself, as kit.own_plates("stack"). Call in build()."""
+        self._own = getattr(self, "_own", ()) + starts
+
     def make_plates(self):
-        """The plates of story.py, in film order: an object keeps the last plate that it got, in this scene or before."""
+        """The plates of story.py, in film order: an object keeps the last plate that it got, in this scene or before.
+        The plate of a doll goes 2.5 s before the end of its scene, so that a used doll stands clean on the spiral."""
         text = {}
-        rows = getattr(self.story, "SCENES", None) or [self.s]
-        for r in rows:
-            mine = r.id == self.s.id
-            for p in getattr(r, "plates", ()) or ():
+        for r in [x for x in self.story.SCENES if x.t0 < self.s.t0] + [self.s]:
+            mine = r is self.s
+            for p in r.plates:
                 n = state.canon(p.obj)
-                if n == "doll": n = f"doll {r.k}"
+                if n.startswith(getattr(self, "_own", ()) or ("\0",)): continue
+                if n == "doll": n = f"doll {self.k if r.k is None else r.k}"
                 if mine: text.setdefault(n, []).append((p.t, p.text))
-                elif n in state.ACTORS: text[n] = [(-1e9, p.text)]
-            if mine: break
+                elif n in state.ACTORS and n not in ("ace", "seven"): text[n] = [(-1e9, p.text)]
+        self.leaving = []
         for n, a in list(state.ACTORS.items()):
-            own = text.pop(n, None)
-            for t0, s in own or ([(-1e9, a.label)] if a.label else []): a.make_plate(t0, s)
-        for n, l in text.items():       # a doll or a thing that is not an Actor
-            o = self.obj(n); e = getattr(o, "e", o); a = actor.Actor(n + " plate", (0, 0, 0), e=mesh.empty(n + " plate", e), plate_at=(0, -1.02, 0) if n.startswith("doll ") else (0, -.62, 0))
+            for t0, s in text.pop(n, None) or ([(-1e9, a.label)] if a.label else []): a.make_plate(t0, s)
+        for n, l in text.items():       # a doll, a card, or an object that the scene named
+            o = self.obj(n); e = getattr(o, "e", o)
+            if isinstance(o, actor.Actor): [o.make_plate(t0, s) for t0, s in l]; continue
+            root = mesh.empty(n + " plates", e); kw = dict(plate_at=(0, -.62, 0), lsize=.2)
+            if isinstance(o, dolls.Doll): kw = dict(plate_at=(0, -1.18, 0), lsize=.115, tilt=.3); self.leaving.append(root) if self._border("end")[0] == "handover" else None
+            if isinstance(o, cards.Card): kw = dict(plate_at=(0, 0, -.50), lsize=.11); root.rotation_euler = (-math.pi / 2, 0, 0)       # it hangs under the face of the card
+            a = actor.Actor(n + " plates", e=root, **kw); root.rotation_euler = (-math.pi / 2, 0, 0) if isinstance(o, cards.Card) else (0, 0, 0)
             for t0, s in l: a.make_plate(t0, s)

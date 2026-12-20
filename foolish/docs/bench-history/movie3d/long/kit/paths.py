@@ -16,6 +16,7 @@ THREADS = {
     "blue": dict(emit=(.10, .38, 1), es=1.9), "grey": dict(emit=(.5, .5, .5), es=.5),
 }
 _mats = {}
+TRIPS = []              # every Trip, for gate G8
 
 
 def thread_mat(c):
@@ -65,7 +66,7 @@ class Trip:
         c = D.curves.new("thr", "CURVE"); c.dimensions = "3D"; c.bevel_depth = width; c.bevel_resolution = 1
         s = c.splines.new("POLY"); n = 32 * len(self.path.legs); s.points.add(n)
         for j, p in enumerate(s.points): p.co = (*self.path.at(j / n), 1)
-        c.materials.append(thread_mat(color)); self.e = state.hidden(link(D.objects.new("thr", c), RIG))
+        c.materials.append(thread_mat(color)); self.e = state.hidden(link(D.objects.new("thr", c), RIG)); TRIPS.append(self); state.GHOSTLY.add(self.e.name)
 
     def u(self, t):
         """How far along the path, 0 to 1, at time t."""

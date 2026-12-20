@@ -9,7 +9,7 @@ def build(k):
     global kit, B, icons, figs, hero, seven, board, seed, lab
     kit = k; kit.doll(1); kit.doll(8); kit.phone("A"); kit.phone("B"); hero = kit.hero(); seven = kit.card("7S", edge=kit.mats.BLUE); board = kit.board("b"); seed = kit.seed()
     icons = [kit.icon(j) for j in ("check", "play", "keep", "tell")]; figs = [kit.figure(f) for f in ("request", "job", "flusher", "checkpointer")]
-    B = kit.blocks(26, [("header", 8), ("record", 18)]); lab = kit.label("M13  52,672", .3)
+    B = kit.blocks("shelf", [("header", 8), ("record", 18)]); lab = kit.label("M13  52,672", .3)
     kit.machine("stage"); [kit.machine(n) for n in ("loop", "drum")]; kit.cloud("dyn"); kit.cloud("apigw"); kit.cloud("furl"); kit.cloud("iot"); kit.town("lock0"); kit.town("pg")
 
 

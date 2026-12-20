@@ -39,8 +39,6 @@ def shells():
 
 BOT, TOP = shells()
 
-# Trips before and after the answer, for the necklaces. story.py owns the numbers; this is the fallback of STORYBOARD 4.5.
-BEADS = [(0, 0), (11, 10), (9, 3), (3, 8), (3, 5), (2, 5), (2, 1), (2, 1), (9, 0), (1, 5), (0, 0), (0, 0), (0, 0), (0, 0)]
 BEAD_R = .035
 
 
@@ -75,8 +73,8 @@ def grow_bead(b, p, x):
 
 
 class Doll:
-    """Doll k. It stands in the world, not in the rig, so that the used dolls stay where they are."""
-    def __init__(self, k, red=None, amber=None):
+    """Doll k, with the counts of its necklace from facts.TRIPS. It stands in the world, not in the rig, so that the used dolls stay where they are."""
+    def __init__(self, k, red, amber):
         self.k = k
         m, _, _ = painted(f"doll{k}", f"doll{k}.png", f"doll{k}_m.png")
         self.e = state.hidden(empty(f"doll{k}"))
@@ -85,8 +83,7 @@ class Doll:
             c = me.copy(); c.materials.append(m); c.materials.append(WOOD)
             self.parts.append(obj(f"d{k}", c, self.e))
         self.bot, self.top = self.parts
-        r, a = BEADS[k]
-        self.neck = Necklace(self.top, r if red is None else red, a if amber is None else amber)
+        self.neck = Necklace(self.top, red, amber)
         self.scale = Q ** k
         state.name(f"doll {k}", self.e)
 

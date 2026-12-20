@@ -30,13 +30,13 @@ class Phone(Actor):
     W = .17
 
     def __init__(self, who, loc, rz, label):
-        super().__init__(f"phone {who}", loc, (0, -.16, .75), (0, 0, .72), rot=(math.radians(-10), 0, rz), guard=True)
+        super().__init__(f"phone {who}", loc, (0, -.16, .75), (0, 0, .72), rot=(math.radians(-10), 0, rz), guard=True, lsize=.13, plate_at=(0, -.22, 0))
         e, key, self.who = self.e, "ph" + who, who
         box(key, .72, .09, 1.35, e, INK, (0, 0, .03), .045); box(key + "g", .76, .07, 1.39, e, GOLD, (0, .005, .01), .04)
         scr = mat(key + "s", (.02, .02, .02), 0, .15, emit=(.006, .16, .08), es=.8); self.glass = box(key + "sc", .62, .01, 1.2, e, scr, (0, -.047, .1), .004)
         self.name = text(label, .13, e, LABEL, (0, -.056, 1.17), depth=.003)
         self.glow = mats.dial(scr)
-        self.slots = []
+        self.slots = []; [cards.small(r + s) for r in cards.RANKS for s in cards.SUITS]     # the whole deck now: a pose may show any card
         for i in range(28):
             o = state.hidden(obj("mini", cards.small(None), e)); o.rotation_euler = (math.pi / 2, 0, 0); self.slots.append(o)
         self.deal(HAND[who], 6, [])
@@ -75,7 +75,7 @@ class Phone(Actor):
 class Seed(Actor):
     """The C kernel: one solid gold doll, 0.5 high, with a raised C. It never opens."""
     def __init__(self, key="seed"):
-        super().__init__(key, (0, 0, 0), (0, -.19, .22), (0, 0, .25))
+        super().__init__(key, (0, 0, 0), (0, -.19, .22), (0, 0, .25), lsize=.07, plate_at=(0, -.30, 0), tilt=.4)
         k = .5 / 2.4
         p = [(1e-4, 0)] + [(r * k, z * k) for r, z in smooth_prof(PROF[1:]) + smooth_prof(TOPP)[1:]]
         lathe("seed", p, self.e, [SEEDM], n=64)
@@ -91,7 +91,7 @@ class Blocks(Actor):
     SIDE, GAP, GROUP = .06, .012, .05
 
     def __init__(self, key, n, groups=None, color=None, plates=True, flag=None):
-        super().__init__(key, (0, 0, 0))
+        super().__init__(key, (0, 0, 0), lsize=.08, plate_at=(0, .10, .10), tilt=.3)
         groups = groups or [("", n)]
         if sum(c for _, c in groups) != n: raise ValueError(f"{key}: {groups} is not {n} bytes")
         me = None; self.cubes, self.homes, self.tags, x = [], [], [], 0.0; self.n, self.groups = n, groups
@@ -126,7 +126,7 @@ class Blocks(Actor):
 
 def icon(job):
     """One of the four job icons. Each fits in a cube of 0.5; the origin is at its foot."""
-    a = Actor("icon " + job, (0, 0, 0), (0, 0, .25), (0, 0, .25)); e = a.e
+    a = Actor("icon " + job, (0, 0, 0), (0, 0, .25), (0, 0, .25), lsize=.09, plate_at=(0, -.06, -.20)); e = a.e
     if job == "check":          # a seal stamp over a red wax seal
         lathe("wax", [(1e-4, 0), (.16, 0), (.185, .012), (.18, .03), (.13, .036), (.125, .028), (1e-4, .028)], e, [RED], n=40)
         text("\u2713", .16, e, GOLD, (0, 0, .034), (0, 0, 0), font=D.fonts.load("/System/Library/Fonts/Apple Symbols.ttf"), depth=.006)
@@ -157,7 +157,7 @@ FIGURES = {"request": (BLUE, None), "job": (RED, None), "flusher": (GREY, "satch
 def figure(kind, n=0):
     """A thread: a small pawn, 0.35 high. request, job, flusher (a satchel) or checkpointer (a broom)."""
     col, tool = FIGURES[kind]
-    a = Actor(f"figure {kind}" + (f" {n + 1}" if n else ""), (0, 0, 0), (0, 0, .2), (0, 0, .18)); w = a.e
+    a = Actor(f"figure {kind}" + (f" {n + 1}" if n else ""), (0, 0, 0), (0, 0, .2), (0, 0, .18), lsize=.055, plate_at=(0, -.17, 0), tilt=.4); w = a.e
     lathe("wp", smooth_prof([(.07, 0), (.085, .06), (.08, .13), (.045, .2), (.055, .26), (.045, .32), (1e-4, .35)], 3), w, [col], n=32)
     ball("wf", .03, w, CREAM, (0, -.035, .265)); ring("wr", .07, .008, w, GOLD, (0, 0, .16))
     if tool == "satchel":

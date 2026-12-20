@@ -119,3 +119,39 @@ def name(key, o):
     """Gives a stage object the name that MUST_SEE and the gates use."""
     NAMED[canon(key)] = getattr(o, "e", o)
     return o
+
+
+def _props(x, h):
+    """Every simple setting of a Blender block, so that a setting nobody thought of is in the digest too."""
+    for p in x.bl_rna.properties:
+        if p.identifier in ("rna_type", "session_uid", "users", "tag", "is_evaluated", "execution_time", "name_full", "select") or p.type not in ("BOOLEAN", "INT", "FLOAT", "ENUM", "STRING"): continue
+        v = getattr(x, p.identifier); h.update(f"{p.identifier}={[repr(c) for r in v for c in (r if hasattr(r, '__len__') else (r,))] if getattr(p, 'is_array', False) else v!r};".encode())
+
+
+def digest():
+    """A hash of all that the renderer reads in this frame: what is in sight, where, its shape, its material values, the lights and the camera.
+    Gate G1 compares it bit for bit. EEVEE on Metal does not give the same bytes twice for one state, so the pictures alone cannot show this."""
+    import hashlib
+    h = hashlib.md5(); bpy.context.view_layer.update(); shapes = set(); sc = bpy.context.scene
+    for o in sorted((o for o in D.objects if not o.hide_render), key=lambda o: o.name):
+        h.update(o.name.encode()); h.update(np.array(o.matrix_world, dtype=np.float32).tobytes())
+        for m in o.modifiers: _props(m, h)
+        if o.data: shapes.add(o.data)
+    for c in sorted(shapes, key=lambda c: (c.bl_rna.identifier, c.name)):
+        h.update(c.name.encode()); _props(c, h)
+        if isinstance(c, bpy.types.Mesh):
+            v = np.empty(len(c.vertices) * 3, np.float32); c.vertices.foreach_get("co", v); h.update(v.tobytes())
+            for a in c.attributes:
+                f, n, ty = {"FLOAT": ("value", 1, np.float32), "INT": ("value", 1, np.int32), "FLOAT_VECTOR": ("vector", 3, np.float32)}.get(a.data_type, (None, 0, None))
+                if f and a.name != "position": v = np.empty(len(a.data) * n, ty); a.data.foreach_get(f, v); h.update(v.tobytes())
+        elif isinstance(c, bpy.types.Curve):
+            for s in c.splines:
+                for p in s.points: h.update(np.array((*p.co, p.tilt, p.radius), np.float32).tobytes())
+        elif isinstance(c, bpy.types.Camera): _props(c.dof, h)
+    for nt in [m.node_tree for m in D.materials if m.node_tree] + [w.node_tree for w in D.worlds if w.node_tree] + [g for g in D.node_groups]:
+        for n in nt.nodes:
+            _props(n, h)
+            for s in [*n.inputs, *n.outputs]:
+                if hasattr(s, "default_value") and s.type in ("VALUE", "RGBA", "VECTOR", "INT", "BOOLEAN"): v = s.default_value; h.update(repr(tuple(v) if hasattr(v, "__len__") else v).encode())
+    _props(sc.eevee, h); _props(sc.view_settings, h)
+    return h.hexdigest()

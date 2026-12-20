@@ -8,7 +8,7 @@ import sys
 import bpy
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-VALUED = ("--scale", "--samples", "--at", "--step", "--scenes")
+VALUED = ("--scale", "--samples", "--at", "--step", "--frames", "--gates")
 def opt(name, d): return type(d)(argv[argv.index(name) + 1]) if name in argv else d
 def flag(name): return name in argv
 ARGS = [a for i, a in enumerate(argv) if not a.startswith("--") and (i == 0 or argv[i - 1] not in VALUED)]

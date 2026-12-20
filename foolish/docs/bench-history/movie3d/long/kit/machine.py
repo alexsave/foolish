@@ -33,7 +33,7 @@ class Stage(Actor):
 
 def drum(st):
     """SQLite. .glow is a bright ring around the disks."""
-    a = Actor("drum", M["drum"], (0, -.22, .5), (0, 0, .3), parent=st.e); g = a.e
+    a = Actor("drum", M["drum"], (0, -.22, .5), (0, 0, .3), parent=st.e, lsize=.07, plate_at=(0, -.34, 0), tilt=.4); g = a.e
     for i in range(3): lathe("dr", [(1e-4, 0), (.2, 0), (.22, .02), (.22, .15), (.2, .17), (1e-4, .17)], g, [BLUE], (0, 0, i * .19), 40); ring("drr", .215, .012, g, GOLD, (0, 0, .175 + i * .19))
     text("SQLite", .13, g, LABEL, (0, -.235, .475), depth=.008)
     a.glow = state.hidden(ring("dg", .235, .016, g, GLOWB, (0, 0, .09)))
@@ -42,7 +42,7 @@ def drum(st):
 
 def loop(st):
     """The event loop: a ring with a carriage. turn(a) puts the carriage at angle a."""
-    r = .30; a = Actor("loop", M["loop"], (0, -r, .06), (0, 0, 0), parent=st.e); g = a.e
+    r = .30; a = Actor("loop", M["loop"], (0, -r, .06), (0, 0, 0), parent=st.e, lsize=.07, plate_at=(0, -r - .12, -.25), tilt=.4); g = a.e
     ring("lo", r, .035, g, STEEL); ring("lo2", r, .016, g, GLOWB, (0, 0, .04)); a.bead = ball("lb", .06, g, GLOW, (r, 0, .07))
     for i in range(3): q = i / 3 * math.tau; lathe("lp", [(.045, -.25), (.02, -.20), (.015, -.02)], g, [GOLD], (r * math.sin(q), -r * math.cos(q), 0), 16)
     a.turn = lambda x: setattr(a.bead, "location", (r * math.sin(x), -r * math.cos(x), .07))
@@ -51,7 +51,7 @@ def loop(st):
 
 def clock(st):
     """The 1 s timer of M0. .hand turns around z."""
-    a = Actor("clock", M["clock"], (0, -.1, .7), (0, 0, .78), parent=st.e); a.hand = props.clock(a.e, .66, (0, 0, .78), INK)
+    a = Actor("clock", M["clock"], (0, -.1, .7), (0, 0, .78), parent=st.e, lsize=.10, plate_at=(0, -.36, 0), tilt=.4); a.hand = props.clock(a.e, .66, (0, 0, .78), INK)
     lathe("cs", [(.25, 0), (.10, .12), (.07, .30)], a.e, [GOLD], n=32)
     return a
 
