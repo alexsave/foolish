@@ -653,7 +653,7 @@ s.fly(11.3, 12.0, "doll", "phoneA", "the answer")
 s.num(1, 8.0, 13.0, "{F14.move}", "median move")
 s.num(2, 9.2, 13.0, "{F14.crank}", "at full load, forty games")
 s.studs = {"CHECK": 7.5, "PLAY": 9.1, "KEEP": 10.2, "TELL": 11.4}
-s.rail = (7.2, 13.0)
+s.rail = (7.5, 13.0)
 s.build_card("the function, with a public key", "TypeScript rules", "Postgres, one fenced transaction", "Realtime, one POST")
 s.must((5, "bells"), (10.6, "realtime"))
 s.sound(2.4, "bell", 3, 0.5)
