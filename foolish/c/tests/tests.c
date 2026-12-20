@@ -3952,7 +3952,7 @@ static void test_replay_play_steps(void) {
             if (p[i].kind != REPLAY_ATOM_COVER) { if (p[i].joins) told = 0; continue; }
             while (li < g.num_logs && g.logs[li].log_type != LOG_COVER) li++;
             if (li >= g.num_logs) { told = 0; break; }
-            const int one_move = g.logs[li].defender_index == LOG_COVER_JOINS;
+            const int one_move = g.logs[li].defender_index == COVER_JOINS_MARK;
             if (p[i].joins != one_move) told = 0;
             joined += one_move;
             li++;
@@ -4064,7 +4064,7 @@ static void test_replay_two_then_one_cover(void) {
               && replay_deal_start(&rb, &hdr, deck, n_deck) == REPLAY_EOK, "the code rebuilds");
         for (int i = 0; i < n_acts; i++) replay_action_apply(&rb, &acts[i]);
         for (int i = 0; i < rb.num_logs; i++)
-            if (rb.logs[i].log_type == LOG_COVER) flags |= (rb.logs[i].defender_index == LOG_COVER_JOINS) << covers++;
+            if (rb.logs[i].log_type == LOG_COVER) flags |= (rb.logs[i].defender_index == COVER_JOINS_MARK) << covers++;
         CHECK(covers == 3 && flags == 2, "and the rebuilt game's own log says the same");
         const int enc2 = replay_encode_v6_from_game(&rb, bytes, FOOLISH_SEED_LEN, 1 << 20, again, (int)sizeof again);
         CHECK(enc2 == enc && !memcmp(again, code, (size_t)enc), "so it encodes to the same code");

@@ -660,7 +660,7 @@ static void apply_cover(RModel *m, int b, int cover_id, bool joins) {
     unsigned char pair[1][2];
     pair[0][0] = (unsigned char)cover_id;
     pair[0][1] = (unsigned char)m->battles[b].attack;
-    emit(m, LOG_COVER, m->defender, joins ? LOG_COVER_JOINS : -1, pair, 1);
+    emit(m, LOG_COVER, m->defender, joins ? COVER_JOINS_MARK : -1, pair, 1);
 
     if (hand_len(m, m->defender) == 0) {
         // executeCover's clean-sweep branch: discard, refill (defender
@@ -1137,7 +1137,7 @@ static int src_load_logs(Src *s, int n_seats) {
             s->seat = l->player_idx;
             s->n_pairs = np;
         }
-        s->joins = kind == LOG_COVER && l->defender_index == LOG_COVER_JOINS;
+        s->joins = kind == LOG_COVER && l->defender_index == COVER_JOINS_MARK;
         s->adv = i + 1 - s->pos;   // src_advance moves the log cursor past it
         s->loaded = true;
         return 0;

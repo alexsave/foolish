@@ -154,7 +154,7 @@ static void test_codec(void) {
         { "a TICK before a BROKEN", { 1, 0xC0, 0x00, 0xC0, 0xE0 }, 5 },
         { "a card past 51", { 1, 0xC0, 0x00, 0x20, 52 }, 5 },
         { "a count byte under 4", { 1, 0xC0, 0x00, 0x38, 3, 1, 2, 3 }, 8 },
-        { "a COVER with count bits", { 1, 0xC0, 0x00, 0x48, 1, 2 }, 6 },
+        { "a COVER with count bits", { 1, 0xC0, 0x00, 0x50, 1, 2 }, 6 },
         { "a GOOD with count bits", { 1, 0xC0, 0x00, 0xA8 }, 4 },
         { "a cut-off attack", { 1, 0xC0, 0x00, 0x28, 1 }, 5 },
         { "a TICK past 2^49", { 1, 0xD0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x08, 0x00 }, 10 },

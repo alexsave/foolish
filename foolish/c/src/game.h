@@ -95,7 +95,7 @@ _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower t
 #define LOG_COVER           2
 // A cover move logs one record per card. Every record after the move's first
 // carries this in defender_index: it is the same move as the cover before it.
-#define LOG_COVER_JOINS     1
+#define COVER_JOINS_MARK     1
 #define LOG_PASS            3
 #define LOG_PICKUP          4
 #define LOG_GOOD            5
@@ -161,7 +161,7 @@ typedef struct {
 typedef struct {
     int8_t  log_type;
     int8_t  player_idx;     // -1 = system event
-    int8_t  defender_index; // -1 if not a defender_change (a LOG_COVER: see LOG_COVER_JOINS)
+    int8_t  defender_index; // -1 if not a defender_change (a LOG_COVER: see COVER_JOINS_MARK)
     int8_t  num_pairs;
     LogPair pairs[MAX_LOG_PAIRS];
 } GameLog;

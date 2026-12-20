@@ -1275,7 +1275,7 @@ bool handle_cover(Game *g, int player_idx,
 
         GameLog *l = log_alloc(g, LOG_COVER, player_idx);
         log_add_pair(l, cover_card, attack_card);
-        if (i > 0) l->defender_index = LOG_COVER_JOINS;
+        if (i > 0) l->defender_index = COVER_JOINS_MARK;
         SNAP(g, ENGINE_HOOK_COVER, idx);
     }
 
@@ -1518,7 +1518,7 @@ uint32_t game_viewer_good_mask(const Game *g, int viewer) {
 
 void game_log_join_cover(Game *g) {
     for (int i = g->num_logs - 1; i >= 0; i--)
-        if (g->logs[i].log_type == LOG_COVER) { g->logs[i].defender_index = LOG_COVER_JOINS; return; }
+        if (g->logs[i].log_type == LOG_COVER) { g->logs[i].defender_index = COVER_JOINS_MARK; return; }
 }
 
 bool handle_good(Game *g, int player_idx) {
