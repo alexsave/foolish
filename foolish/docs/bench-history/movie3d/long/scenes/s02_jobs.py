@@ -1,7 +1,7 @@
 """S02, The four jobs: CHECK, PLAY, KEEP, TELL. Each job has one object, and the object does the job while the viewer looks at it.
 
 CHECK  a stamp presses the wax seal on the back of the card, and the label under the seal gets the name of the sender.
-PLAY   the ace lands on the table in the doll and the turn goes to B; a six of clubs that is against the rules is thrown out.
+PLAY   the ace lands on the table in the doll and the turn goes to B.
 KEEP   the move is written in a book, and the book shuts.
 TELL   a bell rings, and each phone gets its own board: own cards face up, the other hand face down.
 
@@ -127,13 +127,12 @@ def board(kit, who, own, other):
 
 # ---------------------------------------------------------------- the scene
 def build(k):
-    global kit, hero, rail, icons, label, table, book, boards, six, at, hints, stamp0
+    global kit, hero, rail, icons, label, table, book, boards, at, hints, stamp0
     from kit import cam
     kit = k; rail, icons = make_rest(kit)
     for j in range(1, 14): kit.doll(j)
     hero = kit.hero(); label = tag(kit, hero); table = game_table(kit); book = ledger(kit)
     boards = {"A": board(kit, "A", HAND_A, 6), "B": board(kit, "B", HAND_B, 5)}
-    six = kit.card("6C", "six of clubs", kit.mats.RED)
     # Where the job sign hangs while its job runs: the upper left of the frame of that camera.
     at = {}
     for job, (az, el, d) in SIGHT.items():
@@ -211,8 +210,7 @@ def pose(t):
     else:                                                                       # it jumps to the table and lies down on the place of the attack
         p0, q0 = card_path(11.1); x = smer(seg(t, 11.1, 13.4)); end = V((0, .02, 1.0 + TOP + .010)); hit = t - 13.4
         p = p0.lerp(end, x) + V((0, .10, .68)) * math.sin(math.pi * x ** .7); flat = kit.Euler((0, 0, 0)).to_quaternion()
-        knock = math.exp(-(t - M["ghost_lands"]) * 9) * math.sin((t - M["ghost_lands"]) * 30) * .03 if t > M["ghost_lands"] else 0
-        if t < SHUT - .1: tap.lay(hero, p + V((0, 0, max(0, knock) - .24 * low * (t > 36))), q0.slerp(flat, sm(seg(t, 12.0, 13.35))), lerp(1, .72, x))
+        if t < SHUT - .1: tap.lay(hero, p + V((0, 0, -.24 * low * (t > 36))), q0.slerp(flat, sm(seg(t, 12.0, 13.35))), lerp(1, .72, x))
     kit.studs(t)
 
     # ------------------------------------------------------------ CHECK: the stamp leaves the sign and presses the seal
@@ -229,15 +227,10 @@ def pose(t):
     # ------------------------------------------------------------ PLAY
     if 11.1 < t < SHUT:
         table.put(table.loc + V((0, 0, -.24 * low)), s=1 - .16 * low)
-        good = math.exp(-(t - 13.4) * 1.1) * (t > 13.4) * (t < 15) + 1.0 * kit.span(t, 16.4, 25.5, .5, .8) * (.35 + .65 * math.exp(-max(0, t - 17.6) * .9)); bad = math.exp(-(t - 15.0) * 2.6) * (t >= 15.0)
-        table.lit.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .02, .01, 1) if 15.0 <= t < 16.3 else (1, .50, .10, 1)
-        kit.mats.dial(table.lit).default_value = 1.5 * max(good, bad); kit.mats.dial(table.spot).default_value = .25 + 2.2 * (.5 + .5 * math.sin(t * 5)) * kit.span(t, 12.3, 13.4, .3, .1)
-        x = smer(seg(t, 16.5, 17.5)); table.turn.location = (lerp(-.52, .52, x), -.21 - .10 * math.sin(math.pi * x), TOP + .06 * math.sin(math.pi * x))
-    if 14.1 < t < 16.6:                                                         # the six of clubs comes from the side of B and is thrown out
-        spot = V((.03, .03, 1.0 + TOP + .030)); side = V((1.75, -.35, 1.75)); flat = kit.Euler((0, 0, -.12)).to_quaternion(); up = tap.turn(kit, 10, 30, .5)
-        if t < M["ghost_out"]: x = inc(seg(t, 14.1, M["ghost_lands"])) ; p = side.lerp(spot, sm(seg(t, 14.1, M["ghost_lands"]))) + V((0, 0, .30)) * math.sin(math.pi * x); q = up.slerp(flat, sm(seg(t, 14.2, M["ghost_lands"]))); p += V((.018 * math.sin(t * 70), 0, 0)) * (t > M["ghost_lands"])
-        else: x = seg(t, M["ghost_out"], 16.5); p = spot + V((2.6 * x, -.5 * x, 1.9 * x - 1.9 * x * x)); q = flat.slerp(up, sm(x)) @ kit.Euler((2.5 * x, 4 * x, 3 * x)).to_quaternion()
-        tap.lay(six, p, q, .72)
+        good = math.exp(-(t - 13.4) * 1.1) * (t > 13.4) * (t < 15) + 1.0 * kit.span(t, 14.9, 25.5, .5, .8) * (.35 + .65 * math.exp(-max(0, t - 16.1) * .9))
+        table.lit.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .50, .10, 1)
+        kit.mats.dial(table.lit).default_value = 1.5 * good; kit.mats.dial(table.spot).default_value = .25 + 2.2 * (.5 + .5 * math.sin(t * 5)) * kit.span(t, 12.3, 13.4, .3, .1)
+        x = smer(seg(t, 15.0, 16.0)); table.turn.location = (lerp(-.52, .52, x), -.21 - .10 * math.sin(math.pi * x), TOP + .06 * math.sin(math.pi * x))
 
     # ------------------------------------------------------------ KEEP
     if 19.6 < t < 27.4:

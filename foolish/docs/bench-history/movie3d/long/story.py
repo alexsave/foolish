@@ -342,14 +342,13 @@ s.cap(36.2, "You'll see how each build did them.")
 for t, obj, word in ((4.6, "icon check", "CHECK"), (11.6, "icon play", "PLAY"), (19.6, "icon keep", "KEEP"), (26.2, "icon tell", "TELL")):
     OBJECTS[obj] = f"the job icon {word}"
     s.plate(t, obj, word)
-s.studs = {"CHECK": 7.4, "PLAY": 17.6, "KEEP": 24.4, "TELL": 29.4}
-s.marks = {"ghost_lands": 15.0, "ghost_out": 15.5, "ledger_line": 22.0, "boards_leave": 27.6, "icons_turn": 38.0}
+s.studs = {"CHECK": 7.4, "PLAY": 16.1, "KEEP": 24.4, "TELL": 29.4}
+s.marks = {"ledger_line": 22.0, "boards_leave": 27.6, "icons_turn": 38.0}
 s.fly(27.6, 29.4, "doll", "phoneB", "board for seat B")
 s.fly(27.6, 29.4, "doll", "phoneA", "board for seat A")
 s.must((7, "seal"), (14, "table"), (22, "ledger"), (30, "screenB"), (33.5, "screenA"), (39, "icons"))
 s.sound(7.2, "stamp")
 s.sound(13.4, "card place")
-s.sound(15.5, "buzz")
 s.sound(22.0, "pen")
 s.sound(24.4, "book")
 s.sound(26.6, "bell")
