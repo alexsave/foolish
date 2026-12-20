@@ -279,5 +279,5 @@ def patch(t, R):
             kit.grow(o, min(1, k * 3) * (1 - kit.inc(kit.seg(t, got - .12, got + .1)) * (i == 0)) * (k > 0))
     d = t - 67.4                                           # the token of another game sweeps over the list
     if 0 < d < 1.9:
-        y = kit.smer(kit.seg(d, .45, 1.0)); p = V((.55, -2.5, 1.6)).lerp(V((1.95, -3.5, 1.35)), kit.smer(kit.seg(d, 0, .5))).lerp(V((2.95, -3.3, .66)), y); p = p.lerp(V((1.2, -2.4, 1.9)), kit.smer(kit.seg(d, 1.15, 1.8)))
+        y = kit.smer(kit.seg(d, .45, 1.0)); p = V((.70, -3.9, .95)).lerp(V((1.95, -3.5, 1.35)), kit.smer(kit.seg(d, 0, .5))).lerp(V((2.95, -3.3, .66)), y); p = p.lerp(V((.70, -3.9, .95)), kit.smer(kit.seg(d, 1.15, 1.8)))
         show(token, p, q_cam(p) @ kit.Euler((0, 0, -.35 * kit.bump(y))).to_quaternion(), .72 * kit.outb(kit.seg(d, 0, .3)) * (1 - kit.sm(kit.seg(d, 1.5, 1.85))))
