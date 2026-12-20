@@ -15,7 +15,11 @@ A scene asks for one building: kit.town("postgres"). It is made at the first cal
 | cron | .hand turns around z |
 
 kit.dress(k) puts all that stands at the handover of build k at rest, with the version of VERSION[k] on the dial.
-line(...) at the end makes a queue of cards along a path."""
+Functions for build(), after `from kit import town`:
+coin(key, words, material)     a token with words, as "bot loop" in GREY
+sheet(key, table, json=False)  a sheet of paper: a table of the game, or its copy as JSON text
+study()                        what an open doll shows at its rim: a wood floor and the book "TypeScript rules"; .page is the leaf that turns
+line(key, n, points)           a queue of cards along a path: .set(t, shift) in the pose"""
 import math
 
 import bpy
@@ -26,7 +30,7 @@ from . import mats, state, world
 from .actor import Actor, chain
 from .cards import small
 from .dolls import smooth_prof
-from .ease import cl, lerp, sm
+from .ease import cl, sm
 from .mats import CREAM, DKGREEN, GOLD, GREEN, INK, LABEL, RED, WOOD, hexc, mat
 from .mesh import ball, box, empty, lathe, link, obj, ring, text
 from .props import clock
@@ -35,7 +39,7 @@ from .rng import rng
 D = bpy.data
 # Places in rig units; build(name, at=...) puts a building in another place. The locks and the dial hang on the front of the drum.
 T2 = {"kong": (0, -2.3, 0), "gotrue": (-3.1, 1.3, 0), "cron": (-3.3, 2.8, 0), "postgrest": (2.0, .6, 0), "postgres": (3.5, 2.0, 0), "game_logs": (4.6, 1.4, 0), "realtime": (2.7, -1.2, 0),
-      "bells": (2.7, -1.2, 0), "padlock": (3.14, 1.20, .77), "padlock2": (3.86, 1.20, .77), "dial": (3.5, 2.0, .86)}
+      "bells": (2.7, -1.2, 0), "padlock": (3.14, 1.20, .77), "padlock2": (3.86, 1.20, .77), "dial": (3.5, 2.0, .81)}
 TILT = .22                              # the plates lean back, because the camera looks down 24 degrees or more
 VERSION = {3: 44, 4: 45, 5: 46, 6: 47, 7: 48}       # what the dial shows at the handover of each build
 
@@ -186,6 +190,11 @@ def wire(name, pts, r, parent, m, res=3):
     s.use_smooth = True; c.materials.append(m); return link(D.objects.new(name, c), parent)
 
 
+def hang(a, b, sag, n=20):
+    """Points of a rope that hangs between a and b."""
+    a, b = Vector(a), Vector(b); return [a.lerp(b, i / n) - Vector((0, 0, sag * 4 * i / n * (1 - i / n))) for i in range(n + 1)]
+
+
 def rope(pts, r, parent, turns=12):
     """Two strands, cream and red, that turn around each other along points."""
     P = [Vector(p) for p in pts]; k = len(P)
@@ -228,7 +237,7 @@ def kong(at, wide=1.4, high=1.5, label="Kong", tilt=TILT):
     L = wide - .30; box("kb", L, .20, .15, e, DKGREEN, (0, 0, high - .17)); box("kb2", L + .06, .25, .035, e, WGOLD, (0, 0, high - .025), .01); box("kb3", L + .04, .23, .022, e, WGOLD, (0, 0, high - .182), .008)
     for s in (-1, 1): strip(e, L, .120, V_INK, (0, s * .102, high - .155), 8, s)
     for i, (x, hh) in enumerate(((-.38, .12), (-.19, .15), (0, .20), (.19, .15), (.38, .12))): arch("kg", .18, hh, .05, e, WGOLD, (x, .025, high + .008), point=.035); arch("ki", .125, hh * .74, .012, e, RED if i % 2 == 0 else DKGREEN, (x, -.023, high + .014), point=.025, bev=0)
-    box("kf", wide - .34, .5, .03, e, INK, (0, 0, 0), .008); [box("kn", wide - .34, .016, .012, e, WGOLD, (0, s * .25, .022), 0) for s in (-1, 1)]
+    box("kf", wide - .34, .5, .03, e, DULL, (0, 0, 0), .008); [box("kn", wide - .34, .016, .012, e, WGOLD, (0, s * .25, .022), 0) for s in (-1, 1)]
     fuse(e); return a
 
 
@@ -340,11 +349,11 @@ def cron(at, tilt=TILT):
 
 
 class Lock(Actor):
-    def open(self, x): self.bow.location = (-.12, 0, .115 + .07 * sm(x * 2)); self.bow.rotation_euler = (0, 0, 1.9 * sm(x * 2 - 1))
+    def open(self, x): self.bow.location = (-.12, 0, .115 + .06 * sm(x * 2)); self.bow.rotation_euler = (0, -.80 * sm(x * 1.6 - .6), 0)
 
 
 def lock(key, at):
-    """A padlock on the drum, for one lock table. Its ring goes up, then turns away."""
+    """A padlock on the drum, for one lock table. Its ring goes up, then swings open."""
     a = Lock(key, at, (0, -.1, 0), (0, 0, 0), lsize=.10, plate_at=(0, -.11, -.40), tilt=TILT); e = a.e
     box("lb", .42, .17, .34, e, WGOLD, (0, 0, -.21), .045).modifiers["b"].segments = 5
     for z in (-.215, .095): box("lt", .435, .185, .035, e, GOLD, (0, 0, z), .014)
@@ -353,7 +362,7 @@ def lock(key, at):
     for nm, p, m, q, n in (("le", [(1e-4, .022), (.088, .020), (.098, .008), (.098, 0)], GOLD, (0, -.084, -.045), 36), ("lk", [(1e-4, .003), (.030, .003), (.030, 0)], INK, (0, -.106, -.025), 24)): lathe(nm, p[::-1], e, [m], q, n).rotation_euler = (math.pi / 2, 0, 0)
     arch("lh", .026, .085, .004, e, INK, (0, -.105, -.11), bev=0)
     a.bow = empty("bow", e); R = .12; wire("u", [(0, 0, -.12), (0, 0, .07)] + [(R - R * math.cos(i / 16 * math.pi), 0, .07 + R * math.sin(i / 16 * math.pi)) for i in range(1, 16)] + [(2 * R, 0, .07), (2 * R, 0, 0)], .034, a.bow, WSTEEL, 5); fuse(a.bow)
-    box("ha", .10, .30, .05, e, WSTEEL, (0, .20, -.05), .012); box("hb", .30, .03, .24, e, WGOLD, (0, .30, -.14), .010); fuse(e, [a.bow]); a.open(1); return a
+    box("ha", .10, .30, .05, e, WSTEEL, (0, .20, -.05), .012); box("hb", .30, .03, .24, e, WGOLD, (0, .30, -.14), .010); no_rim(fuse(e, [a.bow])); a.open(1); return a
 
 
 class Dial(Actor):
@@ -416,6 +425,45 @@ def on(k):
     MADE["gotrue"].light(k <= 2); state.vis(MADE["realtime"].bell, k < 4); state.vis(MADE["realtime"].rope, k < 4)
     if k >= 3: MADE["dial"].show(VERSION[k])
     return n
+
+
+# ---------------------------------------------------------------- small things that fly or lie in the doll
+def own(key):
+    """A thing of the set that a scene puts: hidden at the floor centre until then."""
+    return Actor(key, (0, 0, 0))
+
+
+def coin(key, label, m):
+    """A token with a word on it, for work that no player asked for."""
+    a = own(key); e = a.e; e.rotation_mode = "QUATERNION"
+    lathe("co", [(1e-4, -.03), (.25, -.03), (.265, -.015), (.265, .015), (.25, .03), (1e-4, .03)], e, [m], n=48); ring("cr", .262, .016, e, GOLD)
+    for i, w in enumerate(label.split()): text(w, .17, e, CREAM, (0, .075 - i * .165, .034), (0, 0, 0), depth=.004)
+    fuse(e); return a
+
+
+def sheet(key, head, json=False):
+    """One sheet of paper: a table of the game, or its copy as JSON text."""
+    a = own(key); e = a.e; e.rotation_mode = "QUATERNION"
+    box("sh", .34, .44, .008, e, CREAM, (0, 0, 0), .003)
+    if json: text("{ }", .20, e, INK, (0, .0, .010), (0, 0, 0), depth=.001); text("JSON", .07, e, RED, (0, .165, .010), (0, 0, 0), depth=.001)
+    else:
+        text(head, .062, e, RED, (0, .165, .010), (0, 0, 0), depth=.001)
+        for i in range(6): box("ln", .27 if i % 3 else .17, .014, .002, e, INK, (0 if i % 3 else -.05, .09 - i * .048, .008), 0)
+    no_rim(fuse(e)); return a
+
+
+def study(key="study"):
+    """What the doll holds: a wood floor at the rim and an open book with the rules. .page turns a leaf."""
+    a = own(key); e = a.e
+    lathe("fl", [(1e-4, .93), (.70, .93), (.755, .95), (.755, .985), (1e-4, .985)], e, [WOOD], n=64); ring("fr", .750, .014, e, GOLD, (0, 0, .985))
+    b = empty("book", e); b.location = (0, -.16, 1.0); b.rotation_euler = (.20, 0, 0); b.scale = (1.1, 1.1, 1.1)
+    box("cv", .70, .48, .018, b, RED, (0, 0, 0), .006)
+    for s in (-1, 1):
+        box("pg", .31, .44, .030, b, CREAM, (s * .162, 0, .016), .010)
+        for i in range(7): box("ln", .24 if (i + s) % 3 else .15, .012, .002, b, INK, (s * .162 - (0 if (i + s) % 3 else .045), .12 - i * .045, .046), 0)
+    text("TypeScript", .058, b, RED, (-.162, .175, .047), (0, 0, 0), depth=.001); text("rules", .058, b, RED, (.162, .175, .047), (0, 0, 0), depth=.001)
+    a.page = empty("leaf", b); a.page.location = (0, 0, .050); box("lf", .30, .43, .004, a.page, CREAM, (.155, 0, 0), .001)
+    no_rim(fuse(a.page)); no_rim(fuse(e, [a.page])); return a
 
 
 # ---------------------------------------------------------------- a queue
