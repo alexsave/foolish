@@ -50,6 +50,7 @@ static void rs_collect(void *ctx, const ReplayAtom *a) {
             r->n_cards = a->n_cards;
             for (int i = 0; i < a->n_cards; i++) r->cards[i] = a->cards[i];
             r->target = a->target;
+            r->joins = a->joins;
             return;
         }
     }
@@ -138,6 +139,17 @@ static int rs_build_deck(const RsCollect *c, int n, int trump_id, Card *deck) {
 // first so the walk sees this action's records and no others.
 #define RS_STEP_BEGIN(g) do { g_rs_n = 0; (g)->num_logs = 0; } while (0)
 
+// The last ROUND_END's closer (replay_steps.h), read off the table it closed.
+static _Thread_local int g_rs_closer = -1;
+
+static bool table_holds(const Game *g, int value) {
+    for (int b = 0; b < g->num_battles; b++) {
+        const Battle *t = &g->table_battles[b];
+        if (t->attack.value == value || (!card_is_none(t->defense) && t->defense.value == value)) return true;
+    }
+    return false;
+}
+
 void replay_action_apply(Game *g, const ReplayAction *a) {
     switch (a->kind) {
         case REPLAY_ATOM_ATTACK:
@@ -145,6 +157,7 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
             break;
         case REPLAY_ATOM_COVER:
             handle_cover(g, a->seat, a->cards, &a->target, 1);
+            if (a->joins) game_log_join_cover(g);
             break;
         case REPLAY_ATOM_PASS:
             handle_pass(g, a->seat, a->cards, a->n_cards);
@@ -165,6 +178,14 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
             // transition is run directly - the same branch apply_round_end has
             // for it, and the reason the decoder reports ROUND_END as an atom
             // instead of leaving it to be inferred from a GOOD that never came.
+            // Read before the goods are said: who is judged (replay_steps.h closer).
+            g_rs_closer = -1;
+            for (int s = 0; s < g->num_players && g_rs_closer < 0; s++) {
+                if (s == g->defender || g->players[s].status != PLAYER_STATUS_IN) continue;
+                if (g->players[g->defender].hand_count == 0) break;   // nobody may throw in
+                for (int i = 0; i < g->players[s].hand_count; i++)
+                    if (table_holds(g, g->players[s].hand[i].value)) { g_rs_closer = s; break; }
+            }
             for (int s = 0; s < g->num_players; s++) {
                 if (s == g->defender) continue;
                 if (g->players[s].status != PLAYER_STATUS_IN) continue;
@@ -467,13 +488,10 @@ static void rs_step_play(const Game *g, int viewer, void *u) {
     rec.seat = s.seat;
     rec.named = s.named;
     rec.opens_bout = s.kind == REPLAY_ATOM_ATTACK && x->prev_battles == 0;
+    rec.closer = (int8_t)(s.kind == REPLAY_ATOM_ROUND_END ? g_rs_closer : -1);
+    rec.joins = s.kind == REPLAY_ATOM_COVER && g_rs_cur->joins;
     if (rs_move_log_type(s.kind) >= 0) {
-        if (x->g < x->n_gaps) {
-            const double gap = x->gaps[x->g];
-            rec.joins = s.kind == REPLAY_ATOM_COVER && x->prev.kind == REPLAY_ATOM_COVER
-                        && s.seat == x->prev.seat && gap <= 0;
-            x->at += gap;
-        }
+        if (x->g < x->n_gaps) x->at += x->gaps[x->g];
         x->g++;
     }
     rec.at = x->at;
@@ -588,16 +606,19 @@ static void rs_step_memory(const Game *g, int viewer, void *u) {
     RsMemoryCtx *m = (RsMemoryCtx *)u;
     const int me = m->idx++;
     if (me > m->want || !g_rs_cur) return;
-    const int type = rs_move_log_type(g_rs_cur->kind);
+    int type = rs_move_log_type(g_rs_cur->kind), seat = g_rs_cur->seat;
+    if (g_rs_cur->kind == REPLAY_ATOM_GOOD) type = LOG_GOOD;
+    if (g_rs_cur->kind == REPLAY_ATOM_ROUND_END && g_rs_closer >= 0) type = LOG_GOOD, seat = g_rs_closer;
     if (type < 0) return;
     while (m->li < m->n_logs && m->rec[m->at] != LOG_ATTACK && m->rec[m->at] != LOG_COVER
-           && m->rec[m->at] != LOG_PASS && m->rec[m->at] != LOG_PICKUP) {
+           && m->rec[m->at] != LOG_PASS && m->rec[m->at] != LOG_PICKUP
+           && !(type == LOG_GOOD && m->rec[m->at] == LOG_GOOD && m->rec[m->at + 1] == (unsigned char)seat)) {
         m->at += 4 + 2 * m->rec[m->at + 3];
         m->li++;
     }
     if (m->li >= m->n_logs) return;
     if (me == m->want && m->rec[m->at] == type
-        && m->rec[m->at + 1] == (unsigned char)g_rs_cur->seat) m->paired = m->li;
+        && m->rec[m->at + 1] == (unsigned char)seat) m->paired = m->li;
     m->at += 4 + 2 * m->rec[m->at + 3];
     m->li++;
 }

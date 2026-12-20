@@ -51,6 +51,8 @@ export interface ReplayFrame {
      *  split one multi-cover into consecutive steps and this frame merged them
      *  back. Absent for every other kind. */
     pairs?: { card: Card; target: Card }[];
+    /** A ROUND_END's closer, the seat whose good ended the bout; else null. */
+    closer: number | null;
     /** When it happened, unix seconds, or null for a replay cut without times. */
     time: number | null;
     /** An attack onto an empty table: where a bout begins. */
@@ -180,6 +182,7 @@ export function buildReplayFrames(
             seat: info.seat < 0 ? null : info.seat,
             cards: ev?.cards?.map((c) => ({ ...c })) ?? [],
             named: info.named,
+            closer: info.closer < 0 ? null : info.closer,
             time: startTime === null || !moveGaps ? null : info.at,
             opensBout: info.opensBout,
             step: i,

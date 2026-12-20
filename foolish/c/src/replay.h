@@ -131,13 +131,18 @@
 //      on them moved. Codes held anywhere else (shared links, iMessage
 //      threads, saved replays on a phone) stopped decoding, by decision.
 //
-// So exactly one version decodes. Every code carrying 5 through 10 - and
+// So exactly one version decodes. Every code carrying 5 through 11 - and
 // every unknown future number - is REJECTED at decode with REPLAY_EVERSION and
 // the version in replay_last_error_detail(), which is the whole point: a loud
 // "this was played under older rules" beats a quiet fiction. Nothing bridges
 // them. The fix is to play a new game, and for the tutorial's frozen code, to
 // re-cut it (npx tsx e2e/gen_tutorial_game.ts).
-#define REPLAY_FORMAT_VERSION_V11 11
+//
+//   12: A COVER SAYS WHERE ITS MOVE ENDS. A cover is coded one pair at a time and
+//       nothing said whether two in a row were one move, so a code with no clock
+//       (every iMessage link) played a two-card cover as two moves. A cover that
+//       directly follows a cover now codes one more symbol: same move or not.
+#define REPLAY_FORMAT_VERSION_V12 12
 #define REPLAY_VERSION_ALPHABET 16
 // Hard guard: a malformed integer must never hang (mirrors core.ts MAX_ATOMS).
 #define REPLAY_MAX_ATOMS 20000
@@ -209,6 +214,8 @@
 //                            (it is the header trump and is drawn face-up last).
 //   n_reveals x u8         - wire card ids (0..51)
 //   per action:
+//     (a cover in the same move as the one before it has REPLAY_ATOM_JOINS set
+//     in its seat byte)
 //     u8 kind - LOG_ATTACK / LOG_COVER / LOG_PASS / LOG_PICKUP / LOG_GOOD,
 //                 or 0xFF = round_end marker
 //     u8 seat - acting seat for logs; 0xFF for round_end
@@ -388,6 +395,7 @@ const ReplayError *replay_last_error(void);
 #define REPLAY_ATOM_DEAL      0  // `seat`'s initial hand, ascending
 #define REPLAY_ATOM_DRAW      1  // one refill's cards, in pop order
 #define REPLAY_ATOM_ATTACK    2
+#define REPLAY_ATOM_JOINS     0x80
 #define REPLAY_ATOM_COVER     3  // `target` = the attack card being covered
 #define REPLAY_ATOM_PASS      4
 #define REPLAY_ATOM_PICKUP    5
@@ -401,6 +409,7 @@ typedef struct {
     Card cards[REPLAY_MAX_PAIRS];
     int  n_cards;
     Card target;                   // COVER only
+    bool joins;                    // COVER only: same move as the atom before
 } ReplayAtom;
 
 typedef void (*ReplayAtomSink)(void *ctx, const ReplayAtom *a);

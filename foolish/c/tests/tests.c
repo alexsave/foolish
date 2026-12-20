@@ -3917,9 +3917,9 @@ static void test_replay_play_steps(void) {
     static ReplayAction acts[REPLAY_MAX_ACTIONS];
     static double gaps[2048];
     static Game rebuilt;
-    int runs = 0, joined = 0, bouts = 0, later_bouts = 0;
+    int joined = 0, bouts = 0, later_bouts = 0;
 
-    for (int np = 2; np <= 4; np++) for (int s = 0; s < 4; s++) {
+    for (int np = 2; np <= 4; np++) for (int s = 0; s < 40; s++) {
         Game g;
         unsigned char seed[FOOLISH_SEED_LEN];
         if (!rs_play_seeded(&g, np, 900 + 10 * np + s, seed)) { CHECK(0, "seeded game plays out"); continue; }
@@ -3929,22 +3929,35 @@ static void test_replay_play_steps(void) {
         if (ilen <= 0 || replay_summary_v6(code, enc, &sum) != REPLAY_EOK) { CHECK(0, "the played game encodes and indexes"); continue; }
         const int steps = ilen / RS_INDEX_STRIDE;
 
-        // NO CLOCK: every step is the index's, nothing joins, and time stands at the start.
+        // NO CLOCK: every step is the index's and time stands at the start.
         int n = replay_steps_play_v6(code, enc, 77, NULL, 0, play, (int)sizeof play);
         CHECK(n == steps, "one play record per step");
         if (n != steps) continue;
         memcpy(p, play, (size_t)n * RS_PLAY_STRIDE);
-        int same = 1, none_join = 1, stands = 1;
+        int same = 1, stands = 1;
         for (int i = 0; i < n; i++) {
             ReplayStep r;
             memcpy(&r, idx + i * RS_INDEX_STRIDE, sizeof r);
             if (p[i].kind != r.kind || p[i].seat != r.seat || p[i].named != r.named) same = 0;
-            if (p[i].joins) none_join = 0;
             if (p[i].at != 77) stands = 0;
         }
         CHECK(same, "a play record is the index's kind, seat and named count");
-        CHECK(none_join, "without the extras' gaps no step joins another: a send boundary is not guessed");
         CHECK(stands, "and every step stands at the start time");
+
+        // WHICH COVERS WERE ONE MOVE, against the moves actually played: the
+        // code says it, so no clock is needed. Two covers by one seat in two
+        // moves must stay two.
+        int li = 0, told = 1;
+        for (int i = 0; i < n; i++) {
+            if (p[i].kind != REPLAY_ATOM_COVER) { if (p[i].joins) told = 0; continue; }
+            while (li < g.num_logs && g.logs[li].log_type != LOG_COVER) li++;
+            if (li >= g.num_logs) { told = 0; break; }
+            const int one_move = g.logs[li].defender_index == LOG_COVER_JOINS;
+            if (p[i].joins != one_move) told = 0;
+            joined += one_move;
+            li++;
+        }
+        CHECK(told, "a cover joins the one before it exactly when they were one move");
 
         // WHERE A BOUT OPENS, against the game replayed by hand: an ATTACK onto
         // a table the action before it left empty.
@@ -3970,60 +3983,94 @@ static void test_replay_play_steps(void) {
         for (int i = 0; i < sum.moves; i++) gaps[i] = 10;
         n = replay_steps_play_v6(code, enc, 1000, gaps, sum.moves, play, (int)sizeof play);
         memcpy(p, play, (size_t)(n > 0 ? n : 0) * RS_PLAY_STRIDE);
-        int clock = n == steps && p[0].at == 1000, moves = 0, apart = 1;
+        int clock = n == steps && p[0].at == 1000, moves = 0;
         for (int i = 1; i < n; i++) {
             const int timed = p[i].kind == REPLAY_ATOM_ATTACK || p[i].kind == REPLAY_ATOM_COVER
                               || p[i].kind == REPLAY_ATOM_PASS || p[i].kind == REPLAY_ATOM_PICKUP;
             moves += timed;
             if (p[i].at != 1000 + 10.0 * moves) clock = 0;
-            if (p[i].joins) apart = 0;
         }
         CHECK(clock && moves == sum.moves, "each move spends its own gap once, and a step that is not a move spends none");
-        CHECK(apart, "two sends ten seconds apart are never one move, however adjacent");
-
-        // Fewer gaps than moves: the clock stops at the last one, and nothing past it joins.
-        const int half = sum.moves / 2;
-        for (int i = 0; i < sum.moves; i++) gaps[i] = 0;
-        n = replay_steps_play_v6(code, enc, 0, gaps, half, play, (int)sizeof play);
-        memcpy(p, play, (size_t)(n > 0 ? n : 0) * RS_PLAY_STRIDE);
-        int past = 1;
-        moves = 0;
-        for (int i = 1; i < n; i++) {
-            const int timed = p[i].kind == REPLAY_ATOM_ATTACK || p[i].kind == REPLAY_ATOM_COVER
-                              || p[i].kind == REPLAY_ATOM_PASS || p[i].kind == REPLAY_ATOM_PICKUP;
-            moves += timed;
-            if (moves > half && p[i].joins) past = 0;
-        }
-        CHECK(n == steps && past, "a move past the last gap has no send boundary to read, so it joins nothing");
-
-        // ONE SEND: with every gap at zero a cover joins the cover before it
-        // when the same seat laid both, and nothing else ever joins.
-        n = replay_steps_play_v6(code, enc, 0, gaps, sum.moves, play, (int)sizeof play);
-        memcpy(p, play, (size_t)(n > 0 ? n : 0) * RS_PLAY_STRIDE);
-        int joins = n == steps && !p[0].joins;
-        for (int i = 1; i < n; i++) {
-            const int run = p[i].kind == REPLAY_ATOM_COVER && p[i - 1].kind == REPLAY_ATOM_COVER && p[i].seat == p[i - 1].seat;
-            if (p[i].joins != run) joins = 0;
-            runs += run;
-            joined += p[i].joins;
-        }
-        CHECK(joins, "at a gap of zero a cover joins the same seat's cover before it, and nothing else joins");
-
-        // The gap is the cover's OWN: a zero on the step before it, or after, joins nothing.
-        for (int i = 0; i < sum.moves; i++) gaps[i] = 0.001;
-        n = replay_steps_play_v6(code, enc, 0, gaps, sum.moves, play, (int)sizeof play);
-        memcpy(p, play, (size_t)(n > 0 ? n : 0) * RS_PLAY_STRIDE);
-        int ms = 1;
-        for (int i = 0; i < n; i++) if (p[i].joins) ms = 0;
-        CHECK(n == steps && ms, "a millisecond apart is two sends: zero is an identity, not a tolerance");
 
         CHECK(replay_steps_play_v6(code, enc, 0, NULL, 0, play, steps * RS_PLAY_STRIDE - 1) == -REPLAY_ECAP,
               "a buffer one byte short of the records is refused");
     }
-    CHECK(runs > 0 && joined == runs, "the games held cover runs, and every one joined");
+    CHECK(joined > 0, "the games held one-move cover pairs");
     CHECK(later_bouts > 0 && bouts > later_bouts, "and more than one bout each");
     const unsigned char junk[1] = { 0xFF };
     CHECK(replay_steps_play_v6(junk, 1, 0, NULL, 0, play, (int)sizeof play) < 0, "a code that does not decode has no steps to play");
+}
+
+// TWO CARDS IN ONE MOVE, THEN ONE MORE: three covers in a row by one seat that
+// were two moves. Played by hand, since the bots above never cover twice in a
+// row with separate moves.
+static void test_replay_two_then_one_cover(void) {
+    static unsigned char code[1 << 16];
+    static unsigned char play[RS_PLAY_STRIDE * 64];
+    static ReplayPlayStep p[64];
+    static Game g, trial;
+    for (int seed = 1; seed < 20000; seed++) {
+        unsigned char bytes[FOOLISH_SEED_LEN];
+        for (int i = 0; i < FOOLISH_SEED_LEN; i++) bytes[i] = (unsigned char)(i * 31 + seed * 13);
+        game_set_seed((uint32_t)seed);
+        game_set_deal_seed_bytes(bytes, FOOLISH_SEED_LEN);
+        memset(&g, 0, sizeof g);
+        g.num_players = 2;
+        for (int i = 0; i < 2; i++) g.players[i].status = PLAYER_STATUS_READY;
+        start_game(&g);
+        const int def = g.defender, att = 1 - def;
+        for (int i = 0; i < g.players[att].hand_count && g.num_battles < 3; ) {
+            const Card c = g.players[att].hand[i];
+            if (handle_attack(&g, att, &c, 1)) i = 0; else i++;
+        }
+        if (g.num_battles != 3) continue;
+
+        Card with[3], on[3];
+        int found = 0;
+        trial = g;
+        for (int b = 0; b < 3; b++) {
+            const Card target = trial.table_battles[b].attack;
+            for (int i = 0; i < trial.players[def].hand_count; i++) {
+                const Card c = trial.players[def].hand[i];
+                if (!handle_cover(&trial, def, &c, &target, 1)) continue;
+                with[found] = c; on[found] = target; found++;
+                break;
+            }
+        }
+        if (found != 3) continue;
+        CHECK(handle_cover(&g, def, with, on, 2), "two cards cover in one move");
+        CHECK(handle_cover(&g, def, &with[2], &on[2], 1), "and a third in a second move");
+
+        const int enc = replay_encode_v6_from_game(&g, bytes, FOOLISH_SEED_LEN, 1 << 20, code, (int)sizeof code);
+        const int n = enc > 0 ? replay_steps_play_v6(code, enc, 0, NULL, 0, play, (int)sizeof play) : -1;
+        CHECK(n > 3 && n <= 64, "the game in progress encodes and plays");
+        if (n <= 3 || n > 64) return;
+        memcpy(p, play, (size_t)n * RS_PLAY_STRIDE);
+        CHECK(p[n - 3].kind == REPLAY_ATOM_COVER && !p[n - 3].joins
+              && p[n - 2].kind == REPLAY_ATOM_COVER && p[n - 2].joins
+              && p[n - 1].kind == REPLAY_ATOM_COVER && !p[n - 1].joins,
+              "two then one stays two moves: only the second card joins the first");
+
+        // The board a code rebuilds is what an iMessage turn plays on from and
+        // encodes again, so it has to keep the same boundaries.
+        int flags = 0, covers = 0;
+        static unsigned char again[1 << 16];
+        ReplayHeader hdr;
+        static Card deck[MAX_DECK];
+        static ReplayAction acts[REPLAY_MAX_ACTIONS];
+        static Game rb;
+        int n_deck = 0, n_acts = 0;
+        CHECK(replay_deal_v6(code, enc, &hdr, deck, MAX_DECK, &n_deck, acts, REPLAY_MAX_ACTIONS, &n_acts) == REPLAY_EOK
+              && replay_deal_start(&rb, &hdr, deck, n_deck) == REPLAY_EOK, "the code rebuilds");
+        for (int i = 0; i < n_acts; i++) replay_action_apply(&rb, &acts[i]);
+        for (int i = 0; i < rb.num_logs; i++)
+            if (rb.logs[i].log_type == LOG_COVER) flags |= (rb.logs[i].defender_index == LOG_COVER_JOINS) << covers++;
+        CHECK(covers == 3 && flags == 2, "and the rebuilt game's own log says the same");
+        const int enc2 = replay_encode_v6_from_game(&rb, bytes, FOOLISH_SEED_LEN, 1 << 20, again, (int)sizeof again);
+        CHECK(enc2 == enc && !memcmp(again, code, (size_t)enc), "so it encodes to the same code");
+        return;
+    }
+    CHECK(0, "no deal in the range allows three attacks and three covers");
 }
 
 static void test_replay_step_index_tells_a_pass_from_an_attack(void) {
@@ -4557,7 +4604,7 @@ static void test_replay_step_memory_is_the_public_log_before_the_move(void) {
     static unsigned char index[4096];
     RsMemory m;
 
-    int memories = 0, draws = 0, leaked = 0, refusals = 0;
+    int memories = 0, draws = 0, leaked = 0, closes = 0;
     for (int np = 2; np <= 4; np++) {
         Game g;
         unsigned char seed[FOOLISH_SEED_LEN];
@@ -4575,10 +4622,15 @@ static void test_replay_step_memory_is_the_public_log_before_the_move(void) {
             const int seat = index[step * RS_INDEX_STRIDE + 1];
             const int len = replay_steps_memory_v6(code, enc, step, mem, (int)sizeof mem);
             if (!rs_is_move_atom(kind)) {
-                // A GOOD or a ROUND_END is not a record of its own, so there is
-                // no "before this move" the kernel can vouch for.
-                CHECK(len == -REPLAY_EINPUT, "a step with no record of its own has no memory");
-                refusals++;
+                // A GOOD is a record of its own, and so is the judged good of a
+                // ROUND_END. Neither is a move step, so neither counts towards
+                // moves_so_far.
+                if (kind == REPLAY_ATOM_GOOD) {
+                    CHECK(len > 0, "a good has the public log that came before it");
+                } else {
+                    CHECK(len > 0 || len == -REPLAY_EINPUT, "a round end has its closer's memory or none");
+                    closes += len > 0;
+                }
                 continue;
             }
             CHECK(len > 0, "every move step has the public log that came before it");
@@ -4603,7 +4655,7 @@ static void test_replay_step_memory_is_the_public_log_before_the_move(void) {
     }
     CHECK(memories > 100 && draws > 100, "enough memories holding enough draws were read");
     CHECK(leaked == 0, "no drawn card's identity reached an Oracle memory");
-    CHECK(refusals > 0, "and the steps that are not moves were refused");
+    CHECK(closes > 0, "bout-closing goods have a memory to be scored from");
 }
 
 static void test_replay_step_memory_refuses_what_it_cannot_pair(void) {
@@ -5505,7 +5557,7 @@ static void test_replay_refuses_every_retired_version(void) {
     static unsigned char out[1 << 16];
     char msg[160];
     for (int v = 0; v < REPLAY_VERSION_ALPHABET; v++) {
-        if (v == REPLAY_FORMAT_VERSION_V11) continue;
+        if (v == REPLAY_FORMAT_VERSION_V12) continue;
         const unsigned char code[1] = { (unsigned char)v };
 
         int r = replay_decode(code, 1, out, (int)sizeof out);
@@ -5545,7 +5597,7 @@ static void test_replay_refuses_every_retired_version(void) {
     if (enc <= 0) return;
     int dec = replay_decode(real, enc, out, (int)sizeof out);
     CHECK(dec > 0, "a v11 code still decodes");
-    CHECK(dec > 0 && out[0] == REPLAY_FORMAT_VERSION_V11, "and says so");
+    CHECK(dec > 0 && out[0] == REPLAY_FORMAT_VERSION_V12, "and says so");
 }
 
 // AN ACE TRUMP RECORDS AND REPLAYS. The four-Aces seed (test_an_eight_seat_
@@ -5583,7 +5635,7 @@ static void test_a_four_aces_game_round_trips_its_replay(void) {
     ReplayHeader hdr;
     memset(&hdr, 0, sizeof hdr);
     CHECK(replay_decode_atoms_v6(code, enc, &hdr, 0, 0) == REPLAY_EOK, "the four-Aces code decodes");
-    CHECK(hdr.version == REPLAY_FORMAT_VERSION_V11, "the four-Aces code is v11");
+    CHECK(hdr.version == REPLAY_FORMAT_VERSION_V12, "the four-Aces code is v11");
     CHECK(hdr.trump_id == trump_id, "the decoded trump is the Ace the deal turned");
     CHECK(hdr.n == 8 && hdr.fool == game_done(&g), "the decoded game has 8 seats and the played fool");
     CHECK(replay_decode(code, enc, out, (int)sizeof out) > 0, "the four-Aces code decodes to its log");
@@ -13634,7 +13686,7 @@ static void test_opening_deal_bytes_are_unchanged(void) {
     // symbols re-radixed. [0] moved again when the writer went to v7: its v5
     // fold (golden_v5) did not move, so the format byte is the whole of it - a
     // deal holds no repetition history, so no ring section rides it.
-    static const uint64_t golden[2] = { 0x3a8f02478369e153ULL, 0xee92c4ae62c7e2d8ULL };
+    static const uint64_t golden[2] = { 0x3a8f02478369e153ULL, 0x9b4e0e91c2463444ULL };
     static const uint64_t golden_v5 = 0x56a752e11fc9bd4cULL;
     uint64_t hc5 = FNV64_OFFSET;
     uint64_t hc = FNV64_OFFSET;
@@ -21139,7 +21191,7 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // uncovered table (game_viewer_good_mask); with the raw mask put back both digests return.
 // It was 0x1ee9785b until a bots-only table's animations took the brisk tempo
 // (anim_plan.h ANIM_BRISK): the board clock in the state is the whole of it.
-#define PRODUCTS_DIGEST_GOLDEN 0xebff6c79u
+#define PRODUCTS_DIGEST_GOLDEN 0xd894913bu
 // The bytes as written: the state as this kernel writes it (view.h: the sections and their
 // count). It was 0x2758e01d until a table whose brains read no log kept a counts-only block
 // (table.c mem_wanted), and 0xd39a060c until the writer went to v7 (the repetition ring as
@@ -21148,7 +21200,7 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // (roster.h); the digest above folds the roster as format 1 (roster_as_v1) and did not move, so the
 // roster's layout is the whole of that change.
 // It was 0x04f35280 before the brisk tempo, as above.
-#define PRODUCTS_DIGEST_GOLDEN_V6 0x8f841ceau
+#define PRODUCTS_DIGEST_GOLDEN_V6 0x3152b144u
 static void test_products_are_the_bytes_they_were(void) {
     uint8_t w[128];
     char id[16], ab[2 * FOOLISH_SEED_LEN + 1];
@@ -21808,7 +21860,12 @@ static void test_a_replay_code_that_never_ends_is_refused(void) {
     signal(SIGALRM, hang_guard);
     alarm(20);
     ReplayHeader hdr;
-    CHECK(replay_decode_atoms_v6(e.actions, e.actions_len, &hdr, NULL, NULL) == -REPLAY_EATOMS,
+    // The link is a format 11 code. The version is the integer's remainder by
+    // 16, so one more is the same hostile code read as 12.
+    static unsigned char body[8192];
+    memcpy(body, e.actions, (size_t)e.actions_len);
+    body[e.actions_len - 1] += 1;
+    CHECK(replay_decode_atoms_v6(body, e.actions_len, &hdr, NULL, NULL) == -REPLAY_EATOMS,
           "an atom count past REPLAY_MAX_ATOMS is refused");
     Game *g = calloc(1, sizeof *g);
     CHECK(msg_replay(&e, g) == MSG_EBODY, "and the envelope's body with it");
@@ -23851,6 +23908,7 @@ int main(void) {
     test_replay_decoded_log_reads_the_stream();
     test_replay_step_index_tells_a_pass_from_an_attack();
     test_replay_play_steps();
+    test_replay_two_then_one_cover();
     test_replay_step_index_reports_a_pending_good();
     test_replay_steps_replays_a_deal_with_no_trump();
     test_replay_step_index_refuses_a_small_buffer();

@@ -95,6 +95,7 @@ typedef struct {
     uint8_t cards[MOVE_LIST_MAX_CARDS];
     bool    timed;    // START and the four info atoms: the extras time them
     int64_t ms;       // the time of the list's last TICK (BASE before any)
+    bool    joins;    // a LOG_COVER: the same move as the cover before it
 } MoveListItem;
 
 typedef struct {
@@ -129,6 +130,7 @@ void move_list_chunk_begin(MoveListChunk *w, uint8_t *out, int cap, int64_t base
 // One session-log record (game.h LOG_*, its seat, and its pairs as wire bytes,
 // primary then target, n_pairs of them) stamped `ms`. A GAME_START drops what
 // the chunk held before it and begins a list. 0, or MOVE_LIST_E_CAP.
-int move_list_chunk_put(MoveListChunk *w, int64_t ms, int type, int seat, int n_pairs, const uint8_t *pairs);
+// `joins`: a LOG_COVER in the same move as the one before it.
+int move_list_chunk_put(MoveListChunk *w, int64_t ms, int type, int seat, bool joins, int n_pairs, const uint8_t *pairs);
 
 #endif

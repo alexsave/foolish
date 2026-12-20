@@ -43,6 +43,7 @@ typedef struct {
     Card cards[REPLAY_MAX_PAIRS];
     int  n_cards;
     Card target;                   // COVER only
+    bool joins;                    // COVER only: same move as the action before
 } ReplayAction;
 
 // Decode `code` for its deal and its actions. `hdr` optional. Returns
@@ -169,27 +170,16 @@ int replay_steps_index_v6(const unsigned char *code, int code_len,
 // answered here and no host derives it:
 //
 //   joins       this step is the SAME MOVE as the step before it. The coder
-//               groups an attack and a pass but codes a cover one pair at a time
-//               (replay.c atom_cover), so a defender who takes three attacks in
-//               one move comes back as three steps. A run of covers by one seat
-//               is not always one move, though - a defender may cover, send, and
-//               cover again - and the code does not say which. The extras' clock
-//               does: table_commit_products stamps every record of one committed
-//               operation with the same now_ms (table.c), so the pairs of one
-//               send are a gap of exactly 0, and any other gap is a different
-//               commit. ZERO is an identity, not a tolerance: a 1 ms difference
-//               survives the extras' quantisation for any game shorter than
-//               about eight days. Without gaps nothing joins - an unknown send
-//               boundary is not guessed at, because inventing a move is worse
-//               than showing two real ones.
-//
-//               The clock is a proxy for the commit boundary, which nothing
-//               records. Keeping the fact itself means a flag bit per move in
-//               the extras (old readers skip flag bits they do not know) or a
-//               cover continuation in the moves half (a new version byte);
-//               until then this depends on one commit being one now_ms.
+//               groups an attack and a pass but codes a cover one pair at a
+//               time, and says of each cover after a cover whether it is the
+//               same move (replay.c atom_cover).
 //
 //   opens_bout  an ATTACK onto an empty table: where a bout begins.
+//
+//   closer      a ROUND_END's judged good: the first attacker still IN who could
+//               have thrown in instead. -1 when none could (the good was no
+//               choice), and on every other kind. A code keeps no goods, so where
+//               several attackers could have, only the first is named.
 //
 //   at          when the step happened, unix seconds: `start_time` plus every
 //               gap up to and including its own. The gaps are one per ATTACK,
@@ -203,6 +193,7 @@ typedef struct {
     uint8_t named;
     bool    joins;
     bool    opens_bout;
+    int8_t  closer;      // ROUND_END: the seat whose good closed the bout, or -1
     double  at;
 } ReplayPlayStep;
 _Static_assert(sizeof(ReplayPlayStep) == RS_PLAY_STRIDE, "a ReplayPlayStep is one play record");
@@ -270,12 +261,12 @@ int replay_steps_board_v6(const unsigned char *code, int code_len, int step, int
 //
 // The decoded log stream is not the step stream (see replay_steps_index_v6), but
 // the moves are one record each in both, in the same order: every ATTACK, COVER,
-// PASS and PICKUP step is the next record of those four types, and the pair must
-// agree on the type and the seat. A step with no record of its own (a GOOD, a
-// ROUND_END), a step past the records, or a pair that disagrees has no memory
-// this can vouch for: -REPLAY_EINPUT. `out` also holds the decode while this
-// runs, so `out_cap` must fit the whole decoded stream. Returns bytes written,
-// or -REPLAY_E*.
+// PASS and PICKUP step is the next record of those four types, a GOOD (and a
+// ROUND_END with a closer) the next GOOD record, and the pair must agree on the
+// type and the seat. A step with no record of its own, a step past the records,
+// or a pair that disagrees has no memory this can vouch for: -REPLAY_EINPUT.
+// `out` also holds the decode while this runs, so `out_cap` must fit the whole
+// decoded stream. Returns bytes written, or -REPLAY_E*.
 int replay_steps_memory_v6(const unsigned char *code, int code_len, int step,
                            unsigned char *out, int out_cap);
 

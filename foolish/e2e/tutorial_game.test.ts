@@ -32,7 +32,7 @@ import { buildBeats } from '../src/components/tutorialBeats.ts';
 import { PLAYER_STATUS } from '../src/state/view.ts';
 
 // The ONE replay format: inline reveals, hidden-state-lossless, partial-game
-// (c/src/replay.h REPLAY_FORMAT_VERSION_V11,
+// (c/src/replay.h REPLAY_FORMAT_VERSION_V12,
 // docs/REPLAY_FORMAT6_HIDDEN_STATE.md). Was 6, then 7 (pass-mode bit), then 8
 // (forced-opening bit), then 10 for a reason that was not a wire change at all
 // (the bytes did not move, the deal order under them did), and is now 11: the
@@ -44,7 +44,7 @@ import { PLAYER_STATUS } from '../src/state/view.ts';
 // bots.wasm, so reading the version from the kernel here would assert the
 // kernel against itself. Never change the wire format in one place: bump the
 // version in replay.h AND decide what happens to every code already cut.
-const FORMAT_VERSION_V6 = 11;
+const FORMAT_VERSION_V6 = 12;
 
 if (!process.env.E2E_VERBOSE) {
     console.log = () => {};

@@ -16,13 +16,13 @@
 
 import { replayStepLogs, replayStepMaskedState } from '@sdk/ts/wasm/bots.ts';
 import { ReplayFrame } from '../replay/frames';
-import { REPLAY_ATOM_ATTACK, REPLAY_ATOM_COVER, REPLAY_ATOM_PASS, REPLAY_ATOM_PICKUP, REPLAY_ATOM_GOOD } from '@sdk/ts/gen/kernel_consts.bots.ts';
+import { REPLAY_ATOM_ATTACK, REPLAY_ATOM_COVER, REPLAY_ATOM_PASS, REPLAY_ATOM_PICKUP, REPLAY_ATOM_GOOD, REPLAY_ATOM_ROUND_END } from '@sdk/ts/gen/kernel_consts.bots.ts';
 import { OracleJob, oracleCardToken, canonicalMoveKey } from './types';
 
 // The decisions octogen actually deliberates (derived steps excluded).
 const ORACLE_DECISION_KINDS: ReadonlySet<number> = new Set([
     REPLAY_ATOM_ATTACK, REPLAY_ATOM_COVER, REPLAY_ATOM_PASS,
-    REPLAY_ATOM_PICKUP, REPLAY_ATOM_GOOD,
+    REPLAY_ATOM_PICKUP, REPLAY_ATOM_GOOD, REPLAY_ATOM_ROUND_END,
 ]);
 
 // A step's kind -> the move-type name a candidate row carries (oracleBridge.ts MOVE_NAME).
@@ -32,7 +32,11 @@ const KIND_TO_MTYPE: Record<number, string> = {
     [REPLAY_ATOM_PASS]: 'pass',
     [REPLAY_ATOM_PICKUP]: 'pickup',
     [REPLAY_ATOM_GOOD]: 'good',
+    [REPLAY_ATOM_ROUND_END]: 'good',   // the closer's (see decider)
 };
+
+/** Whose decision a step is: its actor, or the seat whose good closed the bout. */
+const decider = (f: ReplayFrame): number | null => f.kind === REPLAY_ATOM_ROUND_END ? f.closer : f.seat;
 
 /** The decision step under the cursor: the nearest decision at or before the
  *  paused step. Returns null when none exists (Oracle button disabled).
@@ -40,7 +44,7 @@ const KIND_TO_MTYPE: Record<number, string> = {
  *  merges the run the wire split - so there is nothing to group again. */
 export function findDecisionIndex(frames: ReplayFrame[], stepIdx: number): number | null {
     for (let j = Math.min(stepIdx, frames.length - 1); j >= 1; j--) {
-        if (frames[j].seat !== null && ORACLE_DECISION_KINDS.has(frames[j].kind)) return j;
+        if (decider(frames[j]) !== null && ORACLE_DECISION_KINDS.has(frames[j].kind)) return j;
     }
     return null;
 }
@@ -98,7 +102,7 @@ export function buildOracleJob(
     if (j == null || j < 1) return null;          // step 0 is the deal; j >= 1
     const move = frames[j];
     const pre = frames[j - 1].game;               // the board the move was made on
-    const seat = move.seat;
+    const seat = decider(move);
     if (seat == null) return null;
 
     // The KERNEL's step, not this array's index: a merged cover run makes them

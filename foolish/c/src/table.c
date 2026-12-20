@@ -1395,7 +1395,8 @@ int table_move_list_chunk(int64_t base_ms, const uint8_t *records, int rec_len, 
     int k;
     for (int at = 0; (k = log_record_at(records, rec_len, at)) > 0; at += k) {
         const uint8_t *r = records + at;
-        if (move_list_chunk_put(&w, (int64_t)le_get_u48(r), r[6], (int8_t)r[7], r[9], r + 10) < 0) return TABLE_E_CAP;
+        if (move_list_chunk_put(&w, (int64_t)le_get_u48(r), r[6], (int8_t)r[7],
+                                r[6] == LOG_COVER && (int8_t)r[8] == LOG_COVER_JOINS, r[9], r + 10) < 0) return TABLE_E_CAP;
     }
     return w.len;
 }
@@ -1425,7 +1426,7 @@ static int list_atoms(const uint8_t *list, int list_len, uint8_t *out, int cap, 
         if (it.kind == LOG_GOOD && goods_at < 0) goods_at = w;
         if (it.kind == LOG_GOOD) goods_n++;
         out[w] = it.kind == MOVE_LIST_ROUND_END ? REPLAY_ROUND_END : (uint8_t)it.kind;
-        out[w + 1] = it.kind == MOVE_LIST_ROUND_END ? 0xFF : (uint8_t)it.seat;
+        out[w + 1] = it.kind == MOVE_LIST_ROUND_END ? 0xFF : (uint8_t)(it.seat | (it.kind == LOG_COVER && it.joins ? REPLAY_ATOM_JOINS : 0));
         out[w + 2] = (uint8_t)np;
         for (int j = 0; j < np; j++) {
             out[w + 3 + 2 * j] = it.cards[it.kind == LOG_COVER ? 0 : j];
@@ -1471,6 +1472,7 @@ static bool replay_verify_list(int n_seats, const uint8_t *list, int list_len, c
         if (dr[0] != it.kind || it.seat >= n_seats || dr[1] != it.seat) return false;
         if (it.kind == LOG_COVER) {
             if (dr[3] != 1 || dr[4] != it.cards[0] || dr[5] != it.cards[1]) return false;
+            if ((dr[2] == LOG_COVER_JOINS) != it.joins) return false;
         } else if (it.kind != LOG_PICKUP) {
             if (dr[3] != it.n) return false;
             for (int j = 0; j < it.n; j++) if (dr[4 + 2 * j] != it.cards[j]) return false;

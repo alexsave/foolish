@@ -96,7 +96,8 @@ int move_list_next(MoveListCursor *c, MoveListItem *it) {
             break;
         }
         case K_COVER:
-            if (low >> 3) return MOVE_LIST_E_PARSE;
+            if (low >> 4) return MOVE_LIST_E_PARSE;
+            it->joins = low >> 3;
             it->kind = LOG_COVER;
             it->n = 2;
             break;
@@ -151,7 +152,7 @@ static int put(MoveListChunk *w, const uint8_t *b, int n) {
     return 0;
 }
 
-int move_list_chunk_put(MoveListChunk *w, int64_t ms, int type, int seat, int n_pairs, const uint8_t *pairs) {
+int move_list_chunk_put(MoveListChunk *w, int64_t ms, int type, int seat, bool joins, int n_pairs, const uint8_t *pairs) {
     const bool first = !w->any, after_good = w->prev == LOG_GOOD;
     w->any = true;
     w->prev = type;
@@ -199,7 +200,7 @@ int move_list_chunk_put(MoveListChunk *w, int64_t ms, int type, int seat, int n_
             break;
         }
         case LOG_COVER:
-            item[n++] = (uint8_t)(K_COVER << 5 | seat);
+            item[n++] = (uint8_t)(K_COVER << 5 | (joins ? 8 : 0) | seat);
             item[n++] = pairs[0];
             item[n++] = pairs[1];
             break;

@@ -448,6 +448,7 @@ static void msg_atom(void *ctx, const ReplayAtom *a) {
 
     const int rc = apply_one(g, a->seat, &w, &m->rounds);
     if (rc != MSG_EOK) { m->err = rc; return; }
+    if (a->kind == REPLAY_ATOM_COVER && a->joins) game_log_join_cover(g);
     m->applied++;
 }
 

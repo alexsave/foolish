@@ -93,6 +93,9 @@ _Static_assert(MAX_BATTLES >= GAME_LEGAL_BATTLES_MAX, "MAX_BATTLES is narrower t
 #define LOG_GAME_START      0
 #define LOG_ATTACK          1
 #define LOG_COVER           2
+// A cover move logs one record per card. Every record after the move's first
+// carries this in defender_index: it is the same move as the cover before it.
+#define LOG_COVER_JOINS     1
 #define LOG_PASS            3
 #define LOG_PICKUP          4
 #define LOG_GOOD            5
@@ -158,7 +161,7 @@ typedef struct {
 typedef struct {
     int8_t  log_type;
     int8_t  player_idx;     // -1 = system event
-    int8_t  defender_index; // -1 if not a defender_change
+    int8_t  defender_index; // -1 if not a defender_change (a LOG_COVER: see LOG_COVER_JOINS)
     int8_t  num_pairs;
     LogPair pairs[MAX_LOG_PAIRS];
 } GameLog;
@@ -800,6 +803,9 @@ bool handle_cover(Game *g, int player_idx,
 bool handle_pass(Game *g, int player_idx, const Card *cards, int n_cards);
 bool handle_pickup(Game *g, int player_idx);
 bool handle_good(Game *g, int player_idx);
+// Marks the last cover logged as part of the move before it, for a caller that
+// applies one move's covers one at a time (a replay).
+void game_log_join_cover(Game *g);
 
 // THE GOODS A VIEWER IS SHOWN: good_players_mask while every attack on the
 // table is covered, and 0 otherwise.

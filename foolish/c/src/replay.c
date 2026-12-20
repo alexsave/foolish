@@ -326,6 +326,7 @@ typedef struct {
     // action clears it, so a good only survives to the end of a cut stream -
     // which is exactly why it needs a wire atom at all.
     uint32_t good_mask;
+    bool after_cover;          // the atom before this one was a cover
     // Decode log stream, written as it happens (NULL while encoding - the
     // stream is derived output, never read back by the run itself).
     unsigned char *out;
@@ -369,7 +370,7 @@ static Card id_to_card(int id) {
 static _Thread_local ReplayAtomSink g_atom_sink = 0;
 static _Thread_local void          *g_atom_ctx  = 0;
 
-static void atom_out(int kind, int seat, const int *ids, int n, int target_id) {
+static void atom_out(int kind, int seat, const int *ids, int n, int target_id, bool joins) {
     if (!g_atom_sink) return;
     ReplayAtom a;
     a.kind = kind;
@@ -377,6 +378,7 @@ static void atom_out(int kind, int seat, const int *ids, int n, int target_id) {
     a.n_cards = n > REPLAY_MAX_PAIRS ? REPLAY_MAX_PAIRS : n;
     for (int i = 0; i < a.n_cards; i++) a.cards[i] = id_to_card(ids[i]);
     a.target = target_id >= 0 ? id_to_card(target_id) : CARD_NONE;
+    a.joins = joins;
     g_atom_sink(g_atom_ctx, &a);
 }
 
@@ -527,7 +529,7 @@ static void draw_for(RModel *m, int seat) {
         int wide[REPLAY_MAX_PAIRS];
         int nn = nd > REPLAY_MAX_PAIRS ? REPLAY_MAX_PAIRS : nd;
         for (int i = 0; i < nn; i++) wide[i] = pairs[i][0];
-        atom_out(REPLAY_ATOM_DRAW, seat, wide, nn, -1);
+        atom_out(REPLAY_ATOM_DRAW, seat, wide, nn, -1, false);
     }
 }
 
@@ -619,12 +621,13 @@ static uint64_t model_position(const RModel *m) {
 }
 
 static void apply_attack(RModel *m, int seat, const int8_t *ids, int n) {
+    m->after_cover = false;
     m->good_mask = 0;   // every action clears it (game.c handle_attack)
     if (g_atom_sink) {
         int wide[REPLAY_MAX_PAIRS];
         int nn = n > REPLAY_MAX_PAIRS ? REPLAY_MAX_PAIRS : n;
         for (int i = 0; i < nn; i++) wide[i] = ids[i];
-        atom_out(REPLAY_ATOM_ATTACK, seat, wide, nn, -1);
+        atom_out(REPLAY_ATOM_ATTACK, seat, wide, nn, -1, false);
     }
     unsigned char pairs[REPLAY_MAX_PAIRS][2];
     for (int i = 0; i < n; i++) {
@@ -645,18 +648,19 @@ static void apply_attack(RModel *m, int seat, const int8_t *ids, int n) {
     }
 }
 
-static void apply_cover(RModel *m, int b, int cover_id) {
+static void apply_cover(RModel *m, int b, int cover_id, bool joins) {
+    m->after_cover = true;
     m->good_mask = 0;   // handle_cover, both branches
     // Read the attack card BEFORE the assignment below: it is the atom's target.
     if (g_atom_sink) {
         int one = cover_id;
-        atom_out(REPLAY_ATOM_COVER, m->defender, &one, 1, m->battles[b].attack);
+        atom_out(REPLAY_ATOM_COVER, m->defender, &one, 1, m->battles[b].attack, joins);
     }
     m->battles[b].defense = (int8_t)cover_id;
     unsigned char pair[1][2];
     pair[0][0] = (unsigned char)cover_id;
     pair[0][1] = (unsigned char)m->battles[b].attack;
-    emit(m, LOG_COVER, m->defender, -1, pair, 1);
+    emit(m, LOG_COVER, m->defender, joins ? LOG_COVER_JOINS : -1, pair, 1);
 
     if (hand_len(m, m->defender) == 0) {
         // executeCover's clean-sweep branch: discard, refill (defender
@@ -678,12 +682,13 @@ static void apply_cover(RModel *m, int b, int cover_id) {
 }
 
 static void apply_pass(RModel *m, int seat, const int8_t *ids, int n) {
+    m->after_cover = false;
     m->good_mask = 0;   // handle_pass
     if (g_atom_sink) {
         int wide[REPLAY_MAX_PAIRS];
         int nn = n > REPLAY_MAX_PAIRS ? REPLAY_MAX_PAIRS : n;
         for (int i = 0; i < nn; i++) wide[i] = ids[i];
-        atom_out(REPLAY_ATOM_PASS, seat, wide, nn, -1);
+        atom_out(REPLAY_ATOM_PASS, seat, wide, nn, -1, false);
     }
     unsigned char pairs[REPLAY_MAX_PAIRS][2];
     for (int i = 0; i < n; i++) {
@@ -706,8 +711,9 @@ static void apply_pass(RModel *m, int seat, const int8_t *ids, int n) {
 }
 
 static void apply_pickup(RModel *m) {
+    m->after_cover = false;
     m->good_mask = 0;   // handle_pickup
-    atom_out(REPLAY_ATOM_PICKUP, m->defender, 0, 0, -1);
+    atom_out(REPLAY_ATOM_PICKUP, m->defender, 0, 0, -1, false);
     unsigned char pairs[2 * RMAX_BATTLES][2];
     int np = table_pairs(m, pairs);
     emit(m, LOG_PICKUP, m->defender, -1, pairs, np);
@@ -732,7 +738,8 @@ static void apply_pickup(RModel *m) {
 // end of a cut stream - every other action clears good_players_mask (game.c),
 // so a pending good never survives one.
 static void apply_good(RModel *m, int seat) {
-    atom_out(REPLAY_ATOM_GOOD, seat, 0, 0, -1);
+    m->after_cover = false;
+    atom_out(REPLAY_ATOM_GOOD, seat, 0, 0, -1, false);
     m->good_mask |= 1u << seat;
     emit(m, LOG_GOOD, seat, -1, 0, 0);
 }
@@ -742,7 +749,8 @@ static void apply_good(RModel *m, int seat) {
 // (apply_good above) log one here - in seat order, as handle_good's callers
 // reach it.
 static void apply_round_end(RModel *m) {
-    atom_out(REPLAY_ATOM_ROUND_END, -1, 0, 0, -1);
+    m->after_cover = false;
+    atom_out(REPLAY_ATOM_ROUND_END, -1, 0, 0, -1, false);
     for (int s = 0; s < m->n; s++) {
         if (s != m->defender && m->status[s] && !(m->good_mask & (1u << s)))
             emit(m, LOG_GOOD, s, -1, 0, 0);
@@ -1020,6 +1028,7 @@ typedef struct {
     int seat;
     int n_pairs;
     unsigned char pairs[REPLAY_MAX_PAIRS][2];
+    bool joins; // a cover: the same move as the one before
     int adv;    // byte length of the loaded action
 } Src;
 
@@ -1128,6 +1137,7 @@ static int src_load_logs(Src *s, int n_seats) {
             s->seat = l->player_idx;
             s->n_pairs = np;
         }
+        s->joins = kind == LOG_COVER && l->defender_index == LOG_COVER_JOINS;
         s->adv = i + 1 - s->pos;   // src_advance moves the log cursor past it
         s->loaded = true;
         return 0;
@@ -1144,6 +1154,8 @@ static int src_load(Src *s, int n_seats) {
     int pos = s->pos;
     if (pos + 3 > s->len) return REPLAY_EINPUT;
     int kind = p[pos], seat = p[pos + 1], np = p[pos + 2];
+    s->joins = kind == LOG_COVER && (seat & REPLAY_ATOM_JOINS);
+    if (kind == LOG_COVER) seat &= ~REPLAY_ATOM_JOINS;
     if (np > REPLAY_MAX_PAIRS) return REPLAY_EINPUT;
     if (pos + 3 + 2 * np > s->len) return REPLAY_EINPUT;
     if (kind == REPLAY_ROUND_END) {
@@ -1301,12 +1313,19 @@ static void atom_attack(RModel *m, Coder *c, const Src *s, Opt opt) {
     apply_attack(m, seat, ids, n_ids);
 }
 
-static void atom_cover(RModel *m, Opt opt) {
+static void atom_cover(RModel *m, Coder *c, const Src *s, Opt opt) {
     int b = opt.a;
     int cover_id = opt.id;
     take_known(m, m->defender, cover_id);
     if (m->err) return;
-    apply_cover(m, b, cover_id);
+    // Only a cover right after a cover can be either, so only it pays the symbol.
+    bool joins = false;
+    if (m->after_cover) {
+        static const uint32_t w[2] = { 1, 1 };
+        joins = coder_code(c, w, 2, s ? s->joins : -1) == 1;
+        if (c->err) { m->err = c->err; return; }
+    }
+    apply_cover(m, b, cover_id, joins);
 }
 
 static void atom_pass(RModel *m, Coder *c, const Src *s, Opt opt) {
@@ -1438,7 +1457,7 @@ static void deal_hand_v6(RModel *m, Coder *c, int seat) {
     if (g_atom_sink) {
         int wide[CARDS_PER_PLAYER];
         for (int k = 0; k < CARDS_PER_PLAYER; k++) wide[k] = pairs[k][0];
-        atom_out(REPLAY_ATOM_DEAL, seat, wide, CARDS_PER_PLAYER, -1);
+        atom_out(REPLAY_ATOM_DEAL, seat, wide, CARDS_PER_PLAYER, -1, false);
     }
 }
 
@@ -1473,7 +1492,7 @@ static void run_replay_v6(RModel *m, Coder *c, Src *s, uint32_t n_atoms) {
 
         switch (opt.kind) {
             case OPT_ATTACK:    atom_attack(m, c, s, opt); break;
-            case OPT_COVER:     atom_cover(m, opt); break;
+            case OPT_COVER:     atom_cover(m, c, s, opt); break;
             case OPT_PASS:      atom_pass(m, c, s, opt); break;
             case OPT_PICKUP:    apply_pickup(m); break;
             case OPT_ROUND_END: apply_round_end(m); break;
@@ -1545,7 +1564,7 @@ static int encode_v6_run(int n, int trump_id, int fa, int n_actions,
     const int derived = reveal_lowest_trump_seat(reveals, n_reveals, n, trump_id);
     const int forced  = (derived >= 0 && derived != fa) ? 1 : 0;
 
-    coder_uniform(&c, REPLAY_VERSION_ALPHABET, REPLAY_FORMAT_VERSION_V11);
+    coder_uniform(&c, REPLAY_VERSION_ALPHABET, REPLAY_FORMAT_VERSION_V12);
     // THE PASS-MODE BIT, right after the version symbol: 1 perevodnoy, 0
     // podkidnoy. It has to come before anything else the model touches, because
     // it decides the MENU every later symbol is an index into. The decoder reads
@@ -1822,7 +1841,7 @@ static int decode_impl(const unsigned char *in, int in_len,
     // rules" beats a quiet fiction - and the version travels in the detail so
     // the message can name it.
     int version = coder_uniform(&c, REPLAY_VERSION_ALPHABET, -1);
-    if (version != REPLAY_FORMAT_VERSION_V11) {
+    if (version != REPLAY_FORMAT_VERSION_V12) {
         g_err_detail = version;
         g_err.version = version;
         return -REPLAY_EVERSION;
