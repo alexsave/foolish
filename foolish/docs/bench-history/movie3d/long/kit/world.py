@@ -95,6 +95,16 @@ RIG = empty("rig")                      # the frame of the current build: it tur
 FLOOR, FAR = floor()
 DUST = dust()
 state.GHOSTLY.add(DUST.name)
+DUST_V0 = np.empty(len(DUST.data.vertices) * 3, np.float32); DUST.data.vertices.foreach_get("co", DUST_V0); DUST_V0 = DUST_V0.reshape(-1, 6, 3)
+NEAR = 1.5                              # no mote is nearer to the camera than this, in rig units
+
+
+def dust_clear(pos, foc):
+    """Shrinks each mote that is near the camera: to a point nearer than lim (NEAR or half the focus distance), partly up to 1.5 lim. A near mote shows as a large blurred orb.
+    It sets all vertices from the state after build, so a frame depends only on its own camera. The draws of dust() stay the same."""
+    mw = np.array(DUST.matrix_world, np.float32); c = DUST_V0.mean(axis=1); w = c @ mw[:3, :3].T + mw[:3, 3]
+    lim = max(NEAR, .5 * foc); k = np.clip((np.linalg.norm(w - np.array(pos, np.float32), axis=1) - lim) / (.5 * lim), 0, 1)      # it shrinks over half of lim, so it does not pop
+    v = c[:, None, :] + (DUST_V0 - c[:, None, :]) * k[:, None, None]; DUST.data.vertices.foreach_set("co", v.astype(np.float32).ravel()); DUST.data.update()
 
 # ---------------------------------------------------------------- lights
 LR = empty("lightrig")

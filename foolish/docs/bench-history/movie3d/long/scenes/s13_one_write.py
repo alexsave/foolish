@@ -181,8 +181,8 @@ def pose(t):
     # --- the wheel and the stamp
     wheel.turn(sum(sm(seg(t, out.t1, back.t0)) for out, back in flights["slips"]))
     press = lambda a, hold: sm(seg(t, a - .22, a)) * (1 - sm(seg(t, a + hold, a + hold + .4)))
-    stamp.press(max(press(row.marks["stamp_down"], .55), press(25.0, .75)))
-    dyn.glow.default_value = 6 + 7 * max(bump(t, row.marks["stamp_down"]), bump(t, 25.0), *(bump(t, back.t0) * .5 for _, back in flights["slips"]))
+    stamp.press(max(press(row.marks["stamp_down"], .55), press(25.8, .45)))
+    dyn.glow.default_value = 6 + 7 * max(bump(t, row.marks["stamp_down"]), bump(t, 25.8), *(bump(t, back.t0) * .5 for _, back in flights["slips"]))
 
     # --- the program, or its wire figure
     x = cloud.state_at(t, CALLS)[0]

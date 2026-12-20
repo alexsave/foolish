@@ -261,7 +261,7 @@ def again(t, v):
 def pose(t):
     sm, seg, smer, outb, lerp, bump = kit.sm, kit.seg, kit.smer, kit.outb, kit.lerp, kit.bump
     spot = kit.span(t, 23.6, 37.6, 1.6, 1.2)          # the light goes down around the row of wheels and the number
-    kit.stage(t, dust=False, gain=lerp(.8, .4, spot), light=dict(key=lerp(.95, 1.05, spot), rim=lerp(.9, .6, spot), cool=lerp(.8, .5, spot), fill=lerp(1.15, .8, spot), sheen=lerp(1, .25, spot)))
+    kit.stage(t, gain=lerp(.8, .4, spot), light=dict(key=lerp(.95, 1.05, spot), rim=lerp(.9, .6, spot), cool=lerp(.8, .5, spot), fill=lerp(1.15, .8, spot), sheen=lerp(1, .25, spot)))
     az, el, dist, target, mm = kit.keyed(t); near = kit.span(t, 8.0, 41.0, 1.2, 1.2); kit.look(az, el, dist, target, mm, None, lerp(.55, .30, near))
     A, B = phone["A"], phone["B"]
 

@@ -241,7 +241,7 @@ class Kit:
         self.cam_pos = pos
         face = lambda p: math.atan2(pos.x - p.x, -(pos.y - p.y))
         world.FAR.outputs[0].default_value = 26 * max(rs, foc / 7.2 * .9)
-        state.vis(world.FLOOR, st["floor"]); state.vis(world.DUST, st["dust"])
+        state.vis(world.FLOOR, st["floor"]); state.vis(world.DUST, st["dust"]); world.dust_clear(pos, foc)
 
         k = st["k"]; air = st["air"]
         if air is None:
