@@ -3,9 +3,9 @@ Units are those of the lettering camera: 16 x 9, centre origin, 1 unit is 120 pi
 
 #       align: -1 left edge at x, 0 centre, 1 right edge; y is the centre of the line
 ZONES = {
-    "TAG": dict(x=-7.45, y=3.52, size=1.15, align=-1), "TITLE": dict(x=-6.2, y=3.74, size=.72, align=-1), "DATE": dict(x=-7.42, y=2.60, size=.28, align=-1),
+    "TAG": dict(x=-7.45, y=3.52, size=1.15, align=-1), "TITLE": dict(x=-6.2, y=3.74, size=.72, align=-1), "DATE": dict(x=-7.42, y=2.60, size=.32, align=-1),
     "NUM1": dict(x=7.45, y=3.66, size=.98, align=1), "NUM2": dict(x=7.45, y=2.02, size=.98, align=1),
-    "PLATE": dict(x=7.45, y=.95, size=.34, align=1), "CAP": dict(x=0, y=-3.30, size=.44, align=0), "NOTE": dict(x=7.45, y=-4.28, size=.25, align=1),
+    "PLATE": dict(x=7.45, y=.95, size=.34, align=1), "CAP": dict(x=0, y=-3.30, size=.44, align=0), "NOTE": dict(x=7.45, y=-4.26, size=.30, align=1),
     "CENTRE": dict(x=0, y=2.3, size=.98, align=0), "CENTRE2": dict(x=0, y=1.3, size=.60, align=0),
 }
 TITLE_X3 = -5.62                        # the title starts here when the tag has three characters, as "M10"
