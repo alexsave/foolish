@@ -1268,7 +1268,7 @@ s.num(1, 2.8, 15.0, "{F23.far}", "median move, from the other coast")
 s.cap(0.6, "From the other coast, a move on M13 takes {F23.far}.")
 s.cap(8.2, "The server's share is at most {F23.move}: {F45:n} of the wait.")
 s.cap(15.2, "Every build since M10 gives the far player about {F05}. Almost all of it is distance.")
-s.cap(23.2, "Full load from that coast: about {F40:n} moves a second for each.")
+s.cap(23.2, "From that coast, M10 to M13 each reach about {F40:n} moves a second.")
 for _k in range(14):
     s.plate(16.0 + 0.3 * _k, f"ruler{_k}", "M%d {F%d.far%s}" % (_k, 10 + _k, "" if _k == 1 else ":n"))
 s.marks = {"tiles": facts.F["F05"].value, "sliver_tiles": facts.F["F23.move"].value}
