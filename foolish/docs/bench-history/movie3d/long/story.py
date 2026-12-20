@@ -826,6 +826,7 @@ s.cap(46.8, "In the test, a seat that misses its push waits for it. At full load
 s.cap(52.2, "This row raises that one limit. Human pace holds now: {F18.pace:n} of {F01:n} moves a second.")
 s.plate(42.4, "gateway", "{F38.rate}")
 s.plate(47.0, "phoneB", "waits for a push that was dropped")
+s.plate(53.4, "phoneB", "")          # the push arrived: the plate goes
 s.plate(52.4, "gateway", "{F38.fix}")
 s.marks = {"first_call": 13.6, "two_calls": 18.0, "wheel_turns": 28.0, "jam": 43.4, "stand_still": 47.0, "limit_up": 52.4, "necklace": 60.5}
 s.hero = (22.0, 41.0)

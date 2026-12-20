@@ -34,6 +34,7 @@ class Actor:
         return in_rig(self.e) @ self.mid
 
     def make_plate(self, t, text):
+        if not text: self.plates.append((t, None)); return        # an empty text takes the plate away from this time on
         self.plates.append((t, state.hidden(plate(self.e, text, self.lsize, self.plate_at, self.tilt, f"{self.key}_{len(self.plates)}"))))
 
     def put(self, loc=None, rot=None, s=1.0, show=True):
