@@ -5,7 +5,13 @@ import math
 
 import numpy as np
 
+import importlib.util
+import os
+
 from kit import organ as org
+
+_s = importlib.util.spec_from_file_location("s02_jobs_for_s03", os.path.join(os.path.dirname(os.path.abspath(__file__)), "s02_jobs.py"))
+jobs = importlib.util.module_from_spec(_s); _s.loader.exec_module(jobs)
 
 ID = "S03"
 TURN_DT = 1 / 120
@@ -14,11 +20,8 @@ TURN_DT = 1 / 120
 def build(k):
     global kit, organ, roll, grid, road, near, far, swarm, delay, xy, icons, rail, phones, turns_tab
     kit = k
-    kit.doll(0)
+    rail, icons = jobs.make_rest(kit)                                           # the state at the end of S02
     phones = [kit.phone("A"), kit.phone("B")]
-    icons = [kit.icon(j) for j in ("check", "play", "keep", "tell")]
-    rail = kit.actor("rail", (0, 0, 3.1))
-    kit.box("rail_bar", 3.0, .06, .06, rail.e, kit.mats.GOLD, (0, 0, -.03), .015)
     organ, roll, grid, road = (kit.organ(n) for n in ("organ", "roll", "grid", "road"))
     near, far = kit.organ("lantern_near"), kit.organ("lantern_far")
     swarm = kit._once("swarm tables", lambda: kit.cards.Swarm("tables", 96, org.CARD))
@@ -41,7 +44,8 @@ def pose(t):
     row, seg, sm, outb = kit.s, kit.seg, kit.sm, kit.outb
     gone = sm(seg(t, .3, 1.7))
     kit.stage(t, k=0, past=False, s=1 - gone, show=gone < .995)
-    for p in phones: p.put(s=max(1 - gone, 0)); p.show() if gone < .995 else None
+    if gone < .995: jobs.phones(kit)
+    for p in phones: p.put(s=max(1 - gone, 0))
     # the four icons leave the rail, one after the other
     for i, ic in enumerate(icons):
         u = seg(t, .25 + .3 * i, 1.4 + .3 * i); x = -1.125 + .75 * i
