@@ -16,11 +16,11 @@ TOYS = (("url", "door", 1.80, .17), ("dynamodb", "drum", 2.55, .16), ("iot", "hu
 # t, az, el, dist, target, focal
 KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (4.7, -5, 19, 7.2, (.1, .1, 1.15), 33), (5.6, -5, 19, 7.2, (.1, .1, 1.15), 33),
         (7.3, *machine.VIEW), (11, *machine.VIEW), (22.2, 6, *machine.VIEW[1:]), (24.0, -20, 30, 3.1, (-.42, .10, 1.22), 50), (36.2, -14, 30, 3.05, (-.42, .10, 1.22), 50),
-        (38.0, -36, 35, 2.8, (-.50, .0, 1.05), 50), (42.2, -32, 35, 2.75, (-.50, .0, 1.05), 50), (44.2, *machine.VIEW), (48.6, -6, *machine.VIEW[1:]),
+        (38.0, -36, 35, 3.25, (-.42, .06, 1.15), 50), (42.2, -32, 35, 3.2, (-.42, .06, 1.15), 50), (44.2, *machine.VIEW), (48.6, -6, *machine.VIEW[1:]),
         (50.2, 16, 24, 5.2, (1.2, 0, 1.3), 38), (53, 16, 24, 5.2, (1.2, 0, 1.3), 38), (59, -4, 13, 7.8, (.1, .3, 1.2), 33)]
 
 # The strokes of the press that stand alone: the worker takes the lever, the plate goes down, it is down, it goes up, it is up.
-STROKES = ((16.95, 17.12, 17.40, 17.62, 18.00), (25.80, 28.32, 28.60, 28.95, 29.40), (34.02, 34.18, 34.40, 34.70, 35.10))
+STROKES = ((16.95, 17.12, 17.40, 17.62, 18.00), (27.90, 28.32, 28.60, 28.95, 29.40), (34.02, 34.18, 34.40, 34.70, 35.10))
 STEADY = (37.0, .90, 6)                                                         # then strokes without a pause: start, time of one, count
 FAST = (43.2, .40, 14)
 SWEEPS = (38.6, 39.6, 40.6, 41.6)
@@ -47,7 +47,7 @@ def build(k):
     red = mats.mat("refused red", (.55, .004, .004), rough=.5, emit=(1, .01, .01), es=.5); cross = hid(mesh.empty("cross", kit.RIG)); cross.rotation_mode = "QUATERNION"          # the mark of the refused write
     for a in (-.785, .785): mesh.box("xk", .215, .036, .022, cross, red, (0, 0, .012 * (a > 0)), .010).rotation_euler = (0, 0, a)
     # The hero card meets the kernel, the file and the hub in turn, and each one shows its sign then.
-    signs = machine.Signs(kit, at={"frames": (st.at(.38, .44, .72), (2.0, -.7))}, until={"frames": 18.2}, also=[("seed", 14.1, 15.9), ("drum", 16.5, 18.2), ("hub", 18.8, 20.8), ("drum", 23.6)])
+    signs = machine.Signs(kit, at={"frames": (st.at(.38, .44, .72), (2.0, -.7)), "other_games": others}, until={"frames": 18.2, "other_games": 48.6}, also=[("other_games", 31.3, 33.2), ("other_games", 37.1, 42.3), ("other_games", 43.5, 48.6), ("seed", 13.7, 15.2), ("drum", 16.5, 18.2), ("hub", 18.8, 20.8), ("drum", 23.6)])
     frames = []                                                                 # a light frame on each tray: gold is a savepoint, red is a refusal
     for m in (mats.GLOWG, mats.GLOWR):
         for tr in P("press").trays:
@@ -66,6 +66,12 @@ def build(k):
 
 
 # ---------------------------------------------------------------- small helpers
+def others(t):
+    """The place of the sign "moves from other games": by the cards of the moment."""
+    if t < 36: return kit.Vector((gcards if t < 30 else rcards)[0].e.location), (-2.9, .75)
+    return (P("press").bed(0), (-3.6, .1)) if t < 43 else ((-1.7, -.60, .85), (-.3, 1.0))
+
+
 def keyed(K, t): return float(cam.path([a for a, _ in K], [[b] for _, b in K], t)[0])
 def arc(a, b, u, h=.16): return a.lerp(b, u) + kit.Vector((0, 0, h * 4 * u * (1 - u)))
 

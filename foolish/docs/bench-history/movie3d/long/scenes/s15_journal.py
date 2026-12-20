@@ -10,7 +10,7 @@ from kit import machine
 ID = "S15"
 DOLL, FACTS = (-4, 13, 7.8, (.1, .3, 1.2), 33), (0, 15, 3.1, (.05, -1.25, 1.0), 50)      # FACTS is the place in front of the doll where S15 and S16 compare sizes
 # t, az, el, dist, target, focal
-KEYS = [(0, *DOLL), (1.5, *DOLL), (3.2, *machine.VIEW), (4.0, *machine.VIEW), (6.0, 24, 27, 3.3, (.36, -.36, 1.10), 46), (9.6, 22, 27, 3.3, (.36, -.36, 1.10), 46), (11.4, *machine.VIEW), (13.6, *machine.VIEW),
+KEYS = [(0, *DOLL), (1.5, *DOLL), (3.2, *machine.VIEW), (4.0, *machine.VIEW), (6.0, 20, 40, 3.5, (.30, -.10, 1.13), 46), (9.6, 18, 40, 3.5, (.30, -.10, 1.13), 46), (11.4, *machine.VIEW), (13.6, *machine.VIEW),
         (15.2, 0, 38, 3.5, (-.04, -.08, 1.17), 46), (31.2, 5, 38, 3.5, (-.04, -.08, 1.17), 46), (33.0, *FACTS), (37.5, 3, *FACTS[1:]), (39.2, 16, 24, 5.2, (1.2, 0, 1.3), 38), (42.0, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.0, *DOLL)]
 HOLES = (4.4, 5.6, 6.8, 8.0, 9.2)       # the cards of the first part pass the punch (story marks["holes"])
 CUT = 11.3                              # the flusher cuts the tape
@@ -47,8 +47,9 @@ def build(k):
         for j in range(4): kit.box("sl", .20 - .03 * (j % 2), .012, .0006, g, M.BLUE, (-.01, .12 - j * .07, .0146), 0)
     # The new record: 16 blocks.
     blocks = kit.blocks("m11_journal", plates=False, color=M.LABEL); kit.name("blocks", blocks); kit.rest.ACTORS["blocks"] = blocks
-    signs = machine.Signs(kit, at={"wal": (WAL_AT + Vector((.14, 0, .30)), (1.9, .75)), "blocks": (BLOCKS_AT, (0, -1.15))},
-                          also=[("drum", 12.5), ("loop", 14.4), ("worker1", 14.8), ("seed", 25.9, 27.4), ("tape", 27.6, 29.1), ("hub", 29.3, 30.9)], until={"wal": 37.7, "blocks": 37.7})
+    signs = machine.Signs(kit, at={"wal": (WAL_AT + Vector((.14, 0, .30)), (1.9, .75)), "blocks": (BLOCKS_AT, (0, -1.15)),
+                              "flusher": lambda t: (tuple(fl.e.location + Vector((0, 0, .37 * fl.e.scale.z))), (-.2, 1.75)), "other_games": ((-.64, -.60, .20), (-1.6, -1.7))},
+                          also=[("other_games", 3.4, 10.1), ("drum", 12.5), ("loop", 14.4), ("worker1", 14.8), ("seed", 25.9, 27.4), ("tape", 27.6, 29.1), ("hub", 29.3, 30.9)], until={"wal": 37.7, "blocks": 37.7, "shelf": 22.9})
 
     # The wheel: where the carriage stops, and when.
     S = machine.STOP; T = math.tau

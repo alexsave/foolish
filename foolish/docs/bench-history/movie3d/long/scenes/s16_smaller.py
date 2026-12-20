@@ -9,8 +9,8 @@ ID = "S16"
 TAU = math.tau
 SPOT, YAW = (2.35, -.75, 0), math.radians(-15)           # where the glass phone stands
 W, H, DEEP = .92, 1.62, .40                             # the glass case
-KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.2, (1.1, -.35, .60), 36), (9.0, 12, 25, 6.1, (1.1, -.35, .60), 36),
-        (10.9, -7, 13, 5.9, (2.61, -.75, .66), 46), (20.8, -3, 14, 5.6, (2.61, -.75, .66), 46),
+KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (2.9, 10, 34, 6.3, (1.1, -.35, .50), 36), (9.0, 12, 34, 6.2, (1.1, -.35, .50), 36),
+        (10.9, -7, 24, 5.9, (2.61, -.75, .70), 46), (20.8, -3, 24, 5.7, (2.61, -.75, .70), 46),
         (22.2, 0, 15, 3.1, (.05, -1.25, 1.0), 50), (24.7, 3, 15, 3.0, (.05, -1.25, 1.0), 50), (26.4, *machine.VIEW), (33.4, -4, *machine.VIEW[1:]),
         (34.9, 26, 30, 2.6, (.36, -.22, 1.10), 50), (37.0, 22, 30, 2.5, (.36, -.22, 1.10), 50), (38.3, *machine.VIEW), (42.2, -6, *machine.VIEW[1:]),
         (43.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (49, -4, 13, 7.8, (.1, .3, 1.2), 33)]
@@ -34,9 +34,9 @@ def build(k):
     pane = kit.glass("case glass", color=(.55, .75, 1), alpha=.07)
     for sx, sy, x, y in ((W - .03, .008, 0, -DEEP / 2), (.008, DEEP - .03, -W / 2, 0), (.008, DEEP - .03, W / 2, 0)): g.box("gp", sx, sy, H - .07, e, pane, (x, y, .085), 0)
     for x in (-.14, .14): g.box("slot", .26, .03, .006, e, m.GOLD, (x, 0, H + .064), .002)
-    g.text("PLAYER B", .055, e, m.LABEL, (0, -DEEP / 2 - .045, .057), depth=.005)
     b = case.board = g.empty("case board", e); b.location = (0, .13, 1.02); b.rotation_euler = (math.pi / 2 - .06, 0, 0)      # the board it kept, as big as a push
     g.box("cf", W - .04, 1.07, .03, b, m.GOLD, (0, 0, -.034), .012); g.box("cg", W - .09, 1.02, .03, b, m.FELT, (0, 0, -.026), .008)
+    g.text("PLAYER B", .095, b, m.LABEL, (0, .425, .004), (0, 0, 0), depth=.004)
     slots = [hid(g.obj("sc", small("AH"), b)) for _ in range(16)]; [small(c) for c in ("AS", "AD", "TS", "8H", "KD", "JS", "QH", None)]
     seed = props.Seed("phone_seed"); seed.e.parent = e; seed.parent = e; seed.e.location = seed.loc = V((0, -.045, .125)); state.HIDDEN.discard(seed.e.name)
     gears = [machine.gear("cw", 30, e, machine.BRASS, (0, -.045, .090), spokes=0, bore=.03, jewel=False), machine.gear("cp", 14, e, m.STEEL, (-.264, -.045, .090), spokes=4, bore=.016), machine.gear("cq", 14, e, m.STEEL, (.264, -.045, .090), spokes=4, bore=.016)]
@@ -65,7 +65,7 @@ def build(k):
         me = g.D.meshes.new("bytes"); me.from_pydata(verts, [], faces); g.obj("bytes", me, root, [m.LABEL]); walls.append(root)
     under = lambda a, half, dx=0.0: lambda t: (V(a.e.location) - V((0, 0, half * a.e.scale.z)), (dx, -.50)) if state.wanted(a.e) and a.e.scale.z > .2 else None      # the sign hangs under a push
     beside = lambda t: (V(frame.e.location) + V((.30 * frame.e.scale.x, 0, .2)), (1.7, .3)) if state.wanted(frame.e) else None
-    signs = machine.Signs(kit, at={"frame": lambda t: beside(t) if t < 10 else under(frame, .39)(t), "chip": under(chip, .14)},
+    signs = machine.Signs(kit, at={"frame": lambda t: beside(t) if t < 10 else under(frame, .39)(t), "chip": under(chip, .14), "chip2": under(chip2, .14)},
                           also=[("frame", 21.8, 24.9), ("chip", 22.1, 24.9), ("post0", 28.4), ("post1", 28.4), ("post0", 31.0), ("post1", 31.0), ("seed", 39.0, 40.2), ("tape", 40.3, 41.2), ("hub", 41.25, 42.4)])
 
 
@@ -113,7 +113,7 @@ def glass(t):
     on = 2.45 < t < 26.6
     phones[0].put().show()
     if t < 1.6 or t >= 26.6: phones[1].put().show(); return False
-    u = kit.smer(kit.seg(t, 1.6, 3.3)); p = phones[1].loc.lerp(V(SPOT), u) + V((0, 0, .22 * kit.bump(u))) + V((2.4, .5, 0)) * kit.inc(kit.seg(t, 21.0, 21.7)); turn = kit.lerp(phones[1].rot.z, YAW, u) + TAU * u
+    u = kit.smer(kit.seg(t, 1.6, 3.3)); p = phones[1].loc.lerp(V(SPOT), u) + V((0, 0, .45 * kit.bump(u))) + V((2.4, .5, .9)) * kit.inc(kit.seg(t, 20.95, 21.45)); turn = kit.lerp(phones[1].rot.z, YAW, u) + TAU * u
     if t < 2.45: s = kit.lerp(1, 1.22, u); phones[1].put(p, (phones[1].rot.x * (1 - u), 0, turn), s).show(); return False
     hit = bent(t - 4.98, 20, 6) * .05 + bent(t - 20.42, 20, 6) * .05; d = kit.lerp(.24, 1, kit.outb(kit.seg(t, 2.45, 3.4)))
     case.put(p, (-.10 * bent(t - 4.98, 13, 4.5) * (t > 4.98) - .10 * bent(t - 20.42, 13, 4.5) * (t > 20.42), 0, turn), (1 + hit, d * (1 + hit), 1 - hit))
@@ -141,8 +141,8 @@ def pushes(t):
     # The old way. It is large, it hangs low, and the phone shakes when it lands.
     for a, b, c in ((3.7, 5.0, 6.7), (19.6, 20.4, 20.5)):
         if not a <= t < c + .45: continue
-        u = kit.seg(t, a, b); v = u * u * (3 - 2 * u) if c < 10 else kit.sm(u); p = arc(hub, front, v, .42 if c < 10 else -.40) if t < b else front.lerp(inside, kit.sm(kit.seg(t, c, c + .4)))
-        s = kit.lerp(.25, 1.0, kit.outc(kit.seg(t, a, a + .5))) * kit.lerp(1, 1.36, kit.sm(kit.seg(t, b - .5, b))); sway = .22 * math.sin(t * 5) * kit.bump(u)
+        u = kit.seg(t, a, b); v = u * u * (3 - 2 * u) if c < 10 else kit.sm(u); p = arc(hub, front, v, .42 if c < 10 else -.75) if t < b else front.lerp(inside, kit.sm(kit.seg(t, c, c + .4)))
+        s = kit.lerp(.25, 1.0, kit.outc(kit.seg(t, a, a + .5)) if c < 10 else kit.sm(kit.seg(t, a, b))) * kit.lerp(1, 1.36, kit.sm(kit.seg(t, b - .5, b))); sway = .22 * math.sin(t * 5) * kit.bump(u)
         (frame if c < 10 else frame2).put(p, (math.pi / 2 - .06 - .25 * kit.bump(u), sway, YAW * v), s)
     if 11.35 <= t < 17.4:           # the chip stops beside the glass, and the move in it runs to the kernel
         u = kit.sm(kit.seg(t, 11.4, 12.4)); s = kit.lerp(.3, 1.0, kit.sm(kit.seg(t, 11.4, 11.8))) * (1 + .12 * kit.bump(kit.seg(t, 12.3, 12.7))); out = 1 - kit.sm(kit.seg(t, 16.9, 17.3)); kit.face(chip, arc(hub, park, u, -.16), (0, 0, .25 * kit.bump(u)), s * out)
@@ -174,7 +174,7 @@ def check(t):
 def compare(t):
     """The two pushes side by side, each with one cube a byte."""
     if not 20.95 < t < 25.9: return
-    i, o = kit.smer(kit.seg(t, 21.0, 21.9)), kit.sm(kit.seg(t, 24.5, 25.05)); s = kit.outb(kit.seg(t, 21.0, 21.6)) * (1 - o); dz = V((0, 0, -.1 * o))
+    i, o = kit.smer(kit.seg(t, 21.2, 22.2)), kit.sm(kit.seg(t, 24.5, 25.05)); s = kit.outb(kit.seg(t, 21.0, 21.6)) * (1 - o); dz = V((0, 0, -.1 * o))
     a, b = V((-.14, -1.25, 1.10)), V((.47, -1.25, .905)); kit.face(frame, in_case((0, -.4, 1.0)).lerp(a, i) + dz, s=.80 * s); kit.face(chip, in_case((-.4, -.4, .6)).lerp(b, i) + dz, s=.80 * s)
     for w, x, d in ((walls[0], -.60, 21.7), (walls[1], .87, 22.1)):
         g = kit.outc(kit.seg(t, d, d + .9)) * (1 - o); w.location = V((x, -1.25, .80)) + dz; w.rotation_euler = (0, 0, .25 if x < 0 else -.25); w.scale = (1.0, 1.0, max(g, 1e-3)); kit.vis(w, g > .01)

@@ -510,9 +510,9 @@ class Signs:
             D.objects[p.name + "_i"].data.materials[0] = MATT       # the black lacquer of a plate would mirror a lamp here
             b = D.objects[p.name + "_g"]; q = [v.co for v in b.data.vertices]
             rod = state.hidden(lathe("rod", [(1, 0), (1, 1)], RIG, [LABEL], n=10)); rod.rotation_mode = "QUATERNION"
-            wide = max(v.x for v in q) - min(v.x for v in q); words = [c for c in p.children if c.type == "FONT"]
+            wide = max(v.x for v in q) - min(v.x for v in q); words = sorted((c for c in p.children if c.type == "FONT"), key=lambda c: -c.data.size)
             if len(words) > 1:          # a larger second line, and a plate that is wide enough for it
-                words[1].scale = (1.25,) * 3; x = max(1.0, (mesh.width(words[1]) * 1.25 + .24) / wide); wide *= x
+                words[1].scale = (1.45,) * 3; words[1].location.z += .016; words[0].location.z += .030; x = max(1.0, (mesh.width(words[1]) * 1.45 + .24) / wide); wide *= x
                 for g in ("_i", "_g"): D.objects[p.name + g].scale.x = x
             self.made[n, w] = p, rod, wide, max(v.z for v in q) - min(v.z for v in q)
 

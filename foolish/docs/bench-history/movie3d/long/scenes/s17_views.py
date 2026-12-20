@@ -10,8 +10,8 @@ from kit import cards, machine
 ID = "S17"
 TABLET_AT, TABLET_TURN = Vector((2.95, .35, 0)), -.30      # rig units; the turn is about z
 PHONE_AT, PHONE_TURN = Vector((1.62, -.62, 0)), math.radians(-10)       # player B's phone stands here for the first part
-WIDE = (8, 25, 5.6, (1.14, -.15, .66), 36)                  # the machine, the phone and the dashboard in one picture
-CAM = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.2, *WIDE), (16.6, 4, *WIDE[1:]), (18.0, 0, 38, 2.9, (0, -.36, 1.02), 50), (20.6, 3, 38, 2.9, (0, -.36, 1.02), 50),
+WIDE = (8, 34, 5.6, (1.14, -.15, .72), 36)                  # the machine, the phone and the dashboard in one picture
+CAM = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.2, *WIDE), (16.6, 4, *WIDE[1:]), (18.0, 0, 46, 3.2, (0, -.22, 1.04), 50), (20.6, 3, 46, 3.2, (0, -.22, 1.04), 50),
        (21.9, *machine.VIEW), (25.8, -5, *machine.VIEW[1:]), (28.6, 4, 30, 4.4, (.10, -.10, 1.10), 42), (30.2, 16, 24, 5.3, (1.36, 0, 1.3), 38), (35, 16, 24, 5.3, (1.36, 0, 1.3), 38)]
 TILT = math.radians(-8)
 # P(t) is the number of turns that the loop wheel has made. A hold is two keys with one value. The moves: one lap each.
@@ -69,8 +69,8 @@ def build(k):
     for i in range(12): a = i / 12 * math.tau; kit.box("swt", .006, .014 if i % 3 else .024, .003, e, M.INK, (.083 * math.sin(a), .083 * math.cos(a), .0715), 0).rotation_euler = (0, 0, -a)
 
     side = lambda a, dx, half: lambda t: (Vector(a.e.location) - Vector((0, 0, half * a.e.scale.z)), (dx, -.55)) if t < TH[0] else None
-    signs = machine.Signs(kit, at={"chip": side(chips[0], -.75, .14), "frame": side(frames[0], .40, .39), "stopwatch": (st.at(SW_AT[0] - .10, SW_AT[1], TOP + .08), (-2.6, -.2)), "tablet": (TABLET_AT + Vector((0, -.05, .72)), (0, -.30))},
-                          until={"stopwatch": 18.5}, also=[("tablet", 10.4), ("seed", 22.5, 23.6), ("tape", 23.8, 24.9), ("hub", 25.0, 26.1)])
+    signs = machine.Signs(kit, at={"chip": side(chips[0], -.75, .14), "frame": side(frames[0], .40, .39), "stopwatch": (st.at(SW_AT[0] - .10, SW_AT[1], TOP + .08), (-2.6, -.2)), "tablet": (TABLET_AT + Vector((0, -.05, .72)), (0, -.30)), "other_games": ((-1.5, -1.15, .6), (.9, .9))},
+                          until={"stopwatch": 18.5, "other_games": 28.9}, also=[("tablet", 10.4), ("seed", 22.5, 23.6), ("tape", 23.8, 24.9), ("hub", 25.0, 26.1)])
 
 
 # ---------------------------------------------------------------- the wheel
@@ -174,9 +174,9 @@ def pose(t):
                 fl = 1 - sm(seg(t, 10.0, 10.8))
                 put(c, dst, lying(.3 if c is frames[0] else -.4), fl)
     # the pile of frames: it drops in after the views and goes before the next move
-    fade = 1 - sm(seg(t, 10.0, 10.8)); on = 5.7 < t < 10.9
+    fade = 1 - sm(seg(t, 10.0, 10.8)); on = 6.15 < t < 10.9
     for g, loc, rot, dl in tiles:
-        u = sm(seg(t, 5.7 + dl, 6.35 + dl)); g.location = loc + Vector((0, 0, 1.3 * (1 - u)))
+        u = sm(seg(t, 6.15 + dl, 6.8 + dl)); g.location = loc + Vector((0, 0, 1.3 * (1 - u)))
         g.rotation_euler = (rot[0] * u, rot[1] * u, rot[2]); g.scale = (max(fade, 2e-3),) * 3
     kit.vis(pile.e, on)
     pile.e.rotation_euler = (0, 0, 0)

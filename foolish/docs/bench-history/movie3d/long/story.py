@@ -89,7 +89,7 @@ OBJECTS = {
     "tape": "the journal", "flusher": "the journal flusher", "shelf": "the shelf of game tables", "frame": "the framed full board",
     "chip": "the move chip", "keys": "the two board check keys", "phone_seed": "the kernel inside phone B", "post0": "the post CPU 0",
     "post1": "the post CPU 1", "collar": "the CRC-32C collar", "pile": "the frames on the floor", "tablet": "Player B's dashboard",
-    "stopwatch": "the stopwatch on the loop ring",
+    "stopwatch": "the stopwatch on the loop ring", "other_games": "the cards from other games", "chip2": "the push of the next move",
     # the room and the end
     "phone_glass": "the phone with the glass back", "cloudfront": "the lacquer gate", "road": "the road", "room": "the round room",
     "job_worker": "the job worker", "chest": "the chest S3", "station1": "the door station", "station2": "the mirror",
@@ -978,6 +978,7 @@ s.num(2, 43.6, 49.0, "{F20.crank}", "at full load. M9: {F19.crank:n}.")
 s.cap(43.2, "Each move costs {F20.cpu} of CPU.")
 s.build_card("in memory", "the C kernel, native", "SQLite, group commit", "its own WebSocket hub, full boards")
 s.cap(53.2, "The next times are in microseconds.")
+s.plate(23.2, "other_games", "moves from other games")
 s.must((2.9, "url"), (3.7, "dynamodb"), (4.5, "iot"), (12, "carriage"), (15, "worker1"), (17.4, "press"), (28.6, "press"), (34.4, "press"),
        (33.6, "card_tray2"), (40, "checkpointer"))
 s.sound(2.8, "knock", 3, 0.8)
@@ -1029,6 +1030,7 @@ s.plate(19.2, "shelf", "the game, in memory")
 s.plate(32.6, "wal", "{F87.wal} in SQLite")
 s.plate(34.4, "blocks", "{F87.journal} on the tape")
 s.build_card("in memory", "the C kernel, on the loop thread", "a journal in memory, SQLite later", "its own hub, full boards")
+s.plate(3.4, "other_games", "moves from other games")
 s.must((4, "punch"), (7, "punch"), (12, "flusher"), (16, "worker1"), (21, "shelf"), (36, "blocks"))
 s.sound(4.4, "punch", 5, 1.2)
 s.sound(15.4, "tick", 8, 1.0)
@@ -1089,6 +1091,7 @@ s.num(2, 38.8, 42.5, "{F22.crank}", "at full load. M11: {F21.crank:n}.")
 s.cap(37.8, "CPU for one move: {F22.cpu} at full load. {F41.M12} at human pace, above M11.")
 s.studs = {"CHECK": 38.2, "PLAY": 39.4, "KEEP": 40.6, "TELL": 42.0}
 s.build_card("in memory", "the C kernel, on a pinned thread", "the journal, {F90}", "its own hub: the move, {F89.after}")
+s.plate(17.9, "chip2", "the next move")
 s.must((5, "frame"), (10, "phone_seed"), (16.6, "keys"), (19.1, "keys"), (28, "post0"), (28, "post1"), (27, "worker2"), (36, "collar"))
 s.sound(5.0, "thud")
 s.sound(12.8, "chime")
@@ -1118,13 +1121,13 @@ s.key(35.0, LEFT)
 s.head()
 s.cap(1.7, "M13: a cast is one move. A view is the full board, for a dashboard.")
 s.cap(6.2, "Before, the server built a view for each seat on every move.")
-s.plate(2.6, "chip", "cast: the move, for a seat at the table")
-s.plate(3.4, "frame", "view: the full board, for a dashboard")
+s.plate(2.6, "chip", "cast: only the move")
+s.plate(3.4, "frame", "view: the full board")
 s.plate(4.0, "tablet", "Player B's dashboard")
 s.plate(17.1, "stopwatch", "the CPU clock")
 s.cap(10.2, "Now it builds a view only when a screen will take it.")
 s.cap(17.1, "A quick move also reads no CPU clock: {F92} less for each move.")
-s.marks = {"frames_fall": 6.0, "tablet_on": 14.0, "view_lands": 15.6, "stopwatch_leaves": 18.4, "full_crank": 26.0}
+s.marks = {"frames_fall": 6.4, "tablet_on": 14.0, "view_lands": 15.6, "stopwatch_leaves": 18.4, "full_crank": 26.0}
 s.hero = (21.0, 26.0)
 s.slowed(21.0, 26.0, facts.F["F23.move"].value, shown=(21.4, 26.0))
 s.num(1, 21.8, 29.0, "{F23.move}", "median move. M12: {F22.move}.")
@@ -1132,8 +1135,9 @@ s.num(2, 24.0, 29.0, "{F23.crank}", "at full load. M12: {F22.crank:n}.")
 s.cap(21.4, "CPU for one move: {F23.cpu}.")
 s.studs = {"CHECK": 21.7, "PLAY": 22.9, "KEEP": 24.1, "TELL": 25.6}
 s.build_card("in memory", "the C kernel", "the journal", "casts, and a view on demand")
+s.plate(26.0, "other_games", "moves from other games")
 s.must((7, "pile"), (11.6, "tablet"), (15, "tablet"), (18, "stopwatch"))
-s.sound(6.0, "clatter")
+s.sound(6.6, "clatter")
 s.sound(14.0, "chime")
 s.sound(26.0, "punch", 40, 0.07)
 
