@@ -1,0 +1,121 @@
+"""Keeps a frame a pure function of its number.
+
+Blender keeps what a pose sets, so a pose that forgets one object would leak the frame before it.
+snap() stores the rest state of everything after build. rest() puts it back before each pose.
+Visibility is collected during the pose and written once at the end, only where it changed.
+
+rest() covers: transforms of all objects, curve bevel factors, text bodies, the mesh of each object, lights,
+the camera, the main Principled inputs, and the outputs of Value and RGB nodes.
+A pose that changes another thing (mesh points, a material slot, a modifier) must set it in every frame."""
+import bpy
+import numpy as np
+
+D = bpy.data
+HIDDEN = set()          # names of objects that rest hidden: the actors, until a scene shows them
+ACTORS = {}             # name -> Actor
+NAMED = {}              # name -> root object, for MUST_SEE and the gates
+LABELS = []             # (text object, string, root): lettering on the stage
+FLYERS = []             # roots that fly: gate G4 keeps them out of the text zones
+GUARDS = []             # roots that text must not cross while they are in sight
+CLOUDS = []             # point clouds of cards
+GHOSTLY = set()         # names of objects that do not block sight (dust)
+
+# The names of story.OBJECTS on the left, the kit's own names on the right. Both work everywhere.
+ALIAS = {"hero": "ace", "kernel": "seed", "phone A": "phoneA", "phone B": "phoneB", "phone C": "phoneC", "pgrest": "postgrest", "pg": "postgres", "logs": "game_logs", "rt": "realtime",
+         "pg_cron": "cron", "lock0": "padlock", "lock1": "padlock2", "furl": "url", "dyn": "dynamodb", "apigw": "gateway", "m0": "doll 0",
+         "figure request": "worker1", "figure request 2": "worker2", "figure flusher": "flusher", "figure checkpointer": "checkpointer", "figure job": "job_worker"}
+def canon(n): return ALIAS.get(n, n)
+
+
+_want, _rest = {}, None
+PROPS = (("location", 3), ("rotation_euler", 3), ("rotation_quaternion", 4), ("scale", 3))
+
+
+def vis(o, on):
+    """Shows or hides an object with everything under it. A child is in sight only if its parents are."""
+    _want[getattr(o, "e", o).name] = bool(on)
+
+
+def shown(o):
+    """After finish(): is this object in the render?"""
+    return not getattr(o, "e", o).hide_render
+
+
+def grow(o, s):
+    """Scales an object tree; at zero it hides."""
+    o = getattr(o, "e", o)
+    if s > 1e-3: o.scale = (s, s, s)
+    vis(o, s > 1e-3)
+
+
+def _get(prop, n):
+    a = np.empty(len(D.objects) * n, np.float32)
+    D.objects.foreach_get(prop, a)
+    return a.reshape(-1, n)
+
+
+def _dials():
+    """Every animated value that is not a transform: (owner, attribute or index, value)."""
+    out = []
+    for c in D.curves:
+        if isinstance(c, bpy.types.TextCurve): out.append((c, "body", c.body))
+        else: out += [(c, a, getattr(c, a)) for a in ("bevel_factor_start", "bevel_factor_end")]
+    for l in D.lights: out += [(l, "energy", l.energy), (l, "color", tuple(l.color))]
+    for c in D.cameras:
+        out += [(c, "lens", c.lens)] + [(c.dof, a, getattr(c.dof, a)) for a in ("focus_distance", "aperture_fstop")]
+    for o in D.objects:
+        if o.type in ("MESH", "FONT"): out.append((o, "data", o.data))
+    val = lambda s: tuple(s.default_value) if hasattr(s.default_value, "__len__") else s.default_value
+    trees = [m.node_tree for m in D.materials if m.node_tree] + [w.node_tree for w in D.worlds if w.node_tree]
+    for nt in trees:
+        for n in nt.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                socks = [n.inputs[i] for i in ("Base Color", "Roughness", "Metallic", "Alpha", "Emission Color", "Emission Strength")]
+                out += [(s, "default_value", val(s)) for s in socks if not s.is_linked]
+            elif n.type in ("VALUE", "RGB"): out.append((n.outputs[0], "default_value", val(n.outputs[0])))
+    return out
+
+
+def snap():
+    """Call once, after build."""
+    global _rest
+    objs = list(D.objects)
+    up = {o.name: o.parent.name if o.parent else None for o in objs}
+    depth = lambda n: 0 if up[n] is None else 1 + depth(up[n])
+    order = sorted(up, key=depth)
+    _rest = dict(n=len(objs), tr={p: _get(p, n).copy() for p, n in PROPS}, dials=_dials(), order=[(D.objects[n], n, up[n]) for n in order],
+                 data=(len(D.meshes), len(D.materials), len(D.curves)))
+    _want.clear()
+
+
+def rest():
+    """Puts everything back to the state that snap() stored."""
+    _want.clear()
+    for p, n in PROPS:
+        now, was = _get(p, n), _rest["tr"][p]
+        for i in np.nonzero((now != was).any(1))[0]: setattr(D.objects[int(i)], p, was[i])
+    for o, a, v in _rest["dials"]:
+        x = getattr(o, a)
+        if (tuple(x) if isinstance(v, tuple) else x) != v: setattr(o, a, v)
+
+
+def finish():
+    """Writes the visibility of this frame. Also checks that the pose made no new object."""
+    if len(D.objects) != _rest["n"] or (len(D.meshes), len(D.materials), len(D.curves)) != _rest["data"]:
+        raise RuntimeError("a pose made a new object, mesh, curve or material; make everything in build()")
+    seen = {None: True}
+    for o, n, up in _rest["order"]:
+        v = seen[n] = seen[up] and _want.get(n, n not in HIDDEN)
+        if o.hide_render == v: o.hide_render = not v
+
+
+def hidden(o):
+    """Marks an object that is out of sight until a pose shows it."""
+    HIDDEN.add(o.name)
+    return o
+
+
+def name(key, o):
+    """Gives a stage object the name that MUST_SEE and the gates use."""
+    NAMED[canon(key)] = getattr(o, "e", o)
+    return o
