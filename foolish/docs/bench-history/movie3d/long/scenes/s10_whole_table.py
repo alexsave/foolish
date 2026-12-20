@@ -13,8 +13,9 @@ ID = "S10"
 WAIVE = [("G4", "CARD M6 crosses phoneB", 39.4, 39.9, "the stage still moves aside while the card swings in")]
 STAND = (0, .30, DESK + .10)                            # the kernel stands behind its table
 TABLE = (0, -.36, DESK - .005)
-ROW_Z = 1.60                                        # the height of the four things that the kernel makes
+ROW_Z = 1.42                                        # the height of the four things that the kernel makes
 PLACES = dict(output_state=-1.16, output_a=-.64, output_b=.64, output_push=1.16)
+ASIDE = (-.74, -.22, 0)                             # phone B goes here for the shot of the tower, clear of the rail of beads
 DRAWER = 0                                          # the table "games"
 
 
@@ -48,18 +49,26 @@ class Table:
         k.grow(self.deck, max(0, k.outb(sg(x, .72, 1))))
 
 
+def tower_key(k):
+    """The shot of the tower looks a little lower, so that the line of boards stands over the caption."""
+    return (*k[:3], 6.7, (2.30, -1.15, .66), k[5]) if tuple(k[4]) == (2.2, -1.0, 1.0) else k
+
+
 def keys(row):
     """Own keys for the close shots; the hero move, the build card and the border keep the keys of story.py."""
     K = {k.t: tuple(k) for k in row.keys}; H = row.keys[0][1:]
-    return [(0, *H), (1.5, *H), (3.0, 6, 31, 3.0, (0, -.05, 1.28), 42), (5.4, 4, 31, 2.9, (0, -.05, 1.28), 42), (8.8, 1, 30, 3.5, (0, 0, 1.40), 42), (11.4, 0, 30, 3.5, (0, 0, 1.40), 42),
-            (13.4, 4, 33, 2.55, (2.82, 1.20, .56), 38), (17.4, 8, 33, 2.45, (2.82, 1.20, .56), 38), (19.2, 6, 30, 3.6, (0, 0, 1.56), 42), (23.2, 4, 30, 3.6, (0, 0, 1.56), 42)] + [five.rest_key(k) for t, k in sorted(K.items()) if t > 24]
+    return [(0, *H), (1.5, *H), (3.0, 6, 31, 3.35, (0, -.10, 1.12), 42), (5.4, 4, 31, 3.25, (0, -.10, 1.12), 42), (8.8, 1, 30, 3.7, (0, 0, 1.22), 42), (11.2, 0, 30, 3.7, (0, 0, 1.22), 42),
+            (13.4, 4, 33, 2.55, (2.82, 1.20, .56), 38), (17.4, 8, 33, 2.45, (2.82, 1.20, .56), 38), (19.2, 6, 30, 3.9, (0, 0, 1.36), 42), (23.2, 4, 30, 3.9, (0, 0, 1.36), 42)] + [tower_key(five.rest_key(k)) for t, k in sorted(K.items()) if t > 24]
 
 
 def build(k):
-    global kit, K, seed, felt, paper, brass, hero, outs, parts, block, sheets, slip, token, wire, beads, zs, move, deliver, queue, hot, hotdial, QN, releases
+    global kit, K, shade, sign, seed, felt, paper, brass, hero, outs, parts, block, sheets, slip, token, wire, beads, zs, move, deliver, queue, hot, hotdial, QN, releases
     kit = k; kit.obj_ = kit.mesh.obj; kit.own_plates("seed", "table"); row = kit.s; M = kit.mats; V = kit.Vector; K = keys(row); hero = kit.hero(); seed = kit.seed(); felt = five.desk(kit)
     kit.lathe("pl", [(1e-4, 0), (.27, 0), (.28, .015), (.27, .03), (.25, .075), (.26, .095), (.25, .105), (1e-4, .105)], felt.e, [M.RED], (0, STAND[1], .022), 56); kit.ring("pr", .255, .008, felt.e, M.GOLD, (0, STAND[1], .118), n=56)
     paper = Table(kit, "paper table", town.PAPER, M.CREAM, town.PAPER, True); brass = Table(kit, "table", five.brass(kit), M.GOLD, town.DEEP, False)
+    for o in paper.a.e.children_recursive:
+        if o.type != "EMPTY": town.no_rim(o)
+    shade = five.Shade(kit); sign = five.own_tag(kit, "postgres")
     # the four things of one pass
     outs = kit.actor("outputs"); parts = {}
     a = kit.actor("output_state", parent=outs.e, lsize=.075, plate_at=(0, -.10, -.40), tilt=.45); brick(a.e); parts["output_state"] = a
@@ -93,13 +102,14 @@ def tower_line(row):
     queue = kit.town_line = town.line("line", QN, [(1.95, -1.95, 0), (1.35, -2.02, 0), (1.12, -1.50, 0), (1.18, -.55, 0)], gap=.30, h=.46); b = kit.board("pattern", table=("AH",)); f = town.fuse(b.e); kit.hidden(f); kit.vis(b.e, False)
     for o in queue.cards: o.data = f.data; o.rotation_mode = "QUATERNION"
     m = M.mat("hot", (0, 0, 0), emit=(1, .05, .02), es=0); hotdial = M.dial(m); hot = [kit.hidden(kit.ring("hot", r, w, kit.RIG, m, (2.7, -1.2, z), n=64)) for r, w, z in ((.60, .016, .02), (.475, .016, 1.265), (.445, .012, .655))]
-    src = kit.port("realtime"); deliver = [kit.paths.Trip(src, kit.port(p), t0=0, t1=1) for p in ("phoneB", "phoneA")]
+    src = kit.port("realtime"); deliver = [kit.paths.Trip(src, kit.port(p) + V(ASIDE if p == "phoneB" else (0, 0, 0)), t0=0, t1=1) for p in ("phoneB", "phoneA")]
 
 
 def pose(t):
     sg, sm, outb, inc, lerp = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp; V = kit.Vector; row = kit.s
-    op = sm(sg(t, 1.6, 2.9)) * (1 - sm(sg(t, 39.6, 41.0))); low = sm(sg(t, 11.6, 13.0)) * (1 - sm(sg(t, 17.6, 18.8))) + sm(sg(t, 23.2, 24.4)); dim = kit.span(t, 8.0, 11.8, .8, .6)
-    kit.stage(t, light=dict(key=1 - .30 * dim, fill=1 - .4 * dim, cool=1 - .25 * dim), **five.lid(kit, op, low, t)); kit.look(*kit.keyed(t, K)); kit.dress(5 if t < move.commit else 6)
+    op = sm(sg(t, 1.6, 2.9)) * (1 - sm(sg(t, 39.6, 41.0))); low = sm(sg(t, 11.6, 13.0)) * (1 - sm(sg(t, 17.6, 18.8))) + sm(sg(t, 23.2, 24.4)) * (1 - sm(sg(t, 30.8, 32.2))); dim = kit.span(t, 8.0, 11.8, .8, .6)
+    kit.stage(t, light=dict(key=1 - .30 * dim, fill=1 - .4 * dim, cool=1 - .25 * dim), **five.lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); shade.pose(t, v[4]); kit.dress(5 if t < move.commit else 6)
+    sign.put(s=1 - sm(sg(t, 26.0, 26.4)) * (1 - sm(sg(t, 31.0, 31.5))))          # the second number stands there
     hero_on = move.t0 - .3 < t < 31.0
     if op > .02: felt.put()
     if op > .02 and not hero_on and not 5.2 < t < 12.6 and not 18 < t < 24 and t < 31: seed.put(STAND, (0, 0, 0), SEED)
@@ -125,7 +135,7 @@ def one_pass(t):
     """The card goes into the kernel; the table in front of it changes; four things come out together."""
     sg, sm, outb, inc, lerp, V = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp, kit.Vector; row = kit.s; first = row.marks["outputs"]; gone = row.rows["state"][0] - .7
     turn, sq = five.work(kit, t, 8.1, first - .15); seed.put(STAND, (0, 0, turn), tuple(SEED * x for x in sq))
-    hold = V((-.95, -.20, 1.50))
+    hold = V((-.92, -.20, 1.22))
     if t < 7.4: x = sm(sg(t, 5.3, 6.4)); kit.face(hero, V((-1.75, -.95, 1.15)).lerp(hold, x) + V((0, 0, .05 * kit.bump(x) + .015 * math.sin(t * 2.4))), (0, TAU * x, .05 * math.sin(t * 1.7)), .62)
     elif t < 8.2: x = sm(sg(t, 7.4, 8.15)); kit.face(hero, hold.lerp(V(STAND) + V((0, -.23, .17)), x) + V((0, 0, .18 * kit.bump(x))), (0, 0, 0), .62 * lerp(1, .10, inc(x)))
     if t > first - .1:
@@ -133,7 +143,7 @@ def one_pass(t):
         for i, (n, a) in enumerate(parts.items()):
             x = sg(t, first - .12 + .3 * i, first + .26 + .3 * i); y = sg(t, gone + .08 * i, gone + .85 + .08 * i); p = mouth.lerp(V((PLACES[n], -.12, ROW_Z)), sm(x)) + V((0, 0, .22 * kit.bump(x) + .010 * math.sin(t * 2 + i)))
             s = max(0, outb(x)) * (1 - (inc(sg(y, .6, 1)) if n == "output_state" else sm(sg(y, 0, .5))))
-            if y > 0: p = p.lerp(V((2.2, .3, 1.9)), inc(y)) + V((0, 0, .35 * kit.bump(y)))
+            if y > 0: p = p.lerp(V((2.1, -.5, 1.40)), inc(y)) + V((0, -.30, .0)) * kit.bump(y)
             a.put(p, (0, 0, 0), s, x > 0 and s > 0)
             if n in ("output_a", "output_b"): tilt(a.board.e, .62)
             elif n == "output_push": tilt(a.chip.e, 1.0); kit.vis(a.chip.e, True)
@@ -152,7 +162,7 @@ def drum(t):
     for i, (o, dx, dy, spin, w) in enumerate(sheets):
         x = sg(t, 12.75 + .11 * i, 12.75 + .11 * i + w); on = 0 < x < 1; kit.vis(o, on)
         if on: o.location = at + V(((dx - .7) * x, (dy - .6) * x, 1.5 * x ** .8 - .2 * x * x)); o.rotation_euler = (.5 * x + .5 * math.sin(x * 6 + i), .5 * math.sin(x * 5 + dx * 9), a + spin * x); s = outb(sg(x, 0, .15)) * (1 - inc(sg(x, .7, 1))); o.scale = (max(s, 1e-3),) * 3
-    x = sg(t, 12.6, land); q = 1 - .10 * math.exp(-(t - land) * 10) * math.cos((t - land) * 22) if t > land else 1; down = sm(sg(t, 16.0, 16.5)); p = V((2.0, .1, 2.0)).lerp(at, sm(x)) + V((0, 0, .45 * (1 - x) * kit.bump(x))); slide = V((-math.sin(a), math.cos(a), 0)) * .30 * sm(sg(t, 16.7, 17.3))
+    x = sg(t, 12.6, land); q = 1 - .10 * math.exp(-(t - land) * 10) * math.cos((t - land) * 22) if t > land else 1; down = sm(sg(t, 16.0, 16.5)); p = V((2.1, -.4, 1.5)).lerp(at, sm(x)) + V((0, 0, .45 * (1 - x) * kit.bump(x))); slide = V((-math.sin(a), math.cos(a), 0)) * .30 * sm(sg(t, 16.7, 17.3))
     if 12.6 < t < 17.2: block.put(p + slide + V((0, 0, -.09 * down)), (0, 0, 0)); block.body.rotation_euler = (0, 0, a + TAU * (1 - sm(x))); block.body.scale = (1 / q ** .5, 1 / q ** .5, q * (1 - .5 * down))
     pg.glow(kit.span(t, land, 17.6, .2, .6) * .6)
 
@@ -190,7 +200,7 @@ def waiting(t):
     if t < 41.0:
         for i in range(60): y = t - (31.2 + i * gap_in) + .62; bob += .05 * kit.bump(y / .3) if 0 < y < .3 and t < end else 0
         seed.put(V(STAND) + V((0, 0, bob)), (0, 0, 0), SEED)
-    if on <= .01: return
+    if on <= .01 and t > 40.4: return
     queue.put(); out = sum(sm(sg(t, start - .6 + gap_out * i, start - .6 + gap_out * i + .3)) for i in range(30)); bells = kit.town("bells"); hit = [[], [], []]
     for i, o in enumerate(queue.cards):
         come = 31.2 + (i - first) * gap_in - .55; go = start - .6 + gap_out * i + .05; s = .52 * on
@@ -200,6 +210,7 @@ def waiting(t):
         if t > go: x = sg(t, go, go + .75); p = deliver[i % 2].path.at(sm(x)).lerp(p, 1 - sm(sg(x, 0, .3))); s *= 1 - inc(sg(x, .8, 1))
         elif i >= first and t < come + .6: x = sg(t, come, come + .6); p = V((.25, -.55, 1.5)).lerp(p, sm(x)) + V((0, 0, .5 * kit.bump(x))); s *= outb(sg(x, 0, .3))
         kit.face(o, p, (0, 0, 0), s)
+    B = kit.phone("B"); y = sm(sg(t, 31.0, 32.3)) * (1 - sm(sg(t, 38.3, 39.3))); B.put(B.loc + V(ASIDE) * y, s=1 - .15 * y)
     for who in "AB":
         T = [start + .2 + gap_out * i for i in range("BA".index(who), QN, 2)]; kit.phone(who).show(glow=on * .5 * max([math.exp(-(t - x) * 4) for x in T if t >= x] or [0]))
     for i in range(30):

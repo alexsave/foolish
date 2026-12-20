@@ -6,7 +6,7 @@ import math
 import bpy
 import numpy as np
 
-from kit import town
+from kit import cam, town
 
 ID = "S09"
 WAIVE = [("G4", "DATE \"9 July 2026\" crosses phoneA", 5.3, 6.5, "the camera goes to the blocks, and the phone leaves the frame behind the date for a second"),
@@ -49,6 +49,14 @@ def lid(kit, op, low, t):
     V = kit.Vector; a = V((0, .9, 1.6 + .03 * math.sin(t * 1.7))); b = V((-.35, 1.75, -.15 + .02 * math.sin(t * 1.7))); p = a.lerp(b, low)
     up = kit.sm(kit.seg(op, 0, .7)); back = kit.sm(kit.seg(op, .25, 1))
     return dict(top=V((p.x * back, p.y * back, p.z * up + .9 * low * kit.bump(op))), top_rot=kit.Euler((kit.lerp(-.5, -.22, low) * back, 0, kit.lerp(0, .12, low) * back)))
+
+
+def own_tag(kit, name):
+    """Takes the plate of a building into the hands of the scene: the same plate in the same place, and .put(s=x) scales it."""
+    a = kit.town(name); n = kit.rest.canon(name); kit.own_plates(n); words = a.label
+    for r in kit.story.SCENES:
+        if r.t0 <= kit.s.t0: words = next((p.text for p in reversed(r.plates) if kit.rest.canon(p.obj) == n), words)
+    tag = kit.actor(name + " tag", (0, 0, 0), lsize=a.lsize, plate_at=a.plate_at, tilt=a.tilt, parent=a.e); tag.make_plate(-1e9, words); a.label = None; return tag
 
 
 class Token:
@@ -158,6 +166,26 @@ class HeroMove:
         if self.seen <= t < back: Bp.show(table=["AH"], glow=glow(self.seen))
 
 
+class Shade:
+    """A soft dark corner behind the tag, the title and the date, so that no painted face shines through them.
+    It hangs in front of the camera. It comes and goes with the title, so the border frames do not have it."""
+    X0, X1, Y0, Y1, D = -8.4, 2.4, 1.3, 4.8, .10           # in lettering units; D is the distance from the camera
+
+    def __init__(self, kit, deep=.80):
+        self.kit, self.deep = kit, deep; T = [x for x in kit.s.texts if x.zone == "TITLE"]; self.t0, self.t1 = T[0].t0, T[0].t1
+        m = kit.mats.mat("title shade", (0, 0, 0), 0, 1); m.surface_render_method = "BLENDED"; nt = m.node_tree; nd, ln = nt.nodes, nt.links; p = nd["Principled BSDF"]; p.inputs["Specular IOR Level"].default_value = 0; p.inputs["Alpha"].default_value = .1
+        uv = nd.new("ShaderNodeUVMap"); sp = nd.new("ShaderNodeSeparateXYZ"); ln.new(uv.outputs[0], sp.inputs[0]); self.dial = nd.new("ShaderNodeValue"); self.dial.outputs[0].default_value = 0; out = self.dial.outputs[0]
+        for i, (a, b) in enumerate(((1, .42), (0, .42))):           # full in the corner, nothing at the right and the lower edge
+            r = nd.new("ShaderNodeMapRange"); r.interpolation_type = "SMOOTHSTEP"; r.inputs[1].default_value, r.inputs[2].default_value = a, b; ln.new(sp.outputs[i], r.inputs[0]); x = nd.new("ShaderNodeMath"); x.operation = "MULTIPLY"; ln.new(out, x.inputs[0]); ln.new(r.outputs[0], x.inputs[1]); out = x.outputs[0]
+        ln.new(out, p.inputs["Alpha"]); me = bpy.data.meshes.new("title shade"); me.from_pydata([(self.X0, self.Y0, 0), (self.X1, self.Y0, 0), (self.X1, self.Y1, 0), (self.X0, self.Y1, 0)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new(name="UVMap").data
+        for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): u[i].uv = q
+        self.e = kit.hidden(kit.mesh.obj("title shade", me, cam.CAM, [m])); self.e.visible_shadow = False; kit.rest.GHOSTLY.add(self.e.name)
+
+    def pose(self, t, mm):
+        x = self.kit.sm(self.kit.seg(t, self.t0 - .1, self.t0 + .5)) * (1 - self.kit.sm(self.kit.seg(t, self.t1 - .35, self.t1 + .1))); self.kit.vis(self.e, x > .004); self.dial.outputs[0].default_value = self.deep * x
+        k = self.D * cam.CAMD.sensor_width / mm / 16; self.e.location = (0, 0, -self.D); self.e.scale = (k, k, 1)
+
+
 # ---------------------------------------------------------------- S09
 JSON = ('{"type":"attack","game_id":"k7wq2m",', '"cards":[{"suit":1,"value":13}]}')           # the body of one attack at commit 53955c78e: hearts is 1, the ace is 13
 SLOT = (-3.80, -2.80, .86)
@@ -235,22 +263,24 @@ class Rack:
 
 
 def rest_key(k):
-    """The key of story.py. Beside the build card the stage goes a little more to the left, so that phone B is clear of the card."""
-    left = tuple(k[4]) == (2.4, .2, .6); t = k[0] - .6 * (left and k[0] < 42); return (t, *k[1:4], (2.62, .2, .6), k[5]) if left else (k[0] - .6 * (k[0] > 38), *k[1:]) if k[0] < 40 else tuple(k)
+    """The key of story.py. Beside the build card the stage goes a little more to the left, so that phone B is clear of the card, and lower,
+    so that the faces on the spiral are under the title."""
+    left = tuple(k[4]) == (2.4, .2, .6); t = k[0] - .6 * (left and k[0] < 42); return (t, *k[1:4], (2.62, .2, 1.30), k[5]) if left else (k[0] - .6 * (k[0] > 38), *k[1:]) if k[0] < 40 else tuple(k)
 
 
 def keys(row):
     """The close shots have keys of their own. From the bells on, the keys of story.py run."""
     b = BLOCKS_AT; H = row.keys[0][1:]
-    return [(0, *H), (1.5, *H), (3.0, -7, 17, 4.9, (-2.88, -2.62, .76), 45), (5.5, -5, 18, 4.75, (-2.86, -2.62, .76), 45), (6.25, -4, 21, 3.5, (-2.30, -2.62, 1.02), 49), (7.6, -3, 24, 2.45, (b[0] + .07, b[1], b[2] + .10), 55), (11.4, 2, 25, 2.35, (b[0] + .07, b[1], b[2] + .10), 55),
-            (13.4, 6, 30, 3.6, (0, .1, 1.45), 42), (14.6, 5, 30, 3.5, (0, .1, 1.45), 42), (16.2, 3, 27, 2.75, (0, .0, 1.34), 45), (18.4, 1, 27, 2.65, (0, .0, 1.34), 45), (19.8, 0, 29, 3.3, (0, 0, 1.42), 42), (23.2, -2, 29, 3.3, (0, 0, 1.42), 42)] + [(25.2, 1, 30, 7.3, (1.95, -.1, 1.02), 34), (30.4, 4, 30, 7.1, (1.95, -.1, 1.02), 34)] + [rest_key(k) for k in row.keys if k[0] > 31]
+    return [(0, *H), (1.5, *H), (3.0, -7, 17, 4.9, (-2.88, -2.62, .76), 45), (5.5, -5, 18, 4.75, (-2.86, -2.62, .76), 45), (6.25, -4, 21, 3.5, (-2.30, -2.62, 1.02), 49), (7.6, -3, 24, 2.45, (b[0] + .07, b[1], b[2] + .075), 55), (11.4, 2, 25, 2.35, (b[0] + .07, b[1], b[2] + .095), 55),
+            (12.45, 4, 40, 3.4, (-.75, -1.0, 1.25), 46), (13.6, 6, 31, 3.75, (0, .0, 1.24), 42), (14.6, 5, 30, 3.65, (0, .0, 1.24), 42), (16.2, 3, 27, 2.90, (0, .0, 1.19), 45), (18.4, 1, 27, 2.80, (0, .0, 1.19), 45), (19.8, 0, 29, 3.4, (0, 0, 1.24), 42), (23.2, -2, 29, 3.4, (0, 0, 1.24), 42)] + [(25.2, 1, 30, 7.3, (1.95, -.6, .55), 34), (30.4, 4, 30, 7.1, (1.95, -.6, .55), 34)] + [rest_key(k) for k in row.keys if k[0] > 31]
 
 
 def build(k):
-    global kit, K, M, tag, scroll, blade, tray, blocks, three, book, seed, felt, halo, hero, frames, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
+    global kit, K, M, shade, sign, tag, scroll, blade, tray, blocks, three, book, seed, felt, halo, hero, frames, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
     kit = k; row = kit.s; M = kit.mats; V = kit.Vector; T = kit.paths.Trip; K = keys(row); cut = row.marks["cut"]; hero = kit.hero()
     scroll = Scroll(kit); blade = knife(kit); book = rule_book(kit); seed = kit.seed(); felt = desk(kit)
-    halo = kit.hidden(kit.ring("halo", .30, .010, kit.RIG, M.GLOW, n=64))
+    for o in book.e.children: town.no_rim(o)
+    sign = [own_tag(kit, n) for n in ("kong", "gotrue", "postgres")]; shade = Shade(kit); halo = kit.hidden(kit.ring("halo", .30, .010, kit.RIG, M.GLOW, n=64))
     # the 11 bytes on their tray; the last three are the move
     blocks = kit.blocks("m5_request", plates=False, color=brass(kit)); kit.own_plates("seed", "table"); tag = kernel_tag(kit, (.44, -.22, DESK)); kit.name("blocks", blocks); e = blocks.e; w = blocks.width
     kit.box("ty", w + .12, .16, .030, e, M.INK, (0, 0, -.034), .010); kit.box("tg", w + .15, .19, .018, e, M.GOLD, (0, 0, -.040), .008)
@@ -264,17 +294,18 @@ def build(k):
     for b, x in zip(pair, (-.33, .33)): b.mine = V((x, 0, 0))
     rings = [26.4, 26.4, 26.4, 27.2, 27.7, 28.8, 29.3]; again = [36.4, 36.4, 36.4, 37.2, 37.6, 38.2, 38.5]
     src, far = V((3.30, 1.02, 1.95)), kit.port("realtime") + V((.1, .1, .25))
-    wires = [T(src, far, color="gold", t0=x - .45, t1=x) for x in rings[3:] + again[3:]]; views = T(V((.1, -.1, 1.9)), src, color="red", lift=.02, t0=24.5, t1=26.3)
-    post = T(V((.3, -.4, 1.7)), far, color="amber", t0=25.7, t1=26.4); bot = T(V((.5, -.4, 1.7)), src, color="amber", lift=.25, t0=27.75, t1=28.35)
-    postchip = push_chip(kit, "push now"); rack = Rack(kit, (4.45, -.60, 1.55)); move = HeroMove(kit); token = move.token
+    wires = [T(src, far, color="gold", t0=x - .45, t1=x) for x in rings[3:] + again[3:]]; views = T(V((.1, -.1, 1.24)), src, color="red", lift=.02, t0=24.5, t1=26.3)
+    post = T(V((.3, -.4, 1.7)), far, color="amber", t0=25.7, t1=26.4); bot = T(V((.5, -.4, 1.35)), src, color="amber", lift=.25, t0=27.75, t1=28.35)
+    postchip = push_chip(kit, "push now"); rack = Rack(kit, (4.22, -.60, 1.62)); move = HeroMove(kit); token = move.token
     for n in ("postgres", "realtime", "bells", "dial", "kong", "postgrest"): kit.town(n)
 
 
 def pose(t):
     sg, sm, outb, inc, lerp = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp; V = kit.Vector; row = kit.s; m = row.marks
-    op = sm(sg(t, 12.2, 13.5)) * (1 - sm(sg(t, 39.2, 40.6))); low = sm(sg(t, 23.6, 25.0)); dim = kit.span(t, 14.0, 18.6, .9, 1.0)
-    kit.stage(t, light=dict(key=1 - .35 * dim, fill=1 - .5 * dim, cool=1 - .3 * dim), **lid(kit, op, low, t)); kit.look(*kit.keyed(t, K))
+    op = sm(sg(t, 12.2, 13.5)) * (1 - sm(sg(t, 39.2, 40.6))); low = sm(sg(t, 30.6, 31.9)); dim = kit.span(t, 14.0, 18.6, .9, 1.0)
+    kit.stage(t, light=dict(key=1 - .35 * dim, fill=1 - .5 * dim, cool=1 - .3 * dim), **lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); shade.pose(t, v[4])
     kit.dress(4 if t < move.commit else 5)
+    for o, a, b in zip(sign, (30.9, 6.3, 32.9), (38.9, 12.3, 38.9)): o.put(s=1 - sm(sg(t, a, a + .4)) * (1 - sm(sg(t, b, b + .5))))         # lettering stands there
     if op > .02: felt.put(); tag.put(show=t < 24.6)
     if 1.5 < t < 13.6: bytes_(t)
     if 12.2 < t < 24.6: kernel(t)
@@ -291,7 +322,7 @@ def bytes_(t):
     sg, sm, outb, inc, lerp, V = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp, kit.Vector; row = kit.s; m = row.marks; B = V(BLOCKS_AT)
     if 2.0 < t < 13.6: kit.phone("A").show(own=HELD, glow=math.exp(-(t - 2.0) * 3.5))
     # the card pulls in three tugs, then it stops
-    a = V(SLOT) + V((.12, -.02, 0)); b = V((B.x - .02, B.y, .98)); s = .74 * outb(sg(t, 1.95, 2.3)); x = .30 * sm(sg(t, 2.25, 2.85)) + .33 * sm(sg(t, 2.85, 3.5)) + .37 * sm(sg(t, 3.5, 4.2)); p = a.lerp(b, x); lean = -.10 * kit.bump(sg(t, 2.3, 4.3)); wait = V((-.80, -.20, 1.50))
+    a = V(SLOT) + V((.12, -.02, 0)); b = V((B.x - .02, B.y, .98)); s = .74 * outb(sg(t, 1.95, 2.3)); x = .30 * sm(sg(t, 2.25, 2.85)) + .33 * sm(sg(t, 2.85, 3.5)) + .37 * sm(sg(t, 3.5, 4.2)); p = a.lerp(b, x); lean = -.10 * kit.bump(sg(t, 2.3, 4.3)); wait = V((-.80, -.20, 1.28))
     if t > 6.2: s = lerp(.74, .47, sm(sg(t, 6.2, 7.2))); p = b.lerp(V((B.x + .02, B.y + .10, B.z + .275)), sm(sg(t, 6.2, 7.2)))
     edge = p + V((-.17, 0, 0)) * (s / .74); f = sg(t, 12.0, 13.4)
     if f > 0: q = sm(f); p = p.lerp(wait, q) + V((.10, -.2, .10)) * kit.bump(q); s = lerp(s, .56, q)
@@ -327,7 +358,7 @@ def kernel(t):
     if on: r = lerp(.6, 2.3, kit.outc(u)); halo.location = (first.x, first.y, DESK + .015); halo.scale = (r, r, 1.6 * (1 - u) + .02)
     # the card
     if t > 13.6:
-        a, b = V((-.80, -.20, 1.50)), V((.80, -.20, 1.50)); kit.studs(0); hero.studs([0, sm(sg(t, out, out + .25)), 0, 0]); s = .56
+        a, b = V((-.80, -.20, 1.28)), V((.80, -.20, 1.42)); kit.studs(0); hero.studs([0, sm(sg(t, out, out + .25)), 0, 0]); s = .56
         if t < out - 1.4: p = a
         elif t < out + .45: p, s, _ = into_seed(kit, t, out - 1.4, out + .45, a, b, s, stand)
         else: p = b
@@ -341,11 +372,11 @@ def stored(t):
     for tr in (views, post, bot): tr.draw(t, 30.3)
     for tr in wires[:4]: tr.draw(t, 30.3)
     go = lambda p, s: (kit.face(frames, p, (0, 0, 0), s), [(setattr(b.e, "location", b.mine), kit.vis(b.e, True), setattr(b.e, "rotation_quaternion", (1, 0, 0, 0)), setattr(b.e, "scale", (.9, .9, .9))) for b in pair])
-    if views.t0 < t < 26.75: x = sg(t, views.t0, 25.7); y = sg(t, 26.15, 26.7); go(views.path.at(.90 * sm(x) + .10 * inc(y)) + V((0, -.12, .05)) * (1 - y), .95 * outb(sg(t, 24.5, 24.9)) * (1 - inc(y)))
+    if views.t0 < t < 26.75: x = sg(t, views.t0, 25.7); y = sg(t, 26.15, 26.7); go(views.path.at(.90 * sm(x) + .10 * inc(y)) + V((0, -.38, .06)) * kit.sm(sg(t, 24.5, 25.1)) * (1 - y), .95 * outb(sg(t, 24.5, 24.9)) * (1 - inc(y)))
     elif bot.t0 < t < bot.t1: go(bot.at(t), .5 * outb(sg(t, bot.t0, bot.t0 + .15)) * (1 - inc(sg(t, bot.t1 - .15, bot.t1))))
     if post.t0 < t < post.t1: kit.face(postchip, post.at(t), (0, 0, 0), outb(sg(t, post.t0, post.t0 + .2)) * (1 - inc(sg(t, post.t1 - .12, post.t1))))
-    if 27.3 < t < 30.6: x = sg(t, bot.t0, bot.t1); token.fly((bot.at(t) if bot.on(t) else bot.path.at(1) if t >= bot.t1 else bot.path.at(0)) + V((0, -.15, .42)), .95 * outb(sg(t, 27.3, 27.6)) * (1 - sm(sg(t, 28.6, 29.0))))
-    kit.town("postgres").glow(kit.span(t, 26.5, 27.4, .2, .4) + kit.span(t, 28.3, 29.2, .2, .4)); kit.town("bells").pull(kit.span(t, 26.28, 26.8, .12, .4)); rack.pose(t, outb(sg(t, 25.5, 25.9)) * (1 - sm(sg(t, 30.6, 31.1))), rings)
+    if 27.3 < t < 30.6: x = sg(t, bot.t0, bot.t1); token.fly((bot.at(t) if bot.on(t) else bot.path.at(1) if t >= bot.t1 else bot.path.at(0)) + V((0, -.15, .36)), .95 * outb(sg(t, 27.3, 27.6)) * (1 - sm(sg(t, 28.6, 29.0))))
+    kit.town("postgres").glow(kit.span(t, 26.5, 27.4, .2, .4) + kit.span(t, 28.3, 29.2, .2, .4)); kit.town("bells").pull(kit.span(t, 26.28, 26.8, .12, .4)); rack.pose(t, outb(sg(t, 25.5, 25.9)) * (1 - sm(sg(t, 30.6, 31.1))) * 1.18, rings)
 
 
 def hero_row(t):
