@@ -1,0 +1,131 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><canvas id="c"></canvas><script>
+// Draws one texture for film.py. ?kind=doll|floor|card|atlas, &n= doll index, &mask=1 = gold mask (white = gold leaf).
+const q = new URLSearchParams(location.search), kind = q.get("kind"), n = +(q.get("n") || 0), MASK = q.get("mask") === "1";
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+let seed = 1;
+const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const GOLD = "#e0a128", RED = "#c3200e", INK = "#0b0a0a";
+const col = (c, gold) => MASK ? (gold ? "#fff" : "#000") : c;
+function leaf(x, y, a, L, W, c, gold) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(0, 0);
+    g.bezierCurveTo(L * .25, -W, L * .7, -W * .9, L, 0);
+    g.bezierCurveTo(L * .75, W * .55, L * .3, W * .75, 0, 0);
+    g.fillStyle = col(c, gold); g.fill();
+    g.beginPath(); g.moveTo(L * .12, 0); g.quadraticCurveTo(L * .5, -W * .3, L * .86, -W * .02);
+    g.lineWidth = Math.max(1.2, W * .13); g.strokeStyle = col("#3a1c04", 0); g.stroke();
+    g.restore();
+}
+function berry(x, y, r, c = RED) {
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col(c, 0); g.fill();
+    g.lineWidth = r * .16; g.strokeStyle = col(GOLD, 1); g.stroke();
+    g.beginPath(); g.arc(x - r * .32, y - r * .34, r * .2, 0, 7); g.fillStyle = col("#ffd9a0", 1); g.fill();
+}
+function taper(pts, w0, w1, c, gold) {
+    for (let i = 1; i < pts.length; i++) {
+        g.beginPath(); g.moveTo(...pts[i - 1]); g.lineTo(...pts[i]);
+        g.lineCap = "round"; g.lineWidth = w0 + (w1 - w0) * i / pts.length; g.strokeStyle = col(c, gold); g.stroke();
+    }
+}
+// A curl: a spiral branch that ends in a flower or a berry, with leaves on its outer side.
+function curl(x, y, a, S, dir, k) {
+    const p = []; let px = x, py = y, th = a; const N = 46;
+    for (let i = 0; i < N; i++) { const t = i / N; p.push([px, py]); const st = S * .062 * (1 - t * .62); px += Math.cos(th) * st; py += Math.sin(th) * st; th += dir * (.045 + t * t * .26); }
+    taper(p, S * .04, S * .014, GOLD, 1);
+    const at = i => { const [x0, y0] = p[i], [x1, y1] = p[i + 1]; return [x0, y0, Math.atan2(y1 - y0, x1 - x0)]; };
+    [6, 13, 20, 27].forEach((i, m) => { const [lx, ly, la] = at(i); leaf(lx, ly, la - dir * .85, S * (.5 - m * .06), S * .13, m % 2 ? RED : GOLD, !(m % 2)); });
+    [9, 17, 25].forEach((i, m) => { const [lx, ly, la] = at(i); leaf(lx, ly, la + dir * .9, S * .3, S * .08, GOLD, 1); });
+    const [ex, ey] = p[N - 1];
+    if (k % 3 === 0) flower(ex, ey, S * .17); else { berry(ex, ey, S * .085); berry(ex + S * .13, ey + S * .07, S * .06); berry(ex - S * .05, ey + S * .14, S * .06); }
+}
+function flower(x, y, R) {
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; g.beginPath(); g.ellipse(x + Math.cos(a) * R * .58, y + Math.sin(a) * R * .58, R * .5, R * .34, a, 0, 7); g.fillStyle = col(RED, 0); g.fill(); g.lineWidth = R * .07; g.strokeStyle = col(GOLD, 1); g.stroke(); }
+    g.beginPath(); g.arc(x, y, R * .34, 0, 7); g.fillStyle = col(GOLD, 1); g.fill();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; g.beginPath(); g.arc(x + Math.cos(a) * R * .2, y + Math.sin(a) * R * .2, R * .05, 0, 7); g.fillStyle = col("#3a1c04", 0); g.fill(); }
+}
+// A vine along x with period P: sine stem, one curl per half period.
+function vine(x0, x1, yc, amp, P, S, ph = 0, sub = 1) {
+    const f = x => yc + amp * Math.sin((x / P + ph) * 6.283), p = [];
+    for (let x = x0; x <= x1; x += 6) p.push([x, f(x)]);
+    taper(p, S * .05, S * .05, GOLD, 1);
+    let k = 0;
+    for (let x = x0; x < x1 - 1; x += P / 2, k++) {
+        const X = x + P * .08, up = Math.sin(((x + P * .25) / P + ph) * 6.283) > 0 ? -1 : 1;
+        curl(X, f(X), up * .62, S, up * 1, k);
+        for (const d of [.2, .34, .45]) { const lx = x + P * d, s = Math.atan2(f(lx + 4) - f(lx), 4); leaf(lx, f(lx), s - up * .8, S * .36, S * .1, d === .34 ? RED : GOLD, d !== .34); }
+        if (sub) curl(x + P * .3, f(x + P * .3), up * -.75, S * .56, -up, k + 1);
+        else berry(x + P * .27, f(x + P * .27) - up * S * .2, S * .06); berry(x + P * .33, f(x + P * .33) - up * S * .3, S * .045);
+    }
+}
+const FAM = i => i === 0 ? { c: "#d58a10", d: "#7a4503", l: "#ffd36a" } : i < 8 ? { c: "#0c7a4d", d: "#034027", l: "#54d89b" } : i < 10 ? { c: "#d2500c", d: "#7a2402", l: "#ff9d55" } : { c: "#1550b8", d: "#061f58", l: "#6fb4ff" };
+if (kind === "doll") {
+    const W = cv.width = 3072, H = cv.height = 1536, u = 640; // u px per unit of height, H = 2.4 units
+    const Y = z => H - z * u, F = FAM(n); seed = 77 + n * 13;
+    g.fillStyle = col(INK, 0); g.fillRect(0, 0, W, H);
+    // Body ornament, two vines around the skirt.
+    const P = W / (4 + n % 2);
+    vine(0, W + 5, Y(.62), 60, P, 235, n * .21); vine(0, W + 5, Y(.2), 22, W / 8, 105, n * .37);
+    // Base and seam bands.
+    const band = (z, h, c, gold) => { g.fillStyle = col(c, gold); g.fillRect(0, Y(z), W, h); };
+    band(.1, 80, F.c, 0); band(.105, 9, GOLD, 1);
+    for (let i = 0; i < 60; i++) { g.beginPath(); g.arc((i + .5) * W / 60, Y(.05), 9, 0, 7); g.fillStyle = col(GOLD, 1); g.fill(); }
+    // Shawl and head scarf.
+    const grad = g.createLinearGradient(0, 0, 0, Y(1.02)); grad.addColorStop(0, F.c); grad.addColorStop(.75, F.c); grad.addColorStop(1, F.d);
+    g.fillStyle = MASK ? "#000" : grad; g.fillRect(0, 0, W, Y(1.03));
+    vine(0, W + 5, Y(1.24), 24, W / 6, 135, .1); vine(0, W + 5, Y(1.98), 30, W / 5, 150, .6);
+    for (let i = 0; i < 48; i++) { const x = (i + .5) * W / 48; g.beginPath(); g.arc(x, Y(1.035), 32, 0, 3.1416); g.fillStyle = col(F.c, 0); g.fill(); g.lineWidth = 7; g.strokeStyle = col(GOLD, 1); g.stroke(); g.beginPath(); g.arc(x, Y(1.035) + 12, 7, 0, 7); g.fillStyle = col(RED, 0); g.fill(); }
+    band(1.075, 12, GOLD, 1); band(1.05, 5, GOLD, 1);
+    // Small flowers and dots on the scarf.
+    for (const [z, m, o] of [[2.22, 9, 0], [1.72, 10, .5], [1.5, 14, 0]]) for (let i = 0; i < m; i++) { const x = (i + o + .5) * W / m; flower(x, Y(z), 26); for (const d of [-1, 1]) { leaf(x + d * 30, Y(z), d > 0 ? -.3 : Math.PI + .3, 62, 17, GOLD, 1); berry(x + d * 108, Y(z) + 8, 9); } }
+    // Medallion with the row name.
+    g.save(); g.translate(W / 2, Y(.585)); g.scale(575 / 640, 1);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; g.beginPath(); g.arc(Math.cos(a) * 252, Math.sin(a) * 222, 27, 0, 7); g.fillStyle = col(i % 2 ? RED : GOLD, !(i % 2)); g.fill(); }
+    g.beginPath(); g.ellipse(0, 0, 250, 220, 0, 0, 7); g.fillStyle = col(INK, 0); g.fill(); g.lineWidth = 16; g.strokeStyle = col(GOLD, 1); g.stroke();
+    g.beginPath(); g.ellipse(0, 0, 226, 197, 0, 0, 7); g.lineWidth = 4; g.stroke();
+    g.font = "700 225px Oswald"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = col(GOLD, 1); g.fillText("M" + n, 0, 84);
+    g.restore();
+    // Face.
+    g.save(); g.translate(W / 2, Y(1.8)); g.scale(815 / 640, 1); const s = 640;
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; g.beginPath(); g.arc(Math.cos(a) * .345 * s, Math.sin(a) * .365 * s, 21, 0, 7); g.fillStyle = col(GOLD, 1); g.fill(); g.beginPath(); g.arc(Math.cos(a) * .345 * s, Math.sin(a) * .365 * s, 10, 0, 7); g.fillStyle = col(RED, 0); g.fill(); }
+    g.beginPath(); g.ellipse(0, 0, .335 * s, .355 * s, 0, 0, 7); g.fillStyle = col(F.d, 0); g.fill(); g.lineWidth = 9; g.strokeStyle = col(GOLD, 1); g.stroke();
+    g.beginPath(); g.ellipse(0, 0, .29 * s, .315 * s, 0, 0, 7); g.save(); g.clip();
+    g.fillStyle = col("#f2c9a0", 0); g.fillRect(-300, -300, 600, 600);
+    const hair = ["#5a2c0c", "#1d1210", "#8a3d0e", "#c98a2a"][n % 4];
+    for (const d of [-1, 1]) {
+        g.beginPath(); g.moveTo(0, -.33 * s); g.bezierCurveTo(d * .05 * s, -.14 * s, d * .2 * s, -.11 * s, d * .3 * s, .1 * s); g.lineTo(d * .34 * s, -.34 * s); g.closePath(); g.fillStyle = col(hair, 0); g.fill();
+        g.lineWidth = 3; g.strokeStyle = col("#0006", 0); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(d * 4, -.32 * s); g.bezierCurveTo(d * (.07 + k * .03) * s, (-.17 - k * .025) * s, d * (.2 + k * .01) * s, (-.15 - k * .03) * s, d * .31 * s, (.04 - k * .07) * s); g.stroke(); }
+        const ch = g.createRadialGradient(d * .155 * s, .1 * s, 2, d * .155 * s, .1 * s, .082 * s); ch.addColorStop(0, "rgba(222,60,40,.85)"); ch.addColorStop(1, "rgba(222,60,40,0)"); if (!MASK) { g.fillStyle = ch; g.fillRect(-300, -300, 600, 600); }
+        const ex = d * .112 * s, ey = .005 * s;
+        g.beginPath(); g.ellipse(ex, ey, .054 * s, .036 * s, 0, 0, 7); g.fillStyle = col("#fffaf0", 0); g.fill();
+        g.beginPath(); g.arc(ex, ey, .032 * s, 0, 7); g.fillStyle = col(F.c, 0); g.fill();
+        g.beginPath(); g.arc(ex, ey, .017 * s, 0, 7); g.fillStyle = col("#0a0605", 0); g.fill();
+        g.beginPath(); g.arc(ex - 6, ey - 7, 5, 0, 7); g.fillStyle = col("#fff", 0); g.fill();
+        g.beginPath(); g.ellipse(ex, ey, .056 * s, .04 * s, 0, 3.3, 6.12); g.lineWidth = 9; g.strokeStyle = col("#1a0d08", 0); g.stroke();
+        for (let k = 0; k < 4; k++) { const a = -2.5 + (d > 0 ? k * .34 + .6 : k * .34); g.beginPath(); g.moveTo(ex + Math.cos(a) * .056 * s, ey + Math.sin(a) * .04 * s); g.lineTo(ex + Math.cos(a) * .082 * s, ey + Math.sin(a) * .066 * s); g.lineWidth = 5; g.stroke(); }
+        g.beginPath(); g.moveTo(d * .06 * s, -.075 * s); g.quadraticCurveTo(d * .12 * s, -.105 * s, d * .18 * s, -.062 * s); g.lineWidth = 9; g.lineCap = "round"; g.strokeStyle = col(hair, 0); g.stroke();
+    }
+    g.beginPath(); g.moveTo(-.012 * s, .055 * s); g.quadraticCurveTo(0, .08 * s, .016 * s, .058 * s); g.lineWidth = 5; g.strokeStyle = col("#b8703f", 0); g.stroke();
+    g.beginPath(); g.moveTo(-.062 * s, .145 * s); g.bezierCurveTo(-.03 * s, .118 * s, -.01 * s, .122 * s, 0, .132 * s); g.bezierCurveTo(.01 * s, .122 * s, .03 * s, .118 * s, .062 * s, .145 * s); g.bezierCurveTo(.03 * s, .192 * s, -.03 * s, .192 * s, -.062 * s, .145 * s); g.fillStyle = col("#c4170f", 0); g.fill();
+    g.beginPath(); g.moveTo(-.055 * s, .146 * s); g.quadraticCurveTo(0, .152 * s, .055 * s, .146 * s); g.lineWidth = 3; g.strokeStyle = col("#6d0a06", 0); g.stroke();
+    g.restore(); g.restore();
+    // Knot under the chin.
+    g.save(); g.translate(W / 2, Y(1.36)); g.scale(1.1, 1);
+    for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(d * 60, 20, d * 120, 90, d * 92, 178); g.bezierCurveTo(d * 60, 150, d * 20, 120, 0, 10); g.fillStyle = col(F.l, 0); g.fill(); g.lineWidth = 8; g.strokeStyle = col(GOLD, 1); g.stroke(); }
+    g.beginPath(); g.ellipse(0, 4, 46, 36, 0, 0, 7); g.fillStyle = col(F.l, 0); g.fill(); g.stroke(); g.restore();
+} else if (kind === "floor") {
+    const W = cv.width = cv.height = 2048; g.fillStyle = col("#050404", 0); g.fillRect(0, 0, W, W);
+    for (const dy of [-W, 0, W]) for (const dx of [-W, 0, W]) { g.save(); g.translate(dx, dy); seed = 5; vine(0, W, W * .5, 170, W, 560, 0); g.restore(); }
+    g.fillStyle = col(GOLD, 1); for (const y of [0, W - 12]) g.fillRect(0, y, W, 12);
+    for (let i = 0; i < 32; i++) for (const y of [46, W - 46]) { g.beginPath(); g.arc((i + .5) * W / 32, y, 11, 0, 7); g.fillStyle = col(i % 2 ? RED : GOLD, !(i % 2)); g.fill(); }
+} else {
+    const R = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"], SU = ["♠", "♥", "♦", "♣"];
+    function face(x, y, w, h, r, s) {
+        g.save(); g.translate(x, y); const k = w / 50; g.fillStyle = "#fffdf6"; g.fillRect(0, 0, w, h); g.fillStyle = s === 1 || s === 2 ? "#d01818" : "#101010"; g.textAlign = "center";
+        const idx = () => { g.font = `bold ${(r === 4 ? 10.5 : 13) * k}px Georgia`; g.fillText(R[r], (r === 4 ? 9 : 8.6) * k, 14 * k); g.font = `${12 * k}px Georgia`; g.fillText(SU[s] + "\ufe0e", 8.6 * k, 25 * k); };
+        idx(); g.save(); g.translate(w, h); g.rotate(Math.PI); idx(); g.restore(); g.font = `${34 * k}px Georgia`; g.fillText(SU[s] + "\ufe0e", w / 2, h / 2 + 12 * k);
+        g.lineWidth = .6 * k; g.strokeStyle = "#b98a2a"; g.strokeRect(2 * k, 2 * k, w - 4 * k, h - 4 * k); g.restore();
+    }
+    if (kind === "card") { cv.width = 822; cv.height = 1122; face(0, 0, 822, 1122, 8, 1); }
+    else { cv.width = 9 * 300; cv.height = 4 * 410; for (let s = 0; s < 4; s++) for (let r = 0; r < 9; r++) face(r * 300, s * 410, 300, 410, r, s); }
+}
+</script></body></html>
