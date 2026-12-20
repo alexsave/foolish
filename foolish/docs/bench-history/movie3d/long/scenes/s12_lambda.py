@@ -68,13 +68,20 @@ def build(k):
     f = kit.phone("B"); slot = kit.hidden(kit.empty("slot", f.e)); slot.location = (0, -.066, .66); pulse = M.mat("slotm", (0, 0, 0), emit=(1, .12, .04), es=3)
     for x, z, w, h in ((0, .135, .22, .014), (0, -.135, .22, .014), (-.103, 0, .014, .27), (.103, 0, .014, .27)): kit.box("sl", w, .006, h, slot, pulse, (x, 0, z - h / 2), 0)
     way = kit.paths.Path(V(GATE), kit.port("phoneB")); dots = [kit.hidden(kit.ball("dot", .024, kit.RIG, pulse, way.at(i / 8))) for i in range(1, 8)]
-    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .13, (0, -.22, 0), .35, "phoneB_wait")))
+    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .18, (0, -.24, 0), .35, "phoneB_wait")))
     plan(row)
+
+
+def cross(b):
+    """Two red bars over the face of a board, hidden until the gateway drops it."""
+    e = kit.hidden(kit.empty("cut", b.e)); e.location = (0, 0, .03); m = kit.mats.mat("cutm", (.6, .008, .004), emit=(1, .015, .005), es=.7)
+    for a in (.92, -.92): q = kit.empty("cutb", e); q.rotation_euler = (0, 0, a); kit.box("cb", .74, .05, .012, q, m, (0, 0, 0), 0)
+    return e
 
 
 def plan(row):
     """The pushes of the full load, before and after the limit goes up: (board, launch, at the gate, the way, what happens, data)."""
-    global pushes
+    global pushes, crosses
     r = kit.rng("s12 pushes"); jam, gap = row.marks["jam"], .9; src = [V((0, -.7, .95)), V((AT2[0], AT2[1] - .7, .95)), V((AT3[0], AT3[1] - .7, .8))]
     ev = [(x, "far", r.randrange(3)) for x in (42.75, 42.98, 43.2, 45.65)]
     for i, x in enumerate([jam + i * gap for i in range(6)] + [43.85, 44.75, 45.4, 46.5]):
@@ -90,6 +97,7 @@ def plan(row):
         if what == "B":
             e = pool[i].e; kit.box("sb", .50, .13, .02, e, kit.mats.CREAM, (0, .40, -.005), .006); kit.text("Player B", .115, e, kit.mats.INK, (0, .398, .018), (0, 0, 0), depth=.003)
         pushes.append((pool[i], t0, x, kit.paths.Path(s, V(GATE), lift=.35), what, data))
+    crosses = {b.key: cross(b) for b in pool}
 
 
 # ---------------------------------------------------------------- the parts of the pose
@@ -202,6 +210,11 @@ def hero_move(t):
     if x > .01: wait.put(s=x); wait.hand.rotation_euler = (0, t * 3.2, 0)
 
 
+def crossed(b, on):
+    """The red cross on a push that the gateway dropped."""
+    kit.vis(crosses[b.key], on)
+
+
 def cutoff(path):
     """The part of the way at which a push is in the middle of the gateway."""
     return min(range(101), key=lambda i: (path.at(i / 100) - V(GATE)).length) / 100
@@ -225,6 +238,7 @@ def full_load(t):
     g.gate(turn + .05 * hit, lock); g.put(rot=(0, .03 * hit, 0))
     for b, t0, x, path, what, data in pushes:
         if t < t0: continue
+        crossed(b, t >= x and what in ("drop", "B"))
         if t < x: kit.face(b, path.at((t - t0) / (x - t0) * (.93 if what in ("drop", "B") else 1)), (0, 0, 0), .78 * kit.outb(sg(t, t0, t0 + .15)))
         elif what in ("far", "B2", "A2"):
             to = V(AFAR[data]) if what == "far" else kit.port("phoneB" if what == "B2" else "phoneA"); u = sg(t, x, x + .6)
