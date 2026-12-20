@@ -22,7 +22,9 @@ scene = bpy.context.scene
 FPS = 60
 # --preset: size in percent, samples, shadow detail, edge filter, quality of a JPEG (0 is PNG). An option of its own (--scale, --samples) wins.
 # prelim judges story, pace, text and sound. At 1 sample the floor has no mirror image: EEVEE traces it from the sample before.
+# rough judges story and layout only: lite=True removes shadows, traced light, fast GI, dither, bloom and the edge filter (PERF.md "Rough").
 PRESETS = {
+    "rough": dict(scale=50, samples=1, shadow=.25, smooth=False, jpeg=80, lite=True),
     "prelim": dict(scale=50, samples=1, shadow=.25, smooth=True, jpeg=92),
     "fast": dict(scale=100, samples=4, shadow=.5, smooth=False, jpeg=98),
     "full": dict(scale=100, samples=12, shadow=1.0, smooth=False, jpeg=0),
@@ -48,6 +50,9 @@ def settings(samples=None, alpha=False):
     e.ray_tracing_options.resolution_scale = "2"; e.ray_tracing_options.trace_max_roughness = .35; e.use_fast_gi = True; e.fast_gi_resolution = "4"; e.fast_gi_ray_count = 1; e.fast_gi_step_count = 6
     e.shadow_ray_count = 1; e.shadow_step_count = 4; e.bokeh_max_size = 60; e.shadow_pool_size = "512"
     scene.view_settings.exposure = .15
+    if PRESET.get("lite"):              # the compositor compiles its shaders again for each frame, and the shadow answer waits for the GPU
+        e.use_shadows = False; e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; r.use_compositing = False
+        return
     g = bpy.data.node_groups.new("comp", "CompositorNodeTree"); g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); scene.compositing_node_group = g
     rl, gl, out = g.nodes.new("CompositorNodeRLayers"), g.nodes.new("CompositorNodeGlare"), g.nodes.new("NodeGroupOutput")
     for nm, val in (("Type", "Bloom"), ("Quality", "Medium"), ("Threshold", 1.6), ("Strength", .28), ("Size", .5)):

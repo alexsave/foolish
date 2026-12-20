@@ -136,3 +136,19 @@ One Blender waits for almost half of the time, so a second one fills the gaps.
 Size has little effect: 480x270 costs 134 ms and 960x540 costs 140 ms.
 Four samples at 960x540 cost 391 ms, and 314 ms with the light shadows of `prelim`.
 The gates draw no picture, and most of G4 is Blender's own update of the scene, about 25 ms for each time it looks at.
+
+## Rough (20 December, a profile of the live prelim render)
+
+`/usr/bin/sample` on a Blender of the full prelim render (S03, 960x540, 1 sample), share of the render loop:
+
+| part | share |
+|---|---|
+| GPU work of the picture (render_sample) | 24% |
+| Blender waits for the GPU to end the picture | 23% |
+| compositor: bloom, edge filter, and a new compile of its shaders for each frame (10%) | 18% |
+| colour change, dither and JPEG file | 18% |
+| shadows: shadow render 9%, wait for the shadow answer 8% | 17% |
+| scene copy and scene update | 19% |
+
+The preset `rough` keeps size and samples, and sets `lite`: shadows, traced light, fast GI, dither and the compositor go off, and the JPEG quality is 80.
+It removes the compositor and the shadow parts above, about a third of each frame.
