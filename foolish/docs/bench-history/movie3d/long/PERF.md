@@ -154,3 +154,6 @@ The preset `rough` keeps size and samples, and sets `lite`: shadows, traced ligh
 It removes the compositor and the shadow parts above, about a third of each frame.
 Measured on the live film render (two Blenders, frame file times): prelim 163 to 175 ms a frame for each Blender (S01 to S04), rough 104 to 127 ms (S04 end, S05), so 1.4 to 1.6 times the rate.
 In rough, the wait for the GPU picture (32%) and the colour change and file (24%) are now the largest parts.
+
+The preset `rough2` gives back cheap shadows and bloom: shadows only from the key light, at shadow scale .125, a 128 MB pool, 1 step and no jitter, and the bloom at Low quality on the CPU compositor.
+The GPU compositor compiles its shaders for each frame because `RE_RenderAnim` frees the compositor before each frame (`RE_FreeGPUTextureCaches`), and Python has no setting to stop this; the CPU compositor has no shaders to compile.

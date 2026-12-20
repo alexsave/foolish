@@ -22,9 +22,11 @@ scene = bpy.context.scene
 FPS = 60
 # --preset: size in percent, samples, shadow detail, edge filter, quality of a JPEG (0 is PNG). An option of its own (--scale, --samples) wins.
 # prelim judges story, pace, text and sound. At 1 sample the floor has no mirror image: EEVEE traces it from the sample before.
+# rough2 is rough with cheap shadows (the key light only, coarse) and bloom on the CPU (PERF.md "Rough").
 # rough judges story and layout only: lite=True removes shadows, traced light, fast GI, dither, bloom and the edge filter (PERF.md "Rough").
 PRESETS = {
     "rough": dict(scale=50, samples=1, shadow=.25, smooth=False, jpeg=80, lite=True),
+    "rough2": dict(scale=50, samples=1, shadow=.125, smooth=False, jpeg=80, cheap=True),
     "prelim": dict(scale=50, samples=1, shadow=.25, smooth=True, jpeg=92),
     "fast": dict(scale=100, samples=4, shadow=.5, smooth=False, jpeg=98),
     "full": dict(scale=100, samples=12, shadow=1.0, smooth=False, jpeg=0),
@@ -53,13 +55,20 @@ def settings(samples=None, alpha=False):
     if PRESET.get("lite"):              # the compositor compiles its shaders again for each frame, and the shadow answer waits for the GPU
         e.use_shadows = False; e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; r.use_compositing = False
         return
+    if PRESET.get("cheap"):             # shadows from the key light only, coarse; lights that a scene adds later keep their own setting
+        e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; e.shadow_step_count = 1; e.shadow_pool_size = "128"
+        for l in bpy.data.lights:
+            if l.name != "key": l.use_shadow = False
+            else: l.use_shadow_jitter = False; l.shadow_maximum_resolution = .02
     g = bpy.data.node_groups.new("comp", "CompositorNodeTree"); g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); scene.compositing_node_group = g
     rl, gl, out = g.nodes.new("CompositorNodeRLayers"), g.nodes.new("CompositorNodeGlare"), g.nodes.new("NodeGroupOutput")
-    for nm, val in (("Type", "Bloom"), ("Quality", "Medium"), ("Threshold", 1.6), ("Strength", .28), ("Size", .5)):
+    for nm, val in (("Type", "Bloom"), ("Quality", "Low" if PRESET.get("cheap") else "Medium"), ("Threshold", 1.6), ("Strength", .28), ("Size", .5)):
         if nm in gl.inputs: gl.inputs[nm].default_value = val
     src = rl.outputs["Image"]
     if PRESET["smooth"]: aa = g.nodes.new("CompositorNodeAntiAliasing"); g.links.new(src, aa.inputs[0]); src = aa.outputs[0]
     g.links.new(src, gl.inputs["Image"]); g.links.new(gl.outputs["Image"], out.inputs[0]); r.compositor_device = "GPU"
+    # RE_RenderAnim frees the compositor before each frame (RE_FreeGPUTextureCaches), so the GPU compositor compiles its shaders for each frame
+    if PRESET.get("cheap"): r.compositor_device = "CPU"
 
 
 def jpeg_size(f):
