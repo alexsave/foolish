@@ -52,16 +52,16 @@ def middle(i):
 
 
 def wheel_mesh(name, n, parts, gap=.030):
-    """A wheel with its axis on x. n notches; parts = [(first, count, slot)]. Each notch is a raised tooth of the rim and of both faces, over a dark core."""
+    """A wheel with its axis on x. n notches; parts = [(first notch, notches, slot)]. Each part is one raised piece of the rim and of both faces, over a dark core."""
     P, F, M = [], [], []
     h, c = THICK / 2, .010
     prof = [(-h, R * .30), (-h, R - c), (-h + c, R), (h - c, R), (h, R - c), (h, R * .30)]
     at = lambda x, r, a: (x, -r * math.sin(a), r * math.cos(a))
     k = max(2, math.ceil(72 / n))
     for first, count, slot in parts:
-        for j in range(first, first + count):
-            a0, a1 = (j + .5 * gap * n / 8) / n * TAU, (j + 1 - .5 * gap * n / 8) / n * TAU
-            b = len(P); L = len(prof)
+        for j in (first,):          # one part is one piece: the gap is only between two parts
+            a0, a1 = (j + .5 * gap * min(n, 8) / 8) / n * TAU, (j + count - .5 * gap * min(n, 8) / 8) / n * TAU
+            k = max(2, math.ceil(72 * count / n)); b = len(P); L = len(prof)
             for q in range(k + 1):
                 a = a0 + (a1 - a0) * q / k
                 P += [at(x, r, a) for x, r in prof]
@@ -162,7 +162,7 @@ def build(k):
         chosen = game.WHEELS[i][0] - 1; parts = []; at = k = 0
         for j, w in enumerate(game.PARTS[i]):
             if j != chosen: k += 1
-            slot = 1 if j == chosen else 2 + (k - 1) % 3; parts += [(at + q, 1, slot) for q in range(w)]; at += w
+            slot = 1 if j == chosen else 2 + (k - 1) % 3; parts.append((at, w, slot)); at += w
         wheels.append(mesh.obj(f"wheel {i + 1}", wheel_mesh(f"wheel {i + 1}", at, parts), row, [m.INK, *colours], (home(i), 0, AXIS)))
     w10 = wheels[9]
     o = kit.lathe("axle", [(.014, -wide), (.014, wide)], row, [m.GOLD], n=16); o.rotation_euler = (0, math.pi / 2, 0); o.location = (0, 0, AXIS)
@@ -175,7 +175,7 @@ def build(k):
     # ---- the wheel of move 10 alone, with a colour for each of its four parts
     dial = kit.hidden(kit.empty("wheel10", kit.RIG)); dial.rotation_mode = "QUATERNION"; kit.name("wheel10", dial); pieces = []; s = 0
     for j, (words, w) in enumerate(game.MENU_10):
-        p = mesh.obj("part", wheel_mesh(f"part {j}", 8, [(s + q, 1, 1) for q in range(w)], gap=.045), dial, [m.INK, colours[j]]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
+        p = mesh.obj("part", wheel_mesh(f"part {j}", 8, [(s, w, 1)], gap=.045), dial, [m.INK, colours[j]]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
     pointer = kit.hidden(kit.empty("pointer", kit.RIG)); o = kit.lathe("pt", [(1e-4, 0), (.085, .19), (.085, .22), (1e-4, .22)], pointer, [m.GLOW], n=4, smooth=False); o.scale = (1, .45, 1); kit.name("pointer", pointer)
 
     # ---- the list that the kernel sends up
