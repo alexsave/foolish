@@ -120,3 +120,19 @@ The noise pattern is the same in each frame already, so a fixed seed is no extra
 - The flicker clip of a slow camera move over the floor. The clip of the card flood exists.
 - `world.probe_resolution`, at 128 and 256.
 - The lettering pass through `boot.run()`: 14 s against 19 s for 145 pictures, 60 of 60 compared frames equal. The patch is ready but not in `hud.py`.
+
+## Work renders (20 December, one Blender in the queue)
+
+| part of a 960x540 picture with 1 sample, 134 to 140 ms | share |
+|---|---|
+| Blender waits for the GPU to end the picture | 23% |
+| Blender waits for the GPU's answer about shadows | 21% |
+| scene copy for the renderer | 20% |
+| bloom and edge filter | 10% |
+| colour change and file | 9% |
+
+One Blender waits for almost half of the time, so a second one fills the gaps.
+80 pictures take 15.0 s with one process, and 160 take 20.0 s with two: 1.5 times the rate (S09 and S14, start included).
+Size has little effect: 480x270 costs 134 ms and 960x540 costs 140 ms.
+Four samples at 960x540 cost 391 ms, and 314 ms with the light shadows of `prelim`.
+The gates draw no picture, and most of G4 is Blender's own update of the scene, about 25 ms for each time it looks at.

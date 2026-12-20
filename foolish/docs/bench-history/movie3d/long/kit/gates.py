@@ -29,10 +29,14 @@ def crosses(a, b): return area(cut(a, b)) > TOUCH * max(1e-9, min(area(a), area(
 DIRS = nrng("gate directions").normal(size=(400, 3)).astype(np.float32)
 
 
+_trees = {}
 def tree(o):
-    out, todo = [], [o]
-    while todo: x = todo.pop(); out.append(x); todo += x.children
-    return out
+    """The object with everything under it. `children` looks through every object of the file, and build() fixes the parents, so one walk is enough."""
+    if o.name not in _trees:
+        out, todo = [], [o]
+        while todo: x = todo.pop(); out.append(x); todo += x.children
+        _trees[o.name] = out
+    return _trees[o.name]
 
 
 def solid(o): return [x for x in tree(o) if x.type in ("MESH", "FONT", "CURVE") and not x.hide_render and x.name not in state.GHOSTLY]
