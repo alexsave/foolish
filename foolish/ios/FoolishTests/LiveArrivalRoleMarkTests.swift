@@ -155,6 +155,9 @@ final class LiveArrivalRoleMarkTests: XCTestCase {
         XCTAssertTrue(MessageTableView.closingBeatReadsLiveViewByDefault)
     }
 
+    /// The good is not shown to this viewer while the throw-in is uncovered;
+    /// what is pinned is that the board rests on the view's own marks.
+    ///
     /// A throw-in arrives (a real stream: its card flies), and while it is
     /// still flying a non-closing good by ANOTHER attacker arrives. The good's
     /// stream is empty, so it starts no sequence and the board's `onChange`
@@ -167,7 +170,7 @@ final class LiveArrivalRoleMarkTests: XCTestCase {
     /// Two arrivals this close cannot be produced through simulator Messages
     /// (host doc L12, N3), so this claims nothing about host delivery, only
     /// what the board does with two bubbles that did arrive in this order.
-    func testAGoodArrivingDuringAThrowInsFlightKeepsItsCheck() async throws {
+    func testAHiddenGoodArrivingDuringAThrowInsFlightLeavesTheSword() async throws {
         var throwIn: (seat: Int, move: Move)?
         var gooder = -1
         let f = try await LiveArrivalFixture.coveredTable(players: 4) { f in
@@ -205,9 +208,11 @@ final class LiveArrivalRoleMarkTests: XCTestCase {
         XCTAssertTrue(BoardAnimator.isSequencing,
                       "precondition: the good landed while the throw-in was still playing")
         await settle("4p throw-in then good")
-        XCTAssertEqual(MessageTableView.drawnMarks[gooder]?.last, "check",
-                       "seat \(gooder) said good during the throw-in and the board draws "
-                       + "\(MessageTableView.drawnMarks[gooder] ?? [])")
+        // The throw-in is uncovered, so the kernel does not show another
+        // seat's good to this viewer (game_viewer_good_mask): the sword stays.
+        XCTAssertNotEqual(MessageTableView.drawnMarks[gooder]?.last, "check",
+                          "seat \(gooder)'s good is hidden while the throw-in is uncovered, "
+                          + "and the board draws \(MessageTableView.drawnMarks[gooder] ?? [])")
         assertMarksAtRest(c, "4p after a good landed inside a throw-in's stream")
     }
 
