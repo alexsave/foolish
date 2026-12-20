@@ -298,7 +298,8 @@ def send(t, D):
     for i, (a, f) in enumerate(other):
         s = sm(seg(t, 33.4 + 8.6 * i, 34.2 + 8.6 * i)) * (1 - sm(seg(t, 75.0, 76.0)))
         if s > 0: kit.grow(f, 1.5 * s)
-        w = s * (1 - sm(seg(t, 68.2, 69.0))); others[i].put(frame(angle(t, i + 1), rm.LOOP, rm.BED) @ Vector((-.30 * kit.span(t, 56.5, 61.5, 1, .8) * (i == 0), .11, .50)), (0, 0, math.radians(AZ[0])), max(w, 1e-3), show=w > 1e-3)
+        w = s * (1 - sm(seg(t, 68.2, 69.0))) * (1 - kit.span(t, 58.2, 61.0, .3, .3))      # off in the swing to the sends: there it passes near the lens, cut by the edge
+        others[i].put(frame(angle(t, i + 1), rm.LOOP, rm.BED) @ Vector((-.30 * kit.span(t, 56.5, 61.5, 1, .8) * (i == 0), .11, .50)), (0, 0, math.radians(AZ[0])), max(w, 1e-3), show=w > 1e-3)
         if 0 < s and t < 66:
             M = frame(angle(t, i + 1), rm.LOOP, rm.BED); p, rz, rx = M @ Vector((0, -.13, .012)), M.to_euler().z, 0.0
             if t > 60.9: p, rz, rx, s = gather(t, 2 + i, p, rz, "C", i)
