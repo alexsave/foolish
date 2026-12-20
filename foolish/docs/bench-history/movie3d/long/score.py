@@ -187,6 +187,7 @@ LEV["S14"] = dict(str=.7, trem=.4, third=.35, bass=.8, chord=.8, kick=.75, clap=
 LEV["S15"] = dict(str=.72, trem=.45, third=.36, bass=.82, chord=.82, kick=.8, clap=.65, tamb=.75, lead=.6)
 LEV["S16"] = dict(str=.75, trem=.5, third=.4, oct=.25, bass=.85, chord=.9, kick=.85, clap=.75, tamb=.8, lead=.7)
 LEV["S17"] = dict(str=.8, trem=.5, third=.45, oct=.3, bass=.9, chord=1.0, kick=.9, clap=.8, tamb=.85, lead=.8, choir=.2)
+LEV["I01"] = dict(box=.75, strum=.22, bass=.35, tamb=.2)
 for i in (18, 19, 20):
     LEV["S%d" % i] = dict(box=.85, bass=.6)
 
@@ -212,6 +213,14 @@ def lull_of(scene_ids):
         for x in s.sounds:
             if x.n >= 4 and x.name not in ("clockwork", "tick", "organ slow", "organ fast"):
                 wins.append((s.t0 + x.t - .3, s.t0 + x.t + (x.n - 1) * x.gap + .6, 0.0, .7))
+        run = []                                       # single sounds in a close run (the card deal of I01) rest the melody like one long run
+        for x in sorted(s.sounds, key=lambda y: y.t) + [None]:
+            if run and (x is None or x.name != run[-1].name or x.n != 1 or x.t - run[-1].t > .5):
+                if len(run) >= 8:
+                    wins.append((s.t0 + run[0].t - .6, s.t0 + run[-1].t + .6, 0.0, .4))
+                run = []
+            if x is not None and x.n == 1:
+                run.append(x)
         if sid == "S05":
             for h in s.hops:
                 wins.append((s.t0 + h.t0 - .5, s.t0 + h.t1 + 1.1, 0.0, .5))
@@ -269,7 +278,7 @@ def bed(cv, a, b, key, g=.035):
 
 # the stretches of the room tone: (first scene, last scene, key, gain)
 BEDS = [("S01", "S03", 0, .035), ("S04", "S04", 0, .035), ("S05", "S11", 0, .035), ("S12", "S13", 2, .035), ("S14", "S17", 3, .035),
-        ("S18", "S20", -3, .035), ("S21", "S21", 0, .05), ("S22", "S23", 5, .035)]
+        ("I01", "I01", 0, .035), ("S18", "S20", -3, .035), ("S21", "S21", 0, .05), ("S22", "S23", 5, .035)]
 
 
 def sections(cv):
@@ -299,6 +308,8 @@ def sections(cv):
     group(cv, T("S12", .3), E("S13"), [(T("S12"), 116), (T("S13"), 124), (E("S13"), 124)], 2, ["B", "A"], ["S12", "S13"], 2)
     # ---- Act V: key up 3, the full band, faster and faster
     group(cv, T("S14", .3), E("S17"), [(T("S14"), 132), (T("S15"), 144), (T("S16"), 152), (T("S17"), 160), (E("S17"), 160)], 3, ["A", "A", "B", "A"], ["S14", "S15", "S16", "S17"], 3)
+    # ---- I01, the iMessage interlude: lighter than the acts around it
+    group(cv, T("I01", .5), E("I01"), [(T("I01"), 96), (E("I01"), 96)], 0, ["A", "B"], ["I01"], 1)
     # ---- Act VI: half time, a music box, a bass and the clock (the ticks come from story.py)
     group(cv, T("S18", .6), E("S20"), [(T("S18"), 80), (E("S20"), 80)], -3, ["B", "A", "B"], ["S18", "S19", "S20"], 2)
     # S21: one held accordion note, then silence and a thin drone; the falling notes come from story.py
@@ -591,7 +602,7 @@ def apply_curve(ctl, n, sign=-1):
 
 
 # the loudness of each scene relative to the film target, dB (a high number is a loud scene)
-REL = dict(S01=-3, S02=-4, S03=0, S04=-3, S05=-3, S06=-2, S07=-3, S08=-2, S09=-3, S10=-3, S11=0, S12=-2, S13=-1, S14=-2, S15=-2, S16=-2, S17=1,
+REL = dict(S01=-3, S02=-4, S03=0, S04=-3, S05=-3, S06=-2, S07=-3, S08=-2, S09=-3, S10=-3, S11=0, S12=-2, S13=-1, S14=-2, S15=-2, S16=-2, S17=1, I01=-4,
            S18=-4, S19=-4, S20=-3, S21=-9, S22=1, S23=-1)
 
 
