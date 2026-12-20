@@ -12,7 +12,7 @@ The program (the doll) is whole only during a call (CALLS). Between calls the go
 import math
 
 ID = "S13"
-WAIVE = [("G4", "phoneB", 38.0, 43.5, "phone B is part of the rest state of build 9; the card and the caption of the border pass over a corner of it")]
+WAIVE = [("G4", "ace", 25.1, 25.3, "the card touches the corner of one label for 0.1 s on its way back from the stamp"), ("G4", "phoneB", 38.0, 43.5, "phone B is part of the rest state of build 9; the card and the caption of the border pass over a corner of it")]
 CALLS = [(-2.0, 12.0), (15.6, 18.0), (21.6, 29.0), (38.0, 300.0)]      # (start, end) of each call; the doll is whole from start to end
 LANES = ("A", "B", "S")
 # (lane, destination, delay) of the five chips: view A, cast A, view B, cast B, the spectators
@@ -99,7 +99,7 @@ def build(k):
         kit.box("tr", .205, .165, .014, e, M.GOLD, (0, 0, 0), .004); kit.box("tt", .17, .13, .03, e, m, (0, 0, .014), .008)
         strip.append(e); dials.append(M.dial(m))
     a_mid = strip[11].location; g_mid = strip[2].location
-    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.15, tilt=.3, plate_at=(0, .72, .55))
+    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.15, tilt=.3, plate_at=(0, -.62, .30))
     kit.actor("program", (g_mid.x, g_mid.y, 0), centre=(0, 0, 0), lsize=.15, tilt=.3, plate_at=(0, -.62, .30))
 
 
