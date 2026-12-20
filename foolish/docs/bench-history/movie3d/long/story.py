@@ -45,7 +45,7 @@ REST = {
     "R2": (0, 12, 7.8, (0, 0, 1.6), 36),
     "R18": (-30, 20, 2.6, "station1", 40),
     "R19": (40, 34, 6.0, "post1", 34),
-    "R22": (0, 12, 1.25, "doll", 37),
+    "R22": (30, 12, 6.6, "doll", 37),
 }
 WIDE = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)                # the town from above, for the trips
 WIDE_C = (0, 36, 9.2, (0.5, 0.1, 0.8), 30)              # the same for layout C
@@ -104,6 +104,8 @@ OBJECTS = {
 for _k in range(14):
     OBJECTS[f"ruler{_k}"] = f"M{_k} on the ruler"
     OBJECTS[f"stack{_k}"] = f"the stack of M{_k}"
+    OBJECTS[f"label{_k}"] = f"the count of M{_k} in the finale"
+    OBJECTS[f"doll {_k}"] = f"the M{_k} doll"
 
 _REF = re.compile(r"\{([FB][\w.]+)(:n)?\}")
 
@@ -1283,12 +1285,10 @@ s.row("count", 4.0, 16.0)
 s.row("labels", 16.0, 28.0)
 s.row("orbit", 28.0, 37.0)
 s.row("rise", 37.0, 43.0)
-s.key(0.0, (-20, 30, 13, "dolls", 30))          # the short cut's key at FIN; P-L takes the ride and the pull from film.py
-s.key(4.0, (-20, 30, 13, "dolls", 30))
-s.key(16.0, (10, 12, 14, "stack13", 30))
-s.key(18.0, (0, 22, 20, "dolls", 30))
-s.key(28.0, (0, 22, 20, "dolls", 30))
-s.key(37.0, (40, 18, 14, "stack13", 34))
+s.key(0.0, (58, 32, 88, (0, 0, -5), 35))       # rig units of M13: the whole spiral
+s.key(4.4, (71, 17, 13, (0, 0, 2.3), 35))       # the ride: the height of the stack comes on top of the target
+s.key(16.6, (124, 24, 137, (0, 0, 13.2), 37))    # the pull back: the four tall stacks stand side by side
+s.key(37.0, (68, 19, 134, (0, 0, 13), 37))
 s.key(43.0, REST["R22"])
 s.text("TITLE", 0.4, 3.8, s.title)
 s.cap(0.4, "One real second at full load. One card is one move.")
@@ -1301,7 +1301,7 @@ s.cap(16.5, "The same type of small computer ran M0 and M13: {F10.crank:n} moves
 s.cap(22.4, "The beads are the trips for one move. The tall stacks have none.")
 s.text("NOTE", 28.2, 37.0, "Full load is {F03.games}, or forty on Supabase. The test's own ceiling is near M9.", colour="cream")
 s.cap(28.2, "CPU for one move: {F10.cpu} on M0, {F23.cpu} on M13.")
-s.must(*((t, f"stack{_k}") for t in (20, 25) for _k in range(14)))
+s.must(*((t, f"label{_k}") for t in (20, 25) for _k in range(14)), *((25, f"doll {_k}") for _k in range(14) if _k != 5), (36, "doll 5"))
 s.sound(0.2, "held chord")
 s.sound(4.0, "accelerando")
 s.sound(16.0, "final chord")
@@ -1314,8 +1314,8 @@ s.row("lands", 8.0, 15.0)
 s.row("end", 15.0, 22.0)
 s.key(0.0, REST["R22"])
 s.key(3.0, REST["R22"])
-s.key(7.6, (10, 24, 2.2, "phoneB", 42))
-s.key(22.0, (8, 24, 1.9, "phoneB", 42))
+s.key(7.6, (23, 43, 4.3, (2.81, -4.66, 0.42), 42))        # over phone B; the place above the phone is for the last lines
+s.key(22.0, (20, 43, 4.15, (2.81, -4.66, 0.42), 42))
 s.text("CENTRE", 8.3, 14.7, "{F23.crank:n} moves a second.")
 s.text("CENTRE2", 10.8, 14.7, "On a computer with {F43.cpus}, for about {F106}.")
 s.text("CENTRE", 15.2, 21.6, "foolish.cards")

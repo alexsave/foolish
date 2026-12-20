@@ -1151,27 +1151,28 @@ Note: the four blue dolls stand within 2% of each other on the ruler; the builde
 
 ---
 
-### S22 One second (15:20, 43 s) - Opus, P-L
+### S22 One second at full load (15:20, 43 s) - Opus, P-L
 
 **The viewer must know at the end:** how much one real second of each build holds, and that the builds with no trips are the tall ones.
 
-**Stage:** the finale of the short cut: the 14 dolls on the spiral, each on its own stack, one card a move (`stacks`, `pose_swarm`, the ride in `camera`).
+**Stage:** the 14 dolls on the spiral, each on its own stack, one card a move (`kit/finale.py`).
 Each doll wears its necklace.
+The stacks and the swarm cast no shadow.
+A plain box inside each stack, which only the shadow maps see, casts the shadow of the stack.
 
 | t | stage | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 4.0 | From black. The spiral, all dolls, no stacks. | the short cut's key at FIN | CAP 0.4: "One real second at full crank. One card is one move."; TITLE 0.4: "One second, slowed down" | a held breath: one soft chord |
-| 4.0 to 16.0 | The count: one real second in 12 s. The stacks grow; the camera rides up with M13. | the ride of the short cut | NUM1 4: "1.000 s"; NUM2 4: "M13: 52,672 moves"; PLATE 4: "slowed 12 times" | the score's accelerando of the short cut (`score.py` line 142) |
-| 16.0 to 28.0 | Pull back to the whole spiral. A label rises over each stack: the name and the count. A thin gold leader line joins each label to its doll. | the pull of the short cut, with a hold of 12 s | CAP 16.5: "The same type of small computer ran M0 and M13: 55.5 moves a second, then 52,672."; CAP 22.4: "The beads are the trips for one move. The tall stacks have none."; plates: 17.6 `stack0` "M0 55.5", 17.72 `stack1` "M1 13.1", 17.84 `stack2` "M2 7.2", 17.96 `stack3` "M3 26.5", 18.08 `stack4` "M4 39.0", 18.2 `stack5` "M5 27.7", 18.32 `stack6` "M6 154.6", 18.44 `stack7` "M7 151.5", 18.56 `stack8` "M8 333.5", 18.68 `stack9` "M9 393.6", 18.8 `stack10` "M10 9,753", 18.92 `stack11` "M11 18,637", 19.04 `stack12` "M12 33,609", 19.16 `stack13` "M13 52,672" | the final chord rings |
-| 28.0 to 37.0 | The camera moves slowly around the M13 stack. | slow orbit of 40 degrees | CAP 28.2: "CPU for one move: 1,148 µs on M0, 29.3 µs on M13."; NOTE 28.2: "Full crank is 96 games, or forty on Supabase (free plan limits). The test's own ceiling is near M9." | - |
-| 37.0 to 43.0 | The camera rises to the top of the M13 stack, where the smallest doll stands. | the rise of the short cut; rest key R22 at the doll | - | a music box phrase, slow |
+| 0.0 to 4.0 | From black. The spiral, all dolls, no stacks. | from the whole spiral (58, 32, 88, (0, 0, -5), 35) to the M13 doll | CAP 0.4: "One real second at full load. One card is one move."; TITLE 0.4: "One second at full load" | a held breath: one soft chord |
+| 4.0 to 16.0 | The count: one real second in 12 s. The stacks grow; the camera rides up with M13. The swarm thins out before it reaches the numbers. | the ride (71, 17, 13, 2.3 over the stack, 35), then the pull back from 6.4; M13 stands 1.25 units left of the middle | NUM1 4: "1.000 s"; NUM2 4: "M13: 52,672 moves"; PLATE 4: "slowed 12 times" | the score's accelerando of the short cut (`score.py` line 142) |
+| 16.0 to 28.0 | The whole spiral. A label comes for each stack, in a column at each side: the name and the count, with a gold line to the doll. At 22.7 the beads of its trips come under each label. | hold (124, 24, 137, (0, 0, 13.2), 37) from 16.6 | CAP 16.5: "The same type of small computer ran M0 and M13: 55.5 moves a second, then 52,672."; CAP 22.4: "The beads are the trips for one move. The tall stacks have none."; plates: 17.6 `stack0` "M0 55.5", 17.72 `stack1` "M1 13.1", 17.84 `stack2` "M2 7.2", 17.96 `stack3` "M3 26.5", 18.08 `stack4` "M4 39.0", 18.2 `stack5` "M5 27.7", 18.32 `stack6` "M6 154.6", 18.44 `stack7` "M7 151.5", 18.56 `stack8` "M8 333.5", 18.68 `stack9` "M9 393.6", 18.8 `stack10` "M10 9,753", 18.92 `stack11` "M11 18,637", 19.04 `stack12` "M12 33,609", 19.16 `stack13` "M13 52,672" | the final chord rings |
+| 28.0 to 37.0 | The camera moves slowly around the M13 stack. | slow orbit of 56 degrees, to (68, 19, 134, (0, 0, 13), 37) | CAP 28.2: "CPU for one move: 1,148 µs on M0, 29.3 µs on M13."; NOTE 28.2: "Full load is 96 games, or forty on Supabase. The test's own ceiling is near M9." | - |
+| 37.0 to 43.0 | The camera rises to the top of the M13 stack, where the smallest doll stands. | a zoom that keeps the doll in the frame; rest key R22 (30, 12, 6.6, the doll, 37) | - | a music box phrase, slow |
 
-MUST_SEE: `stack0` at 20, 25; `stack1` at 20, 25; `stack2` at 20, 25; `stack3` at 20, 25; `stack4` at 20, 25; `stack5` at 20, 25; `stack6` at 20, 25; `stack7` at 20, 25; `stack8` at 20, 25; `stack9` at 20, 25; `stack10` at 20, 25; `stack11` at 20, 25; `stack12` at 20, 25; `stack13` at 20, 25.
+Camera keys are in rig units of M13 (1 unit is 0.19 of a world unit).
+MUST_SEE: `label0` to `label13` at 20 and 25; `doll 0` to `doll 13` at 25, and `doll 5` at 36, because the M11 stack covers it before the orbit.
 Sources: F10 to F23, F46.
 A stack holds the rounded count of cards (`story.py` `N`); its label shows the fact.
-Notes for the builder: the short cut's labels for M10 and M11 collide with the small labels (`film.py`, the `TAG` block near line 727, with its hand offsets).
-Replace the hand offsets by a solver: project each label anchor to the screen, sort by screen x, push boxes apart to a 28 pixel gap, and draw the leader line.
-The labels for M0 to M9 sit in one column at the left of the spiral with leader lines, because their stacks are under one doll high.
+`kit/finale.py` `untangle()` sets the order and the heights of the labels: no two labels touch and no two lines cross.
 
 ---
 
@@ -1181,14 +1182,14 @@ The labels for M0 to M9 sit in one column at the left of the spiral with leader 
 
 **Stage:** the top of the M13 stack.
 The M13 doll.
-Far below, at the foot of the stack, phone B.
+Far below, at the foot of the stack, phone B lies on the floor.
 
 | t | stage | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 3.0 | The M13 doll opens. The kernel seed stands inside, and above it the ace of hearts with its four studs lit. | R22: (0, 12, 1.25, the doll, 37) | - | music box |
-| 3.0 to 8.0 | The ace tips over the edge and falls down the side of the stack, turning; the camera falls with it. It lands face up on phone B's screen. The screen lights. | follows the card; ends at (10, 24, 2.2, phone B, 42) | - | air rush; card "place"; one bell |
-| 8.0 to 15.0 | Phone B shows the board: the ace on the table. | slow push | CENTRE 8.3: "52,672 moves a second."; CENTRE2 10.8: "On a computer with 2 CPUs, for about $3.07 a month." | the tune's last phrase |
-| 15.0 to 22.0 | The scene holds; the depth of field closes on the ace. | hold | CENTRE 15.2: "foolish.cards"; CENTRE2 16.2: "Durak, with your friends." | the last chord rings out |
+| 0.0 to 3.0 | The M13 doll opens. The kernel seed comes up on a small lift, and above it the ace of hearts with its four studs lit. | R22: (30, 12, 6.6, the doll, 37) | - | music box |
+| 3.0 to 8.0 | The ace tips over the edge and falls down beside the stack, turning; the camera falls with it. It lands face up on phone B's screen. The screen lights. The pattern of the floor goes dark. | follows the card; ends at (23, 43, 4.3, over phone B, 42) | - | air rush; card "place"; one bell |
+| 8.0 to 15.0 | Phone B shows the board: the ace on the table. The place above the phone is plain black lacquer. | slow push to (20, 43, 4.15, over phone B, 42) | CENTRE 8.3: "52,672 moves a second."; CENTRE2 10.8: "On a computer with 2 CPUs, for about $3.07 a month." | the tune's last phrase |
+| 15.0 to 22.0 | The scene holds; the depth of field closes on the ace. | hold | CENTRE 15.2: "foolish.cards"; CENTRE2 16.2: "Play Durak with your friends." | the last chord rings out |
 
 MUST_SEE: `seed` at 2; `ace` at 5, 7.6; `phoneB` at 9.
 Sources: F23, F43, F106.
