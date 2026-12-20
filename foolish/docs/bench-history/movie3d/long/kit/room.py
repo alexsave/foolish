@@ -1,7 +1,9 @@
 """The round room of S18 to S20: the server of today, and the way from the phone to it. Package P-J owns this file.
 
     R = kit.room("all")         in build(): makes the whole set and gives its things the names of story.OBJECTS
+    R.plates(kit)               in build(), after it: the plates of the set, the same in the three scenes
     R.show(t)                   in pose(), after kit.stage(t, show=False, past=False, ...): everything at rest
+    R.show(t, after=True, az=40)    the state at R19, the border from S19 to S20
     R.show(t, skip=("drum",))   the same without some things
     kit.obj("drum"), R.drum     one thing; both are the same Actor
 
@@ -224,7 +226,7 @@ def socket_board():
     merge(g); d.sockets, d.tags = {}, {}
     for k, x in SOCKETS.items():
         d.sockets[k] = state.hidden(ring("sg", .108, .010, e, GLOW, (x, -.052, z), (math.pi / 2, 0, 0), 40))
-        t = Actor("socket_tag" if k == "A" else "socket_tag " + k, (x, -.075, z + .19), parent=e, lsize=.062, plate_at=(0, 0, 0), tilt=0); d.tags[k] = t
+        t = Actor("socket_tag" if k == "A" else "socket_tag " + k, (x, -.075, z + .19), parent=e, lsize=.075, plate_at=(0, 0, 0), tilt=0); d.tags[k] = t
         for dx in (-.10, .10): lathe("ch", [(.004, .09), (.004, .125)], t.e, [GOLD], (dx, 0, 0), 8)
         if k != "A": t.label = "Player " + k
     return d
@@ -268,6 +270,11 @@ def game_table(key, i=0, clear=False, **kw):
     merge(g); return a
 
 
+def ace(parent):
+    """The ace of hearts on the attack spot of a table."""
+    o = obj("table ace", cards.small("AH"), parent, loc=(-.10, .0, .392)); o.scale = (1.15,) * 3; return o
+
+
 def shelf():
     """The games in play. .tables is a list of 24 actors, the kept game of S19 is .tables[KEPT]; .home(i) is the place of a table in the frame of the shelf."""
     s = Thing("shelf", polar(A["station3"], STATION + .28), rot=(0, 0, turn(A["station3"])), centre=(0, 0, .48), lsize=.105, plate_at=(-.10, -.34, .0), tilt=.45); g = empty("sh_b", s.e)
@@ -276,11 +283,12 @@ def shelf():
     for k in range(4): box("sl", 1.98, .36, .035, g, INK, (0, 0, .02 + k * .325), .01); box("se", 1.98, .02, .045, g, GOLD, (0, -.185, .015 + k * .325), .006)
     box("sk", 1.98, .02, 1.02, g, WOOD, (0, .17, .03), 0); merge(g)
     s.home = lambda i: Vector((-.84 + (i % 8) * .24, -.03, .055 + (2 - i // 8) * .325)); s.SIZE = .23
-    meshes = [game_table(f"game {i}", i).e for i in range(8)]; s.tables = []
+    meshes = [game_table(f"game {i}", i).e for i in range(8)]; s.tables = []; plain = game_table("game plain", 20, own=False).e.children[0].children[0].data
     for i in range(24):
         if i < 8: t = state.ACTORS[state.canon(f"game {i}")]; t.e.parent = s.e; t.parent = s.e
-        else: t = Actor(f"game {i}", centre=(0, 0, .3), parent=s.e); obj("game", meshes[(i * 5 + 3) % 8].children[0].children[0].data, t.e)
+        else: t = Actor(f"game {i}", centre=(0, 0, .3), parent=s.e); obj("game", plain if i == KEPT else meshes[(i * 5 + 3) % 8].children[0].children[0].data, t.e)
         t.loc = s.home(i); s.tables.append(t)
+    s.ace = state.hidden(ace(s.tables[KEPT].e))
     s.lights = [state.hidden(box("sw", 1.90, .012, .012, s.e, GLOW, (0, -.16, .345 + k * .325 - .012), 0)) for k in range(3)]
     def fill(show=lambda i: 1.0):
         for i, t in enumerate(s.tables): x = show(i); t.put(s=max(1e-4, s.SIZE * x), show=x > 1e-3)
@@ -386,7 +394,7 @@ def drum():
 # ------------------------------------------------------------ the way to the door
 def phones():
     """The two clients, each with a glass back and the same kernel in it. .seeds holds the two kernels; .port is where the socket starts."""
-    a = Thing("phone_glass", (-7.05, -.10, 0), port=(.30, -.05, .75), centre=(-.2, 0, .6), lsize=.135); a.devices = []; pane = glass("back glass", (.55, .75, 1), .16)
+    a = Thing("phone_glass", (-7.05, -.10, 0), port=(.30, -.05, .75), centre=(-.2, 0, .6), lsize=.135); a.devices, a.signs = [], {}; pane = glass("back glass", (.55, .75, 1), .16)
     for kind, x, w, h, rz in (("web", -1.02, 1.30, .96, 10), ("iPhone", .28, .74, 1.32, -8)):
         d = empty(kind, a.e); d.location = (x, 0, .05); d.rotation_euler = (-.24, 0, math.radians(rz)); g = empty(kind + "_b", d); b = .045
         for px, sz in ((-w / 2 + b / 2, (b, .12, h)), (w / 2 - b / 2, (b, .12, h))): box("ph", *sz, g, GOLD, (px, 0, 0), .015)
@@ -395,6 +403,7 @@ def phones():
             for k, m in enumerate((RED, BRASS, DKGREEN)): ball("dot", .026, g, m, (-w / 2 + .10 + k * .085, -.062, h - .075))
             box("pk", w + .16, .42, .035, g, GOLD, (0, -.10, -.03), .012); box("pq", w - .10, .24, .012, g, INK, (0, -.14, .005), .004)
         else: lathe("cm", [(1e-4, 0), (.035, 0), (.045, -.02)], g, [STEEL], (-.22, -.065, h - .15), 20).rotation_euler = (math.pi / 2, 0, 0)
+        q = a.signs[kind] = Actor(kind, (x, -.80, 0), parent=a.e, lsize=.12, plate_at=(0, 0, 0), tilt=.5)
         merge(g); box("pg", w - .07, .01, h - .07, d, pane, (0, -.055, .035), 0)
         s = props.Seed("seed in " + kind); s.e.parent = d; s.parent = d; s.loc = Vector((0, -.005, .10)); s.e.location = s.loc; a.devices.append(s)
     a.seeds = a.devices; return a
@@ -459,13 +468,23 @@ class Room:
         self.inside = [self.room, self.loop, self.door, self.post0, self.post1, self.shelf, self.tape, self.punch, self.drum, *s.values(), *self.crew.values()]
         self.outside = [self.phones, self.cloudfront, self.road, self.chest]
 
-    def show(self, t=0.0, skip=(), outside=True, carriages=1):
-        """Everything at rest, as R18 and R19 see it: the first carriage at the door, the tables on the shelf. A pose then changes what it needs."""
+    def plates(self, kit):
+        """The two clients get the two halves of their plate. The kernel stands without one, because its station has a name."""
+        kit.own_plates("seed", "phone_glass"); p = next(p for s in kit.story.SCENES for p in s.plates if p.obj == "phone_glass")
+        for part in p.text.rstrip(".").split(". "): self.phones.signs[part.split(":")[0]].make_plate(p.t if kit.s.id == "S18" else -1e9, part)
+
+    def show(self, t=0.0, skip=(), outside=True, carriages=1, after=False, az=0.0):
+        """Everything at rest, as R18 and R19 see it: the first carriage at the door, the tables on the shelf. A pose then changes what it needs.
+        az turns the plates of the set to a camera at that azimuth: 0 in the map, 40 at R19."""
         skip = {state.canon(getattr(x, "key", x)) for x in skip}; on = lambda x: state.canon(x.key) not in skip
         for x in self.inside + (self.outside if outside else []):
             if on(x): x.put(s=CREW_S if x in self.crew.values() else 1.0)
         if on(self.shelf): self.shelf.fill()
+        for x in self.inside + self.outside:
+            if hasattr(x, "tag"): x.tag.rotation_euler = (0, 0, math.radians(az) - x.rot.z)
         for x in self.door.tags.values(): x.put()
+        for x in self.phones.signs.values(): x.put()
+        state.vis(self.shelf.ace, after)
         for x in self.phones.devices: x.put(s=1.15 if "iPhone" in x.key else .98)
         self.seed.put(s=2.0)
         if "carriage" not in skip:
