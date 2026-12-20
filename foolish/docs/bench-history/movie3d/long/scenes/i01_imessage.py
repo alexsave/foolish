@@ -15,21 +15,28 @@ TAU = math.tau
 W, H, DEEP, SIZE = .92, 1.62, .40, 1.25             # the glass case of a phone (the one of S16), and its scale
 SPOT = {"A": V((-4.3, -.5, 0)), "B": V((4.3, -.5, 0))}
 MEET = {"A": V((-.78, -.6, 0)), "B": V((.78, -.6, 0))}      # at the end the two phones stand side by side
+NEAR = 3.15                                          # the phones stand at this x in the first shot, and then make place for the row of wheels
 YAW = {"A": math.radians(13), "B": math.radians(-13)}
 N = len(game.WHEELS)
-PITCH, THICK, R = .066, .052, .30                   # the row of wheels
-SHUT = .0055                                        # the pitch of the wheels when the row is shut: all 81 make one drum
-ROW, AXIS = V((0, -1.4, 0)), .55                    # the place of the row, and the height of its axle
+PITCH, THICK, R = .092, .032, .37                   # the row of wheels: the space between two wheels shows the parts of the next one
+TURN = math.radians(34)                             # the row stands at this angle, its first wheel toward the viewer; it turns square when the number comes out
+SHUT = .0070                                        # the pitch of the wheels when the row is shut: all 81 make one drum
+LAID, AXIS = V((0, -1.4, 0)), .60                    # the place of the row, and the height of its axle
 LINE = math.radians(62)                             # the line of the choices: this turn from the top toward the viewer, so it looks at the camera
-DIAL, DIAL_S = V((-.02, -1.4, 1.22)), 2.2           # the wheel of move 10 alone, with its face to the viewer
+DIAL, DIAL_S = V((-.02, -1.4, 1.22)), 1.84           # the wheel of move 10 alone, with its face to the viewer
 MENU = V((-2.10, -1.25, 1.78))                      # the first sign of the list
-STEP = .32
-MINI, MINI_S = V((2.15, -1.25, 0)), .36             # the row again, in front of phone B
-BLOCKS = 2.0                                        # the scale of the byte blocks
-BUBBLE = V((0, -1.2, 1.28))
+STEP = .37
+MINI, MINI_S = V((2.60, -1.35, 0)), .27             # the row again, in front of phone B
+BLOCKS = 2.42                                        # the scale of the byte blocks
+BUBBLE, BIG = V((0, -1.2, 1.34)), 1.16
 
 
 def home(i): return (i - (N - 1) / 2) * PITCH
+
+
+def on_axle(x, back=0.0, up=0.0):
+    """The place in rig units of a point x along the turned row."""
+    return LAID + Euler((0, 0, TURN)).to_matrix() @ V((x, back, AXIS + up))
 
 
 def sectors(i):
@@ -85,7 +92,8 @@ class Glass:
         b = self.board = kit.empty("board" + who, e); b.location = (0, .13, 1.02); b.rotation_euler = (math.pi / 2 - .06, 0, 0); kit.name("board" + who, b)
         kit.box("cf", W - .04, 1.07, .03, b, m.GOLD, (0, 0, -.034), .012); kit.box("cg", W - .09, 1.02, .03, b, m.FELT, (0, 0, -.026), .008)
         kit.text("PLAYER " + who, .095, b, m.LABEL, (0, .440, .004), (0, 0, 0), depth=.004)
-        self.slots = [kit.hidden(kit.obj("sc", small("AH"), b)) for _ in range(34)]
+        for c in [r + q for r in "6789TJQKA" for q in "SHDC"] + [None]: small(c)        # the whole deck now: a pose may show any card
+        self.slots = [kit.hidden(mesh.obj("sc", small("AH"), b)) for _ in range(34)]
         s = self.seed = props.Seed("kernel" + who); s.e.parent = e; s.parent = e; s.e.location = s.loc = V((0, -.045, .10)); state.HIDDEN.discard(s.e.name)
         self.ring = kit.hidden(kit.ring("kg", .20, .008, e, m.GLOW, (0, -.045, .16)))
 
@@ -135,21 +143,27 @@ def sign(words, size, parent=None, chip=None):
 
 
 def build(k):
-    global kit, mk, phone, ring, carrier, row, wheels, w10, posts, rail, cursor, dial, pieces, colours, pointer, menu, threads, ace, strip, digits, cubes, head, bubble, lines, signs, strip_plate
+    global kit, mk, phone, ring, carrier, row, wheels, w10, posts, cursor, dial, pieces, colours, pointer, menu, ace, strip, digits, cubes, head, bubble, lines, signs, strip_plate
     kit = k; mk = kit.s.marks; m = kit.mats
     phone = {w: Glass(w) for w in "AB"}
     r = kit.actor("no_server", (0, 0, 0), centre=(0, 0, .02)); ring = r; kit.ring("nsr", .57, .016, r.e, m.GOLD, (0, 0, .016), n=96)
     a = carrier = kit.actor("carrier", (0, 2.1, 0), centre=(0, 0, .6))
-    kit.box("cb", 1.6, 1.0, 1.2, a.e, m.INK, (0, 0, .03), .07); kit.box("cb2", 1.68, 1.08, .05, a.e, m.GOLD, (0, 0, 0), .02); kit.box("cb3", 1.63, 1.03, .03, a.e, m.GOLD, (0, 0, 1.02), .012)
+    kit.box("cb", 1.6, 1.0, 1.2, a.e, m.INK, (0, 0, .03), .07); kit.box("cb2", 1.68, 1.08, .05, a.e, m.GOLD, (0, 0, 0), .02); kit.box("cb3", 1.66, 1.06, .04, a.e, m.GOLD, (0, 0, 1.20), .015)
+    for x in (-.80, .80):
+        for y in (-.50, .50): kit.lathe("cp", [(.035, 0), (.035, 1.22)], a.e, [m.GOLD], (x, y, 0), 16)
     for x in (-.80, .80): kit.box("cs", .03, .72, .40, a.e, m.GOLD, (x, 0, .44), .012); kit.box("ch", .035, .64, .32, a.e, m.mat("slot", (.001, .001, .001), 0, .9), (x, 0, .48), 0)
 
     # ---- the row: 81 wheels on one axle between two posts; the gold part of a wheel is the choice of its move
     row = kit.hidden(kit.empty("row", kit.RIG)); kit.name("wheels", row); wide = home(N - 1) + .16
-    choice = m.mat("choice", (1, .58, .13), 1, .22, emit=(1, .46, .07), es=.55); dark = [m.mat("notch 0", (.060, .030, .016), .9, .34), m.mat("notch 1", (.105, .055, .028), .9, .34)]
+    choice = m.mat("choice", (1, .58, .13), 1, .22, emit=(1, .46, .07), es=.30)         # gold is the choice; the other parts have the colours of the list of move 10
+    colours = [choice, m.mat("part red", (.52, .012, .006), 0, .3, .6), m.mat("part blue", (.012, .10, .50), 0, .3, .6), m.mat("part cream", (.86, .72, .46), 0, .45, .3)]
     wheels = []
     for i in range(N):
-        s, w, n = sectors(i); parts = [(j, 1, 1 if s <= j < s + w else 2 + j % 2) for j in range(n)]
-        wheels.append(kit.obj(f"wheel {i + 1}", wheel_mesh(f"wheel {i + 1}", n, parts), row, [m.INK, choice, *dark], (home(i), 0, AXIS)))
+        chosen = game.WHEELS[i][0] - 1; parts = []; at = k = 0
+        for j, w in enumerate(game.PARTS[i]):
+            if j != chosen: k += 1
+            slot = 1 if j == chosen else 2 + (k - 1) % 3; parts += [(at + q, 1, slot) for q in range(w)]; at += w
+        wheels.append(mesh.obj(f"wheel {i + 1}", wheel_mesh(f"wheel {i + 1}", at, parts), row, [m.INK, *colours], (home(i), 0, AXIS)))
     w10 = wheels[9]
     o = kit.lathe("axle", [(.014, -wide), (.014, wide)], row, [m.GOLD], n=16); o.rotation_euler = (0, math.pi / 2, 0); o.location = (0, 0, AXIS)
     posts = []
@@ -159,49 +173,46 @@ def build(k):
     cursor = kit.hidden(kit.ring("cur", R * 1.22, .022, row, m.GLOW, (0, 0, AXIS), (0, math.pi / 2, 0), 64))
 
     # ---- the wheel of move 10 alone, with a colour for each of its four parts
-    colours = [choice, m.mat("part red", (.52, .012, .006), 0, .3, .6), m.mat("part blue", (.012, .10, .50), 0, .3, .6), m.mat("part cream", (.86, .72, .46), 0, .45, .3)]
     dial = kit.hidden(kit.empty("wheel10", kit.RIG)); dial.rotation_mode = "QUATERNION"; kit.name("wheel10", dial); pieces = []; s = 0
     for j, (words, w) in enumerate(game.MENU_10):
-        p = kit.obj("part", wheel_mesh(f"part {j}", 8, [(s + q, 1, 1) for q in range(w)], gap=.045), dial, [m.INK, colours[j]]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
+        p = mesh.obj("part", wheel_mesh(f"part {j}", 8, [(s + q, 1, 1) for q in range(w)], gap=.045), dial, [m.INK, colours[j]]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
     pointer = kit.hidden(kit.empty("pointer", kit.RIG)); o = kit.lathe("pt", [(1e-4, 0), (.085, .19), (.085, .22), (1e-4, .22)], pointer, [m.GLOW], n=4, smooth=False); o.scale = (1, .45, 1); kit.name("pointer", pointer)
 
-    # ---- the list that the kernel sends up, and a thread from each sign to its part
+    # ---- the list that the kernel sends up
     top = kit.hidden(kit.empty("menu", kit.RIG)); kit.name("menu", top); menu = []
-    for j, (words, _) in enumerate(game.MENU_10): menu.append(sign(words, .135, top, colours[j]))
-    half = max(x for _, x in menu); threads = []
-    for j, (p, mid) in enumerate(pieces):
-        a = MENU + V((half + .04, 0, -STEP * j)); r = R * DIAL_S * .70; q = mid - TAU / 16
-        b = DIAL + V((r * math.sin(q), -.10, r * math.cos(q))); tr = kit.paths.Trip(a, b, lift=.10, width=.011, color=("gold", "red", "blue", "grey")[j], t0=mk["dial"] + .25 + .12 * j, t1=mk["dial"] + .95 + .12 * j); threads.append(tr)
+    for j, (words, _) in enumerate(game.MENU_10): menu.append(sign(words, .165, top, colours[j]))
+    half = max(x for _, x in menu)
     menu = [(e, x, MENU + V((x - half, 0, -STEP * j))) for j, (e, x) in enumerate(menu)]
     ace = kit.card("AH", "ace10")
 
     # ---- the number on a strip, in two lines
-    n = len(game.NUMBER) // 2; strip = kit.hidden(kit.empty("number", kit.RIG)); kit.name("number", strip); strip.location = ROW + V((0, 0, AXIS)); strip.rotation_euler = (math.pi / 2 - math.radians(24), 0, 0)
-    brass = m.mat("strip", (.30, .17, .05), .9, .42); paint = m.mat("digit", (1, .78, .40), .1, .4, emit=(1, .62, .20), es=1.1); wide2 = home(N - 1) * 2
+    n = len(game.NUMBER) // 2; strip = kit.hidden(kit.empty("number", kit.RIG)); kit.name("number", strip); strip.location = LAID + V((0, 0, AXIS)); strip.rotation_euler = (math.pi / 2 - math.radians(24), 0, 0)
+    paint = m.mat("digit", (1, .78, .40), .1, .4, emit=(1, .62, .20), es=1.3); wide2 = home(N - 1) * 2
     digits = []; cell = wide2 / n
-    plate = kit.empty("strip", strip); plate.location = (-wide2 / 2 - .05, 0, 0); kit.box("sb", wide2 + .10, .62, .03, plate, brass, (wide2 / 2 + .05, 0, -.05), .012); strip_plate = plate
+    plate = kit.empty("strip", strip); plate.location = (-wide2 / 2 - .05, 0, 0); kit.box("sb", wide2 + .10, .88, .03, plate, m.mat("strip", (.010, .008, .008), 0, .75), (wide2 / 2 + .05, 0, -.05), .012); kit.box("sc", wide2 + .16, .94, .03, plate, m.GOLD, (wide2 / 2 + .05, 0, -.065), .012); strip_plate = plate
     for j in range(n):
         x = (j + .5 - n / 2) * cell; g = kit.hidden(kit.empty("digit", strip)); g.location = (x, 0, 0)
-        for l in (0, 1): kit.text(game.NUMBER[j + l * n], .245, g, paint, (0, .145 - .29 * l, -.012), (0, 0, 0), depth=.006)
+        for l in (0, 1): kit.text(game.NUMBER[j + l * n], .335, g, paint, (0, .20 - .40 * l, -.012), (0, 0, 0), depth=.006)
         digits.append((g, x))
 
     # ---- one brass block for each byte: the 38 of the number, and 84 for header and names
-    cubes = kit.blocks("code", plates=False); kit.name("code_blocks", cubes.e); head = kit.blocks("head", plates=False); kit.name("head_blocks", head.e)
+    byte = m.mat("i01 byte", (.95, .60, .20), .55, .34, emit=(1, .50, .10), es=.22)
+    cubes = kit.blocks("code", plates=False, color=byte); kit.name("code_blocks", cubes.e); head = kit.blocks("head", plates=False, color=byte); kit.name("head_blocks", head.e)
 
     # ---- the message: a cream slab with a tail, and the whole link on it
     b = bubble = kit.hidden(kit.empty("bubble", kit.RIG)); b.rotation_mode = "QUATERNION"; kit.name("bubble", b); cream = m.mat("bubble", (.90, .78, .55), 0, .5, .3); ink = m.mat("link ink", (.035, .012, .006), 0, .6); red = m.mat("link red", (.42, .02, .01), 0, .6)
     kit.box("bs", 4.9, 1.62, .10, b, cream, (0, 0, -.10), .05).modifiers["b"].segments = 4
     kit.box("bg", 4.98, 1.70, .06, b, m.GOLD, (0, 0, -.12), .04)
-    me = mesh.D.meshes.new("tail"); me.from_pydata([(-2.0, -.76, -.10), (-1.35, -.76, -.10), (-2.25, -1.22, -.10), (-2.0, -.76, 0), (-1.35, -.76, 0), (-2.25, -1.22, 0)], [], [(2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]); kit.obj("tail", me, b, [cream])
+    me = mesh.D.meshes.new("tail"); me.from_pydata([(-2.0, -.76, -.10), (-1.35, -.76, -.10), (-2.25, -1.22, -.10), (-2.0, -.76, 0), (-1.35, -.76, 0), (-2.25, -1.22, 0)], [], [(2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)]); mesh.obj("tail", me, b, [cream])
     url, code = game.LINK; n = math.ceil(len(code) / 4); lines = []
     for j, s in enumerate([url] + [code[i:i + n] for i in range(0, len(code), n)]):
-        o = kit.hidden(kit.text(s, .205, b, ink if j else red, (-2.28, .58 - .29 * j, .004), (0, 0, 0), depth=.002, align="LEFT")); x = mesh.width(o); o.scale.x = min(1.0, 4.56 / x); lines.append(o)
+        o = kit.hidden(kit.text(s, .235, b, ink if j else red, (-2.28, .58 - .29 * j, .004), (0, 0, 0), depth=.002, align="LEFT")); x = mesh.width(o); o.scale.x = min(1.0, 4.56 / x); lines.append(o)
 
     up = lambda w: lambda t: (phone[w].p + V((0, -.25, .33 * SIZE)), (2.3 if w == "A" else -2.3, -.55))
     signs = machine.Signs(kit, at={
-        "no_server": (V((0, -.57, .02)), (0, -1.0)), "kernelA": up("A"), "kernelB": up("B"), "wheel10": (DIAL + V((.45, -.1, -.45)), (.6, -1.25)),
-        "gold_line": (ROW + V((.9, -R * math.sin(LINE), AXIS + R * math.cos(LINE))), (1.2, 1.75)), "head_blocks": (V((2.2, -1.75, .15)), (1.6, 1.5)), "bubble": (BUBBLE + V((1.6, 0, .75)), (1.6, .75)), "carrier": (V((0, 1.55, .75)), (0, 1.75))},
-        until={"kernelA": 7.4, "kernelB": 7.4, "wheel10": 19.2, "no_server": 46.2, "head_blocks": 39.6, "gold_line": 28.4})
+        "no_server": (V((0, 0, .03)), (0, 1.15)), "kernelA": up("A"), "kernelB": up("B"), "wheel10": (DIAL + V((.45, -.1, -.45)), (.6, -1.25)),
+        "gold_line": (on_axle(home(24), -R * math.sin(LINE), R * math.cos(LINE)), (1.4, 2.3)), "head_blocks": (V((2.6, -1.75, .15)), (1.6, 1.5)), "bubble": (BUBBLE + V((1.8, 0, .85)), (1.6, .75)), "carrier": (V((0, 1.55, .75)), (0, 1.75))},
+        until={"kernelA": 7.4, "kernelB": 7.4, "wheel10": 19.2, "head_blocks": 39.6, "gold_line": 28.4})
 
 
 # ---------------------------------------------------------------- the row
@@ -210,18 +221,23 @@ def front(t):
     return N * (1 - kit.smer(kit.seg(t, mk["shut"], mk["print"] - .15)))
 
 
+def square(t):
+    """The angle of the row: it turns square to the viewer while the number comes out."""
+    return TURN * (1 - kit.smer(kit.seg(t, mk["print"], mk["printed"])))
+
+
 def put_row(t):
     """The wheels come up, turn to their choices, and shut like a telescope. Returns nothing; sets every wheel of this frame."""
     sm, seg, outb = kit.sm, kit.seg, kit.outb
-    f = front(t); slide = kit.smer(seg(t, mk["print"], mk["printed"])) * (home(N - 1) - home(0)); slide_out = 1 - sm(seg(t, 37.0, 37.5))
-    kit.vis(row, True); row.location = ROW; row.scale = (1, 1, 1)
+    f = front(t); slide = kit.smer(seg(t, mk["print"], mk["printed"])) * (home(N - 1) - home(0)); slide_out = 1 - sm(seg(t, mk["printed"], mk["printed"] + .35))
+    kit.vis(row, True); row.rotation_euler = (0, 0, square(t)); row.location = LAID + V((0, 0, AXIS * (1 - slide_out))); row.scale = (1, max(1e-3, slide_out), max(1e-3, slide_out))
     for i, o in enumerate(wheels):
         c = middle(i); u = outb(seg(t, mk["up"] + .0175 * i, mk["up"] + .0175 * i + .38)); a = kit.smer(seg(t, mk["align"] + .0125 * i, mk["align"] + .0125 * i + .75))
         o.rotation_euler = (LINE - c - (1 - a) * (1.3 + 2.6 * ((i * 37) % N) / N), 0, 0)
         if i == 9: kit.vis(o, t >= mk["up"] + .75); u = 1; o.rotation_euler = (LINE - c, 0, 0)
-        x, q = lie(i, f); o.location = (x + slide, 0, AXIS); o.scale = (q, max(u, 1e-3) * slide_out, max(u, 1e-3) * slide_out)
-        if i != 9 and u < 2e-3 or slide_out < 2e-3: kit.vis(o, False)
-    for p in posts: s = outb(seg(t, mk["up"] - .3, mk["up"] + .1)) * slide_out; kit.grow(p, s)
+        x, q = lie(i, f); o.location = (x + slide, 0, AXIS); o.scale = (q, max(u, 1e-3), max(u, 1e-3))
+        if i != 9 and u < 2e-3: kit.vis(o, False)
+    for p in posts: s = outb(seg(t, mk["up"] - .3, mk["up"] + .1)); kit.grow(p, s)
 
 
 def lie(i, f):
@@ -234,7 +250,7 @@ def again(t, v):
     """The row in front of phone B: it opens from the drum, and a ring of light goes to the wheel of the move that the kernel plays."""
     s = MINI_S * kit.outb(kit.seg(t, mk["opens"], mk["opens"] + .4)) * (1 - kit.sm(kit.seg(t, mk["meet"], mk["meet"] + .4)))
     if s < 1e-3: return
-    kit.vis(row, True); row.location = MINI; row.scale = (s, s, s); f = N * kit.smer(kit.seg(t, mk["opens"] + .2, mk["opens"] + 1.4))
+    kit.vis(row, True); row.location = MINI; row.rotation_euler = (0, 0, TURN); row.scale = (s, s, s); f = N * kit.smer(kit.seg(t, mk["opens"] + .2, mk["opens"] + 1.4))
     for i, o in enumerate(wheels): x, q = lie(i, f); o.location = (x, 0, AXIS); o.scale = (q, 1, 1); o.rotation_euler = (LINE - middle(i), 0, 0); kit.vis(o, True)
     if v >= .5: cursor.location = (home(min(N, round(v)) - 1), 0, AXIS); kit.vis(cursor, True)
 
@@ -242,13 +258,16 @@ def again(t, v):
 # ---------------------------------------------------------------- the frame
 def pose(t):
     sm, seg, smer, outb, lerp, bump = kit.sm, kit.seg, kit.smer, kit.outb, kit.lerp, kit.bump
-    kit.stage(t, gain=.8, light=dict(key=.95, rim=.9, cool=.8, fill=1.0))
+    spot = kit.span(t, 23.6, 37.6, 1.6, 1.2)          # the light goes down around the row of wheels and the number
+    kit.stage(t, gain=lerp(.8, .4, spot), light=dict(key=lerp(.95, 1.05, spot), rim=lerp(.9, .6, spot), cool=lerp(.8, .5, spot), fill=lerp(1.15, .8, spot), sheen=lerp(1, .25, spot)))
     az, el, dist, target, mm = kit.keyed(t); near = kit.span(t, 8.0, 41.0, 1.2, 1.2); kit.look(az, el, dist, target, mm, None, lerp(.55, .30, near))
     A, B = phone["A"], phone["B"]
 
     # ---- the phones: at the end they come together, so that a viewer can compare the two boards
     u = smer(seg(t, mk["meet"], mk["meet"] + 1.5))
-    for w, p in phone.items(): p.put(SPOT[w].lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
+    apart = smer(seg(t, 7.6, 9.2))
+    for w, p in phone.items():
+        q = SPOT[w].copy(); q.x *= lerp(NEAR / abs(q.x), 1, apart); q.x *= 1 + .55 * kit.span(t, 23.4, 41.4, 1.8, 1.8); p.put(q.lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
     if t < mk["ace_down"] + .1: A.show(9, hide="AH" if t >= mk["ace_up"] else None)
     elif t < 28.0: A.show(10)
     else: A.show(N)
@@ -257,7 +276,6 @@ def pose(t):
 
     # ---- the ring on the floor: the place of the server
     if t < 8.6: ring.put(s=1 - sm(seg(t, 8.0, 8.6)))
-    elif 41.6 < t < 47.6: ring.put(s=outb(seg(t, 41.8, 42.3)) * (1 - sm(seg(t, 47.1, 47.6))))
 
     # ---- move 10: the ace leaves the hand and waits until the kernel has its place in the list
     if mk["ace_up"] <= t < mk["ace_down"] + .1:
@@ -275,22 +293,19 @@ def pose(t):
             e.location = src.lerp(p, min(1, x)); e.rotation_quaternion = Euler((math.radians(86), 0, 0)).to_quaternion(); s = max(0, x) * gone * big
             e.scale = (max(s, 1e-3),) * 3; kit.vis(e, s > 2e-3)
         kit.vis(state.NAMED["menu"], True)
-    for tr in threads: tr.draw(t, mk["turn"] - .5, .4)
     if mk["dial"] <= t < mk["up"] + .75:
         c = pieces[0][1]; turn = -TAU / 16 + (-c + TAU / 16) * 1.0 * outb(seg(t, mk["turn"], mk["click"])); turn += -TAU * smer(seg(t, mk["turn"], mk["click"]))
         dock = smer(seg(t, mk["dock"], mk["up"] + .70)); s = lerp(DIAL_S, 1.0, dock) * outb(seg(t, mk["dial"], mk["dial"] + .5))
-        dial.location = DIAL.lerp(ROW + V((home(9), 0, AXIS)), dock) + V((0, 0, .25 * bump(dock))); dial.scale = (max(s, 1e-3),) * 3; kit.vis(dial, s > 2e-3)
-        dial.rotation_quaternion = Quaternion((0, 0, 1), math.pi / 2 * (1 - dock)) @ Quaternion((1, 0, 0), lerp(turn, LINE - c, dock) if dock else turn)
+        dial.location = DIAL.lerp(on_axle(home(9)), dock) + V((0, 0, .25 * bump(dock))); dial.scale = (max(s, 1e-3),) * 3; kit.vis(dial, s > 2e-3)
+        dial.rotation_quaternion = Quaternion((0, 0, 1), lerp(math.pi / 2, TURN, dock)) @ Quaternion((1, 0, 0), lerp(turn, LINE - c, dock) if dock else turn)
         for j, (p, mid) in enumerate(pieces): k = .055 * lit(j); p.location = (0, -math.sin(mid) * k, math.cos(mid) * k)
-        for j, mt in enumerate(colours[1:]):        # the parts that were not chosen go dark, as on the other wheels
-            d = kit.mats.dial(mt, "Base Color"); v = d.default_value[:]; d.default_value = (*(lerp(a, b, sm(seg(t, 23.5, 24.4))) for a, b in zip(v[:3], (.08, .042, .022))), 1)
         g = outb(seg(t, mk["dial"] + .5, mk["dial"] + .9)) * (1 - sm(seg(t, 23.2, 23.5))); pointer.location = DIAL + V((0, 0, R * DIAL_S + .035 + .03 * bump(seg(t, mk["click"] - .1, mk["click"] + .2)))); kit.grow(pointer, g)
 
     # ---- the row, the number, the bytes
-    if mk["up"] - .3 <= t < 37.5: put_row(t)
+    if mk["up"] - .3 <= t < mk["printed"] + .35: put_row(t)
     if mk["print"] <= t < 38.4:
         x = home(0) + smer(seg(t, mk["print"], mk["printed"])) * (home(N - 1) - home(0)); end = 1 - sm(seg(t, 37.5, 38.1)); kit.vis(strip, end > 2e-3); strip.scale = (max(end, 1e-3),) * 3
-        strip.location = ROW + V((0, -.5 * (1 - end), lerp(.1, AXIS, end)))
+        strip.rotation_euler = (math.pi / 2 - math.radians(24), 0, square(t)); strip.location = LAID + V((0, -.5 * (1 - end), lerp(.1, AXIS, end)))
         full = home(N - 1) - home(0); strip_plate.scale = (max(1e-3, (x - home(0)) / full), 1, 1)
         for g, gx in digits: kit.vis(g, x > gx + .04)
     if mk["blocks"] <= t < 40.6:
@@ -318,10 +333,10 @@ def pose(t):
 
 def message(t):
     sm, seg, smer, outb, lerp, bump = kit.sm, kit.seg, kit.smer, kit.outb, kit.lerp, kit.bump
-    small_, a, box, b = .30, SPOT["A"] + V((.55, -.2, 2.55)), V((0, 2.1, .66)), MINI + V((0, 0, .55))
-    s = outb(seg(t, mk["bubble"], mk["bubble"] + .6)); p = BUBBLE.copy(); slot = V((-.95, 2.1, .66)); out = V((.95, 2.1, .66))
+    small_, a, b = .30, SPOT["A"] + V((.55, -.2, 2.55)), MINI + V((0, 0, .55))
+    s = BIG * outb(seg(t, mk["bubble"], mk["bubble"] + .6)); p = BUBBLE.copy(); slot = V((-.95, 2.1, .66)); out = V((.95, 2.1, .66))
     if t >= mk["to_a"]:
-        x = smer(seg(t, mk["to_a"], mk["to_box"] - .2)); p = BUBBLE.lerp(a, x) + V((0, 0, .3 * bump(x))); s = lerp(1, small_, x)
+        x = smer(seg(t, mk["to_a"], mk["to_box"] - .2)); p = BUBBLE.lerp(a, x) + V((0, 0, .3 * bump(x))); s = lerp(BIG, small_, x)
     if t >= mk["to_box"]:
         x = smer(seg(t, mk["to_box"], mk["to_box"] + 1.1)); p = a.lerp(slot, x) + V((0, 0, .5 * bump(x))); y = seg(t, mk["to_box"] + 1.0, mk["to_box"] + 1.35); p = p + V((.7 * y, 0, 0)); s = small_ * lerp(1, .8, x) * (1 - sm(seg(y, .4, 1)))
     if t >= mk["out"]:

@@ -1,4 +1,4 @@
-"""The game of scene I01, as the real kernel plays and codes it: tools/imsg_facts/run.sh prints these rows (with IMSG_BOARDS=1 for the boards).
+"""The game of scene I01, as the real kernel plays and codes it: tools/imsg_facts/run.sh prints these rows (with IMSG_BOARDS=1 for the boards and IMSG_PARTS=1 for the parts).
 Two seats, the bot robusta on both, deal seed number 1 of shared/c/rng.h. facts.py holds the single numbers (F110 to F121)."""
 
 # One row for each coded move: the place of the choice, the number of choices, the notches of the choice, all notches, the first notch of the choice, the kind.
@@ -24,6 +24,19 @@ WHEELS = [
     (2, 3, 2, 7, 2, "attack"), (1, 2, 2, 3, 0, "pickup"), (2, 4, 1, 5, 2, "attack"), (1, 4, 6, 11, 0, "cover"),
     (2, 3, 2, 7, 2, "attack"), (1, 2, 2, 3, 0, "pickup"), (1, 2, 2, 3, 0, "attack"), (1, 3, 2, 5, 0, "pickup"),
     (1, 1, 2, 2, 0, "attack"),
+]
+
+# The notches of every part of each wheel, in the order of the list (IMSG_PARTS=1).
+PARTS = [
+    (2, 1, 1, 1, 1, 1), (6, 16, 2, 1), (6, 3, 1, 1, 6, 3, 2, 1), (6, 3, 1, 2, 1), (2, 2, 3), (6, 2, 1), (2, 3), (2, 1, 1, 1, 1, 1), (6, 2, 1),
+    (2, 1, 2, 3), (2, 2, 1), (2, 1, 1, 1, 1, 1), (6, 3, 1, 16, 2, 1), (2, 2, 3), (6, 3, 1, 2, 1), (2, 2, 3), (6, 3, 2, 1), (2, 2, 3),
+    (2, 1, 1, 1, 1, 1), (6, 16, 2, 2, 1), (6, 16, 2, 1), (2, 2, 1), (2, 1, 1, 1, 1, 1), (6, 3, 2, 1), (2, 3), (2, 1, 1, 1, 1, 1), (6, 16, 2, 1),
+    (6, 6, 2, 1), (2, 1), (2, 1, 1, 1, 1, 1), (2, 6, 2, 1), (2, 1, 2, 3), (2, 6, 2, 1), (6, 2, 1), (2, 1), (2, 1, 1, 1, 1, 1), (2, 6, 3, 1, 1, 2, 1),
+    (2, 1, 2, 3), (2, 6, 2, 1), (2, 2, 3), (6, 3, 2, 1), (2, 3), (2, 1, 1, 1, 1, 1, 1), (6, 3, 1, 2, 2, 1, 1), (2, 2, 1, 1, 1, 3),
+    (6, 3, 1, 1, 6, 3, 6, 3, 1, 1, 2, 2, 1), (6, 3, 6, 3, 1, 2, 2, 1), (6, 3, 2, 2, 1), (2, 2, 3), (2, 1), (2, 1, 1, 1, 1), (6, 3, 1, 1, 2, 2, 1, 1),
+    (2, 2, 1, 3), (6, 3, 1, 1, 1, 2, 2, 1), (2, 2, 3), (6, 3, 2, 1), (2, 3), (2, 1, 1, 1, 1, 1, 1, 1), (2, 1, 6, 2, 1), (6, 6, 2, 1), (2, 1),
+    (2, 1, 1, 1, 1, 1), (2, 6, 2, 1), (6, 6, 3, 2, 1), (6, 2, 1), (2, 2, 3), (2, 1), (2, 1, 1), (6, 2, 1), (2, 3), (2, 1, 1, 1, 1, 1),
+    (6, 16, 2, 2, 1), (2, 2, 3), (2, 1), (2, 1, 1, 1), (6, 2, 2, 1), (2, 2, 3), (2, 1), (2, 1), (2, 2, 1), (2,),
 ]
 
 # The menu of move 10 in its own order: (words, notches). The first one is the choice.

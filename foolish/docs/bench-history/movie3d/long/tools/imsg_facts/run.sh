@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds imsg_facts from the real kernel and prints the numbers of scene I01 (facts F111 to F119 of ../../facts.py): run.sh [SEED0 [PLAYERS]]
-# IMSG_BOARDS=1 also prints the board after each move. The film uses SEED0 1 and 2 players. The kernel must write replay format 12 (commit 291e9f5f4 or later). FOOLISH=/path/to/repo reads another checkout.
+# IMSG_BOARDS=1 also prints the board after each move, and IMSG_PARTS=1 the notches of every part of every wheel. The film uses SEED0 1 and 2 players. The kernel must write replay format 12 (commit 291e9f5f4 or later). FOOLISH=/path/to/repo reads another checkout.
 # It builds two programs outside the repository (BUILD, or a folder in TMPDIR):
 #   imsg_facts        links a copy of replay.c with one added trace call (the choice in the menu of each move)
 #   imsg_facts_plain  links the unchanged replay.c; its code must equal the traced one

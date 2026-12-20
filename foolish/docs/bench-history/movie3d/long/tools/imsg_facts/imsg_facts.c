@@ -220,6 +220,12 @@ int main(int argc, char **argv) {
                KIND[p->kind], has_card ? card_name(p->id, b) : "",
                (p->kind == 3 && p->a == 0 && p->id == ACE_HEARTS) ? "   <- seat 0, the ace of hearts" : "");
     }
+    if (getenv("IMSG_PARTS"))       // the notches of every part of every wheel
+        for (int i = 0; i < g_n_picks; i++) {
+            printf("parts %d", i + 1);
+            for (int j = 0; j < g_picks[i].n && j < 16; j++) printf(" %u", g_picks[i].ow[j]);
+            printf("\n");
+        }
     for (int i = 8; i <= 10 && i < g_n_picks; i++) {   // the three moves of the close shot, each with its whole menu
         const Pick *p = &g_picks[i];
         printf("menu of move %d:", i + 1);
