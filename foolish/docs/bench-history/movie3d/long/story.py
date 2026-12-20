@@ -48,6 +48,7 @@ REST = {
     "R22": (30, 12, 6.6, "doll", 37),
 }
 WIDE = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)                # the town from above, for the trips
+WIDE_R = (0, 36, 9.2, (0.85, 0.2, 0.6), 30)             # the same, with the sign of Postgres clear of a wide second number
 WIDE_C = (0, 36, 9.2, (0.5, 0.1, 0.8), 30)              # the same for layout C
 STAGE = (-8, 34, 3.4, (0, 0, 1.35), 42)                 # layout M, inside a blue doll
 LEFT = (16, 24, 5.2, (1.2, 0, 1.3), 38)                 # the stage on the left half, for the build card
@@ -484,7 +485,7 @@ s.key(74.4, LEFT_T)
 s.key(79.0, LEFT_T)
 s.key(83.0, HANDOVER)
 s.head()
-s.text("NOTE", 1.8, 82.4, "Shown with one patch. As shipped, no game started.", colour="cream")
+s.text("NOTE", 1.8, 81.6, "Shown with one patch. As shipped, no game started.", colour="cream")
 for t, obj, words in ((2.0, "doll", "edge function (Deno)"), (3.0, "kong", "Kong: the gateway"), (5.2, "gotrue", "GoTrue: checks tokens"),
                       (7.4, "postgrest", "PostgREST: HTTP to SQL"), (9.6, "postgres", "Postgres: the game, in {F53}"),
                       (10.4, "padlock", "game_locks"), (10.8, "padlock2", "bot_locks"), (12.2, "realtime", "Realtime: the push")):
@@ -510,7 +511,7 @@ s.cap(61.4, "The SQL itself takes {F34.lo:n} to {F34.hi}.")
 s.cap(64.6, "The games share one list of messages.", 67.1)
 s.cap(67.4, "As shipped, another game's bot loop cleared it.")
 s.cap(70.5, "The patch takes the message out at once.")
-s.cap(79.2, "One bead is one trip. Red: the answer waits for it.")
+s.cap(79.7, "One bead is one trip.\nRed: the answer waits for it.")
 s.hero = (16.0, 44.8)
 s.slowed(16.0, 44.8, facts.F["F11.move"].value)
 s.trips("red", [(16.2 + 2.8 * i, 19.0 + 2.8 * i) for i in range(4)] + [(31.4 + 1.6 * i, 33.0 + 1.6 * i) for i in range(3)]
@@ -545,8 +546,9 @@ s.key(16.2, LEFT_T)
 s.key(19.0, LEFT_T)
 s.key(22.0, HANDOVER)
 s.head()
-s.plate(5.0, "game_logs", "game_logs")
-s.cap(2.0, "In M2, a human move no longer starts the bot loop.")
+s.plate(5.7, "game_logs", "game_logs")
+s.cap(2.0, "In M2, a human move no longer starts the bot loop.", 5.1)
+s.cap(5.4, "A new table records each move.")
 s.cap(8.2, "The answer no longer waits for the broadcasts.")
 s.hero = (8.0, 13.9)
 s.slowed(8.0, 13.9, facts.F["F12.move"].value)
@@ -556,10 +558,10 @@ s.fly(13.3, 13.9, "doll", "phoneA", "the answer")
 s.num(1, 8.6, 15.0, "{F12.move}", "median move")
 s.num(2, 10.0, 15.0, "{F35.M2}", "in the function. It was {F35.M1:n}.")
 s.studs = {"CHECK": 8.86, "PLAY": 10.6, "KEEP": 12.22, "TELL": 14.3}
-s.rail = (1.8, 15.0)
+s.rail = (8.0, 15.0)                  # the scene itself shows the beads of M1 before that
 s.marks = {"beads_fall": 3.4, "necklace": 19.4}
 s.build_card("GoTrue, one trip", "TypeScript rules, a faster copy", "Postgres, behind a lock row", "Realtime, three POSTs")
-s.must((4, "beads"), (6, "game_logs"), (14, "realtime"))
+s.must((4, "beads"), (6.8, "game_logs"), (14, "realtime"))
 s.sound(3.6, "beads roll")
 s.sound(13.75, "bell", 2, 0.04)
 s.sound(14.4, "bell")
@@ -576,8 +578,8 @@ s.row("necklace", 52.0, 56.0)
 DRUM = (34, 28, 4.6, (3.3, 1.7, 1.0), 36)
 s.key(4.2, DRUM)
 s.key(32.8, (30, 28, 4.6, (3.3, 1.7, 1.0), 36))
-s.key(34.8, WIDE)
-s.key(43.6, WIDE)
+s.key(34.8, WIDE_R)
+s.key(43.6, WIDE_R)
 s.key(45.2, (-20, 30, 6.5, "cron", 34))
 s.key(47.2, (-20, 30, 6.5, "cron", 34))
 s.key(48.6, LEFT_T)
@@ -599,7 +601,7 @@ s.plate(20.6, "dial", "WHERE version = expected")
 s.plate(44.6, "cron", "pg_cron")
 s.marks = {"padlock_shut": 6.4, "bounce": 7.6, "bounce2": 9.8, "bounce3": 12.6, "ace_done": 15.6, "padlock_open": 15.8, "seven_in": 17.0,
            "locks_leave": 19.4, "dial_up": 20.4, "dial_42": 25.6, "seven_refused": 27.6, "seven_reload": 29.2, "dial_43": 32.2,
-           "booth_dark": 34.8, "dial_turn": 39.2, "versions": (41, 42, 43), "necklace": 52.4}
+           "booth_dark": 34.8, "dial_turn": 38.8, "versions": (41, 42, 43), "necklace": 52.4}
 s.hero = (34.0, 42.0)
 s.slowed(34.0, 42.0, facts.F["F13.move"].value, shown=(34.4, 44.0))
 s.trips("red", [(35.2, 36.8), (37.8, 39.4), (39.5, 41.1)])
@@ -608,7 +610,7 @@ s.fly(41.2, 42.0, "doll", "phoneA", "the answer")
 s.num(1, 35.0, 47.5, "{F13.move}", "median move")
 s.num(2, 36.5, 47.5, "{F13.pace}", "at human pace, of {F01:n}")
 s.studs = {"CHECK": 34.8, "PLAY": 37.6, "KEEP": 39.4, "TELL": 42.8}
-s.rail = (34.4, 47.5)
+s.rail = (35.2, 47.5)
 s.build_card("the function, with a public key", "TypeScript rules", "Postgres, one fenced transaction", "Realtime, three POSTs")
 s.must((8, "padlock"), (14, "seven"), (22, "dial"), (26, "dial"), (31, "dial"), (35, "gotrue"), (38.6, "dial"))
 s.sound(6.4, "padlock")
@@ -619,7 +621,7 @@ s.sound(15.8, "padlock")
 s.sound(25.6, "dial")
 s.sound(27.6, "buzz")
 s.sound(32.2, "dial")
-s.sound(39.2, "dial")
+s.sound(38.8, "dial")
 s.sound(42.3, "bell", 2, 0.04)
 s.sound(42.9, "bell")
 s.sound(45.8, "tick")
@@ -630,10 +632,10 @@ s.row("bells", 1.5, 7.0)
 s.row("hero", 7.0, 13.0)
 s.row("card", 13.0, 17.0)
 s.row("necklace", 17.0, 20.0)
-s.key(3.0, (-22, 26, 4.4, (2.7, -1.2, 1.2), 36))
-s.key(6.6, (-22, 26, 4.4, (2.7, -1.2, 1.2), 36))
-s.key(7.8, WIDE)
-s.key(12.8, WIDE)
+s.key(3.0, (-22, 26, 5.0, (2.7, -1.2, 0.62), 36))
+s.key(6.6, (-22, 26, 5.0, (2.7, -1.2, 0.62), 36))
+s.key(7.8, WIDE_R)
+s.key(12.8, WIDE_R)
 s.key(14.0, LEFT_T)
 s.key(17.0, LEFT_T)
 s.key(20.0, HANDOVER)

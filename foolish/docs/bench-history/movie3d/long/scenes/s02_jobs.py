@@ -87,6 +87,7 @@ def game_table(kit):
         kit.lathe("gs", [(.085, .003), (.098, .010), (.111, .003)], e, [mats.GOLD], (x, -.02, TOP), 40); kit.text(s, .13, e, mats.LABEL, (x, -.02, TOP + .003), (0, 0, 0), depth=.003)
     a.turn = kit.empty("turn", e); a.turn.location = (-.52, -.21, TOP)
     kit.lathe("gm", [(1e-4, .10), (.018, .095), (.026, .075), (.018, .055), (.016, .045), (.030, .020), (.042, .010), (.042, 0)], a.turn, [mats.GOLD], n=32)
+    a.sign = kit.hidden(kit.plate(a.turn, "whose turn", .058, (.05, -.185, .012), .75, "turn sign"))          # it goes with the marker from A to B
     return a
 
 
@@ -231,6 +232,8 @@ def pose(t):
         table.lit.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .50, .10, 1)
         kit.mats.dial(table.lit).default_value = 1.5 * good; kit.mats.dial(table.spot).default_value = .25 + 2.2 * (.5 + .5 * math.sin(t * 5)) * kit.span(t, 12.3, 13.4, .3, .1)
         x = smer(seg(t, 15.0, 16.0)); table.turn.location = (lerp(-.52, .52, x), -.21 - .10 * math.sin(math.pi * x), TOP + .06 * math.sin(math.pi * x))
+
+        kit.grow(table.sign, kit.outb(seg(t, 13.5, 13.9)) * (1 - inc(seg(t, 18.2, 18.6))))
 
     # ------------------------------------------------------------ KEEP
     if 19.6 < t < 27.4:

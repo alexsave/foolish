@@ -12,7 +12,7 @@ LOCK = V((2.64, .62, 1.28))             # the far end of the trips of a move: be
 BELL = V((-.60, -.10, .05))             # the card stops left of the tower, so that the bell and the board stay in sight
 SQL = V((2.85, .75, 1.35))              # the same for the crowd, left of the numbers
 WAIVE = [("G4", "phoneB", 73.0, 79.0, "the build card touches the corner of phone B in the stage-left frame; the layout is the kit's"),
-         ("G4", "phoneB", 27.4, 32.0, "in the close shot of the open doll the small note passes over the dark foot of phone B, and it reads")]
+         ("G4", "phoneB", 27.2, 32.0, "in the close shot of the open doll the small note passes over the dark foot of phone B, and it reads")]
 HOLD = .30                              # the part of a trip that the card waits at the far end
 LAND = ("kong", "gotrue", "postgrest", "postgres", "realtime")
 
@@ -62,7 +62,7 @@ def build(k):
         return kit.trip(CHEST + o, to + o, [kit.port(v) + o + (GATE if v == "kong" else V()) for v in h.via], back=True, color=h.colour, t0=h.t0, t1=h.t1, hop=h)
     hops = [h for h in s.hops if h.colour == "red"]; red = [trip(h, i, len(hops), 0, 1) for i, h in enumerate(hops)]
     loop = [h for h in s.hops if h.colour == "amber"]; amber = [trip(h, i, len(loop), .14, 1) for i, h in enumerate(loop)]
-    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm) + (V((.40, -.10, 0)) if h.frm == "realtime" else V()), kit.port(h.to) + (BACK if h.to == "phoneB" else V()), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
+    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm) + (V((.40, -.20, -.22)) if h.frm == "realtime" else V()), kit.port(h.to) + (BACK if h.to == "phoneB" else V()), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
     boards = [kit.board("A", own=("9S", "JC", "7D", "QS", "TH"), other=6), kit.board("B", own=("6C", "TS", "8H", "KD", "JS", "QH"), other=5)]
     sheets = [town.sheet(f"sheet {n}", n) for n in town.TABLES]; copies = [town.sheet(f"copy {i}", "", True) for i in range(4)]
     token = town.coin("bot loop", "bot loop", kit.mats.GREY); room = town.study(); lst = tray(kit); rope = lanes(kit)
@@ -280,4 +280,4 @@ def patch(t, R):
     d = t - 67.4                                           # the token of another game sweeps over the list
     if 0 < d < 1.9:
         y = kit.smer(kit.seg(d, .45, 1.0)); p = V((.55, -2.5, 1.6)).lerp(V((1.95, -3.5, 1.35)), kit.smer(kit.seg(d, 0, .5))).lerp(V((2.95, -3.3, .66)), y); p = p.lerp(V((1.2, -2.4, 1.9)), kit.smer(kit.seg(d, 1.15, 1.8)))
-        show(token, p, q_cam(p) @ kit.Euler((0, 0, -2.2 * y)).to_quaternion(), .72 * kit.outb(kit.seg(d, 0, .3)) * (1 - kit.sm(kit.seg(d, 1.5, 1.85))))
+        show(token, p, q_cam(p) @ kit.Euler((0, 0, -.35 * kit.bump(y))).to_quaternion(), .72 * kit.outb(kit.seg(d, 0, .3)) * (1 - kit.sm(kit.seg(d, 1.5, 1.85))))

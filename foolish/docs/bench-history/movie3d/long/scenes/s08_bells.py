@@ -21,7 +21,7 @@ def build(k):
     amber = [h for h in hops if h.colour == "amber"]
     push = kit.trip(amber[0].frm, amber[0].to, amber[0].via or (), back=True, color="amber", t0=amber[0].t0, t1=amber[0].t1, hop=amber[0])
     bots = [kit.trip(h.frm, h.to, h.via or (), back=True, color="amber", t0=h.t0, t1=h.t1, hop=h) for h in amber[1:]]
-    old_trips = [kit.trip("doll", "realtime", ("kong",), back=True, color="grey", width=.008, t0=OLD + .5 * i, t1=OLD + .5 * i + .6) for i in range(3)]
+    old_trips = [kit.trip("doll", "realtime", ("kong",), back=True, color="grey", lift=.75 + .35 * i, width=.013, t0=OLD + .5 * i, t1=OLD + .5 * i + .6) for i in range(3)]
     new_trip = kit.trip("doll", "realtime", ("kong",), back=True, color="amber", t0=4.9, t1=5.9)
     orbs = [kit.hidden(kit.ball("push", .075, kit.RIG, M.GLOW)) for _ in range(1 + len(bots))]
     for n in ("realtime", "bells", "postgres", "dial", "game_logs"): kit.town(n)
@@ -56,7 +56,7 @@ def old_way(t, rt):
         rt.pull(min(1.0, pull)); rt.ring(ring)
 
 
-def land_fade(): return kit.s.marks["bar_lands"] - .5
+def land_fade(): return kit.s.marks["bar_lands"] - .35
 
 
 def one_pull(t, br):
@@ -93,8 +93,9 @@ def hero_move(t):
 
 
 def phones(t):
-    row = kit.s; A, B = kit.phone("A").put(), kit.phone("B").put(); new = ["AH"]
+    row = kit.s; A, B = kit.phone("A"), kit.phone("B").put(); new = ["AH"]
     ta = answer.t1 - .05; tb = (push.t0 + push.t1) / 2
+    A.put(A.loc + kit.Vector((.55 * kit.span(t, 6.6, 14.0, 1.2, 1.2), 0, 0)))        # in the wide shot the screen of A is in the frame
     glow = lambda x: math.exp(-(t - x) * 3.5) if t >= x else 0.0
     hold = [c for c in kit.props.HAND["A"] if c != "AH"]
     if t < row.hero[0]: A.show(); B.show()

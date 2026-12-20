@@ -73,7 +73,7 @@ def build(k):
     for p in s.plates:
         if p.obj == "seven": r = kit.hidden(kit.empty(p.text, seven.e)); r.rotation_euler = (-kit.math.pi / 2, 0, 0); kit.plate(r, p.text, .15, (0, 0, -.62), name=p.text); tries.append((p.t, r))
     def trip(h, i, n, up):
-        o = V(((i - n / 2) * .045, 0, up + (i % 2) * .030)); to = FAR if h.to == "postgres" else kit.port(h.to)
+        o = V(((i - n / 2) * .045, 0, up + (i % 2) * .030)); to = FAR - V((.55 * (h.colour == "amber"), 0, 0)) if h.to == "postgres" else kit.port(h.to) - V((1.1 * (h.colour == "amber" and h.to == "game_logs"), 0, 0))          # the bot loop stops left of the second number
         return kit.trip(CHEST + o, to + o, [kit.port(v) + o + (V((0, 0, .24)) if v == "kong" else V()) for v in h.via], back=True, color=h.colour, t0=h.t0, t1=h.t1, hop=h, width=.022 if h.name == "commit_game" else .011)
     hops = [h for h in s.hops if h.colour == "red"]; red = [trip(h, i, len(hops), 0) for i, h in enumerate(hops)]
     loop = [h for h in s.hops if h.colour == "amber"]; amber = [trip(h, i, len(loop), .16) for i, h in enumerate(loop)]
@@ -129,6 +129,7 @@ def pose(t):
     op = kit.sm(kit.seg(t, 33.6, 34.3)) * (1 - kit.sm(kit.seg(t, 37.3, 37.8))); taps = [h.t0 for h in red] + [h.t1 for h in red]
     sq = 1 + sum(.035 * kit.math.exp(-(t - x) * 7) * kit.math.sin((t - x) * 18) for x in taps if 0 < t - x < 1.2)
     kit.stage(t, open=op, sq=sq); kit.look(*kit.keyed(t, K)); first = t < m["locks_leave"] + 1.2; kit.dress(2 if first else 3, skip=() if first or t > 44.7 else ("cron",))
+    p = kit.phone("A"); p.put(p.loc + V((.55 * kit.span(t, 33.6, 45.2, 1.2, 1.2), 0, 0)))          # in the wide shot the screen of A is in the frame
     kit.town("gotrue").light(1 - kit.sm(kit.seg(t, m["booth_dark"] - .05, m["booth_dark"] + .25)))
     if t < m["locks_leave"]: lock_way(t, m)
     elif t < 34: number_way(t, m)
@@ -189,7 +190,7 @@ def dial_at(t, m):
     if t < m["locks_leave"] + 1.2: return
     t0 = m["dial_up"]; x = kit.outb(kit.seg(t, t0 - .15, t0 + .5)); d = kit.town("dial"); a, b, c = m["versions"]
     if t < t0 + .6: d.put(d.loc + V((0, .55 * (1 - x), 0)), show=x > 0)
-    turn = lambda h, w=.22: kit.outb(kit.seg(t, h - w, h + w)); d.show(a + turn(m["dial_42"]) + turn(m["dial_43"]) + turn(m["dial_turn"] - .2))
+    turn = lambda h, w=.22: kit.outb(kit.seg(t, h - w, h + w)); d.show(a + turn(m["dial_42"]) + turn(m["dial_43"]) + turn(m["dial_turn"]))
     no = kit.span(t, m["seven_refused"], m["seven_refused"] + 1.3, .05, .5) * (.7 + .3 * kit.math.cos((t - m["seven_refused"]) * 20))
     d.lamps(sum(kit.span(t, h - .55, h + .7, .12, .4) for h in (m["dial_42"], m["dial_43"], m["dial_turn"])), no)
     r = t - m["seven_refused"]

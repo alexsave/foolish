@@ -8,13 +8,14 @@ from mathutils import Matrix
 ID = "S06"
 CHEST = (0, -1.05, 1.35)
 RED_OLD, AMBER_OLD = 11, 10                   # the necklace of M1
+GONE = (4.9, 5.5)                             # the red beads and the wires leave, then game_logs comes up on the empty place
 LOOK_Z = 1.9                                  # height of a bead on the rail, in rig units, when it starts to fall
 
 WAIVE = [("G4", "phoneB", 15.0, 19.0, "the build card touches the corner of phone B in the stage-left frame; the layout is the kit's")]
 
 
 def build(k):
-    global kit, V, hero, card_trips, push_trips, orbs, answer, beads, bead_obj
+    global kit, V, hero, card_trips, push_trips, orbs, answer, beads, bead_obj, wires
     kit = k; V = kit.Vector; M = kit.mats; row = kit.s
     hero = kit.hero()
     hops = list(row.hops) + list(getattr(row, "demo", ()))
@@ -27,6 +28,8 @@ def build(k):
     beads = kit.actor("beads", (0, 0, 0))
     bead_obj = [kit.ball("bead", .1, beads.e, M.BEADR if i < RED_OLD else M.BEADA) for i in range(RED_OLD + AMBER_OLD)]
     for o in bead_obj: kit.hidden(o)
+    wires = [kit.hidden(kit.lathe("wire", [(1, 0), (1, 1)], beads.e, [M.RAIL], n=12)) for _ in range(2)]        # one unit long, along Z
+    for o in wires: o.rotation_mode = "QUATERNION"; o.visible_shadow = False
 
 
 # ---------------------------------------------------------------- the beads of M1
@@ -48,7 +51,12 @@ def screen_to_rig(t, x, y, z=None):
 
 def old_beads(t):
     z = kit.zones; seats = z.rail(RED_OLD + AMBER_OLD); fall0 = kit.s.marks["beads_fall"]; G = 6.0
-    beads.put()
+    beads.put(); long = kit.sm(kit.seg(t, 1.9, 2.6)) * (1 - kit.sm(kit.seg(t, *GONE)))
+    for o, (x0, x1, y) in zip(wires, z.wires(RED_OLD + AMBER_OLD)):              # the wires grow from the right edge and go back to it
+        kit.vis(o, long > .01)
+        if long > .01:
+            p, unit, _ = screen_to_rig(t, x1, y); q = screen_to_rig(t, kit.lerp(x1, x0, long), y)[0] - p
+            o.location = p; o.rotation_quaternion = q.to_track_quat("Z", "Y"); o.scale = (.018 * unit, .018 * unit, q.length)
     for i, o in enumerate(bead_obj):
         x, y, r = seats[i]; amber = i >= RED_OLD; j = i - RED_OLD
         grow = kit.outb(kit.seg(t, 2.7 + .03 * i, 3.2 + .03 * i))
@@ -65,10 +73,10 @@ def old_beads(t):
             roll = max(0.0, tau - T1); v0 = 2.1 + .12 * (j % 4); A = .7; roll = min(roll, v0 / A); dist = v0 * roll - .5 * A * roll * roll
             side = V((-right.y, right.x, 0)) * (.35 * math.sin(j * 1.7))
             big = 1.0 + .25 * kit.sm(tau / .5)
-            gone = 1 - kit.sm(kit.seg(t, 6.6, 7.3))
+            gone = 1 - kit.sm(kit.seg(t, 5.3, 5.8))
             o.location = V((p0.x, p0.y, z)) + (right * dist + side * dist * .3); s = rr / .1 * big * gone
         else:
-            p, unit, right = screen_to_rig(t, x, y); gone = 1 - kit.sm(kit.seg(t, 6.6, 7.3)) if not amber else 1.0
+            p, unit, right = screen_to_rig(t, x, y); gone = 1 - kit.sm(kit.seg(t, *GONE)) if not amber else 1.0
             o.location = p; s = r * unit / .1 * grow * gone
         o.scale = (max(s, 1e-3),) * 3; kit.vis(o, s > 2e-3 and t >= 2.7)
 
@@ -78,7 +86,7 @@ def pose(t):
     sg, row = kit.seg, kit.s
     kit.stage(t)
     kit.dress(2, skip=("game_logs",))                                    # the town of M1; game_logs comes up below
-    logs = kit.town("game_logs"); logs.rise(t, 5.0)
+    logs = kit.town("game_logs"); logs.rise(t, 5.7)
     if t > row.marks["necklace"] - .2: kit.dress(2)
     old_beads(t)
     hero_move(t)
