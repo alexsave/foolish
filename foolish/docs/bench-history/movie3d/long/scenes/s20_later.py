@@ -19,7 +19,8 @@ G = {}
 
 
 def build(k):
-    global kit, R, strip, glasses, icons, reel, wheel, blade, rec, rec_blocks, disc, well, line, copy, flash
+    global bg, bg0, kit, R, strip, glasses, icons, reel, wheel, blade, rec, rec_blocks, disc, well, line, copy, flash
+    import bpy; bg = bpy.data.worlds["w"].node_tree.nodes["Background"].inputs["Strength"]; bg0 = bg.default_value
     kit = k; R = kit.room("all"); R.plates(kit); mats, mesh = kit.mats, kit.mesh; Z = R.Z
     R.drum.mid = Vector((0, 0, .45)); R.drum.tag.location = (-.42, -.15, 0)      # the camera looks higher at the drum, and the plate leaves the place of the flusher
     state.NAMED["ring"].location = (.4, .0, R.BED)                              # the top view looks a little toward the shelf
@@ -119,6 +120,7 @@ def pose(t):
     lt = dict(key=g, rim=g, cool=g, fill=g, sheen=g)
     kit.stage(t, show=False, past=False, gain=g, light=lt)
     R.room.lamp.data.energy = R.room.lamp_rest * g
+    bg.default_value = bg0 * g                                                  # the sky lights the room too: it goes out with the lamp
     cam = kit.keyed(t); az = cam[0]
     gone = t >= mk["lights_out"] + .1 and t < mk["lights_on"] + 7.0        # the threads and the tables are gone from the dark on
     back = {n: mk["lights_on"] + 5.9 + .25 * i for i, n in enumerate(("job_worker", "worker1", "checkpointer", "flusher"))}

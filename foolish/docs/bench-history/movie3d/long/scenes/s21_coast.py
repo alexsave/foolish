@@ -58,7 +58,8 @@ def build(k):
     for i, j in enumerate(rank): places[j] = (-GAP * 6 + i * GAP, tx(waits[j]))
     places[1] = (GAP * 6 + 1.25, None)
     # ---- the ruler: a bar with ticks, lines to the dolls, a note on the scale
-    ruler = kit.actor("ruler", (0, RULER_Y, 0), centre=(.5, 0, .5))
+    anchor = kit.actor("ruler", (0, RULER_Y, 0), centre=(.5, 0, .5))                      # the camera aims at this one: it never moves
+    ruler = kit.actor("ruler_set", (0, RULER_Y, 0), centre=(.5, 0, .5))                  # the bar, the ticks and the lines: it rises
     gold, ink = mats.GOLD, mats.INK
     mesh.box("bar", X1 - X0 + .6, .16, .05, ruler.e, gold, (0, BAR_Y, 0), .012)
     tick_labels = []
