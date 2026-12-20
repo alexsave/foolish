@@ -153,6 +153,10 @@ export class OracleAccumulator {
      *  panel shows (c/src/oracle_rank.c). */
     converged(): boolean { return this.opts.ranker.rank(this.rows(), false, this.opts.table).converged; }
 
+    /** Every row proven by the exact solver (c/src/oracle_rank.c `solved`): the
+     *  only time the panel may say the decision is solved. */
+    solved(): boolean { return this.opts.ranker.rank(this.rows(), false, this.opts.table).solved; }
+
     hasKey(key: string): boolean { return this.acc.has(key); }
 
     /** Snapshot the candidate list in the kernel's order, with its Best,

@@ -86,6 +86,10 @@ typedef struct {
     bool     noisy;                 // the numbers are the noisy race's (it scored some row)
     bool     converged;             // every shown row's number has met the checkpoint
                                     //   (OG_RANK_CONVERGE_*): the run may stop
+    bool     solved;                // every row's verdict is proven (og_verdict_proven):
+                                    //   the exact answer is whole and the run may stop.
+                                    //   One unproven row and it is not: that row is
+                                    //   still the Monte Carlo's to score
     uint16_t n_lines;
     OgRankLine lines[OG_RANK_MAX_ROWS];
 } OgRankAnswer;

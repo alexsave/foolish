@@ -47,8 +47,9 @@
 #include "legal.h"
 #include "oracle_mt.h"     // Mode B: the shared accumulator this file feeds (MT5)
 #endif
-#ifdef OG_EXPLAIN_BUILD
-#include "oracle_answer.h" // Mode A and the research builds: the answer this file fills
+#if defined(OG_EXPLAIN_BUILD) || defined(FOOLISH_ORACLE_BUILD)
+#include "oracle_answer.h" // Mode A and the research builds: the answer this file fills;
+                           // both oracle modules: the verdicts (og_verdict_proven)
 #endif
 #include "../../../shared/c/rng.h"
 
@@ -634,6 +635,33 @@ static void og_ex_emit(const Game *g, int bot_idx, const LegalMoves *moves,
 enum { OG_EX_NONE_V = 2000001, OG_EX_UNKNOWN_V = 2000002, OG_EX_ILLEGAL_V = 2000003 };
 static _Thread_local int og_ex_solve_applied = 0;
 static _Thread_local int og_ex_verdict[600];
+#endif
+
+#if defined(OG_EXPLAIN_BUILD) || defined(FOOLISH_ORACLE_MT)
+// The probe's value for a move as an OG_VERDICT_*: a sentinel says why there is
+// no value, anything else IS one and its sign is the result.
+static int og_ex_kind(int val) {
+    if (val == OG_EX_UNKNOWN_V) return OG_VERDICT_UNKNOWN;
+    if (val == OG_EX_ILLEGAL_V) return OG_VERDICT_ILLEGAL;
+    if (val == OG_EX_NONE_V) return OG_VERDICT_NONE;
+    return val > 0 ? OG_VERDICT_WIN : val < 0 ? OG_VERDICT_LOSS : OG_VERDICT_DRAW;
+}
+#endif
+
+#ifdef FOOLISH_ORACLE_BUILD
+// THE ORACLE SCORES EVERY ROW. A bot that holds a proven win takes it and
+// stops thinking; the Oracle's job is the rows, not the move. So it takes that
+// shortcut only when the probe proved every legal move, and otherwise runs the
+// Monte Carlo too, or a row the probe could not prove would never get a score.
+// The probe stops short on a cyclic endgame however large its budget
+// (c/ENDGAME_CYCLES.md), so waiting for it is not a way to get one.
+static bool og_ex_every_move_proven(int n) {
+    const int cap = (int)(sizeof(og_ex_verdict) / sizeof(og_ex_verdict[0]));
+    if (!og_ex_solve_applied || n > cap) return false;
+    for (int i = 0; i < n; i++)
+        if (!og_verdict_proven(og_ex_kind(og_ex_verdict[i]))) return false;
+    return true;
+}
 #endif
 
 // ---------- root endgame solve (win take + loss avoid) ---------------------
@@ -1418,13 +1446,8 @@ static void og_ans_row(OgAnswerRow *r, const LegalMove *m, int trump) {
 // The probe's value for a move, as a verdict: a sentinel says why there is no
 // value, anything else IS one and its sign is the result.
 static void og_ans_verdict(OgAnswerRow *r, int val) {
-    if (val == OG_EX_UNKNOWN_V) r->verdict = OG_VERDICT_UNKNOWN;
-    else if (val == OG_EX_ILLEGAL_V) r->verdict = OG_VERDICT_ILLEGAL;
-    else if (val == OG_EX_NONE_V) r->verdict = OG_VERDICT_NONE;
-    else {
-        r->has_verdict_val = true; r->verdict_val = val;
-        r->verdict = (val > 0) ? OG_VERDICT_WIN : (val < 0) ? OG_VERDICT_LOSS : OG_VERDICT_DRAW;
-    }
+    r->verdict = (uint8_t)og_ex_kind(val);
+    if (og_verdict_proven(r->verdict)) { r->has_verdict_val = true; r->verdict_val = val; }
 }
 
 #ifndef CD_WASM_OVERLAY
@@ -2170,6 +2193,9 @@ static int octogen_choose_impl(const Game *g, int bot_idx,
     og_verdicts_reset();
     int solved = og_no_solve ? -1
                : og_try_endgame_solve(g, bot_idx, moves, &B, forced_loss, &n_safe);
+#ifdef FOOLISH_ORACLE_BUILD
+    if (solved >= 0 && !og_ex_every_move_proven(moves->n)) solved = -1;
+#endif
     if (solved >= 0) {
         og_publish_win(g, bot_idx, moves, &B, forced_loss, solved);
         game_rng_set(saved_rng);

@@ -133,7 +133,6 @@ export interface OracleCandPaths {
 export type WorkerToMain =
     | { t: 'ready' }
     | { t: 'batch'; decisionId: string; record: OracleRecord; batchMs: number; gen: number }
-    | { t: 'exact'; decisionId: string; gen: number }
     | { t: 'forced'; decisionId: string; gen: number }
     | { t: 'empty'; decisionId: string; gen: number }
     | { t: 'error'; decisionId: string; gen: number; message: string };
@@ -343,5 +342,6 @@ export interface OracleRanker {
 /** What the ranking needs of the table: the tax gate, the seats and how many
  *  are already out (the places the mover can still finish in). */
 export type OracleTable = Pick<OracleJob, 'deckAlive' | 'numPlayers' | 'eliminations'>;
-/** The rows in display order, and whether the numbers shown have converged. */
-export interface OracleRanked { rows: OracleCandidate[]; converged: boolean }
+/** The rows in display order, whether the numbers shown have converged, and
+ *  whether every row's verdict is proven (the exact answer is whole). */
+export interface OracleRanked { rows: OracleCandidate[]; converged: boolean; solved: boolean }

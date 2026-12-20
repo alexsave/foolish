@@ -206,12 +206,15 @@ export class OracleMtSession {
      *  panel shows (c/src/oracle_rank.c). */
     converged(job: OracleJob): boolean { return this.ranked(job, false).converged; }
 
+    /** Every row proven by the exact solver: the only time the panel may say solved. */
+    solved(job: OracleJob): boolean { return this.ranked(job, false).solved; }
+
     private ranked(job: OracleJob, exact: boolean): OracleRanked {
         const ex = this.ex;
-        if (!ex) return { rows: [], converged: false };
+        if (!ex) return { rows: [], converged: false, solved: false };
         const trump = job.powerSuit;
         const at = ex.wasm_mt_candidates();      // the published table's copy, 0 until published
-        if (at <= 0) return { rows: [], converged: false };
+        if (at <= 0) return { rows: [], converged: false, solved: false };
         const table = readOgMtCandidates(memOf(this.memory!.buffer), at).cand;
         const chosen = ex.wasm_mt_chosen();
         const out: OracleCandidate[] = [];

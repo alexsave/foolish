@@ -142,8 +142,9 @@ export class OracleModeBController {
             return;
         }
 
-        // exact endgame: if the solver proved a win/loss, stop immediately (§8b.5).
-        if (this.session.hasProof()) {
+        // exact endgame: stop once the solver proved EVERY row (§8b.5). A proven
+        // row beside a '?' is not solved, and the threads keep scoring the '?'.
+        if (this.session.solved(this.job!)) {
             this.status = 'exact';
             this.session.stop();
             this.publish();
