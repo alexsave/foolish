@@ -23,7 +23,7 @@ class Kit:
     def __init__(self, row, story, facts):
         """row is the scene of story.py."""
         self.s, self.story, self.facts, self.k = row, story, facts, getattr(row, "k", None)
-        self._one, self._dolls, self.t = {}, {}, 0.0
+        self._one, self._dolls, self._under, self.t = {}, {}, [], 0.0
         s, e = self._border("start"), self._border("end")
         self.k0 = s[1] if s[0] == "handover" else None      # the build of the scene before, at a handover
         for b in (s, e):
@@ -174,7 +174,7 @@ class Kit:
 
     # ------------------------------------------------------------ the stage
     def _reset(self):
-        self._faces, self._cam = [], None
+        self._faces, self._cam, self._tag = [], None, {}
         self._st = dict(k=self.k, rig=0.0 if self.k is None else float(self.k), open=0.0, hover=0.0, s=1.0, sq=1.0, yaw=None, top=None, top_rot=None, neck=None, show=True, past=True, air=None, gain=1.0, light={}, heights=None, beads=True, on=False, floor=True, dust=True)
 
     def stage(self, t, **kw):
@@ -257,6 +257,11 @@ class Kit:
             up = actor.chain(e.parent).to_quaternion().inverted() if e.parent else inv
             # Z to the camera, with the camera's own up, so that lettering stands straight.
             e.rotation_quaternion = up @ d.to_track_quat("Z", "Y") @ Euler(spin).to_quaternion() if e.type != "FONT" else up @ cam.CAM.rotation_quaternion @ Euler(spin).to_quaternion()
+        # The plate of a card keeps its face to the camera and rides under the card, also while the card turns.
+        view = inv @ cam.CAM.rotation_quaternion
+        for n, e, root in self._under:
+            x = self._tag.get(n, 1.0); s = e.scale.x; on = state.wanted(e) and x > 1e-3; state.vis(root, on)
+            if on: root.location = e.location + view @ Vector((0, -.56 * s, .05 * s)); root.rotation_quaternion = view @ Euler((-math.pi / 2, 0, 0)).to_quaternion(); root.scale = (s * x,) * 3
         for a in state.ACTORS.values():
             show = None
             for t0, root in a.plates:
@@ -307,6 +312,10 @@ class Kit:
         """Names (or their beginnings) whose plates the scene makes itself, as kit.own_plates("stack"). Call in build()."""
         self._own = getattr(self, "_own", ()) + starts
 
+    def tag_size(self, name, x):
+        """The size of the plate of a card in this frame, 1 to 0. Call it in pose() to take the plate away."""
+        self._tag[state.canon(name)] = x
+
     def make_plates(self):
         """The plates of story.py, in film order: an object keeps the last plate that it got, in this scene or before.
         The plate of a doll goes 2.5 s before the end of its scene, so that a used doll stands clean on the spiral."""
@@ -325,10 +334,12 @@ class Kit:
         for n, l in text.items():       # a doll, a card, or an object that the scene named
             o = self.obj(n); e = getattr(o, "e", o)
             if isinstance(o, actor.Actor): [o.make_plate(t0, s) for t0, s in l]; continue
-            root = mesh.empty(n + " plates", e); kw = dict(plate_at=(0, -.62, 0), lsize=.2)
+            # obj() gives the bare root of a card, not its Card, so the test is on the root.
+            card = any(isinstance(c, cards.Card) and c.e is e for c in self._one.values())
+            root = mesh.empty(n + " plates", RIG if card else e); kw = dict(plate_at=(0, -.62, 0), lsize=.2)
             if n.startswith("doll "):
                 kw = dict(plate_at=(0, -1.18, 0), lsize=.115, tilt=.3)
                 if self._border("end")[0] == "handover": self.leaving.append(root)
-            if isinstance(o, cards.Card): kw = dict(plate_at=(0, 0, -.50), lsize=.11); root.rotation_euler = (-math.pi / 2, 0, 0)       # it hangs under the face of the card
-            a = actor.Actor(n + " plates", e=root, **kw); root.rotation_euler = (-math.pi / 2, 0, 0) if isinstance(o, cards.Card) else (0, 0, 0)
+            if card: kw = dict(plate_at=(0, 0, 0), lsize=.13, tilt=1e-3); root.rotation_mode = "QUATERNION"; self._under.append((n, e, state.hidden(root)))       # finish() places it
+            a = actor.Actor(n + " plates", e=root, **kw)
             for t0, s in l: a.make_plate(t0, s)

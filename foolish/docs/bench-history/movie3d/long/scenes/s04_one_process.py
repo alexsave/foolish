@@ -13,14 +13,17 @@ TILT = .5                       # the tip of the tray, radians
 FALL, FLIGHT = .45, 1.2         # a board drops in 0.45 s and flies to phone B in 1.2 s
 FIRST_TICK = 19.8               # row marks["first_tick"]
 SLOTS = [(0, -.05), (.13, -.05), (-.13, -.05), (.0, .06), (.13, .06), (-.13, .06), (.24, .0), (-.24, .0)]
+NEAR = Vector((2.75, -.45, 0))     # phone B in the wide shot
+SHOTS = [(6.3, -8, 26, 7.4, (-1.7, -1.1, .8), 34),               # the card leaves phone A in the frame
+         (19.0, -12, 22, 3.7, (.2, .2, 1.27), 42), (27.0, -12, 22, 3.7, (.2, .2, 1.27), 42), (29.0, 5, 25, 5.3, (1.2, -.2, 1.2), 38), (39.0, 5, 25, 5.1, (1.2, -.2, 1.2), 38)]     # in place of the keys of the row
 BH = .66 * .24                   # the height of a board in the tray, rig units
 
 
 def build(k):
-    global kit, st, table, clock, tray, hero, swarm, flights, boards, answer, sched, tips, pend, hand, tfelt, game, tilt_parts, trips
+    global keys, home, kit, st, table, clock, tray, hero, swarm, flights, boards, answer, sched, tips, pend, hand, tfelt, game, tilt_parts, trips
     kit = k
     mats, mesh = kit.mats, kit.mesh
-    from kit.mats import FELT, GOLD, INK, WOOD, hexc, mat
+    from kit.mats import CREAM, GOLD, INK, RED, WOOD, hexc, mat
     from kit.mesh import ball, box, empty, lathe, obj, ring
     st = kit.machine("stage")
     hero = kit.hero(); kit.phone("A"); kit.phone("B")
@@ -38,19 +41,22 @@ def build(k):
         o = obj("gc", kit.cards.small(c), game, loc=(-.2 + i * .1, .05 * math.sin(i * 2.1), .362 + i * .001)); o.scale = (.8,) * 3; o.rotation_euler = (0, 0, .35 * math.sin(i * 1.7))
 
     # the wall clock: a case, a face with a hand, and a pendulum behind a small window
-    clock = kit.actor("clock", (.25, .50, .05), port=(0, -.2, .86), centre=(0, -.3, .55), parent=st.e, lsize=.10, plate_at=(0, -.36, 1.35), tilt=.2)
+    clock = kit.actor("clock", (.25, .50, .05), port=(0, -.2, .86), centre=(0, -.3, .55), parent=st.e, lsize=.115, plate_at=(0, -.17, .0), tilt=1e-3)
     c = clock.e
-    box("cb", .96, .30, .07, c, WOOD, (0, 0, 0), .02)
+    box("cb", .96, .30, .17, c, WOOD, (0, 0, 0), .02)          # the plate "1 s timer" is on the front of this block
     box("cl", .74, .22, .44, c, WOOD, (0, 0, .07), .02)
-    box("cw", .50, .01, .32, c, INK, (0, -.112, .12), .004); box("cwf", .56, .008, .38, c, GOLD, (0, -.108, .09), .004)
+    box("cw", .52, .01, .25, c, CREAM, (0, -.112, .205), .004); box("cwf", .57, .008, .30, c, GOLD, (0, -.108, .18), .004)
     box("cu", .86, .22, .88, c, WOOD, (0, 0, .50), .03)
     ring("cr2", .45, .02, c, GOLD, (0, -.12, .94), (math.pi / 2, 0, 0))
     hand = kit.props.clock(c, .40, (0, -.115, .94), INK)
-    pend = empty("pendulum", c); pend.location = (0, -.12, .44)
-    box("prod", .016, .012, .30, pend, GOLD, (0, 0, -.30), 0); lathe("pbob", [(1e-4, -.02), (.07, -.02), (.075, 0), (.07, .02), (1e-4, .02)], pend, [GOLD], (0, 0, -.33), 24).rotation_euler = (math.pi / 2, 0, 0)
+    for o in hand.parent.children:                             # a pale face with dark marks, so that the red hand reads
+        if o.name.startswith("cf"): o.data.materials[0] = CREAM
+        if o.name.startswith("ct"): o.data.materials[0] = INK; o.scale = (2.0, 1.35, 1)
+    pend = empty("pendulum", c); pend.location = (0, -.125, .45)
+    box("prod", .018, .010, .17, pend, INK, (0, 0, -.17), 0); lathe("pbob", [(1e-4, -.012), (.045, -.012), (.05, 0), (.045, .012), (1e-4, .012)], pend, [RED], (0, -.004, -.18), 24).rotation_euler = (math.pi / 2, 0, 0)
 
     # the out-tray under the clock face
-    tray = kit.actor("tray", (.30, -.22, .05), port=(0, 0, .14), centre=(0, 0, .1), parent=st.e)
+    tray = kit.actor("tray", (.30, -.32, .05), port=(0, 0, .14), centre=(0, 0, .1), parent=st.e)
     tilt_parts = empty("trayplate", tray.e)
     box("tp", .76, .40, .025, tilt_parts, WOOD, (0, 0, 0), .008); box("tpg", .78, .42, .012, tilt_parts, GOLD, (0, 0, -.012), .004)
     box("tw", .76, .02, .09, tilt_parts, GOLD, (0, .20, 0), .006); box("tl", .02, .40, .09, tilt_parts, GOLD, (-.38, 0, 0), .006)
@@ -68,7 +74,7 @@ def build(k):
     rr = kit.nrng("m0 boards"); drops = [18.5, 19.9, 20.25]; t = 21.3
     while t < 29.9: drops.append(t); t += float(rr.uniform(.3, .8))
     t = 30.0
-    while t < 39.3: drops.append(t); t += .24
+    while t < 37.3: drops.append(t); t += .24           # the last boards reach phone B at 39.1 s, before the camera moves on
     sched, taken = [], {}
     for i, d in enumerate(drops):
         land = d + FALL; n = math.ceil((land - FIRST_TICK) / 1.0 - 1e-9); leave = FIRST_TICK + n
@@ -79,13 +85,15 @@ def build(k):
         for b in sched:
             if b["i"] > a["i"] and b["pool"] == a["pool"]: assert b["d"] >= a["arrive"], f"pool board {a['pool']} is not free"
     tips = sorted({a["leave"] for a in sched})
-    port_b = kit.port("phoneB")
+    # In the close shots phone B goes to a place near the doll, out of the frame; so the wide shot can stand closer. It goes home before the card.
+    home = kit.phone("B").loc.copy(); port_b = kit.port("phoneB") - home + NEAR
+    keys = [x for x in kit.s.keys if x[0] != 6 and not 17.5 < x[0] < 40] + [type(kit.s.keys[0])(*x) for x in SHOTS]; keys.sort(key=lambda x: x[0])
     cen = kit.place("tray")
     for a in sched:
         p0 = tray_pos(cen, a["slot"], TILT); a["path"] = kit.paths.Path(p0, port_b, lift=.3)
     # POST /attack, the answer, the board for seat B: low arcs, so that no flight crosses the text zones
     inside = Vector((0, -.2, 1.6))             # the card stops above the chest of the doll, then drops to the table
-    trips = [kit.trip(h.frm, inside if i == 0 else h.to, h.via or (), back=False, color="gold", lift=lf, t0=h.t0, t1=h.t1, hop=h) for i, (h, lf) in enumerate(zip(kit.s.demo, (.52, .5, .3)))]
+    trips = [kit.trip(h.frm, inside if i == 0 else port_b if h.to == "phoneB" else h.to, h.via or (), back=False, color="gold", lift=lf, t0=h.t0, t1=h.t1, hop=h) for i, (h, lf) in enumerate(zip(kit.s.demo, (.52, .5, .3)))]
     for b in boards + [answer]:
         todo = [b.e]
         while todo: x = todo.pop(); kit.rest.GHOSTLY.add(x.name); todo += x.children      # a tile does not hide the tray from gate G3
@@ -120,9 +128,8 @@ def pose(t):
     ring_ = kit.ring_down(t - row.marks["restart"], 34.0, 4.5) if row.marks["restart"] <= t < row.marks["restart"] + 2 else 0.0
     kit.stage(t, open=op, yaw=7 * ring_, sq=1 - .04 * abs(ring_))
     kit.dress(0)
-    w = sm(seg(t, 27.5, 28.8)) * (1 - sm(seg(t, 33.0, 36.0)))               # keep phone B in the frame from 28.8 to 33 s
-    if w > 0:
-        az, el, dist, tg, mm = kit.keyed(t); kit.look(az, el, dist * (1 + .14 * w), tg + Vector((1.0, -.8, -.25)) * w, mm)
+    kit.look(*kit.keyed(t, keys))
+    near = sm(seg(t, 13.0, 16.0)) * (1 - sm(seg(t, 39.1, 40.2))); kit.phone("B").put(home.lerp(NEAR, near))
     st.place(op)
     table.put(); tray.put(); clock.put(s=.82)
     amp = sm(seg(t, 17.5, 18.3))
@@ -154,13 +161,14 @@ def pose(t):
     done_a = t >= 11.5
     ph.show(own=hand_a if t < 5.2 else hand_a[1:], other=6, table=["AH"] if done_a else [], glow=math.exp(-(t - 11.5) * 3.5) if done_a else None) if t < 40 else ph.show()
     hs = None
+    kit.tag_size("ace", 1 - sm(seg(t, 7.3, 7.7)))            # the plate goes before the card is in front of the table
     if row.hero[0] <= t:
         hide = (rs <= t < back) or t >= 39.6
         if t < 9.0: kit.fly(hero, [tin], t, s=.7, fade=9.4)
         else:
             top = Vector(kit.place("table")) + Vector((0, 0, .63 * .42 / 2 + .01))
             p = Vector((0, -.2, 1.6)).lerp(top, sm(seg(t, 9.0, 9.9)))
-            tin.draw(t, 9.4); kit.face(hero, p, (0, .55 * sm(seg(t, 9.0, 9.7)), 0), lerp(.8, .42, sm(seg(t, 9.0, 9.7))))
+            tin.draw(t, 9.4); kit.face(hero, p, (0, .55 * sm(seg(t, 9.0, 9.7)), 0), lerp(.8, .42, sm(seg(t, 9.0, 9.7))) * (1 - sm(seg(t, 39.2, 39.6))))
         if hide: kit.vis(hero, False)
         hero.studs([0, sm(seg(t, 9.8, 10.05)), .5 * sm(seg(t, 13.0, 13.25)), sm(seg(t, 21.4, 21.65))])
     # the answer: a copy of the board flies back to phone A
@@ -175,7 +183,7 @@ def pose(t):
         if t < a["d"] or t >= a["arrive"]: continue
         live.add(a["pool"])
         if t < a["land"]:
-            u = tt / FALL; p = tray_pos(cen, a["slot"], 0) + Vector((0, 0, .9 * (1 - u * u))); kit.face(b, p, (0, 0, .5 * (1 - u)), .24)
+            u = tt / FALL; p = tray_pos(cen, a["slot"], 0) + Vector((0, 0, .38 * (1 - u * u))); kit.face(b, p, (0, 0, .5 * (1 - u)), .24)
         elif t < a["leave"] + .1:
             kit.face(b, tray_pos(cen, a["slot"], tip(t)), (0, 0, 0), .24)
         else:

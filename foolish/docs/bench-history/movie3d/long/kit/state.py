@@ -36,6 +36,11 @@ def vis(o, on):
     _want[getattr(o, "e", o).name] = bool(on)
 
 
+def wanted(o):
+    """During the pose: is this object set to be in sight? finish() has not run yet."""
+    n = getattr(o, "e", o).name; return _want.get(n, n not in HIDDEN)
+
+
 def shown(o):
     """After finish(): is this object in the render?"""
     return not getattr(o, "e", o).hide_render
