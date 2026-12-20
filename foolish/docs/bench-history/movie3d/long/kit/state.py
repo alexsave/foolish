@@ -140,12 +140,17 @@ def digest():
     h = hashlib.md5(); bpy.context.view_layer.update(); shapes = set(); sc = bpy.context.scene
     for o in sorted((o for o in D.objects if not o.hide_render), key=lambda o: o.name):
         h.update(o.name.encode()); h.update(np.array(o.matrix_world, dtype=np.float32).tobytes())
+        _props(o, h)
+        for sl in o.material_slots: h.update(f"{sl.link}:{sl.material.name if sl.material else '-'};".encode())
         for m in o.modifiers: _props(m, h)
         if o.data: shapes.add(o.data)
     for c in sorted(shapes, key=lambda c: (c.bl_rna.identifier, c.name)):
         h.update(c.name.encode()); _props(c, h)
         if isinstance(c, bpy.types.Mesh):
             v = np.empty(len(c.vertices) * 3, np.float32); c.vertices.foreach_get("co", v); h.update(v.tobytes())
+            if c.shape_keys:
+                for kb in c.shape_keys.key_blocks:
+                    v = np.empty(len(kb.data) * 3, np.float32); kb.data.foreach_get("co", v); h.update(kb.name.encode()); _props(kb, h); h.update(v.tobytes())
             for a in c.attributes:
                 f, n, ty = {"FLOAT": ("value", 1, np.float32), "INT": ("value", 1, np.int32), "FLOAT_VECTOR": ("vector", 3, np.float32)}.get(a.data_type, (None, 0, None))
                 if f and a.name != "position": v = np.empty(len(a.data) * n, ty); a.data.foreach_get(f, v); h.update(v.tobytes())
