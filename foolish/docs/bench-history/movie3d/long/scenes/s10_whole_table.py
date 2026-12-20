@@ -58,17 +58,17 @@ def keys(row):
     """Own keys for the close shots; the hero move, the build card and the border keep the keys of story.py."""
     K = {k.t: tuple(k) for k in row.keys}; H = row.keys[0][1:]
     return [(0, *H), (1.5, *H), (3.0, 6, 31, 3.35, (0, -.10, 1.12), 42), (5.4, 4, 31, 3.25, (0, -.10, 1.12), 42), (8.8, 1, 30, 3.7, (0, 0, 1.22), 42), (11.2, 0, 30, 3.7, (0, 0, 1.22), 42),
-            (13.4, 4, 33, 2.55, (2.82, 1.20, .56), 38), (17.4, 8, 33, 2.45, (2.82, 1.20, .56), 38), (19.2, 6, 30, 3.9, (0, 0, 1.36), 42), (23.2, 4, 30, 3.9, (0, 0, 1.36), 42)] + [tower_key(five.rest_key(k)) for t, k in sorted(K.items()) if t > 24]
+            (13.4, 4, 33, 3.1, (2.86, 1.20, .62), 38), (17.4, 8, 33, 3.0, (2.86, 1.20, .62), 38), (19.2, 6, 30, 3.9, (0, 0, 1.36), 42), (23.2, 4, 30, 3.9, (0, 0, 1.36), 42)] + [tower_key(five.rest_key(k)) for t, k in sorted(K.items()) if t > 24]
 
 
 def build(k):
-    global kit, K, shade, sign, seed, felt, paper, brass, hero, outs, parts, block, sheets, slip, token, wire, beads, zs, move, deliver, queue, hot, hotdial, QN, releases
+    global kit, K, shade, sign, other, seed, felt, paper, brass, hero, outs, parts, block, sheets, slip, token, wire, beads, zs, move, deliver, queue, hot, hotdial, QN, releases
     kit = k; kit.obj_ = kit.mesh.obj; kit.own_plates("seed", "table"); row = kit.s; M = kit.mats; V = kit.Vector; K = keys(row); hero = kit.hero(); seed = kit.seed(); felt = five.desk(kit)
     kit.lathe("pl", [(1e-4, 0), (.27, 0), (.28, .015), (.27, .03), (.25, .075), (.26, .095), (.25, .105), (1e-4, .105)], felt.e, [M.RED], (0, STAND[1], .022), 56); kit.ring("pr", .255, .008, felt.e, M.GOLD, (0, STAND[1], .118), n=56)
     paper = Table(kit, "paper table", town.PAPER, M.CREAM, town.PAPER, True); brass = Table(kit, "table", five.brass(kit), M.GOLD, town.DEEP, False)
     for o in paper.a.e.children_recursive:
         if o.type != "EMPTY": town.no_rim(o)
-    shade = five.Shade(kit); sign = five.own_tag(kit, "postgres")
+    shade = [five.Shade(kit), five.Shade(kit, .7, "NUM1")]; sign = five.own_tag(kit, "postgres"); other = five.own_tag(kit, "postgrest")
     # the four things of one pass
     outs = kit.actor("outputs"); parts = {}
     a = kit.actor("output_state", parent=outs.e, lsize=.075, plate_at=(0, -.10, -.40), tilt=.45); brick(a.e); parts["output_state"] = a
@@ -108,8 +108,8 @@ def tower_line(row):
 def pose(t):
     sg, sm, outb, inc, lerp = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp; V = kit.Vector; row = kit.s
     op = sm(sg(t, 1.6, 2.9)) * (1 - sm(sg(t, 39.6, 41.0))); low = sm(sg(t, 11.6, 13.0)) * (1 - sm(sg(t, 17.6, 18.8))) + sm(sg(t, 23.2, 24.4)) * (1 - sm(sg(t, 30.8, 32.2))); dim = kit.span(t, 8.0, 11.8, .8, .6)
-    kit.stage(t, light=dict(key=1 - .30 * dim, fill=1 - .4 * dim, cool=1 - .25 * dim), **five.lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); shade.pose(t, v[4]); kit.dress(5 if t < move.commit else 6)
-    sign.put(s=1 - sm(sg(t, 26.0, 26.4)) * (1 - sm(sg(t, 31.0, 31.5))))          # the second number stands there
+    kit.stage(t, light=dict(key=1 - .30 * dim, fill=1 - .4 * dim, cool=1 - .25 * dim), **five.lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); [x.pose(t, v[4]) for x in shade]; kit.dress(5 if t < move.commit else 6)
+    other.put(); sign.put(s=1 - sm(sg(t, 26.0, 26.4)) * (1 - sm(sg(t, 31.0, 31.5))))          # the second number stands there
     hero_on = move.t0 - .3 < t < 31.0
     if op > .02: felt.put()
     if op > .02 and not hero_on and not 5.2 < t < 12.6 and not 18 < t < 24 and t < 31: seed.put(STAND, (0, 0, 0), SEED)
@@ -157,13 +157,13 @@ def tilt(e, s):
 
 def drum(t):
     """The drawer "games": the paper leaves, and one brass block goes in."""
-    sg, sm, outb, inc, lerp, V = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp, kit.Vector; pg = kit.town("postgres"); land = 14.0; pull = sm(sg(t, 12.5, 13.1)) * (1 - sm(sg(t, 16.7, 17.3))); pg.drawer(DRAWER, pull * 1.15)
+    sg, sm, outb, inc, lerp, V = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp, kit.Vector; pg = kit.town("postgres"); land = 14.0; pull = sm(sg(t, 12.5, 13.1)) * (1 - sm(sg(t, 15.9, 16.5))); pg.drawer(DRAWER, pull * 1.15)
     a = pg.slots[DRAWER][0]; at = pg.drawer_at(DRAWER, 1.15) + V((-math.sin(a) * .13, math.cos(a) * .13, .065))
     for i, (o, dx, dy, spin, w) in enumerate(sheets):
         x = sg(t, 12.75 + .11 * i, 12.75 + .11 * i + w); on = 0 < x < 1; kit.vis(o, on)
         if on: o.location = at + V(((dx - .7) * x, (dy - .6) * x, 1.5 * x ** .8 - .2 * x * x)); o.rotation_euler = (.5 * x + .5 * math.sin(x * 6 + i), .5 * math.sin(x * 5 + dx * 9), a + spin * x); s = outb(sg(x, 0, .15)) * (1 - inc(sg(x, .7, 1))); o.scale = (max(s, 1e-3),) * 3
-    x = sg(t, 12.6, land); q = 1 - .10 * math.exp(-(t - land) * 10) * math.cos((t - land) * 22) if t > land else 1; down = sm(sg(t, 16.0, 16.5)); p = V((2.1, -.4, 1.5)).lerp(at, sm(x)) + V((0, 0, .45 * (1 - x) * kit.bump(x))); slide = V((-math.sin(a), math.cos(a), 0)) * .30 * sm(sg(t, 16.7, 17.3))
-    if 12.6 < t < 17.2: block.put(p + slide + V((0, 0, -.09 * down)), (0, 0, 0)); block.body.rotation_euler = (0, 0, a + TAU * (1 - sm(x))); block.body.scale = (1 / q ** .5, 1 / q ** .5, q * (1 - .5 * down))
+    x = sg(t, 12.6, land); q = 1 - .10 * math.exp(-(t - land) * 10) * math.cos((t - land) * 22) if t > land else 1; down = sm(sg(t, 15.3, 15.8)); p = V((2.1, -.4, 1.5)).lerp(at, sm(x)) + V((0, 0, .45 * (1 - x) * kit.bump(x))); slide = V((-math.sin(a), math.cos(a), 0)) * .30 * sm(sg(t, 15.9, 16.5))
+    if 12.6 < t < 16.45: block.put(p + slide + V((0, 0, -.09 * down)), (0, 0, 0)); block.body.rotation_euler = (0, 0, a + TAU * (1 - sm(x))); block.body.scale = (1 / q ** .5, 1 / q ** .5, q * (1 - .5 * down))
     pg.glow(kit.span(t, land, 17.6, .2, .6) * .6)
 
 

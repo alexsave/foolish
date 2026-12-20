@@ -171,14 +171,16 @@ class Shade:
     It hangs in front of the camera. It comes and goes with the title, so the border frames do not have it."""
     X0, X1, Y0, Y1, D = -8.4, 2.4, 1.3, 4.8, .10           # in lettering units; D is the distance from the camera
 
-    def __init__(self, kit, deep=.80):
-        self.kit, self.deep = kit, deep; T = [x for x in kit.s.texts if x.zone == "TITLE"]; self.t0, self.t1 = T[0].t0, T[0].t1
+    def __init__(self, kit, deep=.80, zone="TITLE"):
+        self.kit, self.deep = kit, deep; T = [x for x in kit.s.texts if x.zone == zone]; self.t0, self.t1 = T[0].t0, T[0].t1
+        if zone == "NUM1": self.X0, self.X1 = 8.4, 2.6             # the same shade in the other corner, behind the first number
         m = kit.mats.mat("title shade", (0, 0, 0), 0, 1); m.surface_render_method = "BLENDED"; nt = m.node_tree; nd, ln = nt.nodes, nt.links; p = nd["Principled BSDF"]; p.inputs["Specular IOR Level"].default_value = 0; p.inputs["Alpha"].default_value = .1
         uv = nd.new("ShaderNodeUVMap"); sp = nd.new("ShaderNodeSeparateXYZ"); ln.new(uv.outputs[0], sp.inputs[0]); self.dial = nd.new("ShaderNodeValue"); self.dial.outputs[0].default_value = 0; out = self.dial.outputs[0]
         for i, (a, b) in enumerate(((1, .42), (0, .42))):           # full in the corner, nothing at the right and the lower edge
             r = nd.new("ShaderNodeMapRange"); r.interpolation_type = "SMOOTHSTEP"; r.inputs[1].default_value, r.inputs[2].default_value = a, b; ln.new(sp.outputs[i], r.inputs[0]); x = nd.new("ShaderNodeMath"); x.operation = "MULTIPLY"; ln.new(out, x.inputs[0]); ln.new(r.outputs[0], x.inputs[1]); out = x.outputs[0]
-        ln.new(out, p.inputs["Alpha"]); me = bpy.data.meshes.new("title shade"); me.from_pydata([(self.X0, self.Y0, 0), (self.X1, self.Y0, 0), (self.X1, self.Y1, 0), (self.X0, self.Y1, 0)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new(name="UVMap").data
-        for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): u[i].uv = q
+        ln.new(out, p.inputs["Alpha"]); me = bpy.data.meshes.new("title shade"); me.from_pydata([(self.X0, self.Y0, 0), (self.X1, self.Y0, 0), (self.X1, self.Y1, 0), (self.X0, self.Y1, 0)], [], [(0, 1, 2, 3) if self.X0 < self.X1 else (3, 2, 1, 0)]); u = me.uv_layers.new(name="UVMap").data
+        corner = ((0, 0), (1, 0), (1, 1), (0, 1))
+        for x in me.loops: u[x.index].uv = corner[x.vertex_index]
         self.e = kit.hidden(kit.mesh.obj("title shade", me, cam.CAM, [m])); self.e.visible_shadow = False; kit.rest.GHOSTLY.add(self.e.name)
 
     def pose(self, t, mm):
@@ -265,6 +267,7 @@ class Rack:
 def rest_key(k):
     """The key of story.py. Beside the build card the stage goes a little more to the left, so that phone B is clear of the card, and lower,
     so that the faces on the spiral are under the title."""
+    if tuple(k[4]) == (.3, .2, .6): k = (*k[:3], 9.5, (.3, .2, .30), k[5])           # the town from above, with the faces over the title
     left = tuple(k[4]) == (2.4, .2, .6); t = k[0] - .6 * (left and k[0] < 42); return (t, *k[1:4], (2.62, .2, 1.30), k[5]) if left else (k[0] - .6 * (k[0] > 38), *k[1:]) if k[0] < 40 else tuple(k)
 
 
@@ -276,11 +279,12 @@ def keys(row):
 
 
 def build(k):
-    global kit, K, M, shade, sign, tag, scroll, blade, tray, blocks, three, book, seed, felt, halo, hero, frames, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
+    global kit, K, M, shade, sign, tag, scroll, blade, tray, blocks, three, book, seed, felt, halo, hero, frames, vtag, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
     kit = k; row = kit.s; M = kit.mats; V = kit.Vector; T = kit.paths.Trip; K = keys(row); cut = row.marks["cut"]; hero = kit.hero()
     scroll = Scroll(kit); blade = knife(kit); book = rule_book(kit); seed = kit.seed(); felt = desk(kit)
     for o in book.e.children: town.no_rim(o)
-    sign = [own_tag(kit, n) for n in ("kong", "gotrue", "postgres")]; shade = Shade(kit); halo = kit.hidden(kit.ring("halo", .30, .010, kit.RIG, M.GLOW, n=64))
+    sign = [own_tag(kit, n) for n in ("kong", "gotrue", "postgres", "postgrest")]       # own_plates() takes the beginning of a name, so "postgres" takes the plate of PostgREST too
+    shade = [Shade(kit), Shade(kit, .7, "NUM1")]; halo = kit.hidden(kit.ring("halo", .30, .010, kit.RIG, M.GLOW, n=64))
     # the 11 bytes on their tray; the last three are the move
     blocks = kit.blocks("m5_request", plates=False, color=brass(kit)); kit.own_plates("seed", "table"); tag = kernel_tag(kit, (.44, -.22, DESK)); kit.name("blocks", blocks); e = blocks.e; w = blocks.width
     kit.box("ty", w + .12, .16, .030, e, M.INK, (0, 0, -.034), .010); kit.box("tg", w + .15, .19, .018, e, M.GOLD, (0, 0, -.040), .008)
@@ -290,6 +294,7 @@ def build(k):
         h = blocks.homes[8 + i]; part = kit.actor(key, parent=e, lsize=.042, plate_at=(h.x + dx, -.135, -.155), tilt=.35)
         town.wire("lead", [(h.x, -.034, .004), (h.x, -.102, -.018), (h.x + dx * .8, -.132, -.088)], .004, part.e, M.GOLD)
     # the boards that each commit stores, and the bells that they ring
+    kit.own_plates("frames"); vtag = kit.actor("views tag", lsize=.17, plate_at=(0, 0, 0), tilt=.45); vtag.make_plate(-1e9, next(p.text for p in kit.s.plates if p.obj == "frames"))
     frames = kit.actor("frames", lsize=.085, plate_at=(0, -.06, -.52), tilt=.45); frames.e.rotation_mode = "QUATERNION"; pair = [seat_board(kit, "view " + w, w, frames.e) for w in "AB"]
     for b, x in zip(pair, (-.33, .33)): b.mine = V((x, 0, 0))
     rings = [26.4, 26.4, 26.4, 27.2, 27.7, 28.8, 29.3]; again = [36.4, 36.4, 36.4, 37.2, 37.6, 38.2, 38.5]
@@ -303,8 +308,9 @@ def build(k):
 def pose(t):
     sg, sm, outb, inc, lerp = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp; V = kit.Vector; row = kit.s; m = row.marks
     op = sm(sg(t, 12.2, 13.5)) * (1 - sm(sg(t, 39.2, 40.6))); low = sm(sg(t, 30.6, 31.9)); dim = kit.span(t, 14.0, 18.6, .9, 1.0)
-    kit.stage(t, light=dict(key=1 - .35 * dim, fill=1 - .5 * dim, cool=1 - .3 * dim), **lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); shade.pose(t, v[4])
+    kit.stage(t, light=dict(key=1 - .35 * dim, fill=1 - .5 * dim, cool=1 - .3 * dim), **lid(kit, op, low, t)); v = kit.keyed(t, K); kit.look(*v); [x.pose(t, v[4]) for x in shade]
     kit.dress(4 if t < move.commit else 5)
+    sign[3].put()
     for o, a, b in zip(sign, (30.9, 6.3, 32.9), (38.9, 12.3, 38.9)): o.put(s=1 - sm(sg(t, a, a + .4)) * (1 - sm(sg(t, b, b + .5))))         # lettering stands there
     if op > .02: felt.put(); tag.put(show=t < 24.6)
     if 1.5 < t < 13.6: bytes_(t)
@@ -323,7 +329,7 @@ def bytes_(t):
     if 2.0 < t < 13.6: kit.phone("A").show(own=HELD, glow=math.exp(-(t - 2.0) * 3.5))
     # the card pulls in three tugs, then it stops
     a = V(SLOT) + V((.12, -.02, 0)); b = V((B.x - .02, B.y, .98)); s = .74 * outb(sg(t, 1.95, 2.3)); x = .30 * sm(sg(t, 2.25, 2.85)) + .33 * sm(sg(t, 2.85, 3.5)) + .37 * sm(sg(t, 3.5, 4.2)); p = a.lerp(b, x); lean = -.10 * kit.bump(sg(t, 2.3, 4.3)); wait = V((-.80, -.20, 1.28))
-    if t > 6.2: s = lerp(.74, .47, sm(sg(t, 6.2, 7.2))); p = b.lerp(V((B.x + .02, B.y + .10, B.z + .275)), sm(sg(t, 6.2, 7.2)))
+    if t > 6.2: s = lerp(.74, .47, sm(sg(t, 6.2, 7.2))); p = b.lerp(V((B.x + .13, B.y + .10, B.z + .275)), sm(sg(t, 6.2, 7.2)))
     edge = p + V((-.17, 0, 0)) * (s / .74); f = sg(t, 12.0, 13.4)
     if f > 0: q = sm(f); p = p.lerp(wait, q) + V((.10, -.2, .10)) * kit.bump(q); s = lerp(s, .56, q)
     if t > 1.95: kit.face(hero, p + V((0, 0, .012 * math.sin(t * 2.4))), (0, TAU * sm(f), lean), s)
@@ -350,7 +356,7 @@ def kernel(t):
     # the kernel
     stand = V((0, .05, DESK)); first = V((-.22, .0, DESK)); x = sg(t, 14.0, land); out = m["stud_in_seed"]; q = 1.0
     if t > land: q = 1 - .16 * math.exp(-(t - land) * 7) * math.cos((t - land) * 17)
-    h = 2.3 * (1 - sm(x)) ** 1.35; p = first.lerp(stand, sm(sg(t, 17.2, 17.9))) + V((0, 0, h + .10 * kit.bump(sg(t, 17.2, 17.9)))); turn = -TAU * 1.5 * (1 - kit.smer(sg(t, 14.0, land + .15)))
+    h = 2.3 * (1 - sm(x)) ** 1.35; p = first.lerp(stand, sm(sg(t, 17.2, 17.9))) + V((0, 0, h + .10 * kit.bump(sg(t, 17.2, 17.9)))); p.x += .42 * (1 - sm(x)); turn = -TAU * 1.5 * (1 - kit.smer(sg(t, 14.0, land + .15)))
     if t > 19: r, sq = work(kit, t, out - .75, out - .12); turn += r
     else: sq = (1 / q ** .5, 1 / q ** .5, q)
     if t > 14.0: seed.put(p, (0, 0, turn), tuple(SEED * v for v in sq))
@@ -373,7 +379,8 @@ def stored(t):
     for tr in wires[:4]: tr.draw(t, 30.3)
     go = lambda p, s: (kit.face(frames, p, (0, 0, 0), s), [(setattr(b.e, "location", b.mine), kit.vis(b.e, True), setattr(b.e, "rotation_quaternion", (1, 0, 0, 0)), setattr(b.e, "scale", (.9, .9, .9))) for b in pair])
     if views.t0 < t < 26.75: x = sg(t, views.t0, 25.7); y = sg(t, 26.15, 26.7); go(views.path.at(.90 * sm(x) + .10 * inc(y)) + V((0, -.38, .06)) * kit.sm(sg(t, 24.5, 25.1)) * (1 - y), .95 * outb(sg(t, 24.5, 24.9)) * (1 - inc(y)))
-    elif bot.t0 < t < bot.t1: go(bot.at(t), .5 * outb(sg(t, bot.t0, bot.t0 + .15)) * (1 - inc(sg(t, bot.t1 - .15, bot.t1))))
+    if 24.9 < t < 27.6: vtag.put(views.path.at(.90) + V((0, -.55, -.50)), (0, 0, 0), outb(sg(t, 25.0, 25.35)) * (1 - inc(sg(t, 27.2, 27.5))))
+    if bot.t0 < t < bot.t1: go(bot.at(t), .5 * outb(sg(t, bot.t0, bot.t0 + .15)) * (1 - inc(sg(t, bot.t1 - .15, bot.t1))))
     if post.t0 < t < post.t1: kit.face(postchip, post.at(t), (0, 0, 0), outb(sg(t, post.t0, post.t0 + .2)) * (1 - inc(sg(t, post.t1 - .12, post.t1))))
     if 27.3 < t < 30.6: x = sg(t, bot.t0, bot.t1); token.fly((bot.at(t) if bot.on(t) else bot.path.at(1) if t >= bot.t1 else bot.path.at(0)) + V((0, -.15, .36)), .95 * outb(sg(t, 27.3, 27.6)) * (1 - sm(sg(t, 28.6, 29.0))))
     kit.town("postgres").glow(kit.span(t, 26.5, 27.4, .2, .4) + kit.span(t, 28.3, 29.2, .2, .4)); kit.town("bells").pull(kit.span(t, 26.28, 26.8, .12, .4)); rack.pose(t, outb(sg(t, 25.5, 25.9)) * (1 - sm(sg(t, 30.6, 31.1))) * 1.18, rings)
