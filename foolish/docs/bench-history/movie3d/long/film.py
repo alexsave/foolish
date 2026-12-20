@@ -25,7 +25,7 @@ def module(name):
 def scene_file(sid):
     """scenes/s07_number.py for S07; or a path to a file, for the tests."""
     if sid.endswith(".py"): return sid
-    f = sorted(glob.glob(os.path.join(HERE, "scenes", sid.lower() + "_*.py")))
+    f = sorted(glob.glob(os.path.join(os.environ.get("BH_SCENES", os.path.join(HERE, "scenes")), sid.lower() + "_*.py")))
     if len(f) != 1: raise SystemExit(f"{sid}: {len(f)} files fit scenes/{sid.lower()}_*.py")
     return f[0]
 

@@ -99,6 +99,6 @@ def plate(e, label, size=.2, loc=(0, -.62, 0), tilt=0.0, name=None):
 
 
 def width(t):
-    """The width of a text object in its own units."""
+    """The width of a text object in its own units. (t.dimensions also holds the scale of the parents.)"""
     bpy.context.view_layer.update()
-    return t.dimensions.x
+    return max(c[0] for c in t.bound_box) - min(c[0] for c in t.bound_box)

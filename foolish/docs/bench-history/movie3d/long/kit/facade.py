@@ -324,7 +324,9 @@ class Kit:
             o = self.obj(n); e = getattr(o, "e", o)
             if isinstance(o, actor.Actor): [o.make_plate(t0, s) for t0, s in l]; continue
             root = mesh.empty(n + " plates", e); kw = dict(plate_at=(0, -.62, 0), lsize=.2)
-            if isinstance(o, dolls.Doll): kw = dict(plate_at=(0, -1.18, 0), lsize=.115, tilt=.3); self.leaving.append(root) if self._border("end")[0] == "handover" else None
+            if n.startswith("doll "):
+                kw = dict(plate_at=(0, -1.18, 0), lsize=.115, tilt=.3)
+                if self._border("end")[0] == "handover": self.leaving.append(root)
             if isinstance(o, cards.Card): kw = dict(plate_at=(0, 0, -.50), lsize=.11); root.rotation_euler = (-math.pi / 2, 0, 0)       # it hangs under the face of the card
             a = actor.Actor(n + " plates", e=root, **kw); root.rotation_euler = (-math.pi / 2, 0, 0) if isinstance(o, cards.Card) else (0, 0, 0)
             for t0, s in l: a.make_plate(t0, s)
