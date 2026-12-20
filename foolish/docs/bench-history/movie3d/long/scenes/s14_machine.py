@@ -37,7 +37,7 @@ def build(k):
     global kit, st, P, hero, trips, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, sign, WK, track, S1, S2
     kit = k; mats, mesh = kit.mats, kit.mesh; P = kit.machine; st = P("stage"); st.make(10); WK = wheel_keys()
     old = kit._parts(9)
-    hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045, lift=.25) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
+    hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045, lift=.6) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
     gcards = [kit.card("QS", "g1", mats.GOLD), kit.card("7D", "g2", mats.BLUE)]; rcards = [kit.card("TH", "r1", mats.GOLD), kit.card("8S", "r2", mats.BLUE)]; ccards = [kit.card(c, "c" + c) for c in CYCLE]
     hid = kit.hidden
     ropes = []
@@ -184,7 +184,7 @@ def one_move(t):
         if t < 15.0 or t > 20.25: continue
         s = .30 * kit.outb(born); p = st.at(.16, .38, .55).lerp(home, kit.sm(born))
         if t > 18.2: u = kit.sm(kit.seg(t, 18.2, 18.5)); p = arc(home, seat + kit.Vector((.03 * (2 * i - 1), .03 + .02 * i, .02 + .02 * i)), u, .05)
-        if t >= 19.2: trips[i].draw(t, 20.6); p = trips[i].at(t); s = .30
+        if t >= 19.2: trips[i].draw(t, 20.6); p = trips[i].at(t); s = .30 * (1 - .55 * kit.sm(kit.seg(t, 19.3, 19.8)))
         kit.face(b, p, (0, 0, .08 - .16 * i), s)
     for f in trips[:2]:
         if 20.2 <= t: f.draw(t, 20.4)

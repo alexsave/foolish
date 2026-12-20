@@ -9,8 +9,8 @@ ID = "S16"
 TAU = math.tau
 SPOT, YAW = (2.35, -.75, 0), math.radians(-15)           # where the glass phone stands
 W, H, DEEP = .92, 1.62, .40                             # the glass case
-KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.4, (1.0, -.35, .88), 36), (7.5, 12, 25, 6.3, (1.0, -.35, .88), 36),
-        (9.5, -7, 13, 5.1, (2.41, -.75, .74), 46), (16.9, -4, 14, 4.7, (2.41, -.75, .76), 46), (18.4, 12, 25, 6.3, (1.0, -.35, .88), 36), (20.7, 12, 25, 6.3, (1.0, -.35, .88), 36),
+KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.4, (1.0, -.35, .63), 36), (7.5, 12, 25, 6.3, (1.0, -.35, .63), 36),
+        (9.5, -7, 13, 5.9, (2.41, -.75, .63), 46), (16.9, -4, 14, 5.5, (2.41, -.75, .65), 46), (18.4, 12, 25, 6.3, (1.0, -.35, .63), 36), (20.7, 12, 25, 6.3, (1.0, -.35, .63), 36),
         (22.2, 0, 15, 3.1, (0, -1.25, 1.0), 50), (24.7, 3, 15, 3.0, (0, -1.25, 1.0), 50), (26.4, -8, 34, 3.5, (0, -.04, 1.30), 42), (33.4, -4, 34, 3.5, (0, -.04, 1.30), 42),
         (34.9, 26, 30, 2.2, (.44, -.22, 1.16), 50), (37.0, 22, 30, 2.1, (.44, -.22, 1.16), 50), (38.3, -8, 34, 3.5, (0, -.04, 1.30), 42), (42.2, -6, 34, 3.5, (0, -.04, 1.30), 42),
         (43.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (49, -4, 13, 7.8, (.1, .3, 1.2), 33)]
@@ -110,7 +110,7 @@ def glass(t):
     on = 2.45 < t < 26.6
     phones[0].put().show()
     if t < 1.6 or t >= 26.6: phones[1].put().show(); return False
-    u = kit.smer(kit.seg(t, 1.6, 3.3)); p = phones[1].loc.lerp(V(SPOT), u) + V((0, 0, .22 * kit.bump(u))); turn = kit.lerp(phones[1].rot.z, YAW, u) + TAU * u
+    u = kit.smer(kit.seg(t, 1.6, 3.3)); p = phones[1].loc.lerp(V(SPOT), u) + V((0, 0, .22 * kit.bump(u))) + V((2.4, .5, 0)) * kit.inc(kit.seg(t, 20.75, 21.5)); turn = kit.lerp(phones[1].rot.z, YAW, u) + TAU * u
     if t < 2.45: s = kit.lerp(1, 1.22, u); phones[1].put(p, (phones[1].rot.x * (1 - u), 0, turn), s).show(); return False
     hit = bent(t - 4.98, 20, 6) * .05 + bent(t - 20.22, 20, 6) * .05; d = kit.lerp(.24, 1, kit.outb(kit.seg(t, 2.45, 3.4)))
     case.put(p, (-.10 * bent(t - 4.98, 13, 4.5) * (t > 4.98) - .10 * bent(t - 20.22, 13, 4.5) * (t > 20.22), 0, turn), (1 + hit, d * (1 + hit), 1 - hit))
@@ -137,11 +137,11 @@ def pushes(t):
         (frame if c < 10 else frame2).put(p, (math.pi / 2 - .06 - .25 * kit.bump(u), sway, YAW * v), s)
     if 2.4 < t < 3.85: ride(ridecard, t, 2.45, 3.7)
     if 11.35 <= t < 17.4:           # the chip stops beside the glass, and the move in it runs to the kernel
-        u = kit.sm(kit.seg(t, 11.4, 12.4)); s = kit.lerp(.3, 1.0, kit.sm(kit.seg(t, 11.4, 11.8))) * (1 + .12 * kit.bump(kit.seg(t, 12.3, 12.7))); out = 1 - kit.sm(kit.seg(t, 16.9, 17.3)); kit.face(chip, arc(hub, park, u, .34), (0, 0, .25 * kit.bump(u)), s * out)
+        u = kit.sm(kit.seg(t, 11.4, 12.4)); s = kit.lerp(.3, 1.0, kit.sm(kit.seg(t, 11.4, 11.8))) * (1 + .12 * kit.bump(kit.seg(t, 12.3, 12.7))); out = 1 - kit.sm(kit.seg(t, 16.9, 17.3)); kit.face(chip, arc(hub, park, u, -.16), (0, 0, .25 * kit.bump(u)), s * out)
         x = kit.seg(t, 12.4, 12.8)
         if 0 < x < 1: kit.vis(spark, True); spark.location = arc(park + V((.1, 0, 0)), in_case((0, -.20, .42)), kit.sm(x), .05); q = .6 + .5 * kit.bump(x); spark.scale = (q, q, q)
-    if 17.2 <= t < 20.4:
-        u = kit.sm(kit.seg(t, 17.3, 18.2)); dock = in_case((-.42, -DEEP / 2 - .16, .62)); kit.face(chip2, arc(hub, dock, u, .5), (0, 0, .25 * kit.bump(u)), kit.lerp(.3, .95, kit.sm(kit.seg(t, 17.3, 17.7))) * (1 - kit.sm(kit.seg(t, 20.0, 20.35))))
+    if 17.5 <= t < 20.4:
+        u = kit.sm(kit.seg(t, 17.5, 18.35)); dock = in_case((-.42, -DEEP / 2 - .16, .62)); kit.face(chip2, arc(hub, dock, u, .5), (0, 0, .25 * kit.bump(u)), kit.lerp(.3, .95, kit.sm(kit.seg(t, 17.5, 17.9))) * (1 - kit.sm(kit.seg(t, 20.0, 20.35))))
 
 
 def ride(card, t, a, b, s=.34):
@@ -172,7 +172,7 @@ def check(t):
 def compare(t):
     """The two pushes side by side, each with one cube a byte."""
     if not 20.95 < t < 25.9: return
-    i, o = kit.smer(kit.seg(t, 21.0, 21.9)), kit.sm(kit.seg(t, 25.0, 25.7)); s = kit.outb(kit.seg(t, 21.0, 21.6)) * (1 - o); dz = V((0, 0, -.5 * o))
+    i, o = kit.smer(kit.seg(t, 21.0, 21.9)), kit.sm(kit.seg(t, 24.5, 25.05)); s = kit.outb(kit.seg(t, 21.0, 21.6)) * (1 - o); dz = V((0, 0, -.1 * o))
     a, b = V((-.30, -1.25, 1.10)), V((.33, -1.25, .905)); kit.face(frame, in_case((0, -.4, 1.0)).lerp(a, i) + dz, s=.80 * s); kit.face(chip, in_case((-.4, -.4, .6)).lerp(b, i) + dz, s=.80 * s)
     for w, x, d in ((walls[0], -.76, 21.7), (walls[1], .68, 22.1)):
         g = kit.outc(kit.seg(t, d, d + .9)) * (1 - o); w.location = V((x, -1.25, .80)) + dz; w.rotation_euler = (0, 0, .25 if x < 0 else -.25); w.scale = (1.0, 1.0, max(g, 1e-3)); kit.vis(w, g > .01)
@@ -193,7 +193,7 @@ def threads(t):
         if y >= 1: kit.vis(w2, False)
     else: kit.vis(w2, False)
     x0, x1 = kit.outb(kit.seg(t, 25.38, 25.68)), kit.outb(kit.seg(t, 25.78, 26.08)); p0, p1 = P("post0").up(min(x0, 1.04)), P("post1").up(min(x1, 1.04))
-    loop = P("loop"); lift = kit.smer(kit.seg(t, 25.05, 25.4)) - kit.smer(kit.seg(t, 27.95, 28.5)); bob = .012 * math.sin(t * 4) * lift; loop.wheel.parent.location.z += .40 * lift + bob; loop.wheel.parent.rotation_euler = (.06 * math.sin(t * 3.1) * lift, .06 * math.cos(t * 2.6) * lift, 0)
+    loop = P("loop"); lift = kit.smer(kit.seg(t, 25.05, 25.4)) - kit.smer(kit.seg(t, 28.05, 28.55)); bob = .012 * math.sin(t * 4) * lift; loop.wheel.parent.location.z += .62 * lift + bob; loop.wheel.parent.rotation_euler = (.06 * math.sin(t * 3.1) * lift, .06 * math.cos(t * 2.6) * lift, 0)
     kit.vis(loop.arbor, t < 25.3); p0.lock(kit.inc(kit.seg(t, 28.35, 28.6)) if t > 28.3 else 0)
 
 
@@ -235,7 +235,7 @@ def pose(t):
     kit.stage(t, open=op, sq=sq); close = kit.sm(kit.seg(t, 2.5, 3.4)) * (1 - kit.sm(kit.seg(t, 46, 48))); kit.look(*kit.keyed(t, KEYS), None, kit.lerp(1, .5, close) + 1.1 * kit.span(t, 21.2, 25.8, .9, .9)); glass(t)
     if op > .02:
         st.place(min(1, op * 1.5)); st.dress(12, skip=("post0", "post1", "collar") if t < 25.3 else ()); kit.machine("loop").turn(keyed(WK, t)); P("tape").run(240); threads(t) if t < 30 else settled(t); journal(t)
-        kit.vis(P("tape"), op > .97); P("drum").spin(.2 * t)
+        P("drum").spin(.2 * t)
         for x in (3.72, 11.3, 17.2, 19.35, 41.3):
             if 0 <= t - x < 1.6: P("hub").ring(t - x)
         P("door").open(kit.span(t, 37.6, 38.2, .2, .2) + kit.span(t, 41.8, 42.6, .15, .3))

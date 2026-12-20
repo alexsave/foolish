@@ -332,7 +332,9 @@ class Tape(Actor):
         there = N("MULTIPLY", N("GREATER_THAN", rec, -.5), N("GREATER_THAN", self._n, .001)); hole = N("MULTIPLY", N("MULTIPLY", dot, field), N("MULTIPLY", bit, there))
         ln.new(N("MULTIPLY", N("SUBTRACT", 1.0, hole), N("LESS_THAN", u, self._out)), nd["Principled BSDF"].inputs["Alpha"]); return m
 
-    def run(self, n, out=None): self._n.default_value = n; self._out.default_value = 99.0 if out is None else out; return self
+    def run(self, n, out=None):
+        """The tape goes out as the stage comes up, and back in as it sinks, so a closed doll has no tape."""
+        up = sm(seg((get("stage").e.location.z - .1) / .87, .80, 1.0)); self._n.default_value = n; self._out.default_value = self.length * up if out is None else min(out, self.length * up); state.vis(self.e, up > .001); return self
     def spot(self, i, n):
         """Where record i is when n records are on the tape, in rig units."""
         u = cl((self.U0 + (n - i - .5) * self.PITCH) / self.length) * self.length; acc = 0.0
