@@ -56,7 +56,7 @@ def settings(samples=None, alpha=False):
         e.use_shadows = False; e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; r.use_compositing = False
         return
     if PRESET.get("cheap"):             # shadows from the key light only, coarse; lights that a scene adds later keep their own setting
-        e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; e.shadow_step_count = 1; e.shadow_pool_size = "128"
+        e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; e.shadow_step_count = 1      # a 128 MB pool made the shadow answer wait 35% of the frame: the 512 of settings() stays
         for l in bpy.data.lights:
             if l.name != "key": l.use_shadow = False
             else: l.use_shadow_jitter = False; l.shadow_maximum_resolution = .02
