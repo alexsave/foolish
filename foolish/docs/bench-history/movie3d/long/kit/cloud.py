@@ -38,9 +38,9 @@ def on(k):
 def furl(at, tilt=TILT):
     """The Function URL ring. A card flies through its middle."""
     z = .95 if tilt else 1.15
-    a = Actor("url", at, (0, 0, z), (0, 0, z), "Function URL", .17, tilt=tilt, plate_at=(-1.15, -.2, 0) if tilt else (0, -.62, 0)); e = a.e
+    a = Actor("url", at, (0, 0, z), (0, 0, z), "Function URL", .17, tilt=tilt, plate_at=(-1.22, -.02, .80) if tilt else (0, -.62, 0)); e = a.e
     ring("f1", .52, .07, e, ORANGE, (0, 0, z), (math.pi / 2, 0, 0)); ring("f2", .52, .03, e, GOLD, (0, -.07, z), (math.pi / 2, 0, 0)); ring("f3", .42, .012, e, GLOWO, (0, 0, z), (math.pi / 2, 0, 0))
-    if tilt: lathe("fp", [(.24, 0), (.22, .05), (.07, .12), (.05, z - .53)], e, [GOLD], n=32)
+    if tilt: lathe("fp", [(.24, 0), (.22, .05), (.07, .12), (.05, z - .53)], e, [GOLD], n=32); box("fa", .34, .025, .025, e, GOLD, (-.72, .03, .92), .006)      # the arm that holds the sign
     return a
 
 

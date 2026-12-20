@@ -8,12 +8,13 @@ CLAP = dict(gotrue=2.6, postgrest=3.1, postgres=3.6, realtime=4.1)      # the fo
 SLIDE = dict(postgres=4.45, realtime=5.75)
 # The camera. The keys of story.py stay where no better place was found; the two ends are the handover.
 KEYS = [(0.0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, -18, 30, 9.6, (.5, .1, .7), 30), (10.9, 12, 30, 10.0, (.8, -.3, .4), 30),
-        (12.8, 0, 24, 8.4, (-.2, -.6, .75), 35), (22.2, 3, 24, 8.1, (-.2, -.6, .66), 35),
-        (23.4, -2, 31, 5.0, (0, -.2, 1.20), 36), (25.2, -7, 31, 4.8, (0, -.2, 1.20), 36), (27.8, -25, 29, 6.9, (1.75, .25, .85), 34), (29.9, -24, 29, 6.8, (1.75, .25, .85), 34), (32.6, -6, 36, 9.9, (.15, -.1, .55), 30), (41.2, 2, 36, 9.7, (.15, -.1, .55), 30),
+        (12.8, 0, 25, 9.1, (-.12, -.5, .82), 36), (22.2, 3, 25, 8.8, (-.12, -.5, .66), 36),
+        (23.4, 9, 31, 5.0, (-.1, -.2, 1.20), 36), (25.0, 7, 31, 4.8, (-.1, -.2, 1.20), 36), (27.8, -25, 29, 6.9, (1.75, .25, .85), 34), (29.9, -24, 29, 6.8, (1.68, .25, .85), 34), (32.6, -6, 36, 9.9, (.4, -.1, .55), 30), (41.2, 2, 36, 9.8, (.35, -.1, .55), 30),
         (43.2, -14, 29, 9.3, (2.85, -1.2, 1.08), 34), (45.2, -14, 29, 9.2, (2.85, -1.2, 1.08), 34), (47.4, -13, 29, 9.1, (2.85, -1.2, 1.0), 34), (51.8, -11, 29, 9.05, (2.85, -1.25, .96), 34),
         (53.6, -14, 29, 9.2, (2.85, -1.2, 1.08), 34), (57.2, -14, 29, 9.2, (2.85, -1.2, 1.08), 34),
         (58.9, -3, 31, 11.8, (4.0, 0, .4), 30), (61.0, -3, 31, 11.8, (4.0, 0, .4), 30), (64.0, -4, 13, 7.8, (.1, .3, 1.2), 33)]
 WAIVE = [("G4", "phoneB", 63.0, 63.5, "the phone goes out of the frame past the note, while the camera moves to the border")]
+FREE = (5, 6, 7)         # the used dolls behind the numbers and the card are off from the close shot of the desk to the end; no frame shows them go
 # The calls: (start, end) of each copy of the program.
 MAIN = [(-9, 11.35), (13.6, 16.1), (18.0, 21.0), (22.75, 41.2), (42.5, 43.3), (44.4, 45.4), (46.45, 47.2), (53.0, 99)]
 TWO = [(18.1, 21.0), (42.9, 44.0), (45.0, 46.4), (53.3, 54.6), (55.7, 56.9)]
@@ -67,7 +68,7 @@ def build(k):
     f = kit.phone("B"); slot = kit.hidden(kit.empty("slot", f.e)); slot.location = (0, -.066, .66); pulse = M.mat("slotm", (0, 0, 0), emit=(1, .12, .04), es=3)
     for x, z, w, h in ((0, .135, .22, .014), (0, -.135, .22, .014), (-.103, 0, .014, .27), (.103, 0, .014, .27)): kit.box("sl", w, .006, h, slot, pulse, (x, 0, z - h / 2), 0)
     way = kit.paths.Path(V(GATE), kit.port("phoneB")); dots = [kit.hidden(kit.ball("dot", .024, kit.RIG, pulse, way.at(i / 8))) for i in range(1, 8)]
-    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .13, (0, -.22, 0), 0, "phoneB_wait")))
+    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .13, (0, -.22, 0), .35, "phoneB_wait")))
     plan(row)
 
 
@@ -97,7 +98,7 @@ def pose(t):
     opts = prog.at(t, MAIN); op = kit.span(t, 8.9, 11.1, .6, .55) + kit.span(t, 22.9, 26.1, .45, .55)
     if op > 0: opts["open"] = op
     dark = .45 * kit.span(t, 11.2, 22.6, 1.2, 1.2) + .55 * kit.span(t, 46.2, 53.0, 1.2, .6)
-    kit.stage(t, gain=1 - dark * .6, light=dict(key=1 - dark * .55, fill=1 - dark * .7, cool=1 - dark * .4, sheen=1 - dark * .7), **opts)
+    kit.stage(t, gain=1 - dark * .6, light=dict(key=1 - dark * .55, fill=1 - dark * .7, cool=1 - dark * .4, sheen=1 - dark * .7), past=FREE if t > 24.5 else True, **opts)
     v = kit.keyed(t, KEYS); kit.look(*v); cam = v[3] + camball(*v[:3])
     scenery(t); phones(t)
     two.at(t, TWO); three.at(t, THREE)
