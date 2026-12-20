@@ -496,6 +496,49 @@ def pose(t): ...                # t is seconds from the scene start; sets every 
 - A scene's camera keys, captions, numbers, hops and MUST_SEE list are data in `story.py`, so the lettering pass and the score read the same times.
 - Frame files are `OUTDIR/S07/00000.png`, numbered from the scene start.
 
+**The interface between `story.py` and the kit.**
+`facts.py` and `story.py` are in `movie3d/long/`, use the standard library only, and draw nothing at random.
+All times in a scene are seconds from the scene start.
+The film time is `scene.t0 + t`.
+
+```python
+import facts, story
+F = facts.F["F13.move"]         # .value (a number), .unit, .text (as printed, with the unit), .num (without), .source, .status
+facts.TRIPS[3]                  # (("load", ...), ("broadcast seat A", ...)): the red trips and the amber trips of M3, by name
+facts.BLOCKS["request"]         # (("format", 1), ("game", 7), ("version", 4), ("move", 3))
+facts.NAMES                     # the 14 build names, M0 to M13
+
+s = story.scene("S07")          # or story.SCENES, in film order
+s.id, s.title, s.k              # k is the build number 0 to 13, or None
+s.t0, s.len, s.frames           # film time, length in seconds, length in frames (story.FPS is 60)
+s.start, s.end                  # the border: ("black",), ("handover", k) or ("rest", "R2")
+s.rows["demo_lock"]             # (t0, t1) of one row of the scene table; pose() reads row times from here
+s.keys                          # Key(t, az, el, dist, target, focal); the camera is at the key at time t; two equal keys are a hold
+s.texts                         # Text(zone, t0, t1, text, label, roll, colour): the lettering pass; `text` is printed as it stands
+s.plates                        # Plate(t, obj, text): a plate on an object in the main pass; it stays
+s.hero                          # (t0, t1): the hero move; None when the scene has none
+s.studs                         # {"CHECK": t, "PLAY": t, ...}: when each stud lights; a job that is not there stays dark
+s.hops                          # Hop(n, colour, t0, t1, frm, to, via, name): the counted trips; the bead moves at t1
+s.demo                          # Hop: flights that are not counted
+s.marks["padlock_shut"]         # the time of one event of the stage
+s.see                           # See(t, obj): the MUST_SEE list
+s.sounds                        # Sound(t, name, n, gap): n sounds, gap seconds apart; bead clicks are in it
+story.HANDOVER                  # the camera key of kit.handover(k)
+story.REST["R2"]                # the rest keys of section 4.9
+story.N[k]                      # cards in the stack of build k (S22)
+story.srt("OUT.srt")            # writes the captions with film times
+```
+
+- `target` of a key is a point `(x, y, z)` or an object name; the kit resolves a name with `kit.place(name, t)`.
+- The object names in `frm`, `to`, `via`, `obj` and `target` are the keys of `story.OBJECTS`, which gives one line of text for each.
+  `kit.place(name)` and `kit.obj(name)` take the same names.
+- A hop flies `frm`, then `via` in order, then `to`, and back the same way between `t0` and `t1`; the far point is at the middle time.
+  A hop with `back=False` ends at `to` at `t1`.
+- `roll` is `(v0, v1, seconds, format)` for a number that runs; `None` for a number that stands.
+- A scene module reads every time from these lists and writes no number for the screen and no time of its own for an event that has a name here.
+- `python3 long/story.py` runs the check (times, the reading rule, gates G5, G7 and G8 as far as data can show them) and prints one line a rule.
+  `python3 long/story.py --srt OUT.srt` writes the captions; `--scene S07` prints one scene.
+
 ### 6.2 Shared objects
 
 | object | kit call | description | first used |
