@@ -5,7 +5,13 @@ import math
 
 from mathutils import Vector
 
+from kit import machine
+
 ID = "S15"
+DOLL, FACTS = (-4, 13, 7.8, (.1, .3, 1.2), 33), (0, 15, 3.1, (.05, -1.25, 1.0), 50)      # FACTS is the place in front of the doll where S15 and S16 compare sizes
+# t, az, el, dist, target, focal
+KEYS = [(0, *DOLL), (1.5, *DOLL), (3.2, *machine.VIEW), (4.0, *machine.VIEW), (6.0, 24, 27, 3.3, (.36, -.36, 1.10), 46), (9.6, 22, 27, 3.3, (.36, -.36, 1.10), 46), (11.4, *machine.VIEW), (13.6, *machine.VIEW),
+        (15.2, 0, 38, 3.5, (-.04, -.08, 1.17), 46), (31.2, 5, 38, 3.5, (-.04, -.08, 1.17), 46), (33.0, *FACTS), (37.5, 3, *FACTS[1:]), (39.2, 16, 24, 5.2, (1.2, 0, 1.3), 38), (42.0, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.0, *DOLL)]
 HOLES = (4.4, 5.6, 6.8, 8.0, 9.2)       # the cards of the first part pass the punch (story marks["holes"])
 CUT = 11.3                              # the flusher cuts the tape
 LAP = (19.4,)                           # more punches: the loop's own move
@@ -15,9 +21,8 @@ SIT = {"worker1": (.70, .08), "worker2": (.86, .34)}
 
 
 def build(k):
-    global kit, P, st, loop, punch, tape, drum, hub, door, shelf, seed, w1, w2, fl, ck, cards, cut, hero, wal, blocks, STOPS, TOP
+    global kit, P, st, loop, punch, tape, drum, hub, door, shelf, seed, w1, w2, fl, ck, cards, cut, hero, wal, blocks, signs, STOPS, TOP
     kit = k; P = kit.machine; st = P("stage"); st.make(11)
-    from kit import machine
     TOP = machine.TOP
     loop, punch, tape, drum, hub, door, shelf, seed = (P(n) for n in ("loop", "punch", "tape", "drum", "hub", "door", "shelf", "seed"))
     w1, w2, fl, ck = (P(n) for n in ("worker1", "worker2", "flusher", "checkpointer"))
@@ -35,14 +40,15 @@ def build(k):
                 if r.random() < .55: kit.box("cut hole", .010, .010, .0036, cut.e, M.INK, (L / 2 - (i + .5) * tape.PITCH + (c - 1) * tape.PITCH / 5 * 1.0, (j - 1.5) * .0215, -.0016), .001)
 
     # The old log: 36 sheets, .6 high. Its plate says 9.8 KB.
-    wal = kit.actor("wal", (0, 0, 0), lsize=.10, plate_at=(0, -.30, .30), tilt=.35, centre=(0, 0, .30))
+    wal = kit.actor("wal", (0, 0, 0), centre=(0, 0, .30))
     for i in range(36):
         g = kit.empty("sheet", wal.e); g.location = (.012 * math.sin(i * 2.3), .012 * math.cos(i * 3.1), i * .0165); g.rotation_euler = (0, 0, .05 * math.sin(i * 1.7))
         kit.box("sh", .30, .38, .0145, g, M.CREAM, (0, 0, 0), .002)
         for j in range(4): kit.box("sl", .20 - .03 * (j % 2), .012, .0006, g, M.BLUE, (-.01, .12 - j * .07, .0146), 0)
     # The new record: 16 blocks.
-    blocks = kit.blocks("m11_journal", plates=False); kit.name("blocks", blocks); kit.rest.ACTORS["blocks"] = blocks
-    blocks.lsize, blocks.plate_at, blocks.tilt = .09, (0, -.14, -.34), .4
+    blocks = kit.blocks("m11_journal", plates=False, color=M.LABEL); kit.name("blocks", blocks); kit.rest.ACTORS["blocks"] = blocks
+    signs = machine.Signs(kit, at={"wal": (WAL_AT + Vector((.14, 0, .30)), (1.9, .75)), "blocks": (BLOCKS_AT, (0, -1.15))},
+                          also=[("drum", 12.5), ("loop", 14.4), ("worker1", 14.8), ("seed", 25.9, 27.4), ("tape", 27.6, 29.1), ("hub", 29.3, 30.9)], until={"wal": 37.7, "blocks": 37.7})
 
     # The wheel: where the carriage stops, and when.
     S = machine.STOP; T = math.tau
@@ -52,7 +58,6 @@ def build(k):
 
 def wheel(t):
     """The angle of the loop wheel: a slow crawl in the first part, then a stop at each station."""
-    from kit import machine
     d = machine.STOP["door"]
     if t < STOPS[0][0]:
         u = kit.smer(kit.seg(t, 1.5, STOPS[0][0])); return d + 2.6 * (1 - u)
@@ -66,7 +71,6 @@ def pulse(t, t0, up=.12, hold=.05, down=.2):
 
 
 def hop(a, t, stops, **kw):
-    from kit import machine
     return machine.hop(a, t, stops, **kw)
 
 
@@ -75,7 +79,7 @@ def cardpath(i, t, h):
     A = st.at(-.45, -.62, .45); B = st.at(.28, -.50, .66); C = st.at(1.35, -1.00, .85)
     u = kit.seg(t, h - 1.0, h - .2)
     if t < h + .25:
-        x = kit.sm(u); p = A.lerp(B, x) + Vector((0, 0, .25 * math.sin(math.pi * x)))
+        x = kit.sm(u); p = A.lerp(B, x) + Vector((0, 0, .14 * math.sin(math.pi * x)))
         return p, .34 * kit.outb(kit.seg(t, h - 1.0, h - .75)), (0, 0, 0)
     v = kit.sm(kit.seg(t, h + .25, h + 1.05)); p = B.lerp(C, v) + Vector((0, 0, .45 * math.sin(math.pi * v)))
     return p, .34 * (1 - .8 * v) * (1 if v < 1 else 0), (0, math.tau * v * .5, 0)
@@ -85,6 +89,7 @@ def pose(t):
     seg, sm, smer, lerp = kit.seg, kit.sm, kit.smer, kit.lerp
     op = smer(seg(t, 1.5, 3.4)) * (1 - smer(seg(t, 42.4, 44.6)))
     kit.stage(t, open=op); st.place(op); st.dress(11); kit.dress(11)
+    kit.look(*kit.keyed(t, KEYS), None, lerp(1, .5, sm(seg(t, 2.5, 3.4)) * (1 - sm(seg(t, 42, 44)))) + .9 * kit.span(t, 31.6, 38.8, 1.2, 1.2))
     a = wheel(t); st.turn(a)
 
     # ---- the workers step back and sit
@@ -98,7 +103,7 @@ def pose(t):
     # ---- the tape and its punch
     hits = list(HOLES) + list(LAP) + list(HERO_HITS)
     n = sum(sm(seg(t, h, h + .3)) for h in hits if (h < CUT) == (t < CUT))
-    punch.hit(max(pulse(t, h, .15, .06, .2) for h in hits)); tape.run(n)
+    punch.hit(max(pulse(t, h, .15, .06, .2) for h in hits)); tape.run(n, lerp(tape.SHORT, .62, kit.span(t, 31.7, 39.0, 1.1, 1.1)))      # out of the way of the stack and the blocks
 
     # ---- the first part: five cards
     for i, h in enumerate(HOLES):
@@ -133,7 +138,7 @@ def pose(t):
             x = sm(seg(t, 24.0, 24.9)); u = sm(seg(t, 31.5, 32.0))
             if t < 25.0: p = lerp_v(st.at(-1.25, -.95, .75), seatp, x); s = lerp(.2, .34, x)
             elif t < 31.6: p, s = seatp, .34
-            else: p = lerp_v(seatp, st.at(-1.30, -1.15, .90), u); s = .34 * (1 - .7 * u)
+            else: p = lerp_v(seatp, st.at(-1.30, -1.15, .45), u); s = .34 * (1 - .7 * u)
             kit.face(hero, p, (0, 0, 0), s); kit.studs(t)
     # stations that answer the carriage
     shelf_on = max(pulse(t, 16.5, .3, .6, .4), sm(seg(t, 19.0, 19.6)) * (1 - sm(seg(t, 23.4, 24.0))))
@@ -144,23 +149,22 @@ def pose(t):
     for ts in (17.9, 26.4):
         s = 1 + .14 * pulse(t, ts + .1, .1, .2, .3); seed.e.scale = (s, s, s)
 
-    # ---- the stack of sheets and the record
+    # ---- the log of one move before and after, side by side in front of the doll: 36 sheets, 16 blocks
     if t >= 32.0:
-        rise = kit.outb(seg(t, 32.0, 32.6)); shrink = smer(seg(t, 33.6, 34.9))
-        wal.put(WAL_AT, (0, 0, 0), (1 - .6 * shrink, 1 - .6 * shrink, max(rise * (1 - .94 * shrink), 2e-3)), t < 35.2 and rise > .01)
-        blocks.put(BLOCKS_AT, (0, 0, 0), .6 * max(1 - sm(seg(t, 42.2, 43.0)), 2e-3), t < 43.0)
+        rise = kit.outb(seg(t, 32.2, 33.0)); gone = 1 - sm(seg(t, 37.55, 38.0))
+        wal.put(WAL_AT, (0, 0, .22), (.95 * gone, .95 * gone, max(.95 * rise * gone, 2e-3)), rise > .01 and gone > .01)
+        blocks.put(BLOCKS_AT, (0, 0, 0), .66 * max(gone, 2e-3), gone > .01)
         blocks.land(t, 34.0, .07, .6, .35)
     else: kit.vis(blocks.e, False)
+    signs.pose(t)
 
 
 def lerp_v(a, b, x): return a.lerp(b, x)
 def machine_rest(n):
-    from kit import machine
     p = machine.M[n]; return (p[0], p[1])
 def machine_hands(): return fl_hands()
 def fl_hands():
-    from kit import machine
     return machine.hands(fl)
 
 
-WAL_AT = Vector((.60, .02, 1.02)); BLOCKS_AT = Vector((.10, -.28, 1.42))
+WAL_AT = Vector((-.58, -1.25, .72)); BLOCKS_AT = Vector((.46, -1.25, .92))

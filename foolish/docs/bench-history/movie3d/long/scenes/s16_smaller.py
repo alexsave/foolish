@@ -9,21 +9,20 @@ ID = "S16"
 TAU = math.tau
 SPOT, YAW = (2.35, -.75, 0), math.radians(-15)           # where the glass phone stands
 W, H, DEEP = .92, 1.62, .40                             # the glass case
-KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.4, (1.0, -.35, .63), 36), (9.0, 12, 25, 6.3, (1.0, -.35, .63), 36),
-        (10.9, -7, 13, 5.9, (2.41, -.75, .63), 46), (16.9, -4, 14, 5.5, (2.41, -.75, .65), 46), (18.4, 12, 25, 6.3, (1.0, -.35, .63), 36), (20.7, 12, 25, 6.3, (1.0, -.35, .63), 36),
-        (22.2, 0, 15, 3.1, (0, -1.25, 1.0), 50), (24.7, 3, 15, 3.0, (0, -1.25, 1.0), 50), (26.4, -8, 34, 3.5, (0, -.04, 1.30), 42), (33.4, -4, 34, 3.5, (0, -.04, 1.30), 42),
-        (34.9, 26, 30, 2.2, (.44, -.22, 1.16), 50), (37.0, 22, 30, 2.1, (.44, -.22, 1.16), 50), (38.3, -8, 34, 3.5, (0, -.04, 1.30), 42), (42.2, -6, 34, 3.5, (0, -.04, 1.30), 42),
+KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.2, (1.1, -.35, .60), 36), (9.0, 12, 25, 6.1, (1.1, -.35, .60), 36),
+        (10.9, -7, 13, 5.9, (2.61, -.75, .66), 46), (20.5, -3, 14, 5.6, (2.61, -.75, .66), 46),
+        (22.2, 0, 15, 3.1, (.05, -1.25, 1.0), 50), (24.7, 3, 15, 3.0, (.05, -1.25, 1.0), 50), (26.4, *machine.VIEW), (33.4, -4, *machine.VIEW[1:]),
+        (34.9, 26, 30, 2.6, (.36, -.22, 1.10), 50), (37.0, 22, 30, 2.5, (.36, -.22, 1.10), 50), (38.3, *machine.VIEW), (42.2, -6, *machine.VIEW[1:]),
         (43.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (49, -4, 13, 7.8, (.1, .3, 1.2), 33)]
 BITE = (.085, .035, .105, .055)                         # the four notches: one for each byte of the check
 WRONG = (.085, .115, .030, .055)
 
 
 def build(k):
-    global kit, st, P, V, case, seed, gears, slots, glow, flag, frame, frame2, spark, twin, chip, chip2, chip3, chip4, hero, keys, kA, kB, kC, glint_ok, glint_no, walls, hid, WK, phones, ridecard
-    kit = k; m, g = kit.mats, kit.mesh; V = kit.Vector; hid = kit.hidden; P = kit.machine; st = P("stage"); kit.own_plates("seed", "worker1", "loop", "tape", "drum", "checkpointer", "flusher")
+    global kit, st, P, V, case, seed, gears, slots, glow, flag, frame, frame2, spark, twin, chip, chip2, chip3, chip4, hero, keys, kA, kB, kC, glint_ok, glint_no, walls, hid, WK, phones, ridecard, signs
+    kit = k; m, g = kit.mats, kit.mesh; V = kit.Vector; hid = kit.hidden; P = kit.machine; st = P("stage");
     frame = machine.Frame("frame", table=("AS", "6C"), own=("TS", "8H", "KD", "JS", "QH"), other=5); machine.MADE["frame"] = frame; frame2 = machine.Frame("frame2", table=("AS", "6C", "AH", "AD"), own=("TS", "8H", "KD", "JS", "QH"), other=3)
     st.make(12); P("worker2"); chip, chip2, chip3, chip4 = P("chip"), machine.Chip("chip2", "AD"), P("chip3"), P("chip4")
-    chip.plate_at, chip.lsize = (0, -.265, 0), .115
     hero = kit.hero(); ridecard = kit.card("6C", "ride"); phones = (kit.phone("A"), kit.phone("B")); WK = wheel_keys()
     green = m.mat("glowgreen", (0, 0, 0), emit=(.04, 1, .22), es=7)
 
@@ -44,17 +43,17 @@ def build(k):
     glow = hid(g.ring("cgl", .20, .008, e, m.GLOW, (0, -.045, .16)))
     twin = hid(g.ring("twin", .20, .010, st.e, m.GLOW, (.16, .38, .07)))
     spark = hid(g.ball("spark", .032, kit.RIG, m.GLOW))
-    flag = hid(g.empty("flag", e)); flag.location = (W / 2 - .05, 0, H + .06); g.lathe("fl", [(.012, 0), (.012, .34), (1e-4, .345)], flag, [m.GOLD], n=12); g.box("fc", .22, .010, .13, flag, m.RED, (.115, 0, .20), .004)
+    flag = hid(g.empty("flag", e)); flag.location = (W / 2 + .07, 0, H - .42); g.lathe("fl", [(.012, 0), (.012, .34), (1e-4, .345)], flag, [m.GOLD], n=12); g.box("fc", .22, .010, .13, flag, m.RED, (.115, 0, .20), .004)
 
     # ---- the keys: each blade has four bytes, and two blades that fit leave no gap
     keys = hid(g.empty("keys", kit.RIG)); keys.rotation_mode = "QUATERNION"; kit.name("keys", keys)
-    def key(bite, mt, up):
+    def key(bite, mt, up, word, ink):
         o = g.empty("key", keys); s = 1 if up else -1; L = .115
-        g.box("kb", 4 * L, .055, .035, o, mt, (0, -s * (.0275 + .07), 0), .008)
+        g.box("kb", 4 * L, .115, .035, o, mt, (0, -s * (.0575 + .07), 0), .008); g.text(word, .085, o, ink, (0, -s * .130, .037), (0, 0, 0), depth=.002)      # whose board the key is cut from
         for i, q in enumerate(bite): g.box("kt", L - .004, q + .075, .035, o, mt, ((i - 1.5) * L, s * (q + .075) / 2 - s * .075, 0), .005)
-        x = (-1 if up else 1) * (2 * L + .10); r = g.ring("kr", .085, .022, o, mt, (x, -s * .097, .017)); g.box("kn", .10, .05, .035, o, mt, (x * .78, -s * .0975, 0), .006); return o
+        x = (-1 if up else 1) * (2 * L + .10); r = g.ring("kr", .085, .022, o, mt, (x, -s * .127, .017)); g.box("kn", .10, .05, .035, o, mt, (x * .78, -s * .1275, 0), .006); return o
     other = [.14 - q for q in BITE]
-    kA, kB, kC = key(BITE, m.GOLD, True), key(other, machine.BLUED, False), key(WRONG, m.GOLD, True)
+    kA, kB, kC = key(BITE, m.GOLD, True, "SERVER", m.INK), key(other, machine.BLUED, False, "PHONE", m.LABEL), key(WRONG, m.GOLD, True, "SERVER", m.INK)
     glint_ok, glint_no = [hid(g.ring("gl", .30, .012, keys, mt, (0, 0, .02))) for mt in (green, m.GLOWR)]
 
     # ---- 244 cubes against 58: one cube is one byte
@@ -62,9 +61,13 @@ def build(k):
     for n in ratio:
         root = hid(g.empty("wall", kit.RIG)); verts, faces = [], []; a = .019
         for i in range(n):
-            c = V(((i % 10 - 4.5) * .0235, 0, (i // 10 + .5) * .0235)); b0 = len(verts)
+            c = V(((i % 14 - 6.5) * .0235, 0, (i // 14 + .5) * .0235)); b0 = len(verts)
             verts += [c + V((x, y, z)) * a / 2 for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]; faces += [tuple(b0 + q for q in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
         me = g.D.meshes.new("bytes"); me.from_pydata(verts, [], faces); g.obj("bytes", me, root, [m.LABEL]); walls.append(root)
+    under = lambda a, half, dx=0.0: lambda t: (V(a.e.location) - V((0, 0, half * a.e.scale.z)), (dx, -.50)) if state.wanted(a.e) and a.e.scale.z > .2 else None      # the sign hangs under a push
+    beside = lambda t: (V(frame.e.location) + V((.30 * frame.e.scale.x, 0, .2)), (1.7, .3)) if state.wanted(frame.e) else None
+    signs = machine.Signs(kit, at={"frame": lambda t: beside(t) if t < 10 else under(frame, .39)(t), "chip": under(chip, .14)},
+                          also=[("frame", 21.8, 24.9), ("chip", 22.1, 24.9), ("post0", 28.4), ("post1", 28.4), ("seed", 39.0, 40.2), ("tape", 40.3, 41.2), ("hub", 41.25, 42.4)])
 
 
 def M_hub(): p = machine.M["hub"]; return st.at(p[0], p[1], .42)
@@ -140,7 +143,7 @@ def pushes(t):
     # The old way. It is large, it hangs low, and the phone shakes when it lands.
     for a, b, c in ((3.7, 5.0, 6.7), (19.35, 20.2, 20.3)):
         if not a <= t < c + .45: continue
-        u = kit.seg(t, a, b); v = u * u * (3 - 2 * u) if c < 10 else kit.sm(u); p = arc(hub, front, v, .42) if t < b else front.lerp(inside, kit.sm(kit.seg(t, c, c + .4)))
+        u = kit.seg(t, a, b); v = u * u * (3 - 2 * u) if c < 10 else kit.sm(u); p = arc(hub, front, v, .42 if c < 10 else -.40) if t < b else front.lerp(inside, kit.sm(kit.seg(t, c, c + .4)))
         s = kit.lerp(.25, 1.0, kit.outc(kit.seg(t, a, a + .5))) * kit.lerp(1, 1.36, kit.sm(kit.seg(t, b - .5, b))); sway = .22 * math.sin(t * 5) * kit.bump(u)
         (frame if c < 10 else frame2).put(p, (math.pi / 2 - .06 - .25 * kit.bump(u), sway, YAW * v), s)
     if 2.4 < t < 3.85: ride(ridecard, t, 2.45, 3.7)
@@ -149,7 +152,7 @@ def pushes(t):
         x = kit.seg(t, 12.4, 12.8)
         if 0 < x < 1: kit.vis(spark, True); spark.location = arc(park + V((.1, 0, 0)), in_case((0, -.20, .42)), kit.sm(x), .05); q = .6 + .5 * kit.bump(x); spark.scale = (q, q, q)
     if 17.5 <= t < 20.4:
-        u = kit.sm(kit.seg(t, 17.5, 18.35)); dock = in_case((-.42, -DEEP / 2 - .16, .62)); kit.face(chip2, arc(hub, dock, u, .5), (0, 0, .25 * kit.bump(u)), kit.lerp(.3, .95, kit.sm(kit.seg(t, 17.5, 17.9))) * (1 - kit.sm(kit.seg(t, 20.0, 20.35))))
+        u = kit.sm(kit.seg(t, 17.5, 18.35)); kit.face(chip2, arc(hub, park, u, -.16), (0, 0, .25 * kit.bump(u)), kit.lerp(.3, 1.0, kit.sm(kit.seg(t, 17.5, 17.9))) * (1 - kit.sm(kit.seg(t, 20.0, 20.35))))
 
 
 def ride(card, t, a, b, s=.34):
@@ -161,7 +164,7 @@ def check(t):
     """The key of the chip and the key that the phone cuts from its own board."""
     for t0, meet, end, mine, ok in ((13.0, 14.6, 17.1, kA, True), (17.9, 18.8, 19.35, kC, False)):
         if not t0 <= t < end + .4: continue
-        near = t0 < 15; away = 1 - kit.sm(kit.seg(t, end, end + .35)); root = V((3.56, -1.10, .98)) if near else V((1.42, -1.25, 1.34)); size = 1.0 if near else 1.25
+        near = t0 < 15; away = 1 - kit.sm(kit.seg(t, end, end + .35)); root = V((3.72, -1.10, .98)); size = 1.75
         kit.face(keys, root, (0, 0, 0), size * max(away, 2.1e-3)); a, b = kit.smer(kit.seg(t, t0 + .1, t0 + .75 if near else t0 + .5)), kit.smer(kit.seg(t, t0 + .5, t0 + 1.15) if near else kit.seg(t, t0 + .2, t0 + .6))
         u = kit.seg(t, meet - (.35 if near else .22), meet); v = u ** 3; gap = kit.lerp(.26, 0, v) if ok else kit.lerp(.26, .082, v)
         if not ok and t > meet: gap += .05 * bent(t - meet, 30, 7) * -1 + .03 * kit.sm(kit.seg(t, meet, meet + .3))
@@ -172,7 +175,7 @@ def check(t):
             if o is not mine: kit.vis(o, False)
         y = t - meet; g = glint_ok if ok else glint_no
         for y in (t - meet, t - 16.45 if near else -1):
-            if 0 <= y < .9: kit.vis(g, True); q = .5 + 1.1 * kit.outc(y / .9); g.scale = (q * 1.35, q * .75, max(.05, 1 - y / .9))
+            if 0 <= y < .9: kit.vis(g, True); q = .5 + 1.1 * kit.outc(y / .9); q *= .62; g.scale = (q * 1.35, q * .95, max(.05, 1 - y / .9))
         return
     for o in (kA, kB, kC): kit.vis(o, False)
 
@@ -181,8 +184,8 @@ def compare(t):
     """The two pushes side by side, each with one cube a byte."""
     if not 20.95 < t < 25.9: return
     i, o = kit.smer(kit.seg(t, 21.0, 21.9)), kit.sm(kit.seg(t, 24.5, 25.05)); s = kit.outb(kit.seg(t, 21.0, 21.6)) * (1 - o); dz = V((0, 0, -.1 * o))
-    a, b = V((-.30, -1.25, 1.10)), V((.33, -1.25, .905)); kit.face(frame, in_case((0, -.4, 1.0)).lerp(a, i) + dz, s=.80 * s); kit.face(chip, in_case((-.4, -.4, .6)).lerp(b, i) + dz, s=.80 * s)
-    for w, x, d in ((walls[0], -.76, 21.7), (walls[1], .68, 22.1)):
+    a, b = V((-.14, -1.25, 1.10)), V((.47, -1.25, .905)); kit.face(frame, in_case((0, -.4, 1.0)).lerp(a, i) + dz, s=.80 * s); kit.face(chip, in_case((-.4, -.4, .6)).lerp(b, i) + dz, s=.80 * s)
+    for w, x, d in ((walls[0], -.60, 21.7), (walls[1], .87, 22.1)):
         g = kit.outc(kit.seg(t, d, d + .9)) * (1 - o); w.location = V((x, -1.25, .80)) + dz; w.rotation_euler = (0, 0, .25 if x < 0 else -.25); w.scale = (1.0, 1.0, max(g, 1e-3)); kit.vis(w, g > .01)
 
 
@@ -212,7 +215,7 @@ RECORDS = ((35.3, 35.6), (36.0, 36.3), (36.7, 37.0))
 def journal(t):
     """The punch and the paper. Each stroke moves the tape by one record."""
     hits = [3.4] + [b - .1 for _, b in RECORDS] + [40.6]; n = 240 + sum(kit.sm(kit.seg(t, h + .12, h + .38)) for h in hits); x = max([kit.inc(kit.seg(t, h - .16, h)) * (1 - kit.sm(kit.seg(t, h + .05, h + .22))) for h in hits])
-    P("punch").hit(x); P("tape").run(n); c = P("collar")
+    P("punch").hit(x); P("tape").run(n, kit.lerp(P("tape").SHORT, .62, kit.span(t, 20.8, 25.8, 1.1, 1.1))); c = P("collar")         # the tape goes in for the two pushes
     if t > 34.3:
         c.fit(kit.inc(kit.seg(t, 34.5, 35.0)) + .05 * bent(t - 35.0, 22, 9) * -(t > 35)); kit.vis(c, True)
         for h in [35.0] + hits[1:]:
@@ -242,12 +245,12 @@ def pose(t):
     op = kit.smer(kit.seg(t, 1.6, 2.9)) * (1 - kit.smer(kit.seg(t, 46.6, 48.1))); sq = 1 - (.05 * bent(t - 48.1, 18, 6.5) if t > 48.1 else 0)
     kit.stage(t, open=op, sq=sq); close = kit.sm(kit.seg(t, 2.5, 3.4)) * (1 - kit.sm(kit.seg(t, 46, 48))); kit.look(*kit.keyed(t, KEYS), None, kit.lerp(1, .5, close) + 1.1 * kit.span(t, 21.2, 25.8, .9, .9)); glass(t)
     if op > .02:
-        st.place(min(1, op * 1.5)); st.dress(12, skip=("post0", "post1", "collar") if t < 25.3 else ()); kit.machine("loop").turn(keyed(WK, t)); P("tape").run(240); threads(t) if t < 30 else settled(t); journal(t)
+        st.place(min(1, op * 1.5)); st.dress(12, skip=("post0", "post1", "collar") if t < 25.3 else ()); kit.machine("loop").turn(keyed(WK, t)); P("tape").run(240, P("tape").SHORT); threads(t) if t < 30 else settled(t); journal(t)
         P("drum").spin(.2 * t)
         for x in (3.72, 11.3, 17.2, 19.35, 41.3):
             if 0 <= t - x < 1.6: P("hub").ring(t - x)
         P("door").open(kit.span(t, 37.6, 38.2, .2, .2) + kit.span(t, 41.8, 42.6, .15, .3))
-    same(t); pushes(t) if t < 20.9 else compare(t); check(t); one_move(t)
+    same(t); pushes(t) if t < 20.9 else compare(t); check(t); one_move(t); signs.pose(t) if op > .02 else None
 
 
 def settled(t):

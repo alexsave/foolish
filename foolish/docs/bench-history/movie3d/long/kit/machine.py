@@ -15,7 +15,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from . import cards, mats, props, state
+from . import cam, cards, mats, mesh, props, state
 from .actor import Actor
 from .ease import cl, lerp, outb, ring_down, seg, sm
 from .mats import BLUE, BRASS, CREAM, FELT, GLOW, GLOWB, GOLD, INK, LABEL, RED, STEEL, WOOD, hexc, mat
@@ -25,8 +25,10 @@ from .world import RIG
 D = bpy.data
 UNIT = .80                              # one stage unit in rig units
 TOP = .05                               # the top of the disc
+VIEW = (-8, 34, 3.8, (-.10, -.04, 1.19), 42)                # the camera that shows the whole stage over the caption
 RUBY = mat("ruby", hexc("#c4062a"), 0, .08, 1, emit=(1, .01, .04), es=.25)
 BLUED = mat("blued", (.03, .09, .46), 1, .22)
+MATT = mat("sign black", (.012, .010, .010), 0, 1, 0)
 PLATE = mat("mainplate", hexc("#0a1a38"), .10, .62, 0)
 M = {                                   # where each part stands
     "loop": (0, -.40, TOP), "seed": (.16, .38, TOP), "drum": (-.50, .30, TOP), "press": (-.50, .30, TOP), "wal": (-.80, -.06, TOP), "door": (-.64, -.60, TOP),
@@ -293,6 +295,7 @@ class Tape(Actor):
     """The journal: paper tape from the punch over the edge and along the floor, in rig units. One record is one group of real holes.
     run(n, out): n records are on the tape (a part of one moves the paper under the punch); out is the length that has run out, up to .length."""
     PITCH, HALF, U0 = .085, .064, .05       # rig units; U0 is the place of the punch along the tape
+    SHORT = 1.80                            # the tape ends on the floor beside the doll, so it stays clear of the caption
     PTS = [(.40, -.215, 1.052), (.50, -.215, 1.052), (.62, -.215, 1.052), (.76, -.222, 1.050), (.875, -.245, .99), (.945, -.30, .82), (.985, -.40, .52), (1.04, -.56, .20), (1.16, -.84, .03), (1.30, -1.20, .012), (1.22, -1.62, .010), (.78, -1.88, .010), (.2, -1.80, .010),
            (-.45, -1.62, .010), (-1.05, -1.75, .010), (-1.5, -2.15, .010), (-1.0, -2.62, .010), (.3, -2.52, .010), (1.6, -2.80, .010), (3.2, -2.45, .010), (5.2, -3.0, .010)]
     def __init__(self):
@@ -458,3 +461,79 @@ def get(name):
         else: a = MAKERS[name](get("stage"))
         MADE[name] = a
     return MADE[name]
+
+
+# ---------------------------------------------------------------- the signs
+class Signs:
+    """The signs of act V. One rule: a sign is on only while its part is the subject of the caption, and TAIL seconds more; at most MOST show at
+    a time, and then the oldest one goes. A sign looks at the camera and keeps its size on the screen, and a thin rod goes from it to its part.
+
+    In build():  signs = machine.Signs(kit, at={...}, also=[...])      In pose(), after kit.look():  signs.pose(t)
+    story.py gives the words and the first time. A sign that comes up to LEAD seconds before a caption belongs to that caption.
+    also    (name, t): the part is also the subject of the caption at t. (name, t0, t1): on from t0 to t1, as the hero card meets the part.
+    until   name -> the time when the part itself leaves the stage.
+    at      name -> (point, offset), or a function of t that gives it; it goes before AT. A tuple is a stage point, a Vector is in rig units.
+            offset goes from the point to the middle of the sign, in lettering units (16 x 9). None: no sign in this frame."""
+    LEAD, TAIL, MOST = .8, .5, 3
+    SIZE = .50                              # the height of the letters in lettering units; a caption has .44
+    BOX = (-7.4, -2.75, 7.4, 3.1)           # the signs stay inside, over the caption
+    NEAR = .86                              # a sign stands this much nearer to the camera than its part
+    AT = {"door": ((-.64, -.60, .42), (-1.9, .7)), "loop": ((0, -.62, .09), (-.2, -1.1)), "drum": ((-.68, .30, .22), (-2.2, .3)), "seed": ((.16, .38, .56), (1.5, 1.0)), "hub": ((.3125, -.6622, .38), (2.3, -.5)),
+          "wal": ((-.86, -.06, .12), (-2.2, .2)), "tape": ((.98, -.28, .06), (2.2, .7)), "post0": ((0, -.40, .30), (-1.2, .95)), "post1": ((.62, .42, .55), (1.6, .5)), "collar": ((.60, -.2687, .42), (3.9, .2))}
+    FOLLOW = {"worker1": (1.8, .7), "flusher": (1.6, .7), "checkpointer": (-3.0, 1.2)}     # figures walk, so the point is over the head
+
+    def __init__(self, kit, at=None, also=(), until=None):
+        self.kit, self.at = kit, dict(at or {}); names = set(MAKERS) | {"tape", "blocks", "tablet", "frame", "chip", "phone"} | set(self.at); kit.own_plates(*names)
+        words, spans = [], []               # (film time, name, words) of every sign so far
+        for s in kit.story.SCENES:
+            if s.t0 <= kit.s.t0: words += [(s.t0 + p.t, state.canon(p.obj), p.text, s is kit.s, p.t) for p in s.plates if state.canon(p.obj) in names]
+        caps = [(x.t0, x.t1) for x in kit.s.texts if x.zone == "CAP"]
+        end = lambda t: next((b for _, b in caps if b > t + self.LEAD), t) + self.TAIL
+        for _, n, w, mine, t in words:
+            if mine and w: spans.append([t, end(t), n, w])
+        for n, a, *b in also:
+            w = next((w for g, m, w, _, _ in reversed(words) if m == n and g <= kit.s.t0 + a + 1), "")
+            if not w: raise KeyError(f"story.py has no sign for {n!r} before {a} s of {kit.s.id}")
+            spans.append([a, b[0] if b else end(a), n, w])
+        for x in spans: x[1] = min(x[1], (until or {}).get(x[2], x[1]))
+        spans.sort(); self.spans = []
+        for x in spans:
+            same = next((y for y in self.spans if y[2] == x[2] and y[3] == x[3] and x[0] <= y[1] + .6), None)
+            if same: same[1] = max(same[1], x[1]); continue
+            on = [y for y in self.spans if y[1] > x[0] + .1]
+            if len(on) >= self.MOST: on[0][1] = x[0] + .1
+            self.spans.append(x)
+        self.made = {}
+        for _, _, n, w in self.spans:
+            if (n, w) in self.made: continue
+            p = state.hidden(mesh.plate(RIG, w.replace(", ", ": ", 1) if ": " not in w else w, .2, (0, 0, 0), 1e-3, f"sign {n}")); p.rotation_mode = "QUATERNION"
+            D.objects[p.name + "_i"].data.materials[0] = MATT       # the black lacquer of a plate would mirror a lamp here
+            b = D.objects[p.name + "_g"]; q = [v.co for v in b.data.vertices]
+            rod = state.hidden(lathe("rod", [(1, 0), (1, 1)], RIG, [LABEL], n=10)); rod.rotation_mode = "QUATERNION"
+            wide = max(v.x for v in q) - min(v.x for v in q); words = [c for c in p.children if c.type == "FONT"]
+            if len(words) > 1:          # a larger second line, and a plate that is wide enough for it
+                words[1].scale = (1.25,) * 3; x = max(1.0, (mesh.width(words[1]) * 1.25 + .24) / wide); wide *= x
+                for g in ("_i", "_g"): D.objects[p.name + g].scale.x = x
+            self.made[n, w] = p, rod, wide, max(v.z for v in q) - min(v.z for v in q)
+
+    def place(self, n, t):
+        """(point in rig units, offset), or None."""
+        v = self.at.get(n) or self.AT.get(n)
+        if callable(v): v = v(t)
+        elif v is None and n in self.FOLLOW: p = get(n).e; v = (tuple(p.location + Vector((0, 0, .37 * p.scale.z))), self.FOLLOW[n])
+        return v and (get("stage").at(*v[0]) if isinstance(v[0], tuple) else v[0], v[1])
+
+    def pose(self, t):
+        on = [x for x in self.spans if x[0] <= t < x[1]]
+        if not on: return
+        c = self.kit._cam or self.kit.keyed(t); az, el, dist, target, mm = c[:5]; f = -cam.ball(az, el, 1.0); eye = self.kit.place(target) - f * dist
+        r = Vector((math.cos(math.radians(az)), math.sin(math.radians(az)), 0)); u = r.cross(f); lens = mm / cam.CAMD.sensor_width * 16; k = lens / self.SIZE * .2
+        for a, b, n, w in on:
+            v = self.place(n, t); g = outb(seg(t, a, a + .4)) * (1 - sm(seg(t, b - .25, b)))
+            if not v or g < .01: continue
+            p, rod, wide, high = self.made[n, w]; d = v[0] - eye; far = d.dot(f); near = far * self.NEAR; s = near / k * g; hw, hh = wide * self.SIZE / .4, high * self.SIZE / .4
+            x, y = d.dot(r) * lens / far, d.dot(u) * lens / far; X = max(self.BOX[0] + hw, min(self.BOX[2] - hw, x + v[1][0])); Y = max(self.BOX[1] + hh, min(self.BOX[3] - hh, y + v[1][1]))
+            q = lambda x, y, z: eye + (f + r * (x / lens) + u * (y / lens)) * z
+            e = q(X, Y - hh * g, near); p.location = e; p.rotation_quaternion = Matrix((r, u, -f)).transposed().to_quaternion() @ Matrix.Rotation(-math.pi / 2, 3, "X").to_quaternion(); p.scale = (s, s, s); state.vis(p, True)
+            if abs(X - x) > hw + .15 or abs(Y - y) > hh + .15:
+                z = q(lerp(x, X, g), lerp(y, Y, g), near * 1.02); d = z - v[0]; rod.location = v[0]; rod.rotation_quaternion = d.to_track_quat("Z", "Y"); rod.scale = (.032 * far / lens, .032 * far / lens, max(d.length, 1e-3)); state.vis(rod, True)

@@ -15,8 +15,8 @@ TOYS = (("url", "door", 1.80, .17, "gold"), ("dynamodb", "drum", 2.55, .16, "red
 
 # t, az, el, dist, target, focal
 KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (4.7, -5, 19, 7.2, (.1, .1, 1.15), 33), (5.6, -5, 19, 7.2, (.1, .1, 1.15), 33),
-        (7.3, -8, 34, 3.5, (0, -.04, 1.30), 42), (11, -8, 34, 3.5, (0, -.04, 1.30), 42), (22.2, 6, 34, 3.5, (0, -.04, 1.30), 42), (24.0, -20, 30, 2.85, (-.38, .12, 1.36), 50), (36.2, -14, 30, 2.8, (-.38, .12, 1.36), 50),
-        (38.0, -36, 35, 2.55, (-.46, .02, 1.17), 50), (42.2, -32, 35, 2.5, (-.46, .02, 1.17), 50), (44.2, -8, 34, 3.5, (0, -.04, 1.30), 42), (48.6, -6, 34, 3.5, (0, -.04, 1.30), 42),
+        (7.3, *machine.VIEW), (11, *machine.VIEW), (22.2, 6, *machine.VIEW[1:]), (24.0, -20, 30, 3.1, (-.42, .10, 1.22), 50), (36.2, -14, 30, 3.05, (-.42, .10, 1.22), 50),
+        (38.0, -36, 35, 2.8, (-.50, .0, 1.05), 50), (42.2, -32, 35, 2.75, (-.50, .0, 1.05), 50), (44.2, *machine.VIEW), (48.6, -6, *machine.VIEW[1:]),
         (50.2, 16, 24, 5.2, (1.2, 0, 1.3), 38), (53, 16, 24, 5.2, (1.2, 0, 1.3), 38), (59, -4, 13, 7.8, (.1, .3, 1.2), 33)]
 
 # The strokes of the press that stand alone: the worker takes the lever, the plate goes down, it is down, it goes up, it is up.
@@ -34,10 +34,10 @@ def wheel_keys():
 
 
 def build(k):
-    global kit, st, P, hero, cross, trips, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, sign, WK, track, S1, S2
+    global kit, st, P, hero, cross, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, signs, WK, track, S1, S2
     kit = k; mats, mesh = kit.mats, kit.mesh; P = kit.machine; st = P("stage"); st.make(10); WK = wheel_keys()
     old = kit._parts(9)
-    hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045, lift=.6) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
+    hero = kit.hero(); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
     gcards = [kit.card("QS", "g1", mats.GOLD), kit.card("7D", "g2", mats.BLUE)]; rcards = [kit.card("TH", "r1", mats.GOLD), kit.card("8S", "r2", mats.BLUE)]; ccards = [kit.card(c, "c" + c) for c in CYCLE]
     hid = kit.hidden
     ropes = []
@@ -48,7 +48,8 @@ def build(k):
         for x, y, L, a in ((-.062, -.030, .115, -.80), (.045, .020, .220, .95)): mesh.box("tk", L, .040, .030, o, mats.GLOWG, (x, y, 0), .010).rotation_euler = (0, 0, a)
     red = mats.mat("refused red", (.55, .004, .004), rough=.5, emit=(1, .01, .01), es=.5); cross = hid(mesh.empty("cross", kit.RIG)); cross.rotation_mode = "QUATERNION"          # the mark of the refused write
     for a in (-.785, .785): mesh.box("xk", .215, .036, .022, cross, red, (0, 0, .012 * (a > 0)), .010).rotation_euler = (0, 0, a)
-    sign = hid(mesh.plate(st.e, "2 workers", .062, (.70, -.06, .05), .6, "workers"))
+    # The hero card meets the kernel, the file and the hub in turn, and each one shows its sign then.
+    signs = machine.Signs(kit, also=[("seed", 14.1, 15.9), ("drum", 16.5, 18.2), ("hub", 18.8, 20.8), ("drum", 23.6)])
     frames = []                                                                 # a light frame on each tray: gold is a savepoint, red is a refusal
     for m in (mats.GLOWG, mats.GLOWR):
         for tr in P("press").trays:
@@ -177,7 +178,7 @@ def one_move(t):
     elif t < 18.3: u = kit.sm(kit.seg(t, 17.95, 18.2)); p = arc(press.bed(1), h1, u, .05); flat = 1 - u; s = kit.lerp(.30, HOLD, u)
     elif t < 18.5: p = arc(h1, seat, kit.sm(kit.seg(t, 18.3, 18.5)), .08)
     elif t < 20.2: pass
-    else: trips[2].draw(t, 21.0); p = trips[2].at(t)
+    else: p, s = leave(t, 20.2, 21.0, HOLD)
     show(hero, p, flat, s, spin); kit.studs(t)
     if t < 14.8 < t + .1 or 14.4 < t < 15.6: kit.vis(seedglow, True); q = 1 + .25 * kit.bump(kit.seg(t, 14.4, 15.6)); seedglow.scale = (q, q, q); seedglow.location = (.16, .38, .07 + .34 * kit.seg(t, 14.4, 15.5))
     # The kernel makes one board for each seat. They wait over it until the write is safe, then they ride out.
@@ -186,10 +187,14 @@ def one_move(t):
         if t < 15.0 or t > 20.25: continue
         s = .30 * kit.outb(born); p = st.at(.16, .38, .55).lerp(home, kit.sm(born))
         if t > 18.2: u = kit.sm(kit.seg(t, 18.2, 18.5)); p = arc(home, seat + kit.Vector((.03 * (2 * i - 1), .03 + .02 * i, .02 + .02 * i)), u, .05)
-        if t >= 19.2: trips[i].draw(t, 20.6); p = trips[i].at(t); s = .30 * (1 - .55 * kit.sm(kit.seg(t, 19.3, 19.8)))
+        if t >= 19.2 + .22 * i: p, s = leave(t, 19.2 + .22 * i, 20.0 + .22 * i, .30)
         kit.face(b, p, (0, 0, .08 - .16 * i), s)
-    for f in trips[:2]:
-        if 20.2 <= t: f.draw(t, 20.4)
+
+
+def leave(t, a, b, s):
+    """The way out of the machine: from the carriage through the door, then to the lower left and out of the picture. (place, size)"""
+    u = kit.seg(t, a, b); door, out, end = P("loop").seat(z=.25).lerp(st.at(-.64, -.60, .24), kit.sm(u * 3)), st.at(-.90, -.95, .34), kit.Vector((-2.9, -2.5, .75)); v = kit.seg(u, .25, 1)
+    v = v * v * (1.6 - .6 * v); return door.lerp(out, v).lerp(out.lerp(end, v), v), s * (1 - .35 * u) * (u < 1)
 
 
 def pair(t, cards, a0, a1, pick, refused=False):
@@ -269,7 +274,6 @@ def pose(t):
     if t < 7.4:         # the parts come to life with the first turn of the wheel
         for i, n in enumerate(machine.ON[10].split()):
             x = kit.outb(kit.seg(t, 5.9 + .05 * i, 6.6 + .05 * i)); P(n).e.scale = (max(.02, x),) * 3
-    kit.grow(sign, kit.outb(kit.seg(t, 8.4, 8.75)) * (1 - kit.sm(kit.seg(t, 12.6, 12.9))))
     press, drum, w1, w2 = P("press"), P("drum"), P("worker1"), P("worker2"); x, held = lever(t); press.press(x)
     look = lambda a, b, y: y * kit.sm(kit.seg(t, a, a + .3)) * (1 - kit.sm(kit.seg(t, b, b + .3)))
     machine.hop(w1, t, S1, look=look(13.9, 15.3, 2.8)); machine.hop(w2, t, S2, look=0)
@@ -287,4 +291,4 @@ def pose(t):
     P("door").open(kit.span(t, 11.25, 12.1, .25, .3) + kit.span(t, 18.95, 21.3, .2, .3) + kit.span(t, 43.0, 49.4, .3, .4))
     if 19.1 < t < 22.5: P("hub").ring(t - 19.15)
     if 43.4 < t < 50.0: P("hub").ring((t - 43.4) % .8)
-    one_move(t); pair(t, gcards, 24.4, 26.3, 29.45); pair(t, rcards, 32.55, 32.8, 34.95, True); steady(t); full_load(t)
+    one_move(t); pair(t, gcards, 24.4, 26.3, 29.45); pair(t, rcards, 32.55, 32.8, 34.95, True); steady(t); full_load(t); signs.pose(t)
