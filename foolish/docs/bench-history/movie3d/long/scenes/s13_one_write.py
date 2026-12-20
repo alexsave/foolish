@@ -11,9 +11,17 @@
 The program (the doll) is whole only during a call (CALLS). Between calls the gold wire figure stands in its place."""
 import math
 
+from scenes.s09_bytes_and_c import Shade
+
 ID = "S13"
-WAIVE = [("G4", "ace", 25.1, 25.3, "the card touches the corner of one label for 0.1 s on its way back from the stamp"), ("G4", "phoneB", 38.0, 43.5, "phone B is part of the rest state of build 9; the card and the caption of the border pass over a corner of it")]
+WAIVE = [("G4", "phoneB", 38.0, 43.5, "phone B is part of the rest state of build 9; the card and the caption of the border pass over a corner of it")]
+FREE = (6, 7, 8)                                            # the older used dolls would stand behind the numbers; they go while the camera is close to the stack
 CALLS = [(-2.0, 12.0), (15.6, 18.0), (21.6, 29.0), (38.0, 300.0)]      # (start, end) of each call; the doll is whole from start to end
+H = (-4, 13, 7.8, (.1, .3, 1.2), 33)                        # the handover
+# The camera: from above at the stack, so that the front "/realtime/v1" does not cover the stamp and the turnstile is out of the picture; then wide, so that both phones and the numbers have room.
+KEYS = [(0, *H), (1.5, *H), (3.4, 14, 52, 5.2, (2.82, 1.3, 1.1), 36), (11.4, 10, 52, 5.2, (2.82, 1.3, 1.1), 36), (13.6, -5, 36, 10.4, (.1, -.6, .6), 30), (21.4, -3, 36, 10.3, (.1, -.6, .6), 30),
+        (23.0, -1, 38, 12.0, (1.15, -.1, .35), 30), (29.6, 0, 38, 11.9, (1.15, -.1, .35), 30), (31.4, -30, 40, 8.3, (-1.27, -3.33, .1), 36), (37.4, -30, 40, 8.3, (-1.27, -3.33, .1), 36),
+        (39.0, 10, 32, 10.5, (2.4, .2, .6), 30), (42.0, 10, 32, 10.5, (2.4, .2, .6), 30), (46.0, *H)]
 LANES = ("A", "B", "S")
 # (lane, destination, delay) of the five chips: view A, cast A, view B, cast B, the spectators
 CHIPS = [("A", "A", .00), ("A", "A", .14), ("B", "B", .02), ("B", "B", .16), ("S", "S", .04)]
@@ -26,7 +34,7 @@ SLOW = 10.0                                                 # IoT Core turns onc
 
 
 def build(k):
-    global kit, prog, outline, gw, iot, stamp, wheel, dyn, hero, slips, tiles, dials
+    global kit, shade, prog, outline, gw, iot, stamp, wheel, dyn, hero, slips, tiles, dials
     global rails, lane_actor, rail_paths, rail_curves, threads, chips, pawns, pawn_path, flights, hop_trip, strip
     kit = k
     from kit import cloud, paths, mats
@@ -34,7 +42,7 @@ def build(k):
     prog = cloud.Program(kit.doll(9))
     gw, iot, stamp, wheel, dyn = (kit.cloud(n) for n in ("gateway", "iot", "stamp", "wheel", "dynamodb"))
     kit.cloud("url"); kit.cloud("boards"); outline = kit.cloud("outline")
-    hero = kit.hero()
+    hero = kit.hero(); shade = [Shade(kit), Shade(kit, .7, "NUM1")]
 
     # --- the two cases that still need the transaction, each a slip with its words
     slips = []
@@ -44,11 +52,11 @@ def build(k):
         kit.text(w, .19, a.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)
 
     # --- the flights of the first section (threads of their own; no counted trip)
-    dp, wp, sp = kit.port("doll"), kit.port("wheel"), kit.port("stamp")
+    dp, wp, sp = kit.port("doll"), kit.port("wheel"), kit.port("stamp"); wf = wp + kit.Vector((-.60, -.35, 0))          # a slip stops beside the wheel, clear of its sign
     leg = lambda a, b, t0, t1, c="gold": kit.trip(a, b, back=False, color=c, t0=t0, t1=t1, lift=.3)
     flights = dict(
         hero=[leg(dp, sp, 4.0, 4.8), leg(sp, dp, 5.5, 6.3)],
-        slips=[[leg(dp, wp, t0, t0 + .8), leg(wp, dp, t0 + 1.5, t0 + 2.2)] for t0 in (7.2, 9.5)])
+        slips=[[leg(dp, wf, t0, t0 + .8), leg(wf, dp, t0 + 1.5, t0 + 2.2)] for t0 in (7.2, 9.5)])
 
     # --- the rails: three arcs from the doll to IoT Core, and the five chips
     ip = kit.port("iot")
@@ -58,17 +66,17 @@ def build(k):
     rm = M.mat("rail wire", (1, .66, .26), 1, .12, emit=(1, .5, .1), es=.5)
     for ln, (a, b, lift) in ends.items():
         p = rail_paths[ln] = paths.Path(kit.Vector(a), kit.Vector(b), lift=lift); top = p.at(.5)
-        lane_actor[ln] = kit.actor("lane_" + ln.lower(), (0, 0, 0), parent=rails.e, centre=tuple(top), lsize=.16, tilt=.3, plate_at=(top.x + (.0 if ln != "S" else .3), top.y - .12, top.z + (.3 if ln != "S" else -.28)))
+        lane_actor[ln] = kit.actor("lane_" + ln.lower(), (0, 0, 0), parent=rails.e, centre=tuple(top), lsize=.22, tilt=.3, plate_at=(top.x + (.0 if ln != "S" else .3), top.y - .12, top.z + (.3 if ln != "S" else -.28)))
         rail_curves[ln] = tube(p, rails.e, rm, .035)
-    kit.actor("pawns", (4.55, -.55, 0), lsize=.16, tilt=.3, plate_at=(0, -.34, .02))
+    kit.actor("pawns", (2.6, -2.95, 0), lsize=.22, tilt=.3, plate_at=(0, -.36, .02))
     # the threads of the two phones to IoT Core: the connection that stays open
     threads = {w: kit.trip("phone" + w, "iot", back=False, color="blue", t0=13.4 + .3 * (w == "B"), t1=14.5 + .3 * (w == "B")) for w in "AB"}
     pawns = []
     pm = M.mat("pawn", (.95, .88, .70), 0, .45, .2)
-    for i, (x, y) in enumerate(((4.55, -.10), (5.05, -.55), (4.30, .45))):
+    for i, (x, y) in enumerate(((2.35, -2.95), (2.85, -2.95), (2.6, -2.6))):
         e = kit.hidden(kit.empty("pawn", kit.RIG)); e.location = (x, y, 0)
         kit.lathe("pw", [(1e-4, 0), (.11, 0), (.13, .03), (.08, .13), (.055, .30), (.10, .36), (.10, .46), (.055, .55), (1e-4, .56)], e, [pm], n=32); pawns.append(e)
-    pawn_path = paths.Path(ip, kit.Vector((4.55, -.10, .62)), lift=.6)
+    pawn_path = paths.Path(ip, kit.Vector((2.6, -2.6, .62)), lift=.3)
     cm = M.mat("chip", (.9, .5, .1), 0, .3, emit=(1, .45, .04), es=3)
     chips = []
     for i in range(10):          # five for the demonstration, five for the hero move
@@ -97,8 +105,8 @@ def build(k):
         kit.box("tr", .205, .165, .014, e, M.GOLD, (0, 0, 0), .004); kit.box("tt", .17, .13, .03, e, m, (0, 0, .014), .008)
         strip.append(e); dials.append(M.dial(m))
     a_mid = strip[11].location; g_mid = strip[2].location
-    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.15, tilt=.3, plate_at=(0, -.62, .30))
-    kit.actor("program", (g_mid.x, g_mid.y, 0), centre=(0, 0, 0), lsize=.15, tilt=.3, plate_at=(0, -.62, .30))
+    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.19, tilt=.3, plate_at=(0, -.62, .30))
+    kit.actor("program", (g_mid.x, g_mid.y, 0), centre=(0, 0, 0), lsize=.19, tilt=.3, plate_at=(0, -.62, .30))
 
 
 def tube(path, parent, m, width):
@@ -114,16 +122,16 @@ def tube(path, parent, m, width):
 
 
 # ---------------------------------------------------------------- helpers
-def fly(card, legs, t, w0, w1, home=None, s=1.0, spin=1.0):
+def fly(card, legs, t, w0, w1, home=None, s=1.0, spin=1.0, off=(0, 0, 0)):
     """The card on the legs of one list of trips. It is in sight from w0 to w1: before the first leg it waits at home, between legs at the last end."""
     for tr in legs: tr.draw(t, tr.t1 + .4)
     if not (w0 <= t < w1): return None
     now = next((x for x in legs if x.on(t)), None)
-    if now: kit.face(card, now.at(t), (0, math.tau * spin * kit.sm(kit.seg(t, now.t0, now.t1)), .12 * math.sin(t * 2)), s)
+    if now: kit.face(card, now.at(t) + kit.Vector(off), (0, math.tau * spin * kit.sm(kit.seg(t, now.t0, now.t1)), .12 * math.sin(t * 2)), s)
     else:
         last = max((x for x in legs if t >= x.t1), key=lambda x: x.t1, default=None)
         p = last.at(last.t1) if last else kit.Vector(home if home is not None else legs[0].at(legs[0].t0))
-        kit.face(card, p + kit.Vector((0, 0, .02 * math.sin(t * 2.4))), (0, 0, .12 * math.sin(t * 2)), s)
+        kit.face(card, p + kit.Vector(off) + kit.Vector((0, 0, .02 * math.sin(t * 2.4))), (0, 0, .12 * math.sin(t * 2)), s)
     return now
 
 
@@ -159,16 +167,9 @@ def pose(t):
     row, seg, sm, outb, inc, lerp = kit.s, kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp
     V = kit.Vector; tau = math.tau
     from kit import cam, cloud
-    kit.stage(t, **prog.at(t, CALLS))
+    kit.stage(t, past=FREE if t > 5 else True, **prog.at(t, CALLS))
     kit.dress(9, skip=["iot", "stamp"])
-    w = sm(seg(t, 13.0, 14.2)) * (1 - sm(seg(t, 29.8, 30.9)))               # the story's camera cuts phone A off: pull back and slide left
-    w3 = sm(seg(t, 3.0, 4.0)) * (1 - sm(seg(t, 10.5, 11.6)))                  # the stack: a little further back, so that the stamp clears the caption
-    w2 = sm(seg(t, 30.4, 31.4)) * (1 - sm(seg(t, 37.0, 38.4)))              # the strip of tiles runs to phone A: pull back and aim at its middle
-    st = lambda a_, b_: sm(seg(t, a_, b_))
-    zs = -.55 * st(13.4, 14.4) + 1.12 * st(22.2, 23.2) - 1.12 * st(25.4, 26.2) + .55 * st(27.8, 29.0)    # lift the scene while a card flies over the caption, lower it while one passes the numbers
-    if w > 0 or w2 > 0 or w3 > 0:
-        az_, el_, dist_, tg_, mm_ = kit.keyed(t)
-        kit.look(az_, el_, dist_ * (1 + .12 * w + .30 * w2 + .22 * w3), tg_ + V((-1.0 * w, 0, zs)) + V((-.2, 0, -.45)) * w3 + (V((-1.5, -3.2, .1)) - tg_) * w2, mm_)
+    v = kit.keyed(t, KEYS); kit.look(*v); [x.pose(t, v[4]) for x in shade]
     gw.rise(t, -9.0, 12.0)
     stamp.rise(t, 2.2)
     on_iot = iot.rise(t, 12.3)
@@ -183,13 +184,13 @@ def pose(t):
     # --- the program, or its wire figure
     x = cloud.state_at(t, CALLS)[0]
     outline.put(show=x < .995)
-    d = cam.ball(kit.keyed(t)[0], 0, 1); outline.look(math.atan2(d.x, -d.y))
+    d = cam.ball(v[0], 0, 1); outline.look(math.atan2(d.x, -d.y))
     outline.lit.default_value = 1.3 + 3.2 * sm(seg(t, 33.0, 33.5)) * (1 - sm(seg(t, 35.0, 36.0)))
 
     # --- the first section: the card and the two slips at the stack
     fly(hero, flights["hero"], t, 4.0, 6.6, s=.55 * outb(seg(t, 4.0, 4.3)) * (1 - inc(seg(t, 6.3, 6.6))))
     for a, legs in zip(slips, flights["slips"]):
-        t0, t1 = legs[0].t0, legs[1].t1; fly(a, legs, t, t0, t1 + .2, s=outb(seg(t, t0, t0 + .3)) * (1 - inc(seg(t, t1 - .1, t1 + .2))), spin=0)
+        t0, t1 = legs[0].t0, legs[1].t1; fly(a, legs, t, t0, t1 + .2, s=.85 * outb(seg(t, t0, t0 + .3)) * (1 - inc(seg(t, t1 - .1, t1 + .2))), spin=0, off=(0, -.15, .12))          # the slip is in front of its thread
 
     # --- the lanes
     lanes_on = 13.2 <= t < GONE + .6
