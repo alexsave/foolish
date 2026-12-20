@@ -25,11 +25,8 @@ def build(k):
     new_trip = kit.trip("doll", "realtime", ("kong",), back=True, color="amber", t0=4.9, t1=5.9)
     orbs = [kit.hidden(kit.ball("push", .075, kit.RIG, M.GLOW)) for _ in range(1 + len(bots))]
     for n in ("realtime", "bells", "postgres", "dial", "game_logs"): kit.town(n)
-    # the grey token of the bot loop stands by the doll
-    token = kit.actor("bot_token", (-.95, -.75, 1.0)); e = token.e
-    kit.lathe("tk", [(1e-4, 0), (.17, 0), (.185, .015), (.185, .05), (.17, .065), (1e-4, .065)], e, [M.GREY], n=40)
-    kit.ring("tl", .105, .022, e, M.STEEL, (0, 0, .09), (0, 0, 0), 32)
-    kit.box("ta", .07, .07, .03, e, M.INK, (.105, 0, .09), .01)
+    from kit import town
+    token = town.coin("bot loop", "bot loop", M.GREY)                           # stands by the doll
 
 
 def pose(t):
@@ -47,10 +44,7 @@ def pose(t):
     one_pull(t, br)
     hero_move(t)
     phones(t)
-    # the bot loop token wakes with each of its trips
-    tk = sg(t, 11.0, 11.3) * (1 - sm(sg(t, 12.7, 13.0)))
-    token.put(s=max(tk, 1e-3), show=tk > .01)
-    token.e.rotation_euler = (0, 0, 3 * t)
+    kit.face(token, (-.95, -.75, 1.2 + .03 * math.sin(2.4 * t)), s=1.05 * kit.outb(sg(t, 10.9, 11.2)) * (1 - sm(sg(t, 12.6, 12.9))))        # it is there for its four trips
 
 
 def old_way(t, rt):

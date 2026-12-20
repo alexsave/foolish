@@ -24,11 +24,11 @@ CHEST = (0, -1.05, 1.28)
 GATE = (2.7, -1.2, 1.15)
 AFAR = [(6.0, -2.6, .3), (6.3, -2.1, .2), (5.6, -3.0, .3)]               # the phones of the other games
 LAND_B = (2.28, -2.12, .06)
-TAGS = [("seats", "A and B"), ("view A", "none"), ("view B", "none"), ("cast A", "phone A"), ("cast B", "phone B"), ("spectators", "none")]
+TAGS = [("players", "A and B"), ("A's dashboard", "none"), ("B's dashboard", "none"), ("Player A", "phone A"), ("Player B", "phone B"), ("spectators", "none")]      # in the order of the Query trips
 
 
 def build(k):
-    global kit, V, cloud, prog, two, three, wires, lam, hero, guests, desk, key, tags, look, txn, posts, answer, arrive, block, wait, slot, dots, pulse, said
+    global kit, V, cloud, prog, two, three, wires, lam, hero, guests, desk, key, tags, look, txn, posts, answer, arrive, wait, slot, dots, pulse, said
     from kit import cloud
     kit = k; V = kit.Vector; M = kit.mats; row = kit.s
     kit.own_plates("phoneB")                                                    # it leaves with a move, so that the scene poses it
@@ -57,10 +57,9 @@ def build(k):
     arrive = P(a, V((-.01, .12, 1.52)), [u], t0=row.hero[0], t1=22.8)
     tags = []
     for i, (ask, got) in enumerate(TAGS):
-        r = kit.actor(f"tag{i}"); r.e.rotation_mode = "QUATERNION"; w = .74 if len(ask) < 8 else .86
+        r = kit.actor(f"tag{i}"); r.e.rotation_mode = "QUATERNION"; w = 1.50
         kit.box("tb", w, .30, .02, r.e, M.CREAM, (0, 0, 0), .008); kit.box("tg", w + .05, .35, .014, r.e, M.GOLD, (0, 0, -.004), .008)
-        tags.append((r, [kit.hidden(kit.text(s, .19, r.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)) for s in (ask, got)]))
-    block = kit.actor("record"); kit.box("rb", .17, .17, .17, block.e, M.BRASS, (0, 0, -.085), .02)
+        tags.append((r, [kit.hidden(kit.text(s, .19, r.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)) for s in (ask, f"{ask}: {got}")]))
     wait = kit.actor("wait", (-3.9, -2.6, 1.78)); kit.ring("wo", .17, .012, wait.e, M.DARKG, (0, 0, 0), (math.pi / 2, 0, 0)); g = wait.hand = kit.empty("wg", wait.e)
     for i in range(5): kit.ball("wp", .034 - i * .005, g, M.GLOWG, (math.sin(-i * .36) * .17, -.02, math.cos(-i * .36) * .17))
 
@@ -103,7 +102,7 @@ def plan(row):
 # ---------------------------------------------------------------- the parts of the pose
 def pose(t):
     sg = kit.seg
-    opts = prog.at(t, MAIN); op = kit.span(t, 8.9, 11.1, .6, .55) + kit.span(t, 22.9, 26.1, .45, .55)
+    opts = prog.at(t, MAIN); op = kit.span(t, 22.9, 26.1, .45, .55)
     if op > 0: opts["open"] = op
     dark = .45 * kit.span(t, 11.2, 22.6, 1.2, 1.2) + .55 * kit.span(t, 46.2, 53.0, 1.2, .6)
     kit.stage(t, gain=1 - dark * .6, light=dict(key=1 - dark * .55, fill=1 - dark * .7, cool=1 - dark * .4, sheen=1 - dark * .7), past=FREE if t > 24.5 else True, **opts)
@@ -116,7 +115,6 @@ def pose(t):
         if on > .01: d = cam - at; w.put(s=on); w.look(math.atan2(d.x, -d.y))
     if 12 < t < 22.6: x = kit.outb(sg(t, 12.1, 12.9)) * (1 - kit.inc(sg(t, 21.9, 22.5))); lam.put(lam.loc + V((0, 0, 2.6 * (1 - x))))
     if 12 < t < 22: callers(t)
-    if 8 < t < 11.3: seed_moves(t)
     if 21.9 < t < 42.3: hero_move(t)
     if 41.9 < t < 58: full_load(t)
 
@@ -147,12 +145,6 @@ def scenery(t):
     up = kit.s.marks["limit_up"]; x = sg(t, up, up + .28)
     kit.vis(gate.patch, x > 0)
     if 0 < x < 1: s = kit.lerp(2.2, 1, kit.inc(x)); gate.patch.scale = (s, s, s); gate.patch.location = V((0, -.10 - .5 * (1 - kit.inc(x)), .30))
-
-
-def seed_moves(t):
-    """The C kernel goes from the doll of M7 into the doll of M8: it is the same source."""
-    x = kit.smer(kit.seg(t, 8.5, 10.1)); a, b = V((-2.45, 3.4, 1.15)), V((0, 0, .98)); p = a.lerp(b, x) + V((0, 0, 1.75 * 4 * x * (1 - x)))
-    kit.seed().put(p, (0, 0, math.tau * x), kit.outb(kit.seg(t, 8.3, 8.7)) * (1 - kit.inc(kit.seg(t, 10.85, 11.2)))); desk.put(show=9.2 < t < 11.0)
 
 
 def callers(t):
@@ -186,18 +178,16 @@ def hero_move(t):
         kit.face(hero, p + V((0, 0, .02 * math.sin(t * 2.4))), (0, sway, 0), s)
         arrive.draw(t, 22.8); answer.draw(t, fade + .2); line(txn, t, sm(sg(t, txn.t0, w)), fade)
     kit.cloud("wheel").turn(kit.smer(sg(t, w, w + 1.4)))
-    if 28.7 < t < 29.5:
-        x = kit.smer(sg(t, 28.8, 29.45)); block.put(V((2.5, .85, 1.75)).lerp(V((3.2, 1.35, 1.92)), x) + V((0, 0, .25 * 4 * x * (1 - x))), (0, 0, x * 3), kit.outb(sg(t, 28.7, 28.95)) * (1 - kit.inc(sg(t, 29.38, 29.5))))
     if t > 29.4: kit.cloud("dynamodb").glow.default_value = 6 + 12 * math.exp(-(t - 29.4) * 2.5) * (1 - math.exp(-(t - 29.4) * 30))
     # the lookups: a question goes out, the answer comes back and stays on the floor
     for i, (tr, (r, q)) in enumerate(zip(look, tags)):
         tr.draw(t, fade)
         if t <= tr.t0: continue
         back = t >= (tr.t0 + tr.t1) / 2; kit.vis(q[0], not back); kit.vis(q[1], back); p = tr.at(t)
-        end = V((-2.0 - .04 * (i % 2), .62 - i * .42, .03)); x = sm(sg(t, tr.t1, tr.t1 + .45)); out = 1 - kit.inc(sg(t, 41.3, 41.8))
+        end = V((-2.0 - .04 * (i % 2), .62 - i * .42, .11)); x = sm(sg(t, tr.t1, tr.t1 + .45)); out = 1 - kit.inc(sg(t, 41.3, 41.8))
         if t < tr.t1: kit.face(r, p + V((0, 0, .16)), (0, 0, 0), .95 * kit.outb(sg(t, tr.t0, tr.t0 + .2)))
         else:
-            r.put(p.lerp(end, x) + V((0, 0, .5 * 4 * x * (1 - x))), s=.95 * out, show=out > .01); r.e.rotation_quaternion = kit.Euler((lerp(.9, 0, x), 0, lerp(0, .05 * (-1) ** i, x))).to_quaternion()
+            r.put(p.lerp(end, x) + V((0, 0, .5 * 4 * x * (1 - x))), s=.95 * out, show=out > .01); r.e.rotation_quaternion = kit.Euler((lerp(.9, .5, x), 0, lerp(0, .05 * (-1) ** i, x))).to_quaternion()
     # the pushes: through the gateway to a phone
     turn = 0
     for tr, b, to in posts:
@@ -205,8 +195,8 @@ def hero_move(t):
         line(tr, t, u, fade); turn += kit.outb(sg(t, mid - .12, mid + .38))
         if tr.t0 < t < tr.t1: kit.face(b, tr.path.at(u), (0, 0, 0), .8 * kit.outb(sg(t, tr.t0, tr.t0 + .25)) * (1 - kit.inc(sg(t, tr.t1 - .34, tr.t1 - .1))))
     kit.cloud("gateway").gate(turn)
-    # Player A waits from the tap to the answer
-    x = kit.span(t, 22.4, answer.t1, .3, .25)
+    # Player A waits: it shows with the caption that says so
+    x = kit.span(t, 34.3, answer.t1, .3, .25)
     if x > .01: wait.put(s=x); wait.hand.rotation_euler = (0, t * 3.2, 0)
 
 

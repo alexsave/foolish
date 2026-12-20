@@ -79,7 +79,7 @@ OBJECTS = {
     "url": "the Function URL ring", "dynamodb": "DynamoDB, the hexagon stack", "gateway": "API Gateway, the turnstile",
     "iot": "IoT Core, the ringed ball", "boards": "the flat fronts of the town", "outline": "the gold outline of the absent doll",
     "doll2": "the second copy of the doll", "wheel": "the vault wheel", "stamp": "the hand stamp", "rails": "the three lanes", "lane_a": "Player A's lane",
-    "lane_b": "Player B's lane", "lane_s": "the spectators' lane",
+    "lane_b": "Player B's lane", "lane_s": "the spectators' lane", "pawns": "the spectators",
     "tiles": "the strip of 19 tiles", "way_in": "the 14 amber tiles", "program": "the 5 gold tiles",
     # layout M, the machine
     "door": "the door, port 8080", "loop": "the loop ring", "carriage": "the carriage on the loop ring", "worker1": "request worker 1",
@@ -498,13 +498,15 @@ s.cap(45.2, "Then the bot loop runs: {B1.amber:n} more trips, in a game that has
 s.cap(53.2, "With {F03.games}, the calls queue at the gateway: {F32.lo:n} to {F32.hi} for each call.")
 s.cap(58.1, "The token check alone takes {F33}.")
 s.cap(61.4, "The SQL itself takes {F34.lo:n} to {F34.hi}.")
-s.cap(65.2, "As shipped, no game started here: one shared list lost the start message.")
-s.cap(69.8, "This row adds one patch. The rest is as shipped.")
+s.cap(64.6, "The games share one list of messages.", 67.1)
+s.cap(67.4, "As shipped, another game's bot loop cleared it.")
+s.cap(70.5, "The patch takes the message out at once.")
+s.cap(79.2, "One bead is one trip. Red: the answer waits for it.")
 s.hero = (16.0, 44.8)
 s.slowed(16.0, 44.8, facts.F["F11.move"].value)
 s.trips("red", [(16.2 + 2.8 * i, 19.0 + 2.8 * i) for i in range(4)] + [(31.4 + 1.6 * i, 33.0 + 1.6 * i) for i in range(3)]
         + [(36.2, 38.2)] + [(38.2 + 1.8 * i, 40.0 + 1.8 * i) for i in range(3)])
-s.trips("amber", [(45.2, 45.7), (45.7, 46.2)] + [(47.6 + 0.5 * i, 48.1 + 0.5 * i) for i in range(8)])
+s.trips("amber", [(45.2 + 0.64 * i, 45.84 + 0.64 * i) for i in range(10)])
 s.fly(43.6, 44.8, "doll", "phoneA", "the answer")
 s.fly(39.1, 40.4, "realtime", "phoneA", "board for seat A")
 s.fly(40.9, 42.2, "realtime", "phoneB", "board for seat B")
@@ -512,7 +514,7 @@ s.num(1, 44.0, 73.0, "{F11.move}", "median move, in the one run of three that mo
 s.num(2, 54.0, 73.0, "{F11.pace}", "of the {F01:n} offered")
 s.studs = {"CHECK": 19.0, "PLAY": 30.6, "KEEP": 36.2, "TELL": 42.2}
 s.rail = (15.6, 73.0)
-s.marks = {"padlock_shut": 20.4, "copy_json": 30.6, "padlock_open": 37.2, "threads_fade": 45.0, "hourglass": 46.2, "hourglass_end": 47.6,
+s.marks = {"padlock_shut": 20.4, "copy_json": 30.6, "padlock_open": 37.2, "threads_fade": 45.0,
            "necklace": 79.4}
 s.build_card("GoTrue, one trip", "TypeScript rules", "Postgres, behind a lock row", "Realtime, three POSTs in a row")
 s.must((20.6, "padlock"), (37.6, "padlock"), (39.1, "realtime"), (42.4, "phoneB"), (59, "queue"))
@@ -627,7 +629,7 @@ s.key(14.0, LEFT_T)
 s.key(17.0, LEFT_T)
 s.key(20.0, HANDOVER)
 s.head()
-s.cap(1.8, "M4 sends the three broadcasts of a commit in one POST.")
+s.cap(1.8, "Before: three calls for three broadcasts. M4 sends one POST.")
 s.cap(7.2, "The push now leaves before the log is written.")
 for t, obj, words in ((4.4, "bell_a", "seat A"), (4.5, "bell_b", "seat B"), (4.6, "bell_s", "spectators")):
     s.plate(t, obj, words)
@@ -831,6 +833,7 @@ s.plate(52.4, "gateway", "{F38.fix}")
 s.marks = {"first_call": 13.6, "two_calls": 18.0, "wheel_turns": 28.0, "jam": 43.4, "stand_still": 47.0, "limit_up": 52.4, "necklace": 60.5}
 s.hero = (22.0, 41.0)
 s.slowed(22.0, 41.0, facts.F["F18.move"].value, shown=(22.4, 42.0))
+s.plate(20.0, "seed", "the kernel: the rules in C")
 s.trips("red", [(25.6, 27.0), (27.2, 30.2)] + [(30.4 + 1.3 * i, 31.7 + 1.3 * i) for i in range(7)])
 s.fly(39.7, 41.0, "doll", "phoneA", "the answer", via=("url",))
 s.num(1, 23.4, 58.0, "{F18.move}", "median move")
@@ -871,12 +874,12 @@ s.key(46.0, HANDOVER)
 s.head()
 s.text("NOTE", 2.0, 12.0, "{F79.txn_lo:n} to {F79.txn_hi} and {F79.write}: pull request notes, another test.", colour="cream")
 s.cap(2.0, "M9: a plain move changes one row, so one conditional write is enough.")
-s.cap(7.2, "The transaction stays for a seat change and for a rated game end.")
-s.plate(3.4, "wheel", "transaction: {F79.txn_lo:n} to {F79.txn_hi}")
-s.plate(5.8, "stamp", "one write: {F79.write}")
+s.cap(6.8, "The transaction stays for a seat change and for a rated game end.")
+s.plate(3.4, "stamp", "one write: {F79.write}")
+s.plate(6.9, "wheel", "transaction: {F79.txn_lo:n} to {F79.txn_hi}")
 s.cap(12.2, "The answer leaves first.")
 s.cap(15.4, "Then {B9.amber:n} publishes go out together, on one lane for each user.")
-for t, obj, words in ((13.0, "iot", "IoT Core, {F78}"), (14.0, "lane_a", "lane A"), (14.2, "lane_b", "lane B"), (14.4, "lane_s", "spectators"),
+for t, obj, words in ((13.0, "iot", "IoT Core, {F78}"), (14.0, "lane_a", "lane A"), (14.2, "lane_b", "lane B"), (14.4, "lane_s", "spectators' lane"), (14.4, "pawns", "spectators"),
                       (15.0, "phoneA", "{F78} over a WebSocket"), (15.0, "phoneB", "{F78} over a WebSocket")):
     s.plate(t, obj, words)
 s.cap(22.2, "One trip, then the answer. The mover does not wait for the pushes.")
@@ -894,14 +897,15 @@ s.cap(30.2, "The program works for {F39.program}. About {F39.entry} goes to reac
 s.plate(31.4, "way_in", "reaching Lambda: about {F39.entry}")
 s.plate(33.0, "program", "the program: {F39.program}")
 s.cap(42.2, "The next build does not use Lambda.")
-s.marks = {"wheel_turns": 3.4, "stamp_down": 6.2, "medal_card": 8.4, "chips_leave": 17.0, "tiles_amber": facts.F["F39.entry"].value,
+s.marks = {"stamp_down": 4.8, "chips_leave": 17.0, "tiles_amber": facts.F["F39.entry"].value,
            "tiles_gold": round(facts.F["F39.program"].value), "necklace": 40.5}
 s.studs = {"CHECK": 22.8, "PLAY": 24.0, "KEEP": 25.8, "TELL": 28.6}
 s.rail = (22.4, 38.0)
 s.build_card("the program itself", "the C kernel, native", "DynamoDB, one conditional write", "IoT Core, {F78}")
-s.must((4, "wheel"), (6.5, "stamp"), (14, "iot"), (18, "rails"), (34, "tiles"))
-s.sound(3.4, "wheel")
-s.sound(6.2, "stamp")
+s.must((5.2, "stamp"), (8.5, "wheel"), (14, "iot"), (18, "rails"), (34, "tiles"))
+s.sound(4.8, "stamp")
+s.sound(8.0, "wheel")
+s.sound(10.3, "wheel")
 s.sound(17.0, "wood", 5, 0.02)
 s.sound(31.2, "tick", 19, 0.12)
 

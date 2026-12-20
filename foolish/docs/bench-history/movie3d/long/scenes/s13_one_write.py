@@ -1,7 +1,7 @@
 """S13, M9: a single write, and faster pushes.
 
-1.5 to 12   At the stack. A ghost card turns the vault wheel (the transaction). The hero card presses the stamp (one write).
-            A card with a rating medal still goes to the wheel.
+1.5 to 12   At the stack. The hero card presses the stamp (one write). Then two slips, "seat change" and "rated game end", still go to
+            the vault wheel (the transaction).
 12 to 22    The turnstile sinks and IoT Core rises. Three rails of gold run from the doll to IoT Core: lane A, lane B, the spectators.
             The answer leaves first. Then five chips leave together, two on lane A, two on lane B, one on the spectators' lane.
 22 to 30    The hero move: one red trip to the stamp, the answer, five amber chips.
@@ -26,32 +26,29 @@ SLOW = 10.0                                                 # IoT Core turns onc
 
 
 def build(k):
-    global kit, prog, outline, gw, iot, stamp, wheel, dyn, hero, seven, ghost, medal, tiles, dials
+    global kit, prog, outline, gw, iot, stamp, wheel, dyn, hero, slips, tiles, dials
     global rails, lane_actor, rail_paths, rail_curves, threads, chips, pawns, pawn_path, flights, hop_trip, strip
     kit = k
-    from kit import cloud, paths, cards, mats, state
+    from kit import cloud, paths, mats
     M = mats
     prog = cloud.Program(kit.doll(9))
     gw, iot, stamp, wheel, dyn = (kit.cloud(n) for n in ("gateway", "iot", "stamp", "wheel", "dynamodb"))
     kit.cloud("url"); kit.cloud("boards"); outline = kit.cloud("outline")
-    hero = kit.hero(); seven = kit.card("7S", "seven", M.BLUE)
+    hero = kit.hero()
 
-    # --- the ghost card and the card with a rating medal
-    g = M.glass("ghost glass", (.75, .9, 1), .30)
-    ghost = cards.Card("ghost card", cards.card_mesh(.46, .63, .012, back=2), [g, g, g])
-    kit.ring("ghost rim", .20, .006, ghost.e, M.GOLD, (0, 0, .008), n=40)
-    medal = kit.card("QD", "medal card", M.RED)
-    kit.lathe("medal", [(1e-4, .012), (.075, .012), (.085, .004), (.085, -.004)], medal.e, [M.GOLD], (.12, -.20, .006), 40)
-    kit.ring("medal rim", .085, .010, medal.e, M.GOLD, (.12, -.20, .006), n=40)
-    kit.ball("medal star", .03, medal.e, M.RED, (.12, -.20, .022))
+    # --- the two cases that still need the transaction, each a slip with its words
+    slips = []
+    for w in ("seat change", "rated game end"):
+        a = kit.actor("slip " + w); a.e.rotation_mode = "QUATERNION"; slips.append(a); n = .22 + .085 * len(w)
+        kit.box("sb", n, .30, .02, a.e, M.CREAM, (0, 0, 0), .008); kit.box("sg", n + .05, .35, .014, a.e, M.GOLD, (0, 0, -.004), .008)
+        kit.text(w, .19, a.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)
 
     # --- the flights of the first section (threads of their own; no counted trip)
     dp, wp, sp = kit.port("doll"), kit.port("wheel"), kit.port("stamp")
     leg = lambda a, b, t0, t1, c="gold": kit.trip(a, b, back=False, color=c, t0=t0, t1=t1, lift=.3)
     flights = dict(
-        ghost=[leg(dp, wp, 2.4, 3.4), leg(wp, dp, 5.0, 5.8)],
-        hero=[leg(dp, sp, 5.4, 6.2), leg(sp, dp, 6.9, 7.7)],
-        medal=[leg(dp, wp, 8.4, 9.4), leg(wp, dp, 11.3, 12.0)])
+        hero=[leg(dp, sp, 4.0, 4.8), leg(sp, dp, 5.5, 6.3)],
+        slips=[[leg(dp, wp, t0, t0 + .8), leg(wp, dp, t0 + 1.5, t0 + 2.2)] for t0 in (7.2, 9.5)])
 
     # --- the rails: three arcs from the doll to IoT Core, and the five chips
     ip = kit.port("iot")
@@ -63,6 +60,7 @@ def build(k):
         p = rail_paths[ln] = paths.Path(kit.Vector(a), kit.Vector(b), lift=lift); top = p.at(.5)
         lane_actor[ln] = kit.actor("lane_" + ln.lower(), (0, 0, 0), parent=rails.e, centre=tuple(top), lsize=.16, tilt=.3, plate_at=(top.x + (.0 if ln != "S" else .3), top.y - .12, top.z + (.3 if ln != "S" else -.28)))
         rail_curves[ln] = tube(p, rails.e, rm, .035)
+    kit.actor("pawns", (4.55, -.55, 0), lsize=.16, tilt=.3, plate_at=(0, -.34, .02))
     # the threads of the two phones to IoT Core: the connection that stays open
     threads = {w: kit.trip("phone" + w, "iot", back=False, color="blue", t0=13.4 + .3 * (w == "B"), t1=14.5 + .3 * (w == "B")) for w in "AB"}
     pawns = []
@@ -177,10 +175,10 @@ def pose(t):
     demo, real = sched()
 
     # --- the wheel and the stamp
-    wheel.turn(2 * sm(seg(t, 3.4, 5.6)) + 2 * sm(seg(t, 9.4, 11.4)))
+    wheel.turn(sum(sm(seg(t, out.t1, back.t0)) for out, back in flights["slips"]))
     press = lambda a, hold: sm(seg(t, a - .22, a)) * (1 - sm(seg(t, a + hold, a + hold + .4)))
     stamp.press(max(press(row.marks["stamp_down"], .55), press(25.0, .75)))
-    dyn.glow.default_value = 6 + 7 * max(bump(t, row.marks["stamp_down"]), bump(t, 25.0), bump(t, 11.5) * .5)
+    dyn.glow.default_value = 6 + 7 * max(bump(t, row.marks["stamp_down"]), bump(t, 25.0), *(bump(t, back.t0) * .5 for _, back in flights["slips"]))
 
     # --- the program, or its wire figure
     x = cloud.state_at(t, CALLS)[0]
@@ -188,10 +186,10 @@ def pose(t):
     d = cam.ball(kit.keyed(t)[0], 0, 1); outline.look(math.atan2(d.x, -d.y))
     outline.lit.default_value = 1.3 + 3.2 * sm(seg(t, 33.0, 33.5)) * (1 - sm(seg(t, 35.0, 36.0)))
 
-    # --- the first section: the three cards at the stack
-    fly(ghost, flights["ghost"], t, 2.4, 6.0, s=.55)
-    fly(hero, flights["hero"], t, 5.4, 8.0, s=.55)
-    fly(medal, flights["medal"], t, 8.4, 12.1, s=.55)
+    # --- the first section: the card and the two slips at the stack
+    fly(hero, flights["hero"], t, 4.0, 6.6, s=.55 * outb(seg(t, 4.0, 4.3)) * (1 - inc(seg(t, 6.3, 6.6))))
+    for a, legs in zip(slips, flights["slips"]):
+        t0, t1 = legs[0].t0, legs[1].t1; fly(a, legs, t, t0, t1 + .2, s=outb(seg(t, t0, t0 + .3)) * (1 - inc(seg(t, t1 - .1, t1 + .2))), spin=0)
 
     # --- the lanes
     lanes_on = 13.2 <= t < GONE + .6
@@ -203,6 +201,7 @@ def pose(t):
         up = outb(seg(t, 13.8 + .15 * i, 14.5 + .15 * i)) * shrink
         kit.vis(e, lanes_on and up > .01)
         if up > .01: e.scale = (up,) * 3
+    kit.obj("pawns").put(s=shrink, show=lanes_on)
     for tr in threads.values(): tr.draw(t, GONE)
 
     # --- the chips
@@ -216,10 +215,10 @@ def pose(t):
 
     # --- the answer of the first demonstration, and the phones
     glow = lambda who, t_in: max([bump(t, a_) for a_ in arrive[who]] + [bump(t, t_in)])
-    fly(seven, flights["answer1"], t, 15.6, 17.3, home=kit.port("doll"), s=.6 * (1 - .9 * inc(seg(t, 16.8, 17.2))))
-    if 16.8 <= t < 38.0:
-        kit.phone("A").show(table=["7S"] + (["AH"] if t >= 27.0 else []), glow=glow("A", 27.0 if t >= 27.0 else 16.8))
-        kit.phone("B").show(table=["7S"] * (t >= arrives(17.02)) + ["AH"] * (t >= arrives(27.0)), glow=glow("B", 0))
+    fly(hero, flights["answer1"], t, 15.6, 17.3, home=kit.port("doll"), s=.6 * (1 - .9 * inc(seg(t, 16.8, 17.2))))
+    if 16.8 <= t < 38.0:                 # the hero move shows the same move again, slowed, so the ace stays on both screens
+        kit.phone("A").show(own=[c for c in kit.props.HAND["A"] if c != "AH"], table=["AH"], glow=glow("A", 27.0 if t >= 27.0 else 16.8))
+        kit.phone("B").show(table=["AH"] * (t >= arrives(17.02)), glow=glow("B", 0))
 
     # --- the hero move
     a, b = row.hero
