@@ -4,7 +4,7 @@ from mathutils import Vector as V
 
 ID = "S05"
 CHEST = V((0, -1.02, 1.30))             # where a card waits at the doll
-FAR = V((4.25, .80, 1.12))              # beside the padlocks, in front of the drum
+FAR = V((4.14, .80, 1.12))              # beside the padlocks, in front of the drum
 GATE = V((0, 0, .24))                  # under the beam of Kong, over the caption
 BACK = V((-.38, .70, .02))              # phone B stands here for most of the scene, so that the note has its corner
 LOCK = V((2.64, .62, 1.28))             # the far end of the trips of a move: beside the padlock of the game
@@ -88,7 +88,7 @@ def build(k):
     roam = [kit.hidden(kit.mesh.obj(f"roam {i}", kit.cards.small("6S"), kit.RIG)) for i in range(5)]
     for o in roam: o.rotation_mode = "QUATERNION"; o.visible_shadow = False
     t0 = s.rows["queue"][0]; passes = [t0 + 2.2 + i * 1.55 for i in range(7)]
-    booth_way = P((0, -2.75, .36), kit.port("gotrue") + V((.25, -.15, -.25)), [(0, -2.3, .5)]); drum_way = P(booth_way.at(1), SQL, [(1.2, -.5, 1.2)])
+    booth_way = P((0, -2.75, .36), kit.port("gotrue") + V((.30, -.15, .12)), [(0, -2.3, .5)]); drum_way = P(booth_way.at(1), SQL, [(1.2, -.5, 1.2)])
     e = kit.phone("B").e; lobby = kit.hidden(kit.empty("lobby", e)); kit.text("Lobby", .15, lobby, kit.mats.LABEL, (0, -.060, .80), depth=.003); kit.text("waiting for the start", .058, lobby, kit.mats.CREAM, (0, -.060, .66), depth=.002)
 
 
@@ -216,7 +216,7 @@ def papers(t, m):
         born = mid(load) - .25 + i * .10
         if t < born: continue
         if t < 27.4:
-            x = kit.outc(kit.seg(t, born, born + .4)); a = drum.drawer_at(i); pp = a.lerp(p + back, x); show(sh, pp, q_flat(.2).slerp(q_cam(pp), x), s0 * kit.lerp(.3, 1, x)); continue
+            x = kit.outc(kit.seg(t, born, born + .4)); a = drum.drawer_at(i); f = 1 - kit.sm(kit.seg(t, 26.7, 27.35)); pp = a.lerp(p + back.lerp(V((-.36 + i * .25, .04, .46)), f), x); show(sh, pp, q_flat(.2).slerp(q_cam(pp), x), s0 * kit.lerp(.3, 1 + .55 * f, x)); continue      # a fan over the card
         if t < 31.75 and not (tr and tr is red[4] and i == 0):
             x = kit.smer(kit.seg(t, 27.4 + i * .07, 28.3 + i * .07)); pp = (CHEST + back).lerp(pile, x) + V((0, -.1, .75)) * 4 * x * (1 - x) * .55; show(sh, pp, q_cam(pp).slerp(q_flat(.10, .06 * (i - 1.5)), x), s0 * kit.lerp(1, .95, x)); 
             if i < 4 and t > c - .02:
@@ -272,7 +272,7 @@ def crowd(t, R):
         if not 0 <= d < 3.4: continue
         o = roam[i % len(roam)]; o.data = queue.cards[i].data; p = booth_way.at(kit.smer(kit.seg(d, 0, .8))); s = queue.size * gone
         if d > 2.2: p = drum_way.at(kit.smer(kit.seg(d, 2.2, 2.9)))          # it stood at the booth for 1.4 s
-        s *= 1 - kit.inc(kit.seg(d, 3.15, 3.38)); kit.face(o, p, (0, 0, .06 * kit.math.sin(t * 3 + i)), s); flash = max(flash, kit.span(d, 2.88, 3.12, .04, .08))
+        s *= 1 - kit.inc(kit.seg(d, 3.05, 3.25)); kit.face(o, p, (0, 0, .06 * kit.math.sin(t * 3 + i)), s); flash = max(flash, kit.span(d, 2.88, 3.12, .04, .08))
         kit.town("gotrue").gate(max(0, kit.span(d, 2.05, 2.45, .15, .2)))
     kit.town("postgres").glow(1.6 * flash)
 
@@ -298,5 +298,5 @@ def patch(t, R):
     for t0 in (67.1, 71.3):                                # the token of another game sweeps over the list
         d = t - t0
         if 0 < d < 1.9:
-            y = kit.smer(kit.seg(d, .45, 1.0)); p = V((.55, -2.5, 1.6)).lerp(V((1.95, -3.5, 1.35)), kit.smer(kit.seg(d, 0, .5))).lerp(V((2.85, -3.3, .78)), y); p = p.lerp(V((1.2, -2.4, 1.9)), kit.smer(kit.seg(d, 1.15, 1.8)))
-            show(token, p, q_cam(p) @ kit.Euler((0, 0, -2.2 * y)).to_quaternion(), .95 * kit.outb(kit.seg(d, 0, .3)) * (1 - kit.sm(kit.seg(d, 1.5, 1.85))))
+            y = kit.smer(kit.seg(d, .45, 1.0)); p = V((.55, -2.5, 1.6)).lerp(V((1.95, -3.5, 1.35)), kit.smer(kit.seg(d, 0, .5))).lerp(V((2.95, -3.3, .66)), y); p = p.lerp(V((1.2, -2.4, 1.9)), kit.smer(kit.seg(d, 1.15, 1.8)))
+            show(token, p, q_cam(p) @ kit.Euler((0, 0, -2.2 * y)).to_quaternion(), .72 * kit.outb(kit.seg(d, 0, .3)) * (1 - kit.sm(kit.seg(d, 1.5, 1.85))))

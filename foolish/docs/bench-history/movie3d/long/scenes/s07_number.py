@@ -172,7 +172,7 @@ def lock_way(t, m):
 def save(sh, p, t, t0, i, w=1.0):
     """One sheet goes from a card into its drawer."""
     t = t0 + (t - t0) / w; drum = kit.town("postgres"); x = kit.smer(kit.seg(t, t0, t0 + .6)); a = p + V((-.1, -.12, -.15)); b = drum.drawer_at(i) - V((0, 0, .10)); q = a.lerp(b, x) + V((0, -.35, .25)) * 4 * x * (1 - x)
-    drum.drawer(i, kit.span(t, t0 + .1, t0 + 1.0, .3, .3)); s = .72 * kit.sm(kit.seg(t, t0, t0 + .15)) * (1 - .4 * x) * (1 - kit.seg(t, t0 + .58, t0 + .68)); show(sh, q, q_cam(q).slerp(kit.Euler((.15, 0, 0)).to_quaternion(), x), s)
+    drum.drawer(i, kit.span(t, t0 + .1, t0 + 1.0, .3, .3)); s = (1.05 if w > 1 else .72) * kit.sm(kit.seg(t, t0, t0 + .15)) * (1 - .4 * x) * (1 - kit.seg(t, t0 + .58, t0 + .68)); show(sh, q, q_cam(q).slerp(kit.Euler((.15, 0, 0)).to_quaternion(), x), s)
 
 
 def locks_go(t, m):
