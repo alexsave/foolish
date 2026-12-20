@@ -72,11 +72,14 @@ OBJECTS = {
     "bot_token": "the grey bot loop token", "beads": "the beads that fall", "bells": "the three bells on one bar",
     "rulebook": "the paper rule book", "scroll": "the paper scroll of JSON text", "frames": "the two player_views frames",
     "outputs": "the four things that the kernel makes", "state_block": "the brass block of the state", "line": "the boards that wait at the tower",
-    "bots": "the six city bots",
+    "bots": "the six city bots", "bell_a": "the bell of seat A", "bell_b": "the bell of seat B", "bell_s": "the bell of the spectators",
+    "block_attack": "the kind block", "block_count": "the count block", "block_card": "the card block",
+    "output_state": "the state block", "output_a": "seat A's board", "output_b": "seat B's board", "output_push": "the push chip",
     # layout C, the call
     "url": "the Function URL ring", "dynamodb": "DynamoDB, the hexagon stack", "gateway": "API Gateway, the turnstile",
     "iot": "IoT Core, the ringed ball", "boards": "the flat fronts of the town", "outline": "the gold outline of the absent doll",
-    "doll2": "the second copy of the doll", "wheel": "the vault wheel", "stamp": "the hand stamp", "rails": "the three lanes",
+    "doll2": "the second copy of the doll", "wheel": "the vault wheel", "stamp": "the hand stamp", "rails": "the three lanes", "lane_a": "Player A's lane",
+    "lane_b": "Player B's lane", "lane_s": "the spectators' lane",
     "tiles": "the strip of 19 tiles", "way_in": "the 14 amber tiles", "program": "the 5 gold tiles",
     # layout M, the machine
     "door": "the door, port 8080", "loop": "the loop ring", "carriage": "the carriage on the loop ring", "worker1": "request worker 1",
@@ -92,7 +95,11 @@ OBJECTS = {
     "station3": "the shelf station", "station4": "the kernel station", "station5": "the tape station", "station6": "the bench with two trays",
     "station7": "the door from inside", "glass_table": "the copy of the game", "j_block": "the block J", "bundles": "the three bundles",
     "reel": "the film reel", "cut_record": "the record that is not whole", "disc": "the disc under the floor", "sliver": "the red sliver",
-    "ring": "the ring from above", "ruler": "the ruler", "stack13": "the stack of M13",
+    "ring": "the ring from above", "socket_tag": "the tag on the door station", "answer_blocks": "the 7 blocks of the answer",
+    "record_header": "the 8 header blocks on the tape", "record_body": "the 18 record blocks on the tape",
+    "block_format": "the format block", "block_game": "the 7 game blocks", "block_version": "the 4 version blocks",
+    "block_move": "the 3 move blocks", "cast_version": "the version blocks of both chips", "cast_move": "the move blocks of both chips",
+    "cast_cards": "the empty group of new cards on both chips", "cast_check": "the check blocks of both chips", "ruler": "the ruler", "stack13": "the stack of M13",
 }
 for _k in range(14):
     OBJECTS[f"ruler{_k}"] = f"M{_k} on the ruler"
@@ -622,8 +629,8 @@ s.key(20.0, HANDOVER)
 s.head()
 s.cap(1.8, "M4. One POST carries the three broadcasts of a commit.")
 s.cap(7.2, "The push now leaves before the log is written.")
-for t, words in ((4.4, "seat A"), (4.5, "seat B"), (4.6, "spectators")):
-    s.plate(t, "bells", words)
+for t, obj, words in ((4.4, "bell_a", "seat A"), (4.5, "bell_b", "seat B"), (4.6, "bell_s", "spectators")):
+    s.plate(t, obj, words)
 s.marks = {"old_way": 2.2, "bar_lands": 4.4, "one_pull": 5.4, "necklace": 17.4}
 s.hero = (7.0, 12.0)
 s.slowed(7.0, 12.0, facts.F["F14.move"].value, shown=(7.4, 13.0))
@@ -665,8 +672,8 @@ s.head()
 s.plate(2.6, "scroll", "JSON text")
 s.cap(2.0, "M5. A move was JSON text. Now it is {F65.request}.")
 s.cap(7.2, "Three of them are the move: attack, one card, the ace of hearts.")
-for t, words in ((7.6, "attack"), (8.0, "one card"), (8.4, "ace of hearts")):
-    s.plate(t, "blocks", words)
+for t, obj, words in ((7.6, "block_attack", "attack"), (8.0, "block_count", "one card"), (8.4, "block_card", "ace of hearts")):
+    s.plate(t, obj, words)
 s.cap(12.3, "The rules leave TypeScript. One C kernel, compiled to WASM, now plays the move.")
 s.cap(18.4, "This small doll never opens. Every later server holds the same one.")
 s.plate(16.2, "seed", "the kernel: the rules in C, as WASM")
@@ -719,8 +726,9 @@ s.key(46.0, HANDOVER)
 s.head()
 s.cap(2.0, "M6. The kernel now owns the whole table: seats, hands, deck.")
 s.cap(6.8, "One pass through C applies the move, masks a board for each seat and builds the commit.")
-for t, words in ((9.4, "state"), (9.7, "for seat A"), (10.0, "for seat B"), (10.3, "push")):
-    s.plate(t, "outputs", words)
+for t, obj, words in ((9.4, "output_state", "state"), (9.7, "output_a", "for seat A"), (10.0, "output_b", "for seat B"),
+                      (10.3, "output_push", "push")):
+    s.plate(t, obj, words)
 s.cap(12.3, "The game row is raw bytes. The state is under {F68}.")
 s.plate(14.0, "state_block", "state: under {F68}")
 s.cap(18.2, "The bot loop wakes only when the kernel says that a bot must move.")
@@ -867,7 +875,7 @@ s.plate(3.4, "wheel", "transaction: {F79.txn_lo:n} to {F79.txn_hi}")
 s.plate(5.8, "stamp", "one write: {F79.write}")
 s.cap(12.2, "The answer leaves first.")
 s.cap(15.4, "Then {B9.amber:n} publishes go out together, on one lane for each user.")
-for t, obj, words in ((13.0, "iot", "IoT Core, {F78}"), (14.0, "rails", "lane A"), (14.2, "rails", "lane B"), (14.4, "rails", "spectators"),
+for t, obj, words in ((13.0, "iot", "IoT Core, {F78}"), (14.0, "lane_a", "lane A"), (14.2, "lane_b", "lane B"), (14.4, "lane_s", "spectators"),
                       (15.0, "phoneA", "{F78} over a WebSocket"), (15.0, "phoneB", "{F78} over a WebSocket")):
     s.plate(t, obj, words)
 s.cap(22.2, "One trip, then the answer. The mover does not wait for the pushes.")
@@ -1169,9 +1177,9 @@ s.cap(0.3, "One move takes {F23.cpu} of CPU. Here it takes one minute.")
 s.cap(4.2, "The message on the open socket is {F94.message}.")
 s.cap(8.0, "{F94.request:n} are the request: the game, the version the player saw, and the move.")
 for _i, _g in enumerate(("format", "game", "version", "move")):
-    s.plate(8.4 + 0.3 * _i, "blocks", "%s: {F94.%s:n}" % (_g, _g))
+    s.plate(8.4 + 0.3 * _i, f"block_{_g}", "%s: {F94.%s:n}" % (_g, _g))
 s.cap(13.2, "CHECK: the socket proved its token once, with {F95}, when it connected.")
-s.plate(4.2, "station1", "Player A")
+s.plate(4.2, "socket_tag", "Player A")
 s.cap(21.2, "The game waits in memory, decoded: {F96.bytes}.")
 s.cap(25.6, "The move works on a copy.")
 s.cap(30.2, "PLAY: the kernel checks the round and the rules, then applies the move.")
@@ -1179,15 +1187,16 @@ s.cap(35.0, "The rules take about {F97.hi}.")
 s.text("NOTE", 30.2, 39.0, "{F97.lo:n} to {F97.hi}: measured on the dev rig.", colour="cream")
 s.cap(39.2, "KEEP: {F98} onto the tape. It is a write to memory.")
 s.cap(44.0, "The first byte goes in last. It marks the record as whole.")
-s.plate(41.0, "tape", "header: {F98.header:n}")
-s.plate(42.0, "tape", "record: {F98.record:n}")
+s.plate(41.0, "record_header", "header: {F98.header:n}")
+s.plate(42.0, "record_body", "record: {F98.record:n}")
 s.cap(49.2, "TELL: one cast for each seat, {F100}.")
 s.cap(53.4, "It holds the move, that seat's own new cards, and a board check.")
-for t, words in ((50.4, "version"), (51.0, "move"), (51.6, "your new cards"), (52.2, "board check")):
-    s.plate(t, "station6", words)
+for t, obj, words in ((50.4, "cast_version", "version"), (51.0, "cast_move", "move"), (51.6, "cast_cards", "your new cards"),
+                      (52.2, "cast_check", "board check")):
+    s.plate(t, obj, words)
 s.cap(59.2, "The mover's answer is {F94.answer}. It joins that seat's cast.")
 s.cap(63.2, "At the end of the pass, each socket gets one send.")
-s.plate(60.4, "station7", "applied, version 42")
+s.plate(60.4, "answer_blocks", "applied, version 42")
 s.cap(68.2, "The whole move ran on one thread, in memory.")
 for _i, _n in enumerate(("socket", "CHECK", "the game", "PLAY", "KEEP", "TELL", "send")):
     s.plate(0.2, f"station{_i + 1}", _n)
@@ -1480,6 +1489,10 @@ def check():
         used += [(m.obj, "MUST_SEE") for m in x.see] + [(k.target, "camera") for k in x.keys if isinstance(k.target, str)]
         r["objects"] += [f"{x.id}: {what} names {o!r}, which is not in OBJECTS" for o, what in used if o not in OBJECTS]
 
+        # A new plate on an object takes the place of the old one, so the old one must have had time to be read.
+        r["objects"] += [f"{x.id}: a second plate on {b.obj} at {b.t}, {b.t - a.t:.1f} s after the first" for i, b in enumerate(x.plates)
+                         for a in x.plates[:i] if a.obj == b.obj and b.t - a.t < 2]
+
         times = [(m.t, f"MUST_SEE {m.obj}") for m in x.see] + [(p.t, f"plate {p.obj}") for p in x.plates]
         times += [(n.t, f"sound {n.name}") for n in x.sounds] + [(t1, f"stud {j}") for j, t1 in x.studs.items()]
         times += [(h.t1, f"hop {h.name}") for h in x.hops + x.demo]
@@ -1489,7 +1502,7 @@ def check():
     for sid, plates, name in (("S09", None, "m5_request"), ("S19", {"format": 1, "game": 7, "version": 4, "move": 3}, "request")):
         groups = dict(facts.BLOCKS[name])
         if plates:
-            shown = dict(p.text.split(": ") for p in scene(sid).plates if p.obj == "blocks")
+            shown = dict(p.text.split(": ") for p in scene(sid).plates if p.obj.startswith("block_"))
             if {a: int(b) for a, b in shown.items()} != groups:
                 r["blocks"].append(f"{sid}: the plates say {shown}, and facts.BLOCKS[{name!r}] is {groups}")
     for sid, at, n in (("S09", 5.4, "F65.request"), ("S15", 34.0, "F87.journal"), ("S19", 5.0, "F94.message"), ("S19", 50.4, "F100"),
