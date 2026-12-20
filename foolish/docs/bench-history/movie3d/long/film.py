@@ -1,9 +1,9 @@
 """The driver of the main pass: one scene, one range of frames. Run by Blender:
-    Blender -b --factory-startup -P film.py -- TEXDIR OUTDIR SCENE FROM TO [--scale 50] [--samples 12] [--step 2] [--at 1.5,7] [--force]
+    Blender -b --factory-startup -P film.py -- TEXDIR OUTDIR SCENE FROM TO [--preset prelim|fast|full] [--scale 50] [--samples 12] [--step 2] [--at 1.5,7] [--force]
     Blender -b --factory-startup -P film.py -- TEXDIR OUTDIR SCENE 0 0 --gates G2,G3,G4
     --digest prints a hash of the scene of each frame and renders nothing (gate G1).
 A frame is a pure function of its number. A finished frame is skipped, so a stopped run continues where it was.
-Frames are OUTDIR/SCENE/00000.png, numbered from the scene start. TO 0 means the end of the scene."""
+Frames are OUTDIR/SCENE/00000.png (.jpg in the presets prelim and fast), numbered from the scene start. TO 0 means the end of the scene."""
 import glob
 import importlib.util
 import os
@@ -61,14 +61,14 @@ def main():
     if boot.flag("--digest"):
         for n in frames: f.pose(n); print("digest", n, state.digest(), flush=True)
         return
-    out = os.path.join(boot.OUT, f.id); os.makedirs(out, exist_ok=True); boot.sweep(out); n_new, old = 0, 0; newest = os.path.getmtime(scene_file(sid))
+    out = os.path.join(boot.OUT, f.id); os.makedirs(out, exist_ok=True); boot.sweep(out); old, jobs = 0, []; newest = os.path.getmtime(scene_file(sid))
     for n in frames:
         fp = boot.frame_file(out, n)
-        if boot.whole(fp) and not boot.flag("--force"): old += os.path.getmtime(fp) < newest; continue
-        t1 = time.time(); f.pose(n); t2 = time.time(); boot.write(fp); n_new += 1
-        print(f"frame {n} pose {t2 - t1:.3f} render {time.time() - t2:.2f}", flush=True)
+        if boot.whole(fp) and not boot.flag("--force"): old += os.path.getmtime(fp) < newest
+        else: jobs.append((n, fp))
+    boot.run(jobs, f.pose, time.time)
     if old: print(f"WARNING {f.id}: {old} finished frames are older than the scene file; use --force or delete them", flush=True)
-    print(f"{f.id} done: {n_new} new of {len(frames)} in {time.time() - t0:.0f} s", flush=True)
+    print(f"{f.id} done: {len(jobs)} new of {len(frames)} in {time.time() - t0:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
