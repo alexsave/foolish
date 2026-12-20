@@ -1286,7 +1286,7 @@ s.row("count", 4.0, 16.0)
 s.row("labels", 16.0, 28.0)
 s.row("orbit", 28.0, 37.0)
 s.row("rise", 37.0, 43.0)
-s.key(0.0, (58, 32, 88, (0, 0, -5), 35))       # rig units of M13: the whole spiral
+s.key(0.0, (58, 32, 75, (0, 0, -5), 35))       # rig units of M13: the whole spiral
 s.key(4.4, (71, 17, 13, (0, 0, 2.3), 35))       # the ride: the height of the stack comes on top of the target
 s.key(16.6, (124, 24, 137, (0, 0, 13.2), 37))    # the pull back: the four tall stacks stand side by side
 s.key(37.0, (68, 19, 134, (0, 0, 13), 37))
