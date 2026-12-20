@@ -14746,6 +14746,9 @@ static void test_table_bot_wait(void) {
     CHECK(table_load(&tb, tb_state, tb_state_len, tb_roster, rl_of(tb_roster)) == TABLE_OK, "the committed row loads");
     CHECK(table_bot_wait_ms(&tb, T0) == BOT_PACE_MS_BOTS_ONLY, "a bots-only game waits the bots-only pace from the commit");
     CHECK(table_bot_wait_ms(&tb, T0 + BOT_PACE_MS_BOTS_ONLY) == 0, "and no longer");
+    CHECK(tb.clock.settles_ms - T0 == ANIM_BRISK(bots_ms), "the move plays at the brisk tempo");
+    CHECK(bot_brisk(&tb_game, game_human_mask(&tb_game)) == 1, "bots alone are brisk");
+    CHECK(bot_brisk(&tb_game, 1u) == 0, "a human still in is not");
 
     // A V3 BLOB IS READ WITH ITS CLOCK, whichever format this kernel writes: the
     // board as v2 bytes with the v3 format byte and a clock behind it.
@@ -14760,8 +14763,8 @@ static void test_table_bot_wait(void) {
         CHECK(rc == TABLE_OK, "a v3 fixture blob loads");
         CHECK(rc == TABLE_OK && tb.clock.shown_ms == T0 && tb.clock.settles_ms == T0 + 500,
               "with the clock it carries");
-        CHECK(rc == TABLE_OK && table_bot_wait_ms(&tb, T0 + 100) == BOT_PACE_MS_BOTS_ONLY - 100,
-              "and the bot wait is measured from that clock");
+        CHECK(rc == TABLE_OK && table_bot_wait_ms(&tb, T0 + 100) == 500 + BOT_PACE_MS_SETTLED - 100,
+              "and a bot waits for a stream longer than the pace to finish playing");
         CHECK(table_load(&tb, tb_state2, n2 + TABLE_STATE_V3_CLOCK_BYTES - 1, tb_roster, rl_of(tb_roster)) < 0
               && table_load(&tb, tb_state2, STATE_BLOB_HEADER + TABLE_STATE_V3_CLOCK_BYTES - 1, tb_roster, rl_of(tb_roster)) < 0,
               "a v3 blob one byte short, or too short to hold its clock, is refused");
@@ -18520,6 +18523,34 @@ static void test_client_plan_reads_the_boards(void) {
     CHECK(client_plan_step(&pa_ask, 0, &st, &cb_view) == ANIM_EOK && !a->mask_cards, "and neither is a step of no cards");
 }
 
+// The brisk tempo off a board (client_table.c board_brisk): a dealt game, a bot in
+// it, and no human still IN.
+static void test_client_plan_brisk_board(void) {
+    const ClientPlanStep st = { .type = ANIM_EVT_DEFENDER_MOVE, .seat = 0, .from = ANIM_LOC_NONE, .to = ANIM_LOC_NONE };
+    cvr_board(&cb_view, 0);
+    cb_view.status = GAME_STATUS_PLAYING;
+    for (int s = 0; s < cb_view.num_players; s++) {
+        cb_view.seats[s].is_ai = s > 0;
+        cb_view.seats[s].status = PLAYER_STATUS_IN;
+    }
+#define BRISK_IS(want, why) do { \
+    CHECK(client_plan_step(&pa_ask, 0, &st, &cb_view) == ANIM_EOK && pa_ask.events[0].brisk == (want), why); } while (0)
+    BRISK_IS(false, "a human still in sets the usual tempo");
+    cb_view.seats[0].status = PLAYER_STATUS_OUT;
+    BRISK_IS(true, "bots alone are brisk");
+    cb_view.status = GAME_STATUS_GAME_OVER;
+    BRISK_IS(true, "and so is the move that ends their game");
+    cb_view.status = GAME_STATUS_WAITING;
+    BRISK_IS(false, "a lobby is not");
+    cb_view.status = GAME_STATUS_PLAYING;
+    for (int s = 0; s < cb_view.num_players; s++) cb_view.seats[s].is_ai = false;
+    cb_view.seats[1].status = cb_view.seats[2].status = PLAYER_STATUS_OUT;
+    BRISK_IS(false, "a table with no bot is not");
+#undef BRISK_IS
+    CHECK(client_plan_step(&pa_ask, 0, &st, NULL) == ANIM_EOK && !pa_ask.events[0].brisk,
+          "a step with no board is at the usual tempo");
+}
+
 static void test_client_plan_without_a_final_board(void) {
     const Card king_d = { .suit = SUIT_DIAMONDS, .value = 12 };
     cvr_board(&cb_view, 0);
@@ -21106,7 +21137,9 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // seeds are the whole of that change: no move, record or envelope moved otherwise.
 // It was 0xdc6a515a until a viewer's envelope stopped carrying other seats' goods over an
 // uncovered table (game_viewer_good_mask); with the raw mask put back both digests return.
-#define PRODUCTS_DIGEST_GOLDEN 0x1ee9785bu
+// It was 0x1ee9785b until a bots-only table's animations took the brisk tempo
+// (anim_plan.h ANIM_BRISK): the board clock in the state is the whole of it.
+#define PRODUCTS_DIGEST_GOLDEN 0xebff6c79u
 // The bytes as written: the state as this kernel writes it (view.h: the sections and their
 // count). It was 0x2758e01d until a table whose brains read no log kept a counts-only block
 // (table.c mem_wanted), and 0xd39a060c until the writer went to v7 (the repetition ring as
@@ -21114,7 +21147,8 @@ static uint8_t po_arena2[sizeof(tb_arena)];
 // byte are the whole of each change. It was 0x6670b4f1 until the durable roster went to format 2
 // (roster.h); the digest above folds the roster as format 1 (roster_as_v1) and did not move, so the
 // roster's layout is the whole of that change.
-#define PRODUCTS_DIGEST_GOLDEN_V6 0x04f35280u
+// It was 0x04f35280 before the brisk tempo, as above.
+#define PRODUCTS_DIGEST_GOLDEN_V6 0x8f841ceau
 static void test_products_are_the_bytes_they_were(void) {
     uint8_t w[128];
     char id[16], ab[2 * FOOLISH_SEED_LEN + 1];
@@ -24144,6 +24178,7 @@ int main(void) {
     test_lobby_has_room();
     test_client_conflict_verdicts();
     test_client_plan_reads_the_boards();
+    test_client_plan_brisk_board();
     test_client_plan_without_a_final_board();
     test_client_plan_lobby_join();
     test_client_plan_order_and_caps();

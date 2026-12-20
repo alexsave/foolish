@@ -46,9 +46,12 @@ int bot_pacing_ms(int pacing_class, int humans_present);
 // The values bot_pacing_ms prices a visible class at, adopted verbatim from the
 // server as the one table (owner decision, July 2026): 3000ms is its tuned pace
 // with a human watching (its own note records 4500ms as sluggish and 1500ms as
-// too fast to follow), 300ms the bots-only pace nobody watches live.
+// too fast to follow), 300ms the bots-only pace (a player who is out, or a
+// spectator, watches it at the brisk tempo, anim_plan.h ANIM_BRISK).
 #define BOT_PACE_MS_WITH_HUMANS 3000
 #define BOT_PACE_MS_BOTS_ONLY    300
+// ...and never before the last shown operation has finished playing, plus this.
+#define BOT_PACE_MS_SETTLED       50
 
 // ---------- the wait before a bot acts (a server's bot loop) ---------------
 //
@@ -63,10 +66,10 @@ int bot_pacing_ms(int pacing_class, int humans_present);
 //
 //     settles_ms + BOT_PACE_MS_WITH_HUMANS
 //
-// where settles_ms is when the last shown operation finished playing, and in a
-// bots-only game at shown_ms + BOT_PACE_MS_BOTS_ONLY, the pace from the last
-// shown commit, with no animation term (nobody is watching live). The answer is
-// that instant minus now_ms, never negative, and never past BOT_PACE_WAIT_MAX_MS.
+// where settles_ms is when the last shown operation finished playing, and with
+// bots alone at the later of shown_ms + BOT_PACE_MS_BOTS_ONLY, the pace from the
+// last shown commit, and settles_ms + BOT_PACE_MS_SETTLED. The answer is that
+// instant minus now_ms, never negative, and never past BOT_PACE_WAIT_MAX_MS.
 //
 // THIS REPLACES a fixed sleep after each bot cycle (bot_cycle_delay_ms, which
 // the phone's local loop still uses: its board is on the same device, so its
@@ -94,6 +97,10 @@ int bot_pacing_ms(int pacing_class, int humans_present);
 // makes (the eight-seat deal, with a move queued behind it and the pace; tests.c
 // test_table_bot_wait holds the deal inside it).
 #define BOT_CLOCK_HORIZON_MS 60000
+// Nobody is left but bots to play: the board's animations run at the brisk tempo
+// (anim_plan.h ANIM_BRISK). A dealt game with a bot seat and no human still IN.
+int bot_brisk(const Game *g, uint32_t human_mask);
+
 int bot_wait_ms(const Game *g, uint32_t human_mask, int64_t shown_ms, int64_t settles_ms, int64_t now_ms);
 // 1 when a board clock cannot be this host's: SHOWN further ahead of now than
 // one wait (shown_ms is the committing host's own now, so a board shown in the

@@ -407,10 +407,19 @@ export const AnimationProvider = ({ children }: { children: React.ReactNode }) =
                 if (sequenceFinalRef.current) sequenceFinalRef.current = message.game;
             }
             if (message.game) {
-                updateGameState(message.game.gameId, message.game);
+                // A board with no steps of its own waits for a push still playing: committed
+                // now, it is newer than every queued step's board, and the store would
+                // refuse them all (a bot's good arriving while cards are still flying). A
+                // run of my own predictions alone carries no board to lose.
+                const board = message.game;
+                const commit = () => updateGameState(board.gameId, passedBoard(optimistic, board) ?? board);
+                if (pushWasEmpty && pendingCompletionCallbackRef.current) pendingCompletionCallbackRef.current = commit;
+                else commit();
             }
             return;
         }
+
+        makeRoom(revertEvents.length + message.events.length);
 
         // Store the completion callback to update final game state
         pendingCompletionCallbackRef.current = () => {
@@ -500,7 +509,7 @@ export const AnimationProvider = ({ children }: { children: React.ReactNode }) =
     // that is about the game, and the loop is about time.
     const {
         isAnimating, currentAnimation, flightMs, rowMs, heldPiles, arrivingPiles,
-        inFlightFromDeck, inFlightToFlipped, trumpFlight, deckLifted, animatedHand, animatingCards, enqueue, reset: resetRun,
+        inFlightFromDeck, inFlightToFlipped, trumpFlight, deckLifted, animatedHand, animatingCards, enqueue, reset: resetRun, makeRoom,
     } = useAnimationRun<ClientAnimationEvent>({
         board: () => currentGameRef.current,
         placesOf: (step) => flightPlaces(step.from_location, step.to_location, step.seat),

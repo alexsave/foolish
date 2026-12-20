@@ -19,7 +19,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { animSeatGainPm, cueLateUs, cueLeadUs, type AnimPlanSnap } from '@sdk/ts/wasm/bots.ts';
-import { ANIM_DECK_DOWN_MS, ANIM_STEP_NONE } from '@sdk/ts/gen/anim.bots.ts';
+import { ANIM_DECK_DOWN_MS, ANIM_MAX_STEPS, ANIM_STEP_NONE } from '@sdk/ts/gen/anim.bots.ts';
 import {
     arrivingPiles, frameAt, heldPiles, NO_ARRIVING, NO_HELD, planFor, sameArriving, sameHeld, withTrumpOut,
     type AnimStep, type ArrivingPile,
@@ -224,8 +224,7 @@ export function useAnimationRun<S extends RunStep>(hooks: AnimationRunHooks<S>) 
             // with no frame asked for, and every later push queued behind it for
             // the rest of the session (the lobby-join stall of 2026-10-13).
             console.error('animation: the plan was refused, the run lands at once', e);
-            while (landedRef.current < run.length) hooksRef.current.onLanded(run[landedRef.current++]);
-            settle();
+            flush();
             return;
         }
         const nowMs = performance.now() - origin;
@@ -416,6 +415,24 @@ export function useAnimationRun<S extends RunStep>(hooks: AnimationRunHooks<S>) 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    /** Land every queued step now and end the run. */
+    function flush(): void {
+        if (frameHandleRef.current !== null) {
+            cancelAnimationFrame(frameHandleRef.current);
+            frameHandleRef.current = null;
+        }
+        while (landedRef.current < runRef.current.length) hooksRef.current.onLanded(runRef.current[landedRef.current++]);
+        settle();
+    }
+
+    /** The kernel plans ANIM_MAX_STEPS at most. A run that `n` more steps would
+     *  outgrow (a burst of pushes after a stall) lands whole first, every board in
+     *  order. Asked before the caller records what those steps will finish with. */
+    const makeRoom = useCallback((n: number) => {
+        if (originRef.current !== null && runRef.current.length + n > ANIM_MAX_STEPS) flush();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     /** Drop everything queued or in flight, committing nothing. */
     const reset = useCallback(() => {
         if (frameHandleRef.current !== null) {
@@ -459,6 +476,6 @@ export function useAnimationRun<S extends RunStep>(hooks: AnimationRunHooks<S>) 
     return {
         isAnimating, currentAnimation, flightMs, rowMs, heldPiles: heldSet,
         arrivingPiles: arriving,
-        inFlightFromDeck, inFlightToFlipped, trumpFlight, deckLifted, animatedHand, animatingCards, enqueue, reset,
+        inFlightFromDeck, inFlightToFlipped, trumpFlight, deckLifted, animatedHand, animatingCards, enqueue, reset, makeRoom,
     };
 }

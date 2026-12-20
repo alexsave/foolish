@@ -40,6 +40,12 @@ static int humans_in(const Game *g, uint32_t human_mask) {
     return 0;
 }
 
+int bot_brisk(const Game *g, uint32_t human_mask) {
+    if (!g || (g->status != GAME_STATUS_PLAYING && g->status != GAME_STATUS_GAME_OVER)) return 0;
+    const uint32_t seats = (1u << g->num_players) - 1u;
+    return (seats & ~human_mask) != 0 && !humans_in(g, human_mask);
+}
+
 // The wait for one drive cycle, in a single call: the max pacing class across
 // the cycle's visible actions, priced by bot_pacing_ms, reduced when a human is
 // still IN (they set the tempo). Zero when nothing visible happened. Every host
@@ -61,7 +67,11 @@ int bot_wait_ms(const Game *g, uint32_t human_mask, int64_t shown_ms, int64_t se
     if (!g) return 0;
     const int humans = humans_in(g, human_mask);
     const int64_t from = humans ? settles_ms : shown_ms;
-    const int64_t wait = from + bot_pacing_ms(BOT_PACE_MOVE, humans) - now_ms;
+    int64_t at = from + bot_pacing_ms(BOT_PACE_MOVE, humans);
+    // Bots alone still wait out the animation (a bout end is longer than the
+    // pace): a page that is sent the next move early draws it out of turn.
+    if (!humans && settles_ms + BOT_PACE_MS_SETTLED > at) at = settles_ms + BOT_PACE_MS_SETTLED;
+    const int64_t wait = at - now_ms;
     if (from <= 0 || wait <= 0) return 0;
     // A clock on another host's time says the two clocks disagree, not that a
     // viewer is busy (the same test table.c next_clock queues by).

@@ -120,6 +120,13 @@
 // the next beat's start_ms out by it, so the rest comes out of the sampler.
 #define ANIM_BOUT_END_HOLD_MS (ANIM_TIME_MS * 3)
 
+// THE BRISK TEMPO: a table only bots are still playing moves at bot speed, so
+// every flight, dealt card and bout-end hold is 2/5 of its usual length. Which
+// tables those are is bot_drive.h's rule for the server (bot_brisk) and
+// client_table.c's for a page; both clocks must read the same lengths, or a
+// page falls behind the bots and draws boards out of turn.
+#define ANIM_BRISK(ms) ((ms) * 2 / 5)
+
 // ---------- event types (mirror ANIMATION_EVENT_TYPE / EVW_T_*) -----------
 #define ANIM_EVT_MAGIC_TRANSITION 0
 #define ANIM_EVT_DEAL             1
@@ -582,6 +589,8 @@ typedef struct {
     //      and for a transfer a stream cannot name, which then sounds as an
     //      attack.
     int                  passed;
+    // 1 => this step plays at the brisk tempo (ANIM_BRISK).
+    int                  brisk;
 } AnimPlanEvent;
 
 // ---- timing policy: the one place a duration is decided -------------------
@@ -692,6 +701,7 @@ typedef struct {
                          // case to every rule that reads a row.
     uint8_t deck, discard;
     bool    passed;      // AnimPlanEvent.passed
+    bool    brisk;       // AnimPlanEvent.brisk
     Card    flipped;     // CARD_NONE once it has been dealt out
     int     hand[MAX_PLAYERS];
     Card    cards[ANIM_ASK_MAX_CARDS];
@@ -722,7 +732,7 @@ int anim_plan_ask(const AnimPlanAsk *ask, AnimPlan *out);
 // deciding how long its viewers are busy with a commit (bot_drive.h
 // bot_wait_ms) - asks here instead of building a whole plan. Returns the ms, or
 // ANIM_ECAP (n over ANIM_MAX_STEPS) / ANIM_EBADARG.
-int anim_stream_ms(const int *types, const int *seats, int n);
+int anim_stream_ms(const int *types, const int *seats, int n, int brisk);
 
 // ---- the plan, RE-ASKED ---------------------------------------------------
 //

@@ -146,7 +146,8 @@ static int beat_end(const BeatShape *s, int g, int n_events) {
 // question. Returns the stream's wall time - the last beat's opening plus its
 // flight, so neither the trailing gap nor a trailing hold counts (see the note
 // at the end of anim_build_plan) - or a negative ANIM_E*.
-static int beat_clock(const int *types, const int *seats, int n, AnimPlanStep *steps) {
+static int beat_clock(const int *types, const int *seats, const unsigned char *brisk, int n,
+                      AnimPlanStep *steps) {
     BeatShape shape;
     const int nb = beat_shape(types, seats, n, &shape);
     if (nb < 0) return nb;
@@ -165,7 +166,9 @@ static int beat_clock(const int *types, const int *seats, int n, AnimPlanStep *s
             const int d = anim_step_duration_ms(types[i]);
             if (d > dur) dur = d;
         }
-        const int hold = shape.holds[g] ? ANIM_BOUT_END_HOLD_MS : 0;
+        int hold = shape.holds[g] ? ANIM_BOUT_END_HOLD_MS : 0;
+        // One tempo a beat, its first step's.
+        if (brisk && brisk[first]) { dur = ANIM_BRISK(dur); hold = ANIM_BRISK(hold); }
         for (int i = first; steps && i < end; i++) {
             AnimPlanStep *st = &steps[i];
             st->start_ms = open;
@@ -184,9 +187,12 @@ static int beat_clock(const int *types, const int *seats, int n, AnimPlanStep *s
     return total;
 }
 
-int anim_stream_ms(const int *types, const int *seats, int n) {
+int anim_stream_ms(const int *types, const int *seats, int n, int brisk) {
     if (n < 0 || (n > 0 && (!types || !seats))) return ANIM_EBADARG;
-    return beat_clock(types, seats, n, 0);
+    if (n > ANIM_MAX_STEPS) return ANIM_ECAP;
+    unsigned char each[ANIM_MAX_STEPS];
+    memset(each, brisk ? 1 : 0, (size_t)n);
+    return beat_clock(types, seats, each, n, 0);
 }
 
 // ---- sound cues -----------------------------------------------------------
@@ -564,11 +570,13 @@ int anim_build_plan(const AnimPlanEvent *events, int n_events, int n_players,
     int clock_ms;
     {
         int types[ANIM_MAX_STEPS] = {0}, seats[ANIM_MAX_STEPS] = {0};
+        unsigned char brisk[ANIM_MAX_STEPS] = {0};
         for (int i = 0; i < n_events; i++) {
             types[i] = events[i].type;
             seats[i] = events[i].seat;
+            brisk[i] = events[i].brisk ? 1 : 0;
         }
-        clock_ms = beat_clock(types, seats, n_events, out->steps);
+        clock_ms = beat_clock(types, seats, brisk, n_events, out->steps);
         if (clock_ms < 0) return clock_ms;
     }
 
@@ -677,6 +685,7 @@ int anim_plan_ask(const AnimPlanAsk *ask, AnimPlan *out) {
         ev->n_cards = a->n_cards;
         ev->mask_cards = a->mask_cards ? 1 : 0;
         ev->passed = a->passed ? 1 : 0;
+        ev->brisk = a->brisk ? 1 : 0;
         // `has_counts` is the whole gate, here as in anim_build_plan: a step
         // without it has counts in its struct all the same - whatever the last
         // stream left there - and nothing reads them. The hand is NULL for such

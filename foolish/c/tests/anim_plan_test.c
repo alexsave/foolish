@@ -628,9 +628,20 @@ static void test_plan_deals_the_flipped_trump(void) {
         // bot wait reads off types and seats alone.
         int types[3] = { ev[0].type, ev[1].type, ev[2].type };
         int seats[3] = { ev[0].seat, ev[1].seat, ev[2].seat };
-        CHECK(plan.total_ms == anim_stream_ms(types, seats, 3),
+        CHECK(plan.total_ms == anim_stream_ms(types, seats, 3, 0),
               "viewer %d: total_ms %d is the stream's %d", viewer, plan.total_ms,
-              anim_stream_ms(types, seats, 3));
+              anim_stream_ms(types, seats, 3, 0));
+        // THE BRISK TEMPO shortens the same layout, on the plan and the server alike.
+        {
+            AnimPlanEvent quick[3];
+            static AnimPlan fast;
+            for (int i = 0; i < 3; i++) { quick[i] = ev[i]; quick[i].brisk = 1; }
+            CHECK(anim_build_plan(quick, 3, 2, plan.steps[2].deck, plan.steps[2].discard, CARD_NONE,
+                                  plan.steps[2].hand, &fast) == ANIM_EOK
+                  && fast.total_ms == anim_stream_ms(types, seats, 3, 1) && fast.total_ms < plan.total_ms,
+                  "viewer %d: brisk %d, stream %d, usual %d", viewer, fast.total_ms,
+                  anim_stream_ms(types, seats, 3, 1), plan.total_ms);
+        }
         CHECK(t->duration_ms == ANIM_TIME_MS, "viewer %d: the refill still paces at ANIM_TIME_MS (got %d)",
               viewer, t->duration_ms);
 

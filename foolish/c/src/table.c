@@ -443,7 +443,7 @@ static BoardClock next_clock(const Table *t, const OpStream *s, bool shown, int6
     BoardClock c = t->clock;
     if (!shown) return c;
     const int n = s->n < ANIM_MAX_STEPS ? s->n : ANIM_MAX_STEPS;
-    const int ms = anim_stream_ms(s->types, s->seats, n);
+    const int ms = anim_stream_ms(s->types, s->seats, n, bot_brisk(t->g, game_human_mask(t->g)));
     const bool queued = c.settles_ms > now_ms && !bot_clock_foreign(c.shown_ms, c.settles_ms, now_ms);
     const int64_t start = queued ? c.settles_ms : now_ms;
     c.shown_ms = now_ms;

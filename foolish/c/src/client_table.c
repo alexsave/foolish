@@ -977,6 +977,18 @@ static int plan_board(const TableView *v, uint8_t *deck, uint8_t *discard, Card 
     return ANIM_EOK;
 }
 
+// bot_drive.h bot_brisk, read off a board: a dealt game with a bot in it and no
+// human still IN. A step with no board (my own prediction) is at the usual tempo.
+static bool board_brisk(const TableView *v) {
+    if (v->status != GAME_STATUS_PLAYING && v->status != GAME_STATUS_GAME_OVER) return false;
+    bool bot = false;
+    for (int s = 0; s < v->num_players; s++) {
+        if (v->seats[s].is_ai) bot = true;
+        else if (v->seats[s].status == PLAYER_STATUS_IN) return false;
+    }
+    return bot;
+}
+
 int client_plan_step(AnimPlanAsk *ask, int at, const ClientPlanStep *step, const TableView *board) {
     if (!ask || !step || at < 0) return ANIM_EBADARG;
     if (at == 0) ask->n_events = ask->n_players = 0;
@@ -996,6 +1008,7 @@ int client_plan_step(AnimPlanAsk *ask, int at, const ClientPlanStep *step, const
     }
     ev->mask_cards = step->n_cards > 0 && backs == step->n_cards;
     ev->has_counts = board != NULL;
+    ev->brisk = board && board_brisk(board);
     ev->n_row = 0;
     if (board) {
         const int rc = plan_board(board, &ev->deck, &ev->discard, &ev->flipped, ev->hand, ev->row, &ev->n_row);

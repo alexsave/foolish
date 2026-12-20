@@ -302,7 +302,7 @@ set +f
 "$SG" --cwd "$root/c" --header anim_plan.h --header legal.h --build "bots=$BOTS" \
   --root AnimPlan --root AnimFrame --root AnimBeats --root AnimEvent --root LegalMoves \
   --const ANIM_TIME_MS --const ANIM_GAP_MS --const ANIM_BOUT_END_HOLD_MS --const ANIM_DECK_DOWN_MS \
-  --const ANIM_STEP_NONE --const ANIM_NEVER \
+  --const ANIM_STEP_NONE --const ANIM_NEVER --const ANIM_MAX_STEPS \
   --const ANIM_EVT_ --const ANIM_LOC_ --const ANIM_CONFLICT_ --const ANIM_SEAT_NONE \
   --const ANIM_NO_MASK --const ANIM_CLAIM_ \
   --const ANIM_CUE_ --const ANIM_N_CUES --const ANIM_SOUND_ \
