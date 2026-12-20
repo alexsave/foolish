@@ -36,6 +36,15 @@ CARD_SIZE, CARD_NAME_SIZE, CARD_ROW_AT, CARD_ROW_STEP = .40, .60, .2, .45       
 
 DATE_ZONES = ("DATE",)
 
+# The band behind a caption, as the subtitles of a good film: a soft dark patch that is as wide and high as the lines plus a margin.
+# BAND_PEAK is the alpha in the lettering picture. grade.sh puts two blurred black copies of the picture under it (alpha .85 and .95),
+# so 1 - (1 - .85 a)(1 - .95 a)(1 - a) is the alpha that the viewer sees: .53 for a = .24.
+BAND_ZONES = ("CAP",)
+BAND_PEAK = .24
+BAND_PAD = (.50, .18)           # the flat middle goes this far past the letters, in x and in y
+BAND_FEATHER = (1.10, .50)      # then the alpha falls to 0 over this distance
+BAND_STEPS = 32                 # the fade has this many levels
+
 
 def q(v, step=PX): return round(v / step) * step
 
@@ -69,6 +78,7 @@ def specs(s):
     tag = tag_of(s)
     for i, x in enumerate(s.texts):
         z = zones.ZONES[x.zone]
+        if x.zone in BAND_ZONES: out[("b", i)] = Spec("band", z["size"], z["align"], "band", 0)
         for j, (_, _, _, size, align) in enumerate(zones.lines(x, tag)):
             out[("t", i, j)] = Spec("text", size, align, "era" if x.colour == "era" else "gold" if x.colour == "gold" else "cream", .06)
     if s.card:
@@ -113,6 +123,10 @@ def items(s, t):
         if not x.t0 <= t < x.t1 + 1e-9: continue
         cap = x.zone == "CAP"; zi, zo = (CAP_IN, CAP_OUT) if cap else (IN, OUT)
         d = zones.ZONES[x.zone]["align"]
+        if x.zone in BAND_ZONES:
+            u, v = window(x.t0, x.t1, t, zi, zo); fade = round(min(1.0, u) * (1 - v) * BAND_STEPS) / BAND_STEPS
+            ls = zones.lines(x, tag)
+            if fade > 0: put(out, ("b", i), f"{fade:.4f}", (0.0, 0.0, 0.0), (0, 0, 0), 1.0, ls[0][1], (ls[0][2] + ls[-1][2]) / 2)
         for j, (str_, px, py, size, align) in enumerate(zones.lines(x, tag)):
             late = (LABEL_LATE if x.label and j == len(x.text.split("\n")) else LINE_LATE * j)
             a = x.t0 + late

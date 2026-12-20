@@ -92,6 +92,27 @@ for s in story.SCENES:        # the card: five rows, its parts in the box
 check("the build card has its rows inside its box", f)
 
 f = []
+for s in story.SCENES:        # a soft dark band behind each caption: fades with it, sits on its lines, and the text itself does not move
+    for i, x in enumerate(s.texts):
+        ls = zones.lines(x, P.tag_of(s)); mid = (x.t0 + x.t1) / 2
+        got = {k[0]: k for k in P.items(s, mid)}; b = got.get(("b", i))
+        if x.zone != "CAP":
+            if b: f.append(f"{s.id} {x.zone} has a band")
+            continue
+        if b is None: f.append(f"{s.id} caption {i} has no band at {mid:.1f} s"); continue
+        if abs(float(b[1]) - 1) > 1e-6: f.append(f"{s.id} caption {i} band is not full at rest")
+        if abs(b[2] - ls[0][1]) > .01 or abs(b[3] - (ls[0][2] + ls[-1][2]) / 2) > .01: f.append(f"{s.id} caption {i} band is not on its lines")
+        if P.items(s, x.t0 - .01) and ("b", i) in {k[0] for k in P.items(s, x.t0 - .01)}: f.append(f"{s.id} caption {i} band is early")
+        e = P.items(s, x.t0 + .08); eb = {k[0]: k for k in e}.get(("b", i))
+        if eb is not None and float(eb[1]) >= 1: f.append(f"{s.id} caption {i} band does not fade in")
+        o = {k[0]: k for k in P.items(s, x.t1 - .05)}.get(("b", i))
+        if o is not None and float(o[1]) >= 1: f.append(f"{s.id} caption {i} band does not fade out")
+a = P.BAND_PEAK; seen = 1 - (1 - .85 * a) * (1 - .95 * a) * (1 - a)      # the two blurred copies of grade.sh under the picture
+if not .45 <= seen <= .55: f.append(f"the band is {seen:.0%} black on screen, not 45 to 55%")
+if not (P.BAND_FEATHER[0] >= .8 and P.BAND_FEATHER[1] >= .3): f.append("the feather is too narrow: the band looks like a box")
+check("each caption has a soft band that fades with it, 45 to 55% black at the centre", f)
+
+f = []
 tot = dist = 0
 for s in story.SCENES:
     tot += s.frames; dist += len({P.key(s, n / 60) for n in range(s.frames)})

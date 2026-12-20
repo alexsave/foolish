@@ -48,6 +48,50 @@ def materials(k):
             "red": material("br", BEAD["red"], .3, .25, .7), "amber": material("ba", BEAD["amber"], .3, .25, .7), "panel": panel()}
 
 
+def band_material(name):
+    """A black patch with soft edges: the alpha is BAND_PEAK times the fade (the Value node "fade") times the flat middle with a feather on each side."""
+    m = D.materials.new(name); m.use_nodes = True; m.surface_render_method = "BLENDED"; n = m.node_tree.nodes; l = m.node_tree.links; n.clear()
+    uv = n.new("ShaderNodeUVMap"); sep = n.new("ShaderNodeSeparateXYZ"); l.new(uv.outputs[0], sep.inputs[0]); prod = None
+    for ax in (0, 1):
+        edge = n.new("ShaderNodeMath"); edge.operation = "SUBTRACT"; l.new(sep.outputs[ax], edge.inputs[0]); edge.inputs[1].default_value = .5      # -.5 to .5
+        a = n.new("ShaderNodeMath"); a.operation = "ABSOLUTE"; l.new(edge.outputs[0], a.inputs[0])
+        r = n.new("ShaderNodeMapRange"); r.interpolation_type = "SMOOTHSTEP"; r.clamp = True; l.new(a.outputs[0], r.inputs[0])
+        r.inputs[1].default_value = .0; r.inputs[2].default_value = .5; r.inputs[3].default_value = 1.0; r.inputs[4].default_value = 0.0     # the middle value is set by the mesh: see make_band
+        r.label = "ax%d" % ax
+        if prod is None: prod = r.outputs[0]
+        else:
+            mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; l.new(prod, mu.inputs[0]); l.new(r.outputs[0], mu.inputs[1]); prod = mu.outputs[0]
+    fade = n.new("ShaderNodeValue"); fade.name = "fade"
+    mu = n.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; l.new(prod, mu.inputs[0]); l.new(fade.outputs[0], mu.inputs[1])
+    mu2 = n.new("ShaderNodeMath"); mu2.operation = "MULTIPLY"; l.new(mu.outputs[0], mu2.inputs[0]); mu2.inputs[1].default_value = P.BAND_PEAK
+    tr, em, mix, out = n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeEmission"), n.new("ShaderNodeMixShader"), n.new("ShaderNodeOutputMaterial")
+    em.inputs["Color"].default_value = (0, 0, 0, 1); l.new(mu2.outputs[0], mix.inputs[0]); l.new(tr.outputs[0], mix.inputs[1]); l.new(em.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], out.inputs[0])
+    return m
+
+
+def make_band(x0, x1, hy, edge_x, edge_y):
+    """A flat patch from x0 to x1 and -hy to hy around its anchor. edge_x, edge_y: the feather as a part of the half size on each side (0 to 1)."""
+    me = D.meshes.new("band"); bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+    vs = [bm.verts.new(p) for p in ((x0, -hy, -.12), (x1, -hy, -.12), (x1, hy, -.12), (x0, hy, -.12))]
+    f = bm.faces.new(vs)
+    for lp, c in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): lp[uv].uv = c
+    bm.to_mesh(me); bm.free()
+    return me
+
+
+def band_shape(sp, lines, objs, slots, font):
+    """(x0, x1, hy, feather x, feather y) of the band of a caption, from the width of its widest line."""
+    wide = 0.0
+    for slot in slots:
+        o = objs[slot]; o.data.body = lines[slot[2]]; bpy.context.view_layer.update(); wide = max(wide, o.dimensions.x)
+    px, py = P.BAND_PAD; fx, fy = P.BAND_FEATHER
+    hx = wide / 2 + px + fx; hy = (len(lines) - 1) * P.zones.CAP_STEP / 2 + sp.size * .42 + py + fy
+    if sp.align == 0: x0, x1 = -hx, hx
+    elif sp.align > 0: x0, x1 = -(wide + px + fx), px + fx
+    else: x0, x1 = -(px + fx), wide + px + fx
+    return x0, x1, hy, fx, fy
+
+
 def make_mesh(kind, size):
     me = D.meshes.new(kind); bm = bmesh.new()
     if kind == "wire":
@@ -67,7 +111,9 @@ def build(s, lens=45):
     """The camera, the lights and one object for each slot of the scene."""
     scene = bpy.context.scene
     font = D.fonts.load(os.path.join(boot.TEX, FONT_FILE)); mats = materials(s.k); objs = {}
-    for slot, sp in P.all_specs(s).items():
+    specs = P.all_specs(s)
+    for slot, sp in specs.items():
+        if sp.kind == "band": continue          # after the text: its size is the size of the lines
         if sp.kind == "text":
             c = D.curves.new("t", "FONT"); c.body = "."; c.font = font; c.size = sp.size; c.extrude = sp.depth * sp.size; c.bevel_depth = .018 * sp.size
             c.offset = -.012 * sp.size; c.resolution_u = 5; c.align_x = {-1: "LEFT", 0: "CENTER", 1: "RIGHT"}[sp.align]; c.align_y = "CENTER"; c.materials.append(mats[sp.mat])
@@ -75,6 +121,15 @@ def build(s, lens=45):
         else:
             me = make_mesh(sp.kind, sp.size); me.materials.append(mats[sp.mat]); o = D.objects.new(sp.kind, me)
         scene.collection.objects.link(o); o.hide_render = True; objs[slot] = o
+    tag = P.tag_of(s)
+    for slot, sp in specs.items():
+        if sp.kind != "band": continue
+        lines = [ln[0] for ln in P.zones.lines(s.texts[slot[1]], tag)]
+        x0, x1, hy, fx, fy = band_shape(sp, lines, objs, [("t", slot[1], j) for j in range(len(lines))], font)
+        m = band_material("band"); me = make_band(x0, x1, hy, fx, fy); me.materials.append(m)
+        for ax, (lo, hi, fe) in enumerate(((x0, x1, fx), (-hy, hy, fy))):        # the flat middle ends where the feather starts: .5 is the edge of the patch
+            r = next(nd for nd in m.node_tree.nodes if nd.label == "ax%d" % ax); r.inputs[1].default_value = .5 - fe / (hi - lo)
+        o = D.objects.new("band", me); scene.collection.objects.link(o); o.hide_render = True; objs[slot] = o
     cam = D.objects.new("cam", D.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam
     cam.location = (0, 0, 20); cam.data.lens = lens; cam.data.clip_end = 100
     for loc, en, c, sz in (((-6, 6, 9), 900, (1, .9, .75), 4), ((8, 3, 7), 600, (1, .75, .5), 3), ((0, -6, 8), 250, (.6, .7, 1), 5)):
@@ -90,6 +145,7 @@ def draw(objs, plan):
     on = set()
     for slot, body, x, y, z, rx, ry, rz, sc in plan:
         o = objs[slot]; on.add(slot); o.hide_render = False
+        if slot[0] == "b": o.data.materials[0].node_tree.nodes["fade"].outputs[0].default_value = float(body)
         if o.type == "FONT" and o.data.body != body: o.data.body = body
         o.location = (x, y, z); o.rotation_euler = (rx, ry, rz); o.scale = (sc, sc, sc)
     for slot, o in objs.items():
