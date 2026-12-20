@@ -7,6 +7,8 @@ CHEST = V((0, -1.02, 1.30))             # where a card waits at the doll
 FAR = V((4.25, .80, 1.12))              # beside the padlocks, in front of the drum
 GATE = V((0, 0, .24))                  # under the beam of Kong, over the caption
 BACK = V((-.38, .70, .02))              # phone B stands here for most of the scene, so that the note has its corner
+LOCK = V((2.64, .62, 1.28))             # the far end of the trips of a move: beside the padlock of the game
+BELL = V((-.60, -.10, .05))             # the card stops left of the tower, so that the bell and the board stay in sight
 SQL = V((2.85, .75, 1.35))              # the same for the crowd, left of the numbers
 WAIVE = [("G4", "phoneB", 73.0, 79.0, "the build card touches the corner of phone B in the stage-left frame; the layout is the kit's"),
          ("G4", "phoneB", 27.4, 32.0, "in the close shot of the open doll the small note passes over the dark foot of phone B, and it reads")]
@@ -57,9 +59,9 @@ def lanes(kit):
 
 def keys(row):
     """The keys of story.py, with a closer view of the drum for the trips that work there."""
-    drum = (1.95, -.60, .78); K = [tuple(k) for k in row.keys if not 16.5 < k[0] < 28 and not 31 < k[0] < 42 and not 45 < k[0] < 73]
+    drum = (1.95, -.60, .78); K = [tuple(k) for k in row.keys if not 16.5 < k[0] < 28 and not 31 < k[0] < 73]
     return sorted(K + [(18.6, 2, 36, 9.1, (.3, .2, .6), 30), (20.2, 5, 34, 6.7, drum, 30), (27.2, 11, 34, 6.5, drum, 30), (32.2, 9, 34, 6.7, drum, 30), (37.8, 5, 34, 6.6, drum, 30),
-                       (45.8, 0, 38, 8.1, (.75, -.25, .7), 30), (52.4, 2, 38, 8.1, (.75, -.25, .7), 30), (55.5, 0, 50, 10.8, (0, -1.85, .3), 30), (64.4, 0, 50, 10.6, (0, -1.85, .3), 30), (67.0, 14, 27, 5.4, (3.28, -2.75, .50), 36), (72.4, 11, 27, 5.3, (3.28, -2.75, .50), 36)], key=lambda k: k[0])
+                       (39.6, -2, 36, 10.0, (.15, -.2, .6), 30), (45.0, -2, 36, 10.0, (.15, -.2, .6), 30), (46.6, 0, 38, 8.1, (.75, -.25, .7), 30), (52.4, 2, 38, 8.1, (.75, -.25, .7), 30), (55.5, 0, 50, 11.6, (0, -1.55, .3), 30), (64.4, 0, 50, 11.4, (0, -1.55, .3), 30), (67.0, 14, 27, 5.4, (3.28, -2.75, .50), 36), (72.4, 11, 27, 5.3, (3.28, -2.75, .50), 36)], key=lambda k: k[0])
 
 
 # ---------------------------------------------------------------- build
@@ -70,11 +72,11 @@ def build(k):
     hero = kit.hero(); P = kit.paths.Path
     def trip(h, i, n, up, side):
         # Each trip has its own strand, so that the strands can be counted.
-        o = V((side * (i - n / 2) * .045, 0, up + (i % 2) * .030)); to = FAR if h.to == "postgres" else kit.port(h.to)
+        o = V((side * (i - n / 2) * .045, 0, up + (i % 2) * .030)); to = (LOCK if h.colour == "red" else FAR) if h.to == "postgres" else kit.port(h.to) + (BELL if h.to == "realtime" else V())
         return kit.trip(CHEST + o, to + o, [kit.port(v) + o + (GATE if v == "kong" else V()) for v in h.via], back=True, color=h.colour, t0=h.t0, t1=h.t1, hop=h)
     hops = [h for h in s.hops if h.colour == "red"]; red = [trip(h, i, len(hops), 0, 1) for i, h in enumerate(hops)]
     loop = [h for h in s.hops if h.colour == "amber"]; amber = [trip(h, i, len(loop), .14, 1) for i, h in enumerate(loop)]
-    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm), kit.port(h.to) + (BACK if h.to == "phoneB" else V()), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
+    demo = {h.name: kit.trip(CHEST if h.frm == "doll" else kit.port(h.frm) + (V((.40, -.10, 0)) if h.frm == "realtime" else V()), kit.port(h.to) + (BACK if h.to == "phoneB" else V()), t0=h.t0, t1=h.t1, hop=h) for h in s.demo}
     boards = [kit.board("A", own=("9S", "JC", "7D", "QS", "TH"), other=6), kit.board("B", own=("6C", "TS", "8H", "KD", "JS", "QH"), other=5)]
     sheets = [town.sheet(f"sheet {n}", n) for n in town.TABLES]; copies = [town.sheet(f"copy {i}", "", True) for i in range(4)]
     token = town.coin("bot loop", "bot loop", kit.mats.GREY); glass = hourglass(kit); room = town.study(); lst = tray(kit); rope = lanes(kit)
@@ -163,6 +165,7 @@ def mechanism(t, T):
     a, b = mid(L["bot loop: insert the game lock"]), mid(L["bot loop: delete the game lock"])
     if t > 45: shut = kit.seg(t, a - .08, a) - kit.seg(t, b, b + .15)
     lock.open(1 - kit.cl(shut)); a, b = mid(L["bot loop: insert the bot lock"]), mid(L["bot loop: delete the bot lock"]); lock2.open(1 - (kit.seg(t, a - .08, a) - kit.seg(t, b, b + .15)))
+    beat = sum(kit.bump(kit.seg(t, x - .15, x + .40)) for x in (m["padlock_shut"], m["padlock_open"])); lock.e.scale = (kit.sm(kit.seg(t, T["padlock"] - .3, T["padlock"]) * 2) * (1 + .4 * beat) + 1e-3,) * 3
     read = [mid(red[2]), mid(L["bot loop: read the game lock"])]; lock.e.rotation_euler = (0, .14 * sum(ring(t - x, 22, 5) for x in read if x < t < x + 1.5) + .10 * ring(t - m["padlock_shut"], 26, 6), 0)
     lock2.e.rotation_euler = (0, .14 * ring(t - mid(L["bot loop: read the bot lock"]), 22, 5), 0)
     for i in range(4):
@@ -269,7 +272,7 @@ def crowd(t, R):
         if not 0 <= d < 3.4: continue
         o = roam[i % len(roam)]; o.data = queue.cards[i].data; p = booth_way.at(kit.smer(kit.seg(d, 0, .8))); s = queue.size * gone
         if d > 2.2: p = drum_way.at(kit.smer(kit.seg(d, 2.2, 2.9)))          # it stood at the booth for 1.4 s
-        s *= 1 - kit.inc(kit.seg(d, 3.0, 3.35)); kit.face(o, p, (0, 0, .06 * kit.math.sin(t * 3 + i)), s); flash = max(flash, kit.span(d, 2.9, 3.02, .03, .06))
+        s *= 1 - kit.inc(kit.seg(d, 3.15, 3.38)); kit.face(o, p, (0, 0, .06 * kit.math.sin(t * 3 + i)), s); flash = max(flash, kit.span(d, 2.88, 3.12, .04, .08))
         kit.town("gotrue").gate(max(0, kit.span(d, 2.05, 2.45, .15, .2)))
     kit.town("postgres").glow(1.6 * flash)
 

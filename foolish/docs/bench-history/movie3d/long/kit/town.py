@@ -64,6 +64,7 @@ def vine(name, base):
 
 
 WGOLD = worn("worn gold", (.95, .56, .14), (.42, .21, .05), .2, .42)
+BOW = mat("padlock ring", (.80, .84, .90), .55, .34, emit=(.80, .84, .90), es=.10)     # light, so that open and shut read from far
 WSTEEL = worn("worn steel", (.62, .66, .72), (.26, .27, .30), .22, .45)
 V_INK, V_GREEN, V_RED = vine("vine ink", (.006, .005, .005)), vine("vine green", hexc("#0b6b45")), vine("vine red", hexc("#8f1208"))
 PAPER = mat("paper", hexc("#d9c69c"), 0, .7)
@@ -362,7 +363,7 @@ def lock(key, at):
         for z in (-.15, .06): ball("lr", .016, e, GOLD, (x, -.086, z))
     for nm, p, m, q, n in (("le", [(1e-4, .022), (.088, .020), (.098, .008), (.098, 0)], GOLD, (0, -.084, -.045), 36), ("lk", [(1e-4, .003), (.030, .003), (.030, 0)], INK, (0, -.106, -.025), 24)): lathe(nm, p[::-1], e, [m], q, n).rotation_euler = (math.pi / 2, 0, 0)
     arch("lh", .026, .085, .004, e, INK, (0, -.105, -.11), bev=0)
-    a.bow = empty("bow", e); R = .12; wire("u", [(0, 0, -.12), (0, 0, .07)] + [(R - R * math.cos(i / 16 * math.pi), 0, .07 + R * math.sin(i / 16 * math.pi)) for i in range(1, 16)] + [(2 * R, 0, .07), (2 * R, 0, 0)], .034, a.bow, WSTEEL, 5); fuse(a.bow)
+    a.bow = empty("bow", e); R = .12; wire("u", [(0, 0, -.12), (0, 0, .07)] + [(R - R * math.cos(i / 16 * math.pi), 0, .07 + R * math.sin(i / 16 * math.pi)) for i in range(1, 16)] + [(2 * R, 0, .07), (2 * R, 0, 0)], .038, a.bow, BOW, 5); fuse(a.bow)
     box("ha", .10, .30, .05, e, WSTEEL, (0, .20, -.05), .012); box("hb", .30, .03, .24, e, WGOLD, (0, .30, -.14), .010); no_rim(fuse(e, [a.bow])); a.open(1); return a
 
 
