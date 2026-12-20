@@ -17,6 +17,7 @@ S = .75                                 # the scale of a byte block in this scen
 CARD = (-.47, .10, .28)                 # places on the deck of the carriage
 TABLE = (.43, .09, .03); TABLE_S = .48
 BEDY = -.15                              # y of the row of blocks on the deck
+AZ = [0.0]                              # the azimuth of the camera in this pose
 GAP = .85                               # seconds between two sends in the picture
 GATE = {"A": -.43, "B": 0.0, "C": .43}
 
@@ -42,7 +43,7 @@ def angle(t, i=0): return float(kit_path([k[0] for k in WAY[i]], [[k[1]] for k i
 
 
 def build(k):
-    global proved, for_c, kit, R, hero, req, wrap, rec, casts, chips, answer, kit_path, glass, ace_fly, signs, group_at, flash, jflash, bundle, straps, other, key_, KEYS, at, slots, pl, seal_x
+    global proved, others, for_c, kit, R, hero, req, wrap, rec, casts, chips, answer, kit_path, glass, ace_fly, signs, group_at, flash, jflash, bundle, straps, other, key_, KEYS, at, slots, pl, seal_x
     from kit import cam
     kit, kit_path = k, cam.path; R = kit.room("all"); R.plates(kit); m = kit.mats; hero = kit.hero(); at = {p.obj: p.t for p in kit.s.plates}; pl = {}
 
@@ -65,7 +66,7 @@ def build(k):
     mk = kit.s.marks; signs = []
     for key, s in (("version_now", f"version {mk['version_now']}"), ("round_began", f"round began at {mk['round_began']}")):
         a = kit.actor(key); kit.mesh.plate(a.e, s, .085, (0, 0, 0), .25, key); signs.append(a)
-    proved = kit.actor("proved"); kit.mesh.plate(proved.e, "when it connected", .085, (0, 0, 0), .0, "proved"); for_c = kit.actor("for_c"); kit.mesh.plate(for_c.e, "for Player C", .075, (0, 0, 0), .35, "for_c")
+    proved = kit.actor("proved"); kit.mesh.plate(proved.e, "when it connected", .075, (0, 0, 0), .01, "proved"); for_c = kit.actor("for_c"); kit.mesh.plate(for_c.e, "another move, for Player C", .075, (0, 0, 0), .35, "for_c")
     flash = kit.hidden(kit.ring("flash", .20, .010, kit.RIG, m.GLOWG, n=48))
 
     # The record on the tape. J is a block of its own colour.
@@ -96,6 +97,7 @@ def build(k):
         for j in range(17): kit.box("ob", .045, .045, .045, g, m.DKGREEN if j in (5, 13, 14, 15, 16) else m.BRASS, (-.46 + j * rm.BYTE + (.04 if j > 4 else 0), 0, .012), .004)
         rm.merge(g); a.e.parent = bundle.e; f = kit.hidden(kit.mesh.obj("other card", kit.cards.small(c), R.carriage[i].deck, loc=(.0, .11, .19))); f.rotation_euler = (1.15, 0, 0); f.scale = (1.5,) * 3; other.append((a, f))
     for a in chips: a.e.parent = bundle.e
+    others = [kit.actor(f"other sign {i}") for i in range(3)]; [kit.mesh.plate(a.e, x, .085, (0, 0, 0), .35, "other_sign") for a, x in zip(others, ("another player's move",) * 2 + ("other players' moves",))]
     answer.e.parent = bundle.e
     straps = []
     for c in "ABC":
@@ -152,7 +154,7 @@ def turns(a, b, x):
 
 def pose(t):
     sm, seg = kit.smer, kit.seg
-    kit.stage(t, show=False, past=False); cam = kit.keyed(t, KEYS); kit.look(*cam); R.show(t, after=t > 47.65, az=cam[0])
+    kit.stage(t, show=False, past=False); cam = kit.keyed(t, KEYS); AZ[0] = cam[0]; kit.look(*cam); R.show(t, after=t > 47.65, az=cam[0])
     names(t)
 
     D = deck(t); R.carriage[0].at(angle(t), outward(t))
@@ -204,8 +206,7 @@ def check(t):
     kit.grow(st.image, on); c = kit.s.studs["CHECK"]; st.shine.default_value = .35 + .9 * math.exp(-abs(t - c) * 2.2)
     k = seg(t, 13.7, 14.7); kit.grow(key_, kit.outb(seg(t, 13.5, 13.9)) * (1 - sm(seg(t, 15.1, 15.5)))); key_.location = (-.62 + .36 * sm(k), -.03, .07); key_.rotation_euler = (math.tau * .5 * sm(seg(t, 14.2, 14.9)), 0, 0)
     w = seg(t, 14.6, 15.1); st.wax.location = seal_x + Vector((0, -.30 * (1 - kit.inc(w)), .10 * (1 - w))); kit.grow(st.wax, (1.35 - .35 * kit.inc(w)) * sm(w * 4) * (1 + .25 * math.exp(-max(0, t - c) * 4) * (t > c)))
-    if t < 19.6: proved.put(st.loc + Matrix.Rotation(st.rot.z, 3, "Z") @ Vector((0, -.14, .40)), st.rot, kit.outb(seg(t, 15.2, 15.6)) * (1 - sm(seg(t, 19.2, 19.6))) + 1e-4, show=t > 15.2)
-    st.clock.rotation_euler = (0, 0, -.6 - 1.2 * sm(seg(t, 15.4, 16.0)))
+    if t < 19.6: proved.put(st.loc + Matrix.Rotation(st.rot.z, 3, "Z") @ Vector((0, -.10, .90)), st.rot, kit.outb(seg(t, 15.2, 15.6)) * (1 - sm(seg(t, 19.2, 19.6))) + 1e-4, show=t > 15.2)
 
 
 def game(t, D):
@@ -265,7 +266,7 @@ def tell(t, D):
     if t < 49.6 or t > 66: return
     inv = F.inverted(); src = inv @ (D @ Vector(CARD))
     for n, (c, a, t0) in enumerate(zip(casts, chips, (50.4, 52.0))):
-        tray = st.tray("AB"[n]); u = sm(seg(t, 57.2 + n * .25, 58.3 + n * .25)); P = (inv @ D) @ Vector((0, -.14 + n * .13, .012)); rz = turns(F.to_euler().z, D.to_euler().z, u); p = F @ mix(tray, P, u, .16); s = kit.outb(seg(t, t0 - .5, t0 - .1)); rx = 0.0
+        tray = st.tray("AB"[n]); u = sm(seg(t, 57.2 + n * .25, 58.3 + n * .25)); P = (inv @ D) @ Vector((0, -.17 + n * .24, .012)); rz = turns(F.to_euler().z, D.to_euler().z, u); p = F @ mix(tray, P, u, .16); s = kit.outb(seg(t, t0 - .5, t0 - .1)); rx = 0.0
         if t > 60.9: p, rz, rx, s = gather(t, n, p, rz, "AB"[n], 0)
         a.put(p, (rx, 0, rz), s=max(s, 1e-3), show=s > 1e-3); c.put((0, 0, 0)); lift = {}
         for g, x in (("move", 53.8), ("your new cards", 55.4), ("board check", 57.0)): lift[g] = .05 * kit.bump(seg(t, x, x + .7))
@@ -294,14 +295,17 @@ def send(t, D):
     for i, (a, f) in enumerate(other):
         s = sm(seg(t, 33.4 + 8.6 * i, 34.2 + 8.6 * i)) * (1 - sm(seg(t, 75.0, 76.0)))
         if s > 0: kit.grow(f, 1.5 * s)
+        w = s * (1 - sm(seg(t, 68.2, 69.0))); others[i].put(frame(angle(t, i + 1), rm.LOOP, rm.BED) @ Vector((0, .11, .50)), (0, 0, math.radians(AZ[0])), max(w, 1e-3), show=w > 1e-3)
         if 0 < s and t < 66:
             M = frame(angle(t, i + 1), rm.LOOP, rm.BED); p, rz, rx = M @ Vector((0, -.13, .012)), M.to_euler().z, 0.0
             if t > 60.9: p, rz, rx, s = gather(t, 2 + i, p, rz, "C", i)
             a.put(p, (rx, 0, rz), s=max(s, 1e-3), show=s > 1e-3)
+    w = kit.span(t, 69.0, 75.6, .8, .6)         # from above, one large sign serves both
+    if w > 0: others[2].put(rm.polar((angle(t, 1) + angle(t, 2)) / 2, rm.LOOP - .75, 1.2), (0, 0, math.radians(AZ[0])), 2.6 * w)
     if 60.8 < t < 63.5:
         x = kit.outb(seg(t, 60.9, 61.3)) * (1 - kit.sm(seg(t, 63.0, 63.4))); M = frame(angle(t, 1), rm.LOOP, rm.BED); p, *_ = gather(t, 2, M @ Vector((0, -.13, .012)), 0, "C", 0); for_c.put(p + Vector((0, 0, .17)), (0, 0, math.radians(79)), max(x, 1e-3), show=x > 1e-3)
     if j - .6 < t < 66:
-        p, rz, rx, s = D @ Vector((.22, -.14, .13)), D.to_euler().z, 0.0, 1.0; src = D @ Vector(CARD)
+        p, rz, rx, s = D @ Vector((.22, -.19, .062)), D.to_euler().z, 0.0, 1.0; src = D @ Vector(CARD)
         if t > 60.9: p, rz, rx, s = gather(t, 0, p, rz, "A", 1)
         answer.put(p, (rx, 0, rz), s=max(s, 1e-3), show=s > 1e-3); L = (Matrix.Translation(p) @ Matrix.Rotation(rz, 4, "Z")).inverted() @ src
         for i, h in enumerate(answer.homes): u = seg(t, j - .5 + i * .06, j + i * .06); answer.put_byte(i, mix(L, h, kit.sm(u), .10), S * kit.sm(u * 4))

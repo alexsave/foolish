@@ -233,7 +233,7 @@ def socket_board():
 
 
 def mirror(st):
-    """CHECK. .tag_ is the picture of the door's tag in the glass; .shine is the dial of the light on it; .clock the hand of the token's time."""
+    """CHECK. .tag_ is the picture of the door's tag in the glass; .shine is the dial of the light on it."""
     g = empty("mi_b", st.e); z = .72
     lathe("mf", [(1e-4, 0), (.24, 0), (.24, .03), (.10, .07), (.035, .13), (.03, .24)], g, [GOLD], n=32)
     o = ring("mr", .42, .045, g, GOLD, (0, 0, z), (math.pi / 2, 0, 0), 72); o.scale = (1.15, 1, 1)
@@ -244,7 +244,6 @@ def mirror(st):
     st.name_tag = empty("image tag", p); st.name_tag.location = (0, -.012, .07)
     w = empty("wax", p); w.location = (.27, -.02, .02); w.rotation_euler = (math.pi / 2, 0, 0); st.wax = w
     lathe("wx", [(1e-4, .03), (.07, .03), (.085, .02), (.09, 0), (1e-4, 0)], w, [RED], n=28); text("\u2713", .13, w, GOLD, (0, 0, .034), (0, 0, 0), font=D.fonts.load("/System/Library/Fonts/Apple Symbols.ttf"), depth=.005)
-    c = empty("clock at", st.e); c.location = (0, -.02, z + .50); c.scale = (.5,) * 3; st.clock = props.clock(c, .20, (0, 0, 0), INK)
     return st
 
 
