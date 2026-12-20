@@ -24,7 +24,7 @@ from .mats import CREAM, GLOWO, GOLD, INK, ORANGE, RED, STEEL, WOOD, mat
 from .mesh import D, ball, box, empty, lathe, link, obj, ring, text
 from .world import RIG
 
-C = {"url": (0, -2.9, 0), "dynamodb": (3.2, 1.8, 0), "gateway": (2.7, -1.2, 0), "iot": (2.7, -1.2, 0), "lam": (1.12, .2, 2.62),
+C = {"url": (0, -2.9, 0), "dynamodb": (3.2, 1.8, 0), "gateway": (2.7, -1.2, 0), "iot": (2.7, -1.2, 0), "lam": (1.12, .2, 2.36),
      "wheel": (0, -.63, 1.42), "stamp": (1.02, -.50, 0), "boards": (0, 0, 0), "outline": (0, 0, 0), "outline2": (-1.95, .1, 0)}
 TILT = .22
 
@@ -117,7 +117,7 @@ def iot(at, tilt=TILT):
 def lam(at, tilt=TILT):
     """The sign of Lambda: it hangs on two wires from above."""
     a = Actor("lam", at)
-    text("\u03bb", .8, a.e, GOLD, font=D.fonts.load("/System/Library/Fonts/Supplemental/Georgia Bold.ttf"), depth=.06)
+    text("\u03bb", .8, a.e, mats.LABEL, font=D.fonts.load("/System/Library/Fonts/Supplemental/Georgia Bold.ttf"), depth=.06)
     ring("lr", .43, .025, a.e, ORANGE, (0, .03, 0), (math.pi / 2, 0, 0))
     for x in (-.30, .30): box("lw", .008, .008, 5, a.e, GOLD, (x, .03, .30), 0)
     return a
@@ -138,9 +138,10 @@ def paint(m):
     c = _paint[m.name] = m.copy(); nt = c.node_tree; b = nt.nodes["Principled BSDF"]; i = b.inputs
     for s in ("Metallic", "Normal"):
         for l in list(i[s].links): nt.links.remove(l)
-    glow, metal = i["Emission Strength"].default_value, i["Metallic"].default_value
+    # A lamp is a dark material with a colour of light. Its strength is no guide: a scene may have put the lamp out.
+    glow, metal = tuple(i["Emission Color"].default_value)[:3] != (1, 1, 1) and sum(tuple(i["Base Color"].default_value)[:3]) < .1, i["Metallic"].default_value
     i["Metallic"].default_value = 0; i["Coat Weight"].default_value = 0; i["Roughness"].default_value = .92; i["Specular IOR Level"].default_value = .15; i["Emission Strength"].default_value = 0
-    if glow > 1: i["Base Color"].default_value = (1, .70, .22, 1)
+    if glow: i["Base Color"].default_value = (1, .70, .22, 1)
     elif metal > .5: i["Base Color"].default_value = (.72, .40, .07, 1)
     return c
 
@@ -159,7 +160,8 @@ def below(o):
 def press_flat(name, parts, scale, shift, material=None):
     """One mesh from many: the parts pressed to the thickness of a board. With a material: one colour, for the raw wood behind the paint."""
     V, F, UV, MI, ms, n = [], [], [], [], [], 0; S = Matrix.Diagonal((*scale, 1))
-    for o, m in sorted(parts, key=lambda p: p[0].name):
+    # The order does not depend on the numbers that Blender adds to names, so every scene makes the same mesh.
+    for o, m in sorted(parts, key=lambda p: (p[0].name.split(".")[0], [round(x, 4) for c in p[1] for x in c])):
         me = o.data; a = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", a); t = np.array(S @ m)
         V.append(a.reshape(-1, 3) @ t[:3, :3].T + t[:3, 3] + np.array(shift)); F += [[n + v for v in p.vertices] for p in me.polygons]; n += len(me.vertices)
         uv = me.uv_layers.active; u = np.zeros(len(me.loops) * 2, np.float32)
@@ -213,8 +215,8 @@ WIRE = mat("wirefig", (.9, .5, .12), .6, .3, emit=(1, .45, .09), es=1.3)
 
 def outline(key):
     def make(at):
-        """The doll as a drawing in gold wire: three hoops, the face, and one line around it that turns to the camera. .lit is its light."""
-        a = Actor(key, at, (0, -.2, 1.25), (0, 0, 1.2), lsize=.17, plate_at=(0, -1.18, 0), tilt=.3); e = a.e; a.lit = mats.dial(WIRE)
+        """The doll as a drawing in gold wire: three hoops, the face, and one line around it that turns to the camera. .lit is its light. Its plate hangs under the sign."""
+        a = Actor(key, at, (0, -.2, 1.25), (0, 0, 1.2), lsize=.17, plate_at=(1.12, .15, 1.58)); e = a.e; a.lit = mats.dial(WIRE)
         for r, z in ((.62, .02), (.83, 1.0), (.59, 1.52)): ring("oh", r, .009, e, WIRE, (0, 0, z), n=72)
         ring("of", .40, .009, e, WIRE, (0, -.53, 1.86), (math.pi / 2 - .12, 0, 0), 48)
         p = smooth_prof(PROF[1:]) + smooth_prof(TOPP)[1:]; p = p + [(-r, z) for r, z in reversed(p)]
@@ -258,7 +260,7 @@ class Program:
         self.level = fillable([doll.parts[0].data.materials[0], wood])
 
     def fill(self, x):
-        for v in self.level: v.default_value = lerp(-.02, 2.45, x) if x < 1 else 3
+        for v in self.level: v.default_value = lerp(.17, 2.5, x) if x < 1 else 3
 
     def at(self, t, calls):
         """The options of kit.stage() at time t: kit.stage(t, **program.at(t, calls))."""
