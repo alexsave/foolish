@@ -34,7 +34,7 @@ def wheel_keys():
 
 
 def build(k):
-    global kit, st, P, hero, trips, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, sign, WK, track, S1, S2
+    global kit, st, P, hero, cross, trips, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, sign, WK, track, S1, S2
     kit = k; mats, mesh = kit.mats, kit.mesh; P = kit.machine; st = P("stage"); st.make(10); WK = wheel_keys()
     old = kit._parts(9)
     hero = kit.hero(); trips = [kit.trip(h.frm, h.to, back=False, t0=h.t0, t1=h.t1, width=.0045, lift=.6) for h in kit.s.demo]; kit.own_plates("seed", "worker1"); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
@@ -46,6 +46,8 @@ def build(k):
     for i in range(3):
         o = hid(mesh.empty("tick", kit.RIG)); o.rotation_mode = "QUATERNION"; ticks.append(o)
         for x, y, L, a in ((-.062, -.030, .115, -.80), (.045, .020, .220, .95)): mesh.box("tk", L, .040, .030, o, mats.GLOWG, (x, y, 0), .010).rotation_euler = (0, 0, a)
+    red = mats.mat("refused red", (.55, .004, .004), rough=.5, emit=(1, .01, .01), es=.5); cross = hid(mesh.empty("cross", kit.RIG)); cross.rotation_mode = "QUATERNION"          # the mark of the refused write
+    for a in (-.785, .785): mesh.box("xk", .215, .036, .022, cross, red, (0, 0, .012 * (a > 0)), .010).rotation_euler = (0, 0, a)
     sign = hid(mesh.plate(st.e, "2 workers", .062, (.70, -.06, .05), .6, "workers"))
     frames = []                                                                 # a light frame on each tray: gold is a savepoint, red is a refusal
     for m in (mats.GLOWG, mats.GLOWR):
@@ -62,8 +64,8 @@ def build(k):
     for i in range(4):
         e = hid(mesh.empty("bun", st.e)); bundles.append(e)
         for j in range(3): o = mesh.obj("bs", P("wal").sheets[0].children[0].data, e, loc=(.004 * j, .003 * j, j * .0085)); mesh.box("bl", .15, .010, .0015, e, mats.BLUE, (0, .05 - .05 * j, .0235), 0)
-    swarm = kit.swarm("s14", 46); track = full_track(); r = kit.rng("s14 jitter")
-    track["jit"] = np.array([[r.uniform(-1, 1) for _ in range(4)] for _ in range(46)])
+    swarm = kit.swarm("s14", 28); track = full_track(); r = kit.rng("s14 jitter")
+    track["jit"] = np.array([[r.uniform(-1, 1) for _ in range(4)] for _ in range(28)])
     # Where the two workers stand, by time.
     S1 = [(13.35, *H1), (13.9, *K), (15.45, *K), (16.35, *LV), (17.72, *LV), (18.3, *H1), (23.0, *H1), (24.2, *B0), (24.95, *B0), (25.5, *LV), (29.45, *LV), (31.0, *H1), (31.5, *H1), (32.5, *B0), (32.95, *B0), (33.5, *LV), (49.1, *LV), (50.0, *H1)]
     S2 = [(24.5, *H2), (26.1, *B1), (26.85, *B1), (27.3, *B2), (29.45, *B2), (29.7, *B1), (30.1, *B1), (31.5, *H2), (31.7, *H2), (32.75, *B1), (34.0, *B1), (35.5, .20, -.05), (36.3, .20, -.05), (49.1, .20, -.05), (50.0, *H2)]
@@ -202,7 +204,10 @@ def pair(t, cards, a0, a1, pick, refused=False):
         if t < a: show(c, h, 0, HOLD * came)
         elif t < go: u = kit.sm(kit.seg(t, a, a + .4)); b = press.bed(i, o); show(c, arc(h, b, u, .10) + kit.Vector((.008 * math.sin(t * 60) * kit.bump(kit.seg(t, 33.1, 33.45)) * (refused and i), 0, 0)), kit.seg(t, a + .05, a + .4), kit.lerp(HOLD, .30, u))
         else: u = kit.sm(kit.seg(t, go, go + .4)); show(c, arc(press.bed(i, o), h, u, .08), 1 - u, kit.lerp(.30, HOLD, u) * gone)
-        if not (refused and i):
+        if refused and i:
+            x = kit.outb(kit.seg(t, 33.3, 33.6)) * gone; y = kit.sm(kit.seg(t, 33.95, 34.35))
+            if x > 0: kit.face(cross, kit.Vector(c.e.location) + kit.Vector((.02, -.09, .10)).lerp(kit.Vector((.02, -.12, .03)), y), s=x)
+        else:
             x = kit.outb(kit.seg(t, go - .25 + .05 * i, go + .1 + .05 * i)) * gone; e = c.e.location
             if x > 0: kit.face(ticks[i], kit.Vector(e) + kit.Vector((.07, -.10, .06 + .05 * x)), s=x * .62)
 
@@ -250,7 +255,7 @@ def full_load(t):
     i = np.clip(f * 899, 0, 898).astype(int); fr = (f * 899 - i)[:, None]; p = w[i] * (1 - fr) + w[i + 1] * fr; d = w[np.minimum(i + 6, 899)] - w[np.maximum(i - 6, 0)]
     p = p + j[:, :3] * np.array([.025, .025, .030]); q = np.array([0, 0, .97]) + p * machine.UNIT; M = kit.RIG.matrix_basis; R = np.array(M.to_3x3()); T = np.array(M.translation)
     yaw = np.arctan2(d[:, 1], d[:, 0]) + kit.RIG.rotation_euler.z; rot = np.stack([np.full(n, .95) + .2 * j[:, 3], .15 * j[:, 0], np.radians(AZEL[0]) + kit.RIG.rotation_euler.z + .35 * np.sin(yaw) + .2 * j[:, 1]], 1)
-    edge = np.clip(np.minimum(f, 1 - f) * 12, 0, 1); size = .105 / .20 * kit.RIG.scale.x
+    edge = np.clip(np.minimum(f, 1 - f) * 12, 0, 1); size = .088 / .20 * kit.RIG.scale.x
     swarm.set(q @ R.T + T, rot, np.where(live, size * edge, 0.0))
 
 

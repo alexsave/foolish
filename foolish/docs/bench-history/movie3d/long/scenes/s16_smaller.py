@@ -9,8 +9,8 @@ ID = "S16"
 TAU = math.tau
 SPOT, YAW = (2.35, -.75, 0), math.radians(-15)           # where the glass phone stands
 W, H, DEEP = .92, 1.62, .40                             # the glass case
-KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.4, (1.0, -.35, .63), 36), (7.5, 12, 25, 6.3, (1.0, -.35, .63), 36),
-        (9.5, -7, 13, 5.9, (2.41, -.75, .63), 46), (16.9, -4, 14, 5.5, (2.41, -.75, .65), 46), (18.4, 12, 25, 6.3, (1.0, -.35, .63), 36), (20.7, 12, 25, 6.3, (1.0, -.35, .63), 36),
+KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, 10, 25, 6.4, (1.0, -.35, .63), 36), (9.0, 12, 25, 6.3, (1.0, -.35, .63), 36),
+        (10.9, -7, 13, 5.9, (2.41, -.75, .63), 46), (16.9, -4, 14, 5.5, (2.41, -.75, .65), 46), (18.4, 12, 25, 6.3, (1.0, -.35, .63), 36), (20.7, 12, 25, 6.3, (1.0, -.35, .63), 36),
         (22.2, 0, 15, 3.1, (0, -1.25, 1.0), 50), (24.7, 3, 15, 3.0, (0, -1.25, 1.0), 50), (26.4, -8, 34, 3.5, (0, -.04, 1.30), 42), (33.4, -4, 34, 3.5, (0, -.04, 1.30), 42),
         (34.9, 26, 30, 2.2, (.44, -.22, 1.16), 50), (37.0, 22, 30, 2.1, (.44, -.22, 1.16), 50), (38.3, -8, 34, 3.5, (0, -.04, 1.30), 42), (42.2, -6, 34, 3.5, (0, -.04, 1.30), 42),
         (43.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (46.5, 16, 24, 5.2, (1.2, 0, 1.3), 38), (49, -4, 13, 7.8, (.1, .3, 1.2), 33)]
@@ -19,8 +19,8 @@ WRONG = (.085, .115, .030, .055)
 
 
 def build(k):
-    global kit, st, P, V, case, seed, gears, slots, glow, flag, frame, frame2, spark, chip, chip2, chip3, chip4, hero, keys, kA, kB, kC, glint_ok, glint_no, walls, hid, WK, phones, ridecard
-    kit = k; m, g = kit.mats, kit.mesh; V = kit.Vector; hid = kit.hidden; P = kit.machine; st = P("stage"); kit.own_plates("seed", "worker1", "loop", "tape", "drum", "checkpointer")
+    global kit, st, P, V, case, seed, gears, slots, glow, flag, frame, frame2, spark, twin, chip, chip2, chip3, chip4, hero, keys, kA, kB, kC, glint_ok, glint_no, walls, hid, WK, phones, ridecard
+    kit = k; m, g = kit.mats, kit.mesh; V = kit.Vector; hid = kit.hidden; P = kit.machine; st = P("stage"); kit.own_plates("seed", "worker1", "loop", "tape", "drum", "checkpointer", "flusher")
     frame = machine.Frame("frame", table=("AS", "6C"), own=("TS", "8H", "KD", "JS", "QH"), other=5); machine.MADE["frame"] = frame; frame2 = machine.Frame("frame2", table=("AS", "6C", "AH", "AD"), own=("TS", "8H", "KD", "JS", "QH"), other=3)
     st.make(12); P("worker2"); chip, chip2, chip3, chip4 = P("chip"), machine.Chip("chip2", "AD"), P("chip3"), P("chip4")
     chip.plate_at, chip.lsize = (0, -.265, 0), .115
@@ -42,6 +42,7 @@ def build(k):
     seed = props.Seed("phone_seed"); seed.e.parent = e; seed.parent = e; seed.e.location = seed.loc = V((0, -.045, .125)); state.HIDDEN.discard(seed.e.name)
     gears = [machine.gear("cw", 30, e, machine.BRASS, (0, -.045, .090), spokes=0, bore=.03, jewel=False), machine.gear("cp", 14, e, m.STEEL, (-.264, -.045, .090), spokes=4, bore=.016), machine.gear("cq", 14, e, m.STEEL, (.264, -.045, .090), spokes=4, bore=.016)]
     glow = hid(g.ring("cgl", .20, .008, e, m.GLOW, (0, -.045, .16)))
+    twin = hid(g.ring("twin", .20, .010, st.e, m.GLOW, (.16, .38, .07)))
     spark = hid(g.ball("spark", .032, kit.RIG, m.GLOW))
     flag = hid(g.empty("flag", e)); flag.location = (W / 2 - .05, 0, H + .06); g.lathe("fl", [(.012, 0), (.012, .34), (1e-4, .345)], flag, [m.GOLD], n=12); g.box("fc", .22, .010, .13, flag, m.RED, (.115, 0, .20), .004)
 
@@ -123,7 +124,14 @@ def glass(t):
     return True
 
 
-def flat_rot(x=0.0): return kit.Euler((math.pi / 2 - x, 0, YAW))
+def same(t):
+    """The gold doll of the server and the one in the phone hop, turn and ring at the same time: they are the same kernel."""
+    for x in (8.15, 8.95):
+        y = (t - x) / .75
+        if not 0 <= y < 1: continue
+        up, q = .09 * math.sin(math.pi * min(1, y * 1.5)), 1 + .9 * kit.outc(y); sd = P("seed")
+        seed.e.location.z += up; sd.e.location.z += up
+        for o, z in ((glow, .15), (twin, .07)): kit.vis(o, True); o.scale = (q, q, max(.1, 1 - y)); o.location.z = z
 
 
 def pushes(t):
@@ -239,7 +247,7 @@ def pose(t):
         for x in (3.72, 11.3, 17.2, 19.35, 41.3):
             if 0 <= t - x < 1.6: P("hub").ring(t - x)
         P("door").open(kit.span(t, 37.6, 38.2, .2, .2) + kit.span(t, 41.8, 42.6, .15, .3))
-    pushes(t) if t < 20.9 else compare(t); check(t); one_move(t)
+    same(t); pushes(t) if t < 20.9 else compare(t); check(t); one_move(t)
 
 
 def settled(t):
