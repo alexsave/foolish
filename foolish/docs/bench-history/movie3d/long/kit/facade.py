@@ -222,8 +222,10 @@ class Kit:
 
     def keyed(self, t, keys=None):
         """The camera of the keys at time t: (az, el, dist, target, mm)."""
-        K = keys or self.s.keys
-        v = cam.path([x[0] for x in K], [[x[1], x[2], math.log(x[3]), *self.place(x[4], t), math.log(x[5])] for x in K], t)
+        # The last frame of a scene is at len - 1/60. A key at the scene end counts from 2/60 before it, so the camera rests in that frame
+        # and the border equals the first frame of the next scene. This is the one place for that rule: give the real end time in a key list.
+        K = keys or self.s.keys; rest = self.s.len - 2 / 60
+        v = cam.path([min(x[0], rest) if x is K[-1] else x[0] for x in K], [[x[1], x[2], math.log(x[3]), *self.place(x[4], t), math.log(x[5])] for x in K], t)
         return v[0], v[1], math.exp(v[2]), Vector(v[3:6]), math.exp(v[6])
 
     def finish(self, t):
