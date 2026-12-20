@@ -12,7 +12,7 @@ ROW = story.scene(ID); ID = "PREVIZ_" + ID
 def build(k):
     global kit, trips, known
     kit = k; kit.hero(); known = []; missing = []
-    if kit.k is None: kit.k = 0 if ROW.id < "S21" else 13; [kit.doll(j) for j in range(kit.k + 1)]
+    if kit.k is None and ROW.id != "I01": kit.k = 0 if ROW.id < "S21" else 13; [kit.doll(j) for j in range(kit.k + 1)]       # I01 has no doll
     for n in dict.fromkeys([h for x in ROW.hops + ROW.demo for h in (x.frm, x.to, *x.via)] + [p.obj for p in ROW.plates] + [s.obj for s in ROW.see] + [c.target for c in ROW.keys if isinstance(c.target, str)]):
         try: kit.obj(n); known.append(n)
         except KeyError:

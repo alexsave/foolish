@@ -19,6 +19,10 @@ $B -b --factory-startup -P film.py -- $TEX $OUT S07 0 0 --scale 50 --at 2,4,6 --
 To see the camera and the trips of a scene before you write it: `SCENE=S07 $B ... film.py -- $TEX $OUT $PWD/tests/previz_scene.py 0 0 --scale 40 --at 2,4,6`.
 It also prints the object names that your scene must make.
 
+A scene id can be a name outside S01 to S23: I01 is the interlude between S17 and S18.
+`film.py` finds its file `scenes/i01_*.py` from the id in lower case, `SCENES="I01" ./render.sh WORKDIR` renders it, and `IDS` in `story.py` holds the film order.
+`game_i01.py` holds the real game of I01, and `tools/imsg_facts/run.sh` makes its rows again from the kernel.
+
 ## The contract
 
 - `build(kit)` runs once and makes everything.

@@ -100,6 +100,12 @@ OBJECTS = {
     "block_format": "the format block", "block_game": "the 7 game blocks", "block_version": "the 4 version blocks",
     "block_move": "the 3 move blocks", "cast_version": "the version blocks of both chips", "cast_move": "the move blocks of both chips",
     "cast_cards": "the empty group of new cards on both chips", "cast_check": "the check blocks of both chips", "ruler": "the ruler", "stack13": "the stack of M13",
+    # I01, the iMessage game
+    "no_server": "the gold ring where the server stands in the other scenes", "glassA": "Player A's glass phone", "glassB": "Player B's glass phone",
+    "boardA": "the board in phone A", "boardB": "the board in phone B", "kernelA": "the kernel in phone A", "kernelB": "the kernel in phone B",
+    "ace10": "the ace of hearts of move 10", "menu": "the list of next moves", "wheel10": "the wheel of move 10", "pointer": "the pointer of the wheel",
+    "wheels": "the row of 81 wheels", "gold_line": "the gold parts of the 81 wheels in one line", "number": "the strip with the 92 digits", "code_blocks": "the 38 blocks of the number",
+    "head_blocks": "the 84 blocks of header and names", "bubble": "the message", "carrier": "the closed box of Apple",
 }
 for _k in range(14):
     OBJECTS[f"ruler{_k}"] = f"M{_k} on the ruler"
@@ -205,17 +211,20 @@ class Scene:
         self._title = t + 0.2
         self.text("DATE", t + 0.4, self.rows["card"][0], b.date, colour="cream")
 
-    def build_card(self, check, play, keep, tell):
+    def build_card(self, check, play, keep, tell, trips=None, name=None):
+        """The card of a build. trips and name are for a scene that has no build, as I01."""
         t0, t1 = self.rows["card"]
-        red, amber = (len(x) for x in facts.TRIPS[self.k])
-        if red + amber == 0:
+        red, amber = (len(x) for x in facts.TRIPS[self.k]) if trips is None else (0, 0)
+        if trips is not None:
+            pass
+        elif red + amber == 0:
             trips = "{B%d.all:n}" % self.k
         elif amber == 0:
             trips = "{B%d.red:n}: the answer waits for them all" % self.k
         else:
             trips = "{B%d.red:n} the answer waits for, {B%d.amber:n} it does not" % (self.k, self.k)
         src = (("CHECK", check), ("PLAY", play), ("KEEP", keep), ("TELL", tell), ("TRIPS", trips))
-        self.card = Card(t0, t1, facts.NAMES[self.k], tuple((j, tuple(wrap(say(s), CARD_LINE).split("\n"))) for j, s in src))
+        self.card = Card(t0, t1, name or facts.NAMES[self.k], tuple((j, tuple(wrap(say(s), CARD_LINE).split("\n"))) for j, s in src))
         self._card_src = src
         self.sound(t0 + 0.2, "note", 5, 0.45)
 
@@ -1126,6 +1135,96 @@ s.sound(6.0, "clatter")
 s.sound(14.0, "chime")
 s.sound(26.0, "punch", 40, 0.07)
 
+# ==== an interlude: the iMessage game =================================================================
+
+s = new("I01", "The same game in iMessage", 63, None, BLACK, BLACK, 5)
+s.row("open", 0.0, 7.8)
+s.row("list", 7.8, 19.3)
+s.row("share", 19.3, 23.5)
+s.row("row", 23.5, 28.0)
+s.row("fold", 28.0, 37.5)
+s.row("link", 37.5, 41.6)
+s.row("carry", 41.6, 47.0)
+s.row("replay", 47.0, 57.0)
+s.row("card", 57.0, 61.8)
+s.row("hold", 61.8, 63.0)
+s.key(0.0, (0, 14, 10.2, (0, -0.6, 1.15), 32))
+s.key(7.4, (0, 14, 9.6, (0, -0.6, 1.15), 32))
+s.key(9.4, (-5, 9, 8.2, (-2.2, -0.9, 1.15), 45))
+s.key(18.9, (-5, 9, 7.9, (-2.2, -0.9, 1.15), 45))
+s.key(20.4, (-3, 8, 6.2, (-1.3, -1.4, 1.2), 45))
+s.key(23.4, (-3, 8, 6.1, (-1.3, -1.4, 1.2), 45))
+s.key(25.6, (0, 24, 7.0, (0, -1.4, 0.55), 40))
+s.key(37.4, (0, 24, 6.7, (0, -1.4, 0.55), 40))
+s.key(39.0, (0, 18, 7.2, (0, -1.4, 0.95), 40))
+s.key(41.4, (0, 18, 7.1, (0, -1.4, 0.95), 40))
+s.key(43.2, (0, 24, 10.6, (0, 0, 0.75), 32))
+s.key(45.8, (0, 24, 10.4, (0, 0, 0.75), 32))
+s.key(47.6, (10, 13, 6.2, (3.7, -0.8, 1.0), 45))
+s.key(53.2, (8, 13, 5.9, (3.7, -0.8, 1.0), 45))
+s.key(55.2, (0, 8, 7.4, (0, -0.6, 1.05), 40))
+s.key(56.8, (0, 8, 7.3, (0, -0.6, 1.05), 40))
+s.key(58.4, (0, 8, 8.2, (1.75, -0.6, 1.05), 40))
+s.key(63.0, (0, 8, 8.2, (1.75, -0.6, 1.05), 40))
+s.text("TITLE", 0.8, 62.6, s.title)
+s.cap(0.5, "An interlude: the same card game, inside iMessage.")
+s.cap(3.8, "This version has no server of ours. Each phone holds the C kernel.")
+s.plate(4.0, "no_server", "no server here")
+s.plate(5.4, "kernelA", "the C kernel")
+s.plate(5.7, "kernelB", "the C kernel")
+s.cap(8.0, "Player A plays the ace of hearts. It is move {F112.move:n} of this game.")
+s.cap(11.9, "The kernel lists what can happen next at the table: {F112.of}.")
+s.cap(15.8, "The code keeps only the choice: {F112.choice:n} of {F112.of:n}. A wheel holds it.")
+s.plate(16.4, "wheel10", "move {F112.move:n}: choice {F112.choice:n} of {F112.of:n}")
+s.cap(19.5, "A likely move gets a wider part of the wheel.")
+s.cap(23.7, "Each move of the game has a wheel. This game has {F111.moves:n}.")
+s.plate(26.0, "gold_line", "gold: the choice of each move")
+s.cap(28.2, "The wheels fold into one number of {F113.digits}. It is {F113.bytes}.")
+s.num(1, 32.6, 37.4, "{F113.bytes}", "the whole game: {F111.moves}", roll=1.5)
+s.cap(32.6, "The {F111.moves} take {F114.bits:n} of its {F113.bits}.")
+s.num(2, 34.2, 37.4, "{F114.each}", "a move, on average", roll=0.8)
+s.cap(37.7, "With a header and the names, the link has {F116.letters}.")
+s.plate(38.1, "head_blocks", "header and names")
+s.plate(39.9, "bubble", "the link")
+s.cap(41.8, "Apple carries the message. Trips to our server: {F117}.")
+s.plate(42.2, "no_server", "no server here")
+s.plate(42.6, "carrier", "Apple")
+s.cap(47.2, "Phone B holds the same kernel. It plays all {F111.moves} again.")
+s.num(1, 48.2, 54.0, "{F111.moves}", "played again in phone B", roll=4.9)
+s.cap(51.1, "A move against the rules stops the replay.")
+s.cap(54.2, "Now both phones show the same board.")
+s.build_card("no accounts: friends in one chat", "the C kernel, in each phone", "the message holds the game", "Apple carries the message", "{F117} to our server", name="iMessage")
+# The choice takes place, the parts light, the wheels come up, turn to their choice, shut, and print the number; the message; the replay.
+s.marks = {"ace_up": 8.3, "menu": 12.1, "chosen": 14.4, "ace_down": 14.7, "dial": 15.9, "turn": 17.4, "click": 18.2, "parts": 19.9, "dock": 23.5, "up": 24.2, "align": 25.4,
+           "shut": 28.5, "print": 31.0, "printed": 32.3, "blocks": 32.6, "head": 38.0, "bubble": 39.3, "to_a": 41.6, "to_box": 42.7, "out": 44.7, "at_b": 46.2, "opens": 46.9,
+           "replay": 48.45, "meet": 53.6}
+s.must((5, "no_server"), (6, "kernelA"), (6, "kernelB"), (10, "ace10"), (14, "menu"), (17, "wheel10"), (18.6, "wheel10"), (22, "wheel10"), (27.5, "wheels"), (33, "number"), (36, "number"), (36, "code_blocks"),
+       (39, "head_blocks"), (41, "bubble"), (43.8, "carrier"), (49, "kernelB"), (50, "boardB"), (53, "boardB"), (56, "boardA"), (56, "boardB"), (60, "boardA"), (60, "boardB"))
+s.sound(8.3, "card play")
+s.sound(12.1, "tick", 4, 0.35)
+s.sound(14.7, "card place")
+s.sound(18.2, "chime")
+s.sound(19.9, "tick", 4, 0.8)
+s.sound(24.2, "tick", 27, 0.1)
+s.sound(28.5, "tick", 40, 0.06)
+s.sound(31.0, "wheel")
+s.sound(32.3, "chime")
+s.sound(32.6, "block", facts.F["F113.bytes"].value, 0.04)
+s.sound(38.0, "block", facts.F["F116.head"].value, 0.012)
+s.sound(39.3, "paper")
+s.sound(41.6, "air")
+s.sound(43.7, "low note")
+s.sound(46.2, "card place")
+s.sound(46.9, "tick", 14, 0.08)
+# The replay runs fast and slows down to the last board, as the number at the right does (hudplan.number): a sound for each move, at least 0.07 s apart.
+_last = 0.0
+for _i in range(1, 82):
+    _t = round(48.45 + 4.9 * (1 - (1 - (_i - 0.5) / 81) ** (1 / 3)), 3)
+    if _t - _last >= 0.07:
+        s.sound(_t, "card deal")
+        _last = _t
+s.sound(54.4, "chime")
+
 # ==== act VI =========================================================================================
 
 s = new("S18", "Inside the last server", 34, 13, BLACK, ("rest", "R18"), 6)
@@ -1403,13 +1502,18 @@ def loose_digits(src):
     return re.findall(r"\d[\d.,]*", src)
 
 
+IDS = [f"S{i:02d}" for i in range(1, 18)] + ["I01"] + [f"S{i:02d}" for i in range(18, 24)]        # the film order; I01 is an interlude
+
+
 def check():
     """{rule: [faults]}."""
     r = {k: [] for k in ("facts", "film time", "rows", "camera", "reading", "zones", "digits", "words", "beads", "blocks", "hero", "objects", "events")}
     r["facts"] = facts.check()
+    if len(SCENES) != len(IDS):
+        r["film time"].append(f"{len(SCENES)} scenes, not {len(IDS)}")
     t = 0.0
     for i, x in enumerate(SCENES):
-        if x.id != f"S{i + 1:02d}" or abs(x.t0 - t) > 1e-9 or x.len != int(x.len):
+        if x.id != IDS[i] or abs(x.t0 - t) > 1e-9 or x.len != int(x.len):
             r["film time"].append(f"{x.id} starts at {x.t0}, and the one before it ends at {t}")
         t += x.len
         if i and SCENES[i - 1].end != x.start:

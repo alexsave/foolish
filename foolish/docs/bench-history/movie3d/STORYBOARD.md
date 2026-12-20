@@ -8,12 +8,12 @@ The short cut (2:46, `film.py`, `hud.py`, `story.py`) stays as it is until the l
 
 | item | value |
 |---|---|
-| length | 16:25 (985 s) |
-| frame | 1920 x 1080, 60 frames a second, 59,100 frames |
-| scenes | 23, in 7 acts, each scene renders alone |
+| length | 17:28 (1,048 s) |
+| frame | 1920 x 1080, 60 frames a second, 62,880 frames |
+| scenes | 24: S01 to S23 in 7 acts, and the interlude I01 (`STORYBOARD_I01.md`); each scene renders alone |
 | explanation | on-screen text only: captions, plates on objects, numbers |
 | sound | the Korobeiniki score, card samples, one sound for each mechanism |
-| render estimate | 27.6 h main pass + 3.3 h lettering pass at the measured rate; plan for 31 to 40 h |
+| render estimate | 29.3 h main pass + 3.5 h lettering pass at the measured rate; plan for 33 to 42 h |
 | new code | `movie3d/long/` (section 6) |
 | work packages | 19 (section 9): 12 Opus, 7 Sonnet, and one Haiku render runner |
 
@@ -60,8 +60,9 @@ These lines stay in: they are the reason a technical viewer believes the large n
 | III | S05 to S11 | 2:30 to 7:21 | M1 to M7, a rented town (Supabase) | 154.6 moves/s, and a wait that the town sets |
 | IV | S12 to S13 | 7:21 to 9:11 | M8 to M9, a server that exists only during a call (Lambda) | 19.1 ms, of which 14 ms is the way in |
 | V | S14 to S17 | 9:11 to 12:20 | M10 to M13, one small machine | 52,672 moves/s |
-| VI | S18 to S21 | 12:20 to 15:20 | Inside the last server | 0.3% of the wait is the server |
-| VII | S22 to S23 | 15:20 to 16:25 | One second, slowed down | foolish.cards |
+| - | I01 | 12:20 to 13:23 | An interlude: the same game in iMessage | 0 trips to our server |
+| VI | S18 to S21 | 13:23 to 16:23 | Inside the last server | 0.3% of the wait is the server |
+| VII | S22 to S23 | 16:23 to 17:28 | One second, slowed down | foolish.cards |
 
 ### 2.2 Scene list
 
@@ -87,12 +88,13 @@ These lines stay in: they are the reason a technical viewer believes the large n
 | S15 | 10:10 | 46 | M11 | The tape | Sonnet | P-I |
 | S16 | 10:56 | 49 | M12 | Send the move, not the board | Opus | P-H |
 | S17 | 11:45 | 35 | M13 | No view without a viewer | Sonnet | P-I |
-| S18 | 12:20 | 34 | now | The map | Opus | P-J |
-| S19 | 12:54 | 80 | now | One move, slowed two million times | Opus | P-J |
-| S20 | 14:14 | 38 | now | What happens later | Sonnet | P-K |
-| S21 | 14:52 | 28 | all | Where the wait is now | Sonnet | P-K |
-| S22 | 15:20 | 43 | all | One second | Opus | P-L |
-| S23 | 16:03 | 22 | - | The card lands | Opus | P-L |
+| I01 | 12:20 | 63 | - | The same game in iMessage | Opus | P-M |
+| S18 | 13:23 | 34 | now | The map | Opus | P-J |
+| S19 | 13:57 | 80 | now | One move, slowed two million times | Opus | P-J |
+| S20 | 15:17 | 38 | now | What happens later | Sonnet | P-K |
+| S21 | 15:55 | 28 | all | Where the wait is now | Sonnet | P-K |
+| S22 | 16:23 | 43 | all | One second | Opus | P-L |
+| S23 | 17:06 | 22 | - | The card lands | Opus | P-L |
 
 ## 3. Corrections to the short cut
 
@@ -276,7 +278,7 @@ Every scene renders alone, so each border is a fixed state that both scenes comp
 
 - Between two build scenes the border is `kit.handover(k)`: doll k is closed at the rig origin, the era objects of build k are in their rest state, the hero card is hidden, the camera is at the handover key `(az -4, el 13, dist 7.8, target (0.1, 0.3, 1.2), 33 mm)` with zero speed.
   The first 1.5 s of the next scene is the unpack move of the short cut (`kit.unpack`): doll k+1 jumps out of doll k, and the rig turns and shrinks by one step.
-- The other borders are a dip to black of 0.4 s out and 0.4 s in, made in `grade.sh`: S03 to S04, S17 to S18, S20 to S21, S21 to S22.
+- The other borders are a dip to black of 0.4 s out and 0.4 s in, made in `grade.sh`: S03 to S04, S17 to I01, I01 to S18, S20 to S21, S21 to S22.
 - S01 to S02, S02 to S03, S18 to S19, S19 to S20 and S22 to S23 are continuous: the earlier scene ends on a rest key that the scene table gives, and the later scene starts on it.
 
 Gate G2 compares the last frame of a scene with the first frame of the next one at each handover and continuous border.
@@ -310,6 +312,8 @@ A scene does not explain an idea with a caption beside a decoration.
 | a lock row | a padlock on the drum; a second card bounces and tries again | S05, S07 |
 | optimistic concurrency | a number dial on the drum; a card with an old number is refused and comes again | S07, S12, S14 |
 | a broadcast | a bell rings once for each message | S05 to S11 |
+| a move in a replay code | a wheel with one part for each next move; the gold part is the choice | I01 |
+| the replay code | 81 wheels on one axle shut into one drum, and the drum prints one number | I01 |
 | JSON against packed bytes | a paper scroll against a row of brass blocks, one block a byte | S09, S19 |
 | the C kernel | a solid gold doll that never opens; the same one in every later server and in the phone | S09 on |
 | a process that exists only during a call | a doll that snaps together when a card arrives and fades to an outline after it | S12, S13 |
@@ -1035,7 +1039,7 @@ Correction C8.
 
 ---
 
-### S18 The map (12:20, 34 s) - Opus, P-J
+### S18 The map (13:23, 34 s) - Opus, P-J
 
 **The viewer must know at the end:** the whole system of today: a phone with the kernel, CloudFront, one door, one process with five threads on two CPUs, the game in memory, a tape and a database on the disk, a copy in S3.
 
@@ -1060,7 +1064,7 @@ Sources: F80, F91, F93, F96, F102, F105, F107.
 
 ---
 
-### S19 One move, slowed two million times (12:54, 80 s) - Opus, P-J
+### S19 One move, slowed two million times (13:57, 80 s) - Opus, P-J
 
 **The viewer must know at the end:** each step of a move in the server of today, with its real bytes, and that the whole move is memory work on one thread.
 
@@ -1108,7 +1112,7 @@ The plate "round began at 38" is `marks["round_began"]`.
 
 ---
 
-### S20 What happens later (14:14, 38 s) - Sonnet, P-K
+### S20 What happens later (15:17, 38 s) - Sonnet, P-K
 
 **The viewer must know at the end:** what the other threads do after the answer, what a crash does, and what the server does not promise.
 
@@ -1129,7 +1133,7 @@ Sources: F99, F103 to F105.
 
 ---
 
-### S21 Where the wait is now (14:52, 28 s) - Sonnet, P-K
+### S21 Where the wait is now (15:55, 28 s) - Sonnet, P-K
 
 **The viewer must know at the end:** for a player far away the server is at most 0.3% of the wait, and every build since M10 gives that player almost the same time.
 
@@ -1151,7 +1155,7 @@ Note: the four blue dolls stand within 2% of each other on the ruler; the builde
 
 ---
 
-### S22 One second at full load (15:20, 43 s) - Opus, P-L
+### S22 One second at full load (16:23, 43 s) - Opus, P-L
 
 **The viewer must know at the end:** how much one real second of each build holds, and that the builds with no trips are the tall ones.
 
@@ -1176,7 +1180,7 @@ A stack holds the rounded count of cards (`story.py` `N`); its label shows the f
 
 ---
 
-### S23 The card lands (16:03, 22 s) - Opus, P-L
+### S23 The card lands (17:06, 22 s) - Opus, P-L
 
 **The viewer must know at the end:** the number, the size of the machine, and the name of the game.
 
@@ -1214,6 +1218,7 @@ Reuse its instruments (`box`, `pluck`, `reed`, `bass`, `kick`, `clap`, `tamb`), 
 | S09 to S11 | strings of balalaikas, a third voice, light drums | 104, 112, 112 |
 | S12 to S13 | key up 2 semitones, airy: no bass in the first 12 s of S12 | 116, 124 |
 | S14 to S17 | key up 3 semitones, the full band | 132, 144, 152, 160 |
+| I01 | a music box and plucked strings, easy | 96 |
 | S18 to S20 | half time: music box, bass, and a clockwork tick on each beat | 80 |
 | S21 | one held accordion note, then 14 falling notes | free |
 | S22 to S23 | the short cut's finale: a held breath, the accelerando, the last chord, a music box phrase | as `score.py` line 142 |
@@ -1275,6 +1280,7 @@ Rules for every package:
 | P-J | Opus | S18, S19, and `kit/room.py`. | WP1 | all but S20 |
 | P-K | Sonnet | S20 (needs P-J), S21 (needs only WP1). | P-J for S20 | all |
 | P-L | Opus | S22, S23: the short cut's finale on the kit, the label solver, the necklaces, the fall of the ace. | WP1 | all |
+| P-M | Opus | I01: the glass phones, the wheels, the list, the number, the message (`STORYBOARD_I01.md`). | WP1 | all |
 | P-S sound | Sonnet | `long/score.py` (section 8), the loudness and spectrogram checks. | WP0 | all |
 | I-1 | Opus | Integrate acts I to III: borders (gate G2), one look for the town across S05 to S11, bead counts against section 4.5, a contact sheet of the acts. | P-A to P-E, WP2 | I-2 |
 | I-2 | Opus | Integrate acts IV to VII in the same way. | P-F to P-L, WP2 | I-1 |
@@ -1312,7 +1318,7 @@ Each gate has a mutation check in its own test.
 |---|---|---|
 | stills | A contact sheet of each scene as it is built: one frame each 2 s at 50% size. | about 490 frames in all, under 15 min |
 | review cut | The whole film at 30 frames a second and 50% size, both passes, with sound. | 29,550 frames, about 5 h, one night |
-| final | 59,100 frames at full size: 27.6 h main and 3.3 h lettering at the measured 1.68 s and 0.20 s a frame. | 31 to 40 h, four to five nights of 8 h |
+| final | 62,880 frames at full size: 29.3 h main and 3.5 h lettering at the measured 1.68 s and 0.20 s a frame. | 33 to 42 h, four to five nights of 8 h |
 
 - `render.sh` takes the scenes in order, two workers, and skips a frame that exists, as the short cut's script does.
 - A change in one scene costs only that scene: the longest scene (S05, 4,980 frames) is about 2.5 h.

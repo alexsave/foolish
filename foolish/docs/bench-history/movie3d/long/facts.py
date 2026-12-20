@@ -14,6 +14,8 @@ RESULTS is foolish/docs/bench-history/RESULTS.md. A speed or a time is the mean 
 """
 from collections import namedtuple
 
+import game_i01
+
 Fact = namedtuple("Fact", "id value unit num text source status note")
 F = {}
 
@@ -254,6 +256,26 @@ add("F107", "one kernel", "", "foolish/c/Makefile 1594 (web.wasm), 451 (Foolish.
 add("F108", "free", "", "c_base/REPORT.md 17", note="the Supabase plan of the test is Free; the plan cost $0")
 add("F109", "masked", "", "foolish/c/src/view.c 46-73", note="a hand that the viewer may not see is written as hidden cards, with its count")
 
+# ---- the iMessage game of I01 ----------------------------------------------------------------------------
+# tools/imsg_facts/run.sh plays one game with the real kernel (commit 291e9f5f4) and prints these numbers; game_i01.py holds its rows.
+_IM = "tools/imsg_facts/run.sh, "
+add("F110", "no server", "", "foolish/c/src/msg_wire.h 1-5", note="the URL of the message holds the whole game")
+add("F111.moves", len(game_i01.WHEELS), "moves", _IM + "coded moves", "M", note="the kernel applied 104 actions; most \"done\" declarations need no place")
+add("F112.move", 10, "", _IM + "the menu of move 10", "M", note="seat 0, attack, the ace of hearts")
+add("F112.choice", game_i01.WHEELS[9][0], "", _IM + "the menu of move 10", "M")
+add("F112.of", game_i01.WHEELS[9][1], "moves", _IM + "the menu of move 10; its order is fixed, foolish/c/src/replay.c build_top_menu", "M")
+add("F113.digits", len(game_i01.NUMBER), "digits", _IM + "code decimal", "M", note="one mixed-radix number over the menus, foolish/c/src/replay.h 1-4")
+add("F113.bytes", 38, "bytes", _IM + "code bytes", "M")
+add("F113.bits", 8 * F["F113.bytes"].value, "bits", "8 x F113.bytes", "D")
+add("F114.bits", 136, "bits", _IM + "bits for the moves 135.9", "M", note="the sum of log2(all notches / notches of the choice) over the 81 moves")
+add("F114.each", 135.9 / 81, "bits", "135.9 / F111.moves", "D", 1)
+add("F116.letters", len(game_i01.LINK[1]), "letters", _IM + "last link", "M", note="the last message is 122 bytes in base 32; the address before the letters is extra")
+add("F116.head", 122 - F["F113.bytes"].value, "bytes", "122 - F113.bytes", "D", note="62 of header, 2 of count and 20 for the names Player A and Player B")
+add("F117", 0, "", "F110; foolish/ios/FoolishMessages and foolish/ios/FoolishKit open no network connection", note="trips to our server")
+add("F118", "each move is checked", "", "foolish/c/src/msg_wire.h 77-92, msg_replay", note="it deals again and applies each move with the kernel's own rules; the first move that they refuse ends it")
+add("F120", "no accounts", "", "foolish/docs/IMESSAGE_GAME_DESIGN.md 315-363")
+add("F121", "the same kernel", "", "F107; foolish/c/src/msg_wire.h 9-11")
+
 # One move in S19. The film shows 58.6 s of ride: 58.6 s / 29.3 µs = 2,000,000. story.py computes the
 # plate from the ride and F23.cpu, so the two cannot differ.
 
@@ -317,11 +339,13 @@ BLOCKS = {
     "cast": (("version", 5), ("seat and flags", 3), ("move", 6), ("your new cards", 1), ("board check", 4)),
     "answer": (("format", 1), ("applied", 1), ("reason", 1), ("version", 4)),
     "m11_journal": (("record", 16),),
+    "code": (("the game", 38),),
+    "head": (("header and names", 84),),
 }
 for _name, _n in BLOCKS["request"]:
     add(f"F94.{_name}", _n, "bytes", "foolish/c/src/table.h 96-124", note="game is a length byte and 6 characters" if _name == "game" else "")
 BLOCK_FACTS = {"m5_request": "F65.request", "wrapping": "F94.wrap", "request": "F94.request", "record": "F98", "cast": "F100",
-               "answer": "F94.answer", "m11_journal": "F87.journal"}
+               "answer": "F94.answer", "m11_journal": "F87.journal", "code": "F113.bytes", "head": "F116.head"}
 
 
 def check():

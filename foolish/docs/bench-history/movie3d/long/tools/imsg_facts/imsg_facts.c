@@ -39,6 +39,11 @@ static const char *card_name(int id, char *buf) {
     return buf;
 }
 
+static const char *card_code(Card c, char *buf) {    // "AH", as the film writes a card
+    sprintf(buf, "%c%c", "23456789TJQKA"[c.value - 1], "SHCD"[c.suit]);
+    return buf;
+}
+
 static void seed_fill(uint8_t *seed, uint32_t s) {
     uint64_t r = s ? s : 1;
     for (int i = 0; i < MSG_SEED_LEN; i++) seed[i] = (uint8_t)(rng_u32(&r) >> 13);
@@ -108,13 +113,17 @@ static int play(const uint8_t *seed, int np, int bot, Game *end, int *sizes, int
                 b32_encode(wire, w, lt, sizeof lt);
                 printf("last link https://foolish.cards/m/1%s\n", lt);
             }
-            if (getenv("IMSG_HANDS") && e.turn == atoi(getenv("IMSG_HANDS"))) {   // the hands after that many coded moves
-                char cb[32];
-                printf("after coded move %d (kernel action %d), stock %d:", e.turn, acts, g.deck_count);
+            if (getenv("IMSG_BOARDS")) {        // the board after each coded move; a later line of the same move takes the place of an earlier one
+                char cb[4];
+                printf("board %d stock %d", e.turn, g.deck_count);
                 for (int i = 0; i < np; i++) {
-                    printf("  seat %d holds", i);
-                    for (int k = 0; k < g.players[i].hand_count; k++)
-                        printf(" %s,", card_name(g.players[i].hand[k].suit * 13 + g.players[i].hand[k].value - 1, cb));
+                    printf(" hand");
+                    for (int k = 0; k < g.players[i].hand_count; k++) printf(" %s", card_code(g.players[i].hand[k], cb));
+                }
+                printf(" table");
+                for (int k = 0; k < g.num_battles; k++) {
+                    printf(" %s", card_code(g.table_battles[k].attack, cb));
+                    if (g.table_battles[k].defense.value > 0) printf("/%s", card_code(g.table_battles[k].defense, cb));
                 }
                 printf("\n");
             }
