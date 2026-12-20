@@ -152,7 +152,7 @@ def shell():
             z1 = out[k + 2][1]; b = box("rb", .07, .05, z1 - z + .02, body, GOLD, polar(q, (r + out[k + 2][0]) / 2, z), .01); b.rotation_euler = (0, 0, math.radians(q))
     dry(lathe("rf", [(1e-4, Z), (WALL + .01, Z), (WALL + .01, 0)], g, [mat("room floor", (.010, .022, .068), 0, .5)], n=128))
     for k in ("station5", "station6"):  # the step under the two front stations
-        for nm, w, d, h, z, m in (("stp", 2.1, .86, LIFT, Z, INK), ("stq", 2.12, .88, .02, Z + LIFT - .03, GOLD)): b = box(nm, w, d, h, body, m, polar(A[k], STATION + .10, z), .01); b.rotation_euler = (0, 0, turn(A[k], True))
+        for nm, w, d, h, z, m in (("stp", 2.1, .86, LIFT, Z, mat("step", (.012, .010, .014), 0, .6)), ("stq", 2.12, .88, .02, Z + LIFT - .03, GOLD)): b = box(nm, w, d, h, body, m, polar(A[k], STATION + .10, z), .01); b.rotation_euler = (0, 0, turn(A[k], True))
     for r, w in ((WALL - .16, .012), (STATION + .42, .006), (1.36, .012), (1.42, .005)): ring("fr", r, w, body, GOLD, (0, 0, Z + .002), n=128)
     for k in "station1 station2 station3 station4 station5 station6".split():       # an inlay from each station to the ring
         b = box("in", .03, STATION - LOOP - .12, .006, body, GOLD, polar(A[k], (STATION + LOOP) / 2), 0); b.rotation_euler = (0, 0, turn(A[k]))
@@ -289,7 +289,7 @@ def shelf():
         else: t = Actor(f"game {i}", centre=(0, 0, .3), parent=s.e); obj("game", plain if i == KEPT else meshes[(i * 5 + 3) % 8].children[0].children[0].data, t.e)
         t.loc = s.home(i); s.tables.append(t)
     s.ace = state.hidden(ace(s.tables[KEPT].e))
-    s.lights = [state.hidden(box("sw", 1.90, .012, .012, s.e, GLOW, (0, -.16, .345 + k * .325 - .012), 0)) for k in range(3)]
+    low = mat("shelf light", (0, 0, 0), emit=(1, .55, .16), es=2.2); s.lights = [state.hidden(box("sw", 1.90, .012, .012, s.e, low, (0, -.20, .345 + k * .325 - .006), 0)) for k in range(3)]
     def fill(show=lambda i: 1.0):
         for i, t in enumerate(s.tables): x = show(i); t.put(s=max(1e-4, s.SIZE * x), show=x > 1e-3)
     s.fill = fill; return s
@@ -372,7 +372,7 @@ def bench(st):
         for y in (-.26, .26): lathe("bl", [(.07, 0), (.03, .05), (.026, .34)], g, [GOLD], (x, y, 0), 16)
     for s, y, z in (("seat A", -.18, .39), ("seat B", .18, .52)):
         box("tr", 1.50, .24, .012, g, GOLD, (0, y, z), .004); box("tt", 1.46, .20, .014, g, FELT, (0, y, z), .003)
-        box("tn", .30, .03, .085, g, INK, (-.60, y - .125, z - .055), .006); text(s, .062, g, LABEL, (-.60, y - .143, z - .012), depth=.004)
+        plate(g, s, .075, (-.62, y - .16, z + .0), .7)
     merge(g); st.tray = lambda s: Vector((.0, -.18 if s == "A" else .18, .405 if s == "A" else .535)); return st
 
 
@@ -386,7 +386,7 @@ def crew(key):
 
 def drum():
     """SQLite. .glow is a ring of light."""
-    a = Thing("drum", (.56, .46, Z + .02), centre=(0, 0, .36), port=(0, -.3, .5), lsize=.12, plate_at=(.12, -.36, .0), tilt=.3); g = empty("dr_b", a.e)
+    a = Thing("drum", (.56, .46, Z + .02), centre=(0, 0, .36), port=(0, -.3, .5), lsize=.12, plate_at=(-.42, -.15, .0), tilt=.3); g = empty("dr_b", a.e)
     for i in range(3): lathe("dr", [(1e-4, 0), (.27, 0), (.30, .025), (.30, .20), (.27, .225), (1e-4, .225)], g, [BLUE], (0, 0, i * .25), 48); ring("drr", .29, .016, g, GOLD, (0, 0, .236 + i * .25))
     lathe("dc", [(.10, .73), (.06, .78), (1e-4, .79)], g, [GOLD], n=24); merge(g); a.glow = state.hidden(ring("dg", .315, .016, a.e, GLOWB, (0, 0, .115))); return a
 
@@ -423,7 +423,7 @@ def cloudfront():
 
 def road():
     """The gold road from the gate to the door. .tiles light one after another: light(u) with u from 0 to 1."""
-    a = Thing("road", (-4.62, 0, 0), centre=(0, 0, .05), lsize=.15, plate_at=(0, .48, .06), tilt=.6); a.tiles = []
+    a = Thing("road", (-4.62, 0, 0), centre=(0, 0, .05), lsize=.15, plate_at=(.05, 1.30, .06), tilt=.6); a.tiles = []
     for i in range(8):
         x = -.65 + i * .185; o = box("rt", .165, .42, .035, a.e, GOLD, (x, 0, i * .008), .008); w = state.hidden(box("rw", .12, .30, .006, a.e, GLOW, (x, 0, .036 + i * .008), .002)); a.tiles.append(w)
     def light(u, tail=1e9):
@@ -456,8 +456,8 @@ class Room:
         for y in (-.17, .17): box("cl", .16, .05, .22, g, GOLD, (0, y, BED - Z - .17), .012)
         merge(g); a = empty("dais", self.post1.e); dry(lathe("da", [(1e-4, 0), (1.30, 0), (1.32, -.01), (1.32, -.02)], self.post1.e, [mat("dais", (.012, .006, .004), 0, .5)], (.04, -.12, .0), 96)); ring("dg", 1.31, .008, a, GOLD, (.04, -.12, 0), n=96); merge(a)
         self.carriage = [Carriage(i) for i in range(3)]
-        s = self.station = {k: sign(k, A[k], r, p, out) for k, r, p, out in (("station1", WALL - .10, (-.43, -.02, .44), False), ("station2", STATION + .18, (-.98, .34, .40), False), ("station3", STATION + .02, (-1.02, -.02, .48), False),
-            ("station4", STATION, (-.98, .52, .40), False), ("station5", STATION, (.0, -.30, .22), True), ("station6", STATION, (.50, -.42, .13), True), ("station7", WALL - .10, (.43, -.02, .44), False))}
+        s = self.station = {k: sign(k, A[k], r, p, out) for k, r, p, out in (("station1", WALL - .10, (-.80, -.16, .36), False), ("station2", STATION + .18, (.98, .34, .36), False), ("station3", STATION + .02, (1.02, -.02, .48), False),
+            ("station4", STATION, (1.0, .46, .34), False), ("station5", STATION, (-.07, -.235, .30), True), ("station6", STATION, (.96, .12, .44), True), ("station7", WALL - .10, (.80, -.16, .36), False))}
         mirror(s["station2"]); self.shelf, self.tape, self.punch = shelf(), tape(), punch(s["station5"]); bench(s["station6"])
         self.seed = props.Seed("seed"); self.seed.e.parent = s["station4"].e; self.seed.parent = s["station4"].e; self.seed.loc = Vector((0, 0, .20)); self.seed.e.location = self.seed.loc
         b = empty("plinth", s["station4"].e); lathe("pl", [(1e-4, 0), (.50, 0), (.50, .04), (.44, .07), (.44, .20), (1e-4, .20)], b, [INK], n=64); ring("pr", .445, .010, b, GOLD, (0, 0, .165), n=64); merge(b)
@@ -467,7 +467,11 @@ class Room:
         for k, v in {**self.crew, **s}.items(): setattr(self, k, v)
         self.inside = [self.room, self.loop, self.door, self.post0, self.post1, self.shelf, self.tape, self.punch, self.drum, *s.values(), *self.crew.values()]
         self.outside = [self.phones, self.cloudfront, self.road, self.chest]
+        self.tagged = {x.key: x for x in self.inside + self.outside if hasattr(x, "tag")}
 
+    def names(self, sizes, rest=0.0):
+        """Call it after show(): the plates of the things in `sizes`, {"station5": 1.0}, get that size and all others get `rest`. A wide view shows few names, and large."""
+        for k, a in self.tagged.items(): a.tag_size(sizes.get(k, rest))
     def plates(self, kit):
         """The two clients get the two halves of their plate. The kernel stands without one, because its station has a name."""
         kit.own_plates("seed", "phone_glass"); p = next(p for s in kit.story.SCENES for p in s.plates if p.obj == "phone_glass")

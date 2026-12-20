@@ -17,7 +17,7 @@ def build(k):
     sleeve = kit.paths.Trip(a, gate, lift=.12, width=.034, t0=way + .3, t1=at["cloudfront"] + .5); sleeve.e.data.materials[0] = kit.glass("sleeve", color=(1, .18, .10), alpha=.35)
     spark = kit.hidden(kit.ball("spark", .045, kit.RIG, kit.mats.GLOW))
     KEYS = [(0, *MAP), (3.5, 0, 58, 15.2, (-.9, -.35, 0), 30), (5.2, -4, 36, 6.3, (-6.15, -.30, .42), 32), (6.4, -3, 36, 6.2, (-5.55, -.40, .40), 32), (9.7, 4, 37, 5.9, (-4.05, -.45, .40), 32),
-            (11.4, -9, 46, 6.7, (-.10, -.05, .35), 32), (17.5, 3, 43, 5.5, (.02, -.38, .40), 32), (19.6, 24, 37, 6.6, (-.75, .95, .55), 33), (25.4, 18, 35, 6.2, (-.70, 1.0, .60), 33), (33.0, *R.R18), (34.0, *R.R18)]
+            (11.4, -9, 46, 6.9, (-.10, -.45, .35), 32), (17.5, 3, 44, 5.9, (.02, -.80, .35), 32), (19.6, 24, 37, 6.6, (-.75, .95, .55), 33), (25.4, 18, 35, 6.2, (-.70, 1.0, .60), 33), (33.0, *R.R18), (34.0, *R.R18)]
 
 
 def angle(t):
@@ -40,7 +40,10 @@ def pose(t):
     wire.draw(t); sleeve.draw(t); p = wire.at(t); run = seg(t, wire.t0, wire.t1)
     if 0 < run < 1: spark.location = p; kit.grow(spark, 1 + .25 * math.sin(t * 20))
     R.road.light(0 if run <= 0 else 1 if run >= 1 else (p.x + 5.3) / 1.6)
-    for n, a in named.items(): a.tag_size(t >= lit[n])            # a plate of an earlier scene does not come before its time
+    # A plate of an earlier scene does not come before its time. In the wide view the plates are large; a thread's plate is large while the thread is new.
+    far = 1 - kit.smer(seg(t, 3.5, 5.0)); back = 1 - sm(seg(t, 18.0, 18.8))
+    for n, a in named.items(): a.tag_size((t >= lit[n]) * (1 + 1.5 * far) * (1.4 if n == "shelf" else 1.15 if n in born else 1) * (1 + .35 * kit.span(t, lit[n], lit[n] + 1.5, .25, .4)) * (back if n in ("post0", "tape", "drum", *born) else 1))
+    for i, q in enumerate(R.phones.signs.values()): q.put(q.loc + kit.Vector((.5 * i * far, -(.25 + .75 * i) * far, 0)), s=1 + 1.3 * far)
 
     # The threads: each one jumps when its name comes, and a blue ring stays at its feet.
     for n, t0 in born.items():
@@ -57,4 +60,4 @@ def pose(t):
     for i, l in enumerate(R.shelf.lights): kit.vis(l, t > lit["shelf"] + (2 - i) * .25)
     wave = lambda i: 1 + .30 * kit.bump(seg(t, 19.2 + (i % 8) * .12 + i // 8 * .08, 19.9 + (i % 8) * .12 + i // 8 * .08)); R.shelf.fill(wave)
     u = sm(seg(t, 20.8, 21.3)) * (1 - sm(seg(t, 22.0, 22.5))); k = R.shelf.tables[R.KEPT]; k.put(k.loc + kit.Vector((0, -.52 * u, .06 * u)), s=R.shelf.SIZE * (wave(R.KEPT) + .55 * u))
-    if t > 27.2: R.loop.tag_size(1 - sm(seg(t, 27.2, 28.2)))
+    if t > 27.2: R.names({}, max(1e-3, 1 - sm(seg(t, 27.2, 28.2))) if t < 28.2 else 0)       # S19 starts without names
