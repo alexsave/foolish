@@ -72,9 +72,9 @@ Call `kit.own_plates("stack")` when your scene makes them itself.
 - Move the object or the camera first.
   For a fault that is right on purpose, put `WAIVE = [("G4", "phoneB", 12.0, 14.0, "the reason")]` in the scene; the gate prints it.
 - `CUTS = [12.0]` permits a hard camera cut at 12.0 s.
-- G1 compares the scene state bit for bit, and the pictures with a limit of 2 levels in 1 pixel of 1000.
-  EEVEE on Metal gives a few pixels one level of noise for the same state.
-  About 10 s after its start it also changes the floor once, by 1 to 4 levels, so G1 renders with `--warm`, which waits for that change first.
+- G1 compares the scene state bit for bit: 60 frames in order, in reverse and alone (`--digest`).
+  It compares no pictures: EEVEE on Metal gives the same state a few pixels of noise, and the noise depends on the render history.
+  `tests/digest_test.py` proves that each kind of value that changes a picture is in the digest.
 - `tests/gates.sh` proves each gate with a bad layout.
   Run it after a change in `kit/gates.py` or `check.sh`.
 
