@@ -338,7 +338,7 @@ s.cap(19.2, "KEEP: save the game, so that it survives.")
 s.cap(26.3, "TELL: show the move to the other seats.")
 s.cap(30.8, "Each seat sees only its own cards.")
 s.cap(36.2, "Fourteen builds did these four jobs in fourteen ways.")
-for t, obj, word in ((4.6, "icon_check", "CHECK"), (11.6, "icon_play", "PLAY"), (19.6, "icon_keep", "KEEP"), (26.2, "icon_tell", "TELL")):
+for t, obj, word in ((4.6, "icon check", "CHECK"), (11.6, "icon play", "PLAY"), (19.6, "icon keep", "KEEP"), (26.2, "icon tell", "TELL")):
     OBJECTS[obj] = f"the job icon {word}"
     s.plate(t, obj, word)
 s.studs = {"CHECK": 7.4, "PLAY": 17.6, "KEEP": 24.4, "TELL": 29.4}
