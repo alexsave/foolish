@@ -35,14 +35,14 @@ def build(k):
                 if r.random() < .55: kit.box("cut hole", .010, .010, .0036, cut.e, M.INK, (L / 2 - (i + .5) * tape.PITCH + (c - 1) * tape.PITCH / 5 * 1.0, (j - 1.5) * .0215, -.0016), .001)
 
     # The old log: 36 sheets, .6 high. Its plate says 9.8 KB.
-    wal = kit.actor("wal", (0, 0, 0), lsize=.10, plate_at=(0, -.30, .62), tilt=.35, centre=(0, 0, .30))
+    wal = kit.actor("wal", (0, 0, 0), lsize=.10, plate_at=(0, -.30, .30), tilt=.35, centre=(0, 0, .30))
     for i in range(36):
         g = kit.empty("sheet", wal.e); g.location = (.012 * math.sin(i * 2.3), .012 * math.cos(i * 3.1), i * .0165); g.rotation_euler = (0, 0, .05 * math.sin(i * 1.7))
         kit.box("sh", .30, .38, .0145, g, M.CREAM, (0, 0, 0), .002)
         for j in range(4): kit.box("sl", .20 - .03 * (j % 2), .012, .0006, g, M.BLUE, (-.01, .12 - j * .07, .0146), 0)
     # The new record: 16 blocks.
     blocks = kit.blocks("m11_journal", plates=False); kit.name("blocks", blocks); kit.rest.ACTORS["blocks"] = blocks
-    blocks.lsize, blocks.plate_at, blocks.tilt = .09, (0, -.14, .06), .4
+    blocks.lsize, blocks.plate_at, blocks.tilt = .09, (0, -.14, -.34), .4
 
     # The wheel: where the carriage stops, and when.
     S = machine.STOP; T = math.tau
@@ -163,4 +163,4 @@ def fl_hands():
     return machine.hands(fl)
 
 
-WAL_AT = Vector((.60, .02, 1.02)); BLOCKS_AT = Vector((.60, -.19, 1.17))
+WAL_AT = Vector((.60, .02, 1.02)); BLOCKS_AT = Vector((.10, -.28, 1.42))

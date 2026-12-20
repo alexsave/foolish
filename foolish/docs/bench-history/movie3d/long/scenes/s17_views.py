@@ -218,10 +218,10 @@ def pose(t):
         x = sm(seg(t, 21.0, 21.7)); s = .34 * (1 - sm(seg(t, 25.6, 25.9)))
         kit.face(hero, st.at(-1.2, -1.0, .8).lerp(seatp, x) if t < 21.7 else seatp, (0, 0, 0), s * outb(seg(t, 21.0, 21.3))); kit.studs(t)
     th = TH[3]
-    if th - .02 <= t < th + 1.1:
+    if th - .02 <= t < th + 1.1:                    # the camera is close: the casts come out at the sides of the hub and stay small
         x1 = sm(seg(t, th + .05, th + 1.0))
         for c, dst in ((chips[0], B), (chips[1], A)):
-            src = hubp + Vector((-.42 if c is chips[0] else -.1, 0, 0)); kit.face(c, arc(src, dst, x1, .15), (0, 0, 0), outb(seg(t, th - .02, th + .2)) * (1 - .6 * x1) * (x1 < 1))
+            src = hubp + Vector((.95 if c is chips[0] else -.95, 0, .1)); kit.face(c, arc(src, dst, x1, .15), (0, 0, 0), .55 * outb(seg(t, th - .02, th + .2)) * (1 - .6 * x1) * (x1 < 1))
     # full load: the punch runs 14 times a second, the tape runs out fast, cards stream through the door
     n = 0.0
     if t >= CRANK[0]:
