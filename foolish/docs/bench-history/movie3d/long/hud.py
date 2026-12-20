@@ -116,15 +116,15 @@ def main():
     if boot.flag("--stats"):
         print(f"{sid} {len(frames)} frames, {len(set(keys.values()))} pictures", flush=True); return
     out = os.path.join(boot.OUT, sid); pics = os.path.join(out, "pics"); os.makedirs(pics, exist_ok=True); boot.sweep(pics)
-    objs = build(s); made = 0; used = set(); t1 = time.time()
+    objs = build(s); t1 = time.time(); jobs = {}
+    for n in frames:
+        pic = os.path.join(pics, keys[n] + ".png")
+        if pic not in jobs and (boot.flag("--force") or not boot.whole(pic)): jobs[pic] = n
+    boot.run([(n, pic) for pic, n in jobs.items()], lambda n: draw(objs, plans[n]), time.time)      # the pictures first, then the links: a link never points to nothing
     for n in frames:
         pic = os.path.join(pics, keys[n] + ".png"); fp = boot.frame_file(out, n)
-        if not boot.whole(pic) or (boot.flag("--force") and pic not in used):
-            r0 = time.time(); draw(objs, plans[n]); bpy.context.view_layer.update(); boot.write(pic); made += 1
-            print(f"frame {n} picture {keys[n]} render {time.time() - r0:.3f}", flush=True)
-        used.add(pic)
         if not (os.path.islink(fp) and os.readlink(fp) == os.path.relpath(pic, out) and boot.whole(fp)): link(fp, pic)
-    print(f"{sid} done: {made} new pictures for {len(frames)} frames in {time.time() - t0:.0f} s (setup {t1 - t0:.1f} s)", flush=True)
+    print(f"{sid} done: {len(jobs)} new pictures for {len(frames)} frames in {time.time() - t0:.0f} s (setup {t1 - t0:.1f} s)", flush=True)
 
 
 if __name__ == "__main__":
