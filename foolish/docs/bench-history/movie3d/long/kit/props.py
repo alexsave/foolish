@@ -124,12 +124,20 @@ class Blocks(Actor):
         return done
 
 
+def tick(parent, size, m, loc=(0, 0, 0)):
+    """A check mark as one solid in the XY plane, raised along +z. (Blender draws an empty box for the letter of the system font.)"""
+    P = [(-.50, .02), (-.36, .16), (-.16, -.06), (.34, .50), (.50, .36), (-.16, -.36)]; n = len(P); h = size * .08
+    me = D.meshes.new("tick"); me.from_pydata([(x * size, y * size, 0) for x, y in P] + [(x * size, y * size, h) for x, y in P], [], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)])
+    o = obj("tick", me, parent, [m], loc); b = o.modifiers.new("b", "BEVEL"); b.width = size * .02; b.segments = 2
+    return o
+
+
 def icon(job):
     """One of the four job icons. Each fits in a cube of 0.5; the origin is at its foot."""
     a = Actor("icon " + job, (0, 0, 0), (0, 0, .25), (0, 0, .25), lsize=.09, plate_at=(0, -.06, -.20)); e = a.e
     if job == "check":          # a seal stamp over a red wax seal
         lathe("wax", [(1e-4, 0), (.16, 0), (.185, .012), (.18, .03), (.13, .036), (.125, .028), (1e-4, .028)], e, [RED], n=40)
-        text("\u2713", .16, e, GOLD, (0, 0, .034), (0, 0, 0), font=D.fonts.load("/System/Library/Fonts/Apple Symbols.ttf"), depth=.006)
+        tick(e, .15, GOLD, (0, 0, .027))
         h = empty("stamp", e); h.location = (0, 0, .07); a.stamp = h
         lathe("st", [(1e-4, 0), (.12, 0), (.13, .01), (.13, .05), (.10, .07), (.05, .09), (1e-4, .09)], h, [GOLD], n=40)
         lathe("sh", smooth_prof([(.035, .08), (.028, .14), (.05, .20), (.072, .27), (.065, .34), (.03, .39), (1e-4, .40)], 3), h, [RED], n=32); ring("sr", .036, .009, h, GOLD, (0, 0, .13))
