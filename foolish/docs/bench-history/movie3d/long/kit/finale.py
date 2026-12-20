@@ -4,8 +4,7 @@
     fin.rest(pos, tg, mm, foc)                                          in pose() of S23: the same stage, at rest, for any camera
 Use fin.height(j, t) and fin.top(j, t) to place things.
 
-The stacks and the swarm cast no shadow: their 463,504 side faces were the largest cost of the film. In each stack stands a plain box, a little
-smaller than the stack, that only the shadow maps see. It grounds the stack, and it throws the stack's shadow on the floor and on its neighbours."""
+The cards that fly cast no shadow, and cards.stacks() puts one plain box in each stack for its shadow."""
 import math
 
 import bpy
@@ -13,7 +12,7 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from . import cam, cards, dolls, mats, mesh, state
-from .cards import CH, CT, CW, NC
+from .cards import CT, NC
 from .ease import cl, lerp, outb, seg, sm, smer
 from .rng import nrng
 from .world import DELTA, Q
@@ -29,18 +28,12 @@ class Finale:
         self.kit, self.N, (self.c0, self.c1), self.orbit, self.rise = kit, N, count, orbit, rise
         self.keys = [tuple(k)[1:] for k in (keys or kit.story.scene("S22").keys)]; kit.k = 13
         for k in range(14): kit.doll(k)
-        self.stack = cards.stacks(N); self.cast = []
-        for k, o in enumerate(self.stack): state.name(f"stack{k}", o); o.visible_shadow = False; self.cast.append(self._caster(k))
+        self.stack = cards.stacks(N)
+        for k, o in enumerate(self.stack): state.name(f"stack{k}", o)
         self.fly = kit.swarm("fly", swarm) if swarm else None
         if swarm: self.fly.e.visible_shadow = False
         r = nrng("finale"); n = max(N) + 8; self.U1, self.U2, self.U3 = r.random(n), r.random(n), r.random(n)
         self.topz = self.height(13, 1e9)
-
-    def _caster(self, k):
-        """The box that casts the shadow of stack k. It is inside the cards, so it puts no shadow on the faces that the camera sees."""
-        o = state.hidden(mesh.box(f"stack{k} shade", CW * 3.03, CH * 2.0, 1, None, mats.INK, bev=0))
-        o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_transmission = False
-        state.GHOSTLY.add(o.name); return o
 
     def count_at(self, k, t): return int(self.N[k] * seg(t, self.c0, self.c1) + 1e-6)
     def height(self, k, t): n = self.count_at(k, t); return math.ceil(n / NC) * CT if n else 0.0
@@ -52,13 +45,13 @@ class Finale:
     def camera(self, t):
         """(place, target, mm, focus), in the world. It starts at the first key and ends at the rest key R22."""
         K0, K1, K2, K3 = self.keys[:4]; K4 = self.kit.story.REST["R22"]; rot = Matrix.Rotation(A13, 3, "Z"); W = lambda p: rot @ (Vector(p) * S13)
-        ride, pull, orb, x = sm(seg(t, 0, self.c0 + .4)), smer(seg(t, self.c0 + 2.4, self.c1 + .6)), smer(seg(t, *self.orbit)), smer(seg(t, *self.rise))
+        ride, pull, orb, x = sm(seg(t, .8, self.c0 + 1.0)), smer(seg(t, self.c0 + 2.4, self.c1 + .6)), smer(seg(t, *self.orbit)), smer(seg(t, *self.rise))
         u = seg(t, self.c0, self.c1); top = self.topz * (u * u / .12 if u < .06 else min(u - .03, .97 + .03 * sm(seg(t, self.c1, self.c1 + 1.5))))
         def mix(i, f=lambda v: v): return lerp(lerp(lerp(lerp(f(K0[i]), f(K1[i]), ride), f(K2[i]), pull), f(K3[i]), orb), f(K4[i]), x)
         az, el, dist, mm = mix(0), mix(1), math.exp(mix(2, math.log)), mix(4)
         tg = W(K0[3]).lerp(W(K1[3]) + Vector((0, 0, top)), ride).lerp(W(K2[3]), pull).lerp(W(K3[3]), orb)
         if x: tg = Vector((0, 0, self.topz + 1.2 * S13)).lerp(tg, cl((dist - K4[2]) / (K3[2] - K4[2])))       # the doll on top stays where it is in the frame, while it grows
-        dist *= S13; aside = sm(seg(t, self.c0, self.c0 + 2.5)) * (1 - sm(seg(t, self.c1 - 1, self.c1 + 1.6)))        # the stage stands a little to the left while the numbers are at the right
+        dist *= S13; aside = sm(seg(t, self.c0, self.c0 + 2.5)) * (1 - sm(seg(t, self.c1 + .4, self.c1 + 2.6)))        # the stage stands a little to the left while the numbers are at the right
         tg += rot @ cam.ball(az + 90, 0, 1) * (1.25 * aside * dist / (mm * LENS)); pos = tg + rot @ cam.ball(az, el, dist)
         return pos, tg, mm, dist
 
@@ -66,11 +59,10 @@ class Finale:
         """The dolls on their stacks and the light. turn: how far the light follows the camera round. More arguments go to kit.stage()."""
         lk = max(S13, min(1.5, foc / 8)); yaw = math.remainder(math.atan2(pos.x - tg.x, -(pos.y - tg.y)) - A13, math.tau) * turn
         self.kit.stage(t, k=13, heights=lambda j: self.height(j, t), light=dict(lk=lk, turn=math.degrees(yaw), lift=max(0, tg.z - 1.2 * lk), **(light or {})), **{"air": 4, "neck": 1.0, **stage})
-        for j, (o, c) in enumerate(zip(self.stack, self.cast)):
-            n = self.count_at(j, t); h = self.height(j, t); state.vis(o, n > 0); state.vis(c, n > 0)
+        for j, o in enumerate(self.stack):
+            n = self.count_at(j, t); h = self.height(j, t); state.vis(o, n > 0)
             if not n: continue
             b = self.base(j); o.location = (b.x, b.y, h - math.ceil(self.N[j] / NC) * CT); o.rotation_euler = (0, 0, (j + 1) * DELTA)      # the part that has not come yet is under the floor
-            c.location = b; c.rotation_euler = o.rotation_euler; c.scale = (1, 1, max(1e-4, h - CT))
 
     def rest(self, pos, tg, mm, foc, blur=1.0, **stage):
         """The stage after the count, with your own camera in the world."""
@@ -86,7 +78,7 @@ class Finale:
     def _swarm(self, t, pos, tg, mm):
         """Every card that is in the air now."""
         if not self.c0 - .01 < t < self.c1 + .1: return
-        PO, RO, SC = [], [], []; T = seg(t, self.c0, self.c1); span = .6 / (self.c1 - self.c0); U1, U2, U3 = self.U1, self.U2, self.U3
+        PO, RO, SC = [], [], []; T = seg(t, self.c0, self.c1); span = .36 / (self.c1 - self.c0); U1, U2, U3 = self.U1, self.U2, self.U3
         for j, n in enumerate(self.N):
             i0, i1 = int(T * n), min(n, int((T + span) * n) + 1)
             if i1 <= i0: continue
@@ -99,6 +91,9 @@ class Finale:
         head = np.array((0, 0, self.height(13, t) + .1)); q, c = np.concatenate(PO), np.array(pos); ax = head - c; D0 = np.linalg.norm(ax); ax /= D0; w = q - c; al = w @ ax
         pe = np.linalg.norm(w - al[:, None] * ax, axis=1); near = np.clip((np.linalg.norm(w, axis=1) - .9) / .8, 0, 1)                         # a clear lane from the lens to the doll
         lane = np.where(al < D0 + .15, np.clip((pe - .34 * np.clip(al / D0, .4, 1)) / .25, 0, 1), 1)
+        # The upper part of the M13 stack stays in sight: no card hangs between it and the lens.
+        zt = float(head[2]) - .1; drop = np.clip((c + (head - c) * (al / D0)[:, None])[:, 2] - q[:, 2], 0, None) * D0 / np.maximum(al, .05) / max(.3, .6 * zt); wide = np.abs(w @ np.cross(ax, (0, 0, 1)) / np.linalg.norm(np.cross(ax, (0, 0, 1))))
+        lane = np.where(al < D0, np.minimum(lane, np.maximum(np.clip((wide - .42 * al / D0) / .2, 0, 1), np.clip((drop - 1) / .3, 0, 1))), lane)
         # The numbers of the count are at the top right. The swarm thins out before it reaches them.
         R = np.array((tg - pos).to_track_quat("-Z", "Y").to_matrix()); k = mm * LENS / np.maximum(-(w @ R[:, 2]), .05); sx, sy = (w @ R[:, 0]) * k, (w @ R[:, 1]) * k
         free = np.clip((np.maximum(.55 - sx, .55 - sy) - .12 * k) / .9, 0, 1)
@@ -165,7 +160,7 @@ class Callouts:
             for o in (rod, dot): o.rotation_mode = "QUATERNION"; o.visible_shadow = False; state.GHOSTLY.add(o.name)
             beads = [state.hidden(mesh.obj("callout bead", ballm[int(i >= red)], None)) for i in range(red + amber)]
             for o in beads: o.visible_shadow = False
-            self.items.append(dict(a=a, b=b, wa=wa, wb=wb, sz=sz, rod=rod, dot=dot, beads=beads, w=wa + wb + sz * .35)); sizes.append(sz * .95 + (.22 if red + amber else .10))
+            self.items.append(dict(a=a, b=b, wa=wa, wb=wb, sz=sz, rod=rod, dot=dot, beads=beads, w=wa + wb + sz * .35)); sizes.append(sz * .95 + (.27 if red + amber else .10))
             state.name(f"label{j}", b)
         pos, tg, mm, foc = fin.camera(at); P = [self.point(j, at, pos, tg, mm) for j in range(14)]; self.y = {}
         for side in (True, False):
@@ -195,4 +190,4 @@ class Callouts:
                 o = it["dot"]; o.location = cam.unscreen(ex, ey, d); o.scale = (.055 * unit,) * 3; state.vis(o, True)
             for i, o in enumerate(it["beads"]):
                 b = outb(seg(t, beads + i * .05, beads + i * .05 + .35)) * gone
-                if b > .01: o.location = cam.unscreen(self.LEFT - .08 - (len(it["beads"]) - 1 - i) * .145 if left else x0 + .08 + i * .145, y - it["sz"] * .5 - .04, d); o.scale = (.062 * unit * b,) * 3; state.vis(o, True)
+                if b > .01: o.location = cam.unscreen(self.LEFT - .08 - (len(it["beads"]) - 1 - i) * .175 if left else x0 + .08 + i * .175, y - it["sz"] * .5 - .05, d); o.scale = (.078 * unit * b,) * 3; state.vis(o, True)

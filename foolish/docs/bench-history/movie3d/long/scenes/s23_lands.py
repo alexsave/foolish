@@ -5,8 +5,8 @@ import math
 from mathutils import Euler, Matrix, Vector
 
 ID = "S23"
-PHONE_AZ, PHONE_R = 30, 5.6             # where phone B lies: the direction from the stack and the distance of its middle
-SHOW = 2.34                              # the height of the ace over the foot of the doll, while the seed shows it
+PHONE_AZ, PHONE_R = 26, 5.6             # where phone B lies: the direction from the stack and the distance of its middle
+SHOW = 2.22                              # the height of the ace over the foot of the doll, while the seed shows it
 
 
 def build(k):
@@ -74,7 +74,7 @@ def pose(t):
 
     # The doll opens: a small crouch, then the top half goes up and back.
     o = smer(seg(t, m["doll_opens"], m["doll_opens"] + 1.1)); dip = kit.bump(seg(t, .08, m["doll_opens"] + .12))
-    fin.rest(q @ (pos * g), q @ (tg * g), mm, focus * g, blur=lerp(lerp(1, 1.4, down), 2.0, close), dust=t < 6.0, light=dict(key=1 - .65 * go * (1 - down), fill=1 - .5 * go * (1 - down)), sq=1 - .05 * dip + .03 * kit.bump(seg(t, .5, 1.1)),
+    fin.rest(q @ (pos * g), q @ (tg * g), mm, focus * g, blur=lerp(lerp(1, 1.4, push), 2.0, close), dust=t < 6.0, light=dict(key=1 - .65 * go * (1 - down), fill=1 - .5 * go * (1 - down)), sq=1 - .05 * dip + .03 * kit.bump(seg(t, .5, 1.1)),
              top=Vector((0, 1.15 * o, (2.75 + .03 * math.sin(t * 1.7)) * o)), top_rot=Euler((-.45 * o, .04 * math.sin(t * 1.1) * o, 0)))
 
     # The seed comes up on a small lift and shows the ace.
@@ -91,7 +91,7 @@ def pose(t):
     ace.e.location = p; ace.e.rotation_quaternion = turn; ace.e.scale = (size,) * 3; kit.vis(ace.e, rise > .02)
 
     # The gold pattern behind the last lines goes dark while the ace comes down.
-    dark = sm(seg(t, a + 2.0, s.zone("CENTRE")[0].t0 - .2)); night[1].default_value = dark; kit.vis(night[0], dark > 0)
+    dark = sm(seg(t, b - .7, s.zone("CENTRE")[0].t0 - .1)); night[1].default_value = dark; kit.vis(night[0], dark > 0)
 
     # Phone B lies at the foot of the stack, dark until the ace is there.
     lit = seg(t, m["screen_on"] - .08, m["screen_on"] + .05); phone.put()
