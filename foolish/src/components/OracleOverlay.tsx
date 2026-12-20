@@ -554,7 +554,9 @@ export const OracleOverlay = ({ snapshot, onClose, onToggleMemory, onRetry }: Pr
                 overflow: 'hidden',
             }}
         >
-            <style>{'@keyframes oracle-spin{to{transform:rotate(360deg)}}'}</style>
+            {/* a phone in portrait centres the panel; wider screens keep it at the right */}
+            <style>{'@keyframes oracle-spin{to{transform:rotate(360deg)}}'
+                + '@media(max-width:600px){[data-testid=oracle-panel]{left:0;right:0!important;margin:0 auto}}'}</style>
             {/* faint brushed-metal texture */}
             <div style={{
                 position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.5,
@@ -652,7 +654,7 @@ export const OracleOverlay = ({ snapshot, onClose, onToggleMemory, onRetry }: Pr
                                 {t('oracle_detail_hint')}
                             </div>
                         )}
-                        {!s.recordedPresent && s.status !== 'forced' && (
+                        {!s.recordedPresent && !running && s.status !== 'forced' && (
                             <div style={{ padding: '6px 7px', fontSize: '0.64rem', fontStyle: 'italic', ...ledText('rgba(210,210,216,0.6)') }}
                                 title={t('oracle_pruned_tip')}>
                                 <span style={{ textTransform: 'capitalize' }}>{s.recordedLabel}</span> - {t('oracle_pruned')}

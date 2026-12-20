@@ -43,9 +43,11 @@ const btn = (label: React.ReactNode, onClick: () => void, title?: string, active
         onClick={onClick}
         title={title}
         style={{
+            // Shrinks, staying round, so the whole row fits a phone on one line.
             width: 42,
-            height: 42,
-            flex: '0 0 auto',
+            minWidth: 0,
+            aspectRatio: '1 / 1',
+            flex: '0 1 42px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -192,19 +194,20 @@ export const ReplayStage = ({ fool, code, frames, reverses, gameId, names, times
                 </div>
             </div>
 
-            {/* transport controls, bottom-right corner - knobs float directly on
+            {/* transport controls, bottom-centre - knobs float directly on
                 the felt, no backing panel */}
             <div
                 style={{
                     position: 'absolute',
                     bottom: 'max(10px, env(safe-area-inset-bottom))',
-                    right: 'max(10px, env(safe-area-inset-right))',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
                     zIndex: 1100,
                     display: 'flex',
                     flexDirection: 'column',
-                    alignItems: 'flex-end',
+                    alignItems: 'center',
                     gap: 10,
-                    width: 'min(94vw, 360px)',
+                    width: 'min(calc(100vw - 16px), 440px)',
                 }}
             >
                 <input
@@ -215,7 +218,7 @@ export const ReplayStage = ({ fool, code, frames, reverses, gameId, names, times
                     onChange={(e) => play.jumpTo(Number(e.target.value))}
                     style={{ width: '100%' }}
                 />
-                <div style={{ display: 'flex', gap: 7, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', width: '100%', gap: 'min(7px, 1.4vw)', alignItems: 'center', justifyContent: 'center' }}>
                     {btn(<IconBoutStart />, play.boutStart, t('replay_bout_start'))}
                     {btn(<IconStepBack />, play.stepBack, t('replay_step_back'))}
                     {btn(playing ? <IconPause /> : <IconPlay />, () => play.setPlaying((p) => !p), t(playing ? 'pause' : 'replay_play'))}
@@ -223,7 +226,7 @@ export const ReplayStage = ({ fool, code, frames, reverses, gameId, names, times
                     {btn(<IconBoutNext />, play.nextBout, t('replay_bout_next'))}
                     {btn(<IconEye />, () => setReveal((r) => !r), t(reveal ? 'hide_cards' : 'reveal_cards'), reveal)}
                     {btn(<IconPen />, toggleDrawing, t(drawing ? 'replay_draw_clear' : 'replay_draw'), drawing)}
-                    <span data-testid="oracle-btn-wrap" style={{ opacity: TUNER_IN_REPLAY || oracle.decision != null ? 1 : 0.4 }}>
+                    <span data-testid="oracle-btn-wrap" style={{ display: 'flex', flex: '0 1 42px', minWidth: 0, opacity: TUNER_IN_REPLAY || oracle.decision != null ? 1 : 0.4 }}>
                         {btn(
                             <IconOracle />,
                             TUNER_IN_REPLAY
