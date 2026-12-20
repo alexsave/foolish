@@ -269,7 +269,8 @@ def pose(t):
     u = smer(seg(t, mk["meet"], mk["meet"] + 1.5))
     apart = smer(seg(t, 7.6, 9.2))
     for w, p in phone.items():
-        q = SPOT[w].copy(); q.x *= lerp(NEAR / abs(q.x), 1, apart); q.x *= 1 + 1.2 * kit.span(t, 23.4, 42.4, 1.8, 1.2); p.put(q.lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
+        q = SPOT[w].copy(); q.x *= lerp(NEAR / abs(q.x), 1, apart); q.x *= 1 + 1.2 * kit.span(t, 23.4, 38.1, 1.8, 1.2) - .16 * kit.span(t, 38.1, 42.6, 1.0, 1.2)       # out of the picture of the row; then near the link, inside the frame
+        p.put(q.lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
     if t < mk["ace_down"] + .1: A.show(9, hide="AH" if t >= mk["ace_up"] else None)
     elif t < 28.0: A.show(10)
     else: A.show(N)
