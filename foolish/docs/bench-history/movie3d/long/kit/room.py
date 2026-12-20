@@ -211,7 +211,7 @@ def sign(key, a, r, p, out=False, size=.105):
 
 def socket_board():
     """The door: one port, and the sockets of three players in it. .tags holds the tag of each player, .sockets the glow of each socket."""
-    d = Thing("door", polar(-90, WALL + .10), rot=(0, 0, turn(-90)), centre=(0, 0, .65), lsize=.135, plate_at=(-1.55, .72, -.28), tilt=.5); e = d.e; g = empty("door_b", e)
+    d = Thing("door", polar(-90, WALL + .10), rot=(0, 0, turn(-90)), centre=(0, 0, .65), lsize=.165, plate_at=(-1.55, .72, -.28), tilt=.5); e = d.e; g = empty("door_b", e)
     for x in (-.80, .80):
         lathe("dt", [(.15, -.30), (.15, -.22), (.115, -.18), (.11, .98), (.15, 1.02), (.15, 1.07), (1e-4, 1.07)], g, [BLUE], (x, 0, 0), 32)
         for z in (-.15, .45, .95): ring("dr", .118, .014, g, GOLD, (x, 0, z))
@@ -277,7 +277,7 @@ def ace(parent):
 
 def shelf():
     """The games in play. .tables is a list of 24 actors, the kept game of S19 is .tables[KEPT]; .home(i) is the place of a table in the frame of the shelf."""
-    s = Thing("shelf", polar(A["station3"], STATION + .28), rot=(0, 0, turn(A["station3"])), centre=(0, 0, .48), lsize=.105, plate_at=(-.10, -.34, .0), tilt=.45); g = empty("sh_b", s.e)
+    s = Thing("shelf", polar(A["station3"], STATION + .28), rot=(0, 0, turn(A["station3"])), centre=(0, 0, .48), lsize=.115, plate_at=(0, -.10, 1.10), tilt=.35); g = empty("sh_b", s.e)
     s.tag.rotation_euler = (0, 0, 0)
     for x in (-1.0, 1.0): box("sp", .06, .34, 1.06, g, BLUE, (x, 0, 0), .02); ball("sb", .05, g, GOLD, (x, 0, 1.10))
     for k in range(4): box("sl", 1.98, .36, .035, g, INK, (0, 0, .02 + k * .325), .01); box("se", 1.98, .02, .045, g, GOLD, (0, -.185, .015 + k * .325), .006)
@@ -403,7 +403,7 @@ def phones():
             for k, m in enumerate((RED, BRASS, DKGREEN)): ball("dot", .026, g, m, (-w / 2 + .10 + k * .085, -.062, h - .075))
             box("pk", w + .16, .42, .035, g, GOLD, (0, -.10, -.03), .012); box("pq", w - .10, .24, .012, g, INK, (0, -.14, .005), .004)
         else: lathe("cm", [(1e-4, 0), (.035, 0), (.045, -.02)], g, [STEEL], (-.22, -.065, h - .15), 20).rotation_euler = (math.pi / 2, 0, 0)
-        q = a.signs[kind] = Actor(kind, (x, -.80, 0), parent=a.e, lsize=.12, plate_at=(0, 0, 0), tilt=.5)
+        q = a.signs[kind] = Actor(kind, (x, -.80, 0), parent=a.e, lsize=.15, plate_at=(0, 0, 0), tilt=.5)
         merge(g); box("pg", w - .07, .01, h - .07, d, pane, (0, -.055, .035), 0)
         s = props.Seed("seed in " + kind); s.e.parent = d; s.parent = d; s.loc = Vector((0, -.005, .10)); s.e.location = s.loc; a.devices.append(s)
     a.seeds = a.devices; return a
@@ -411,7 +411,7 @@ def phones():
 
 def cloudfront():
     """The lacquer gate where TLS ends."""
-    a = Thing("cloudfront", (-5.45, 0, 0), centre=(0, 0, .62), port=(0, 0, .75), lsize=.135, plate_at=(0, -.95, 0), tilt=.5); g = empty("cf_b", a.e)
+    a = Thing("cloudfront", (-5.45, 0, 0), centre=(0, 0, .62), port=(0, 0, .75), lsize=.16, plate_at=(0, -.95, 0), tilt=.5); g = empty("cf_b", a.e)
     for y in (-.48, .48):
         lathe("ct", [(.20, 0), (.20, .06), (.15, .10), (.14, 1.05), (.19, 1.10), (.19, 1.16), (1e-4, 1.16)], g, [RED], (0, y, 0), 32)
         for z in (.18, .60, 1.0): ring("cr", .15, .016, g, GOLD, (0, y, z))
@@ -423,7 +423,7 @@ def cloudfront():
 
 def road():
     """The gold road from the gate to the door. .tiles light one after another: light(u) with u from 0 to 1."""
-    a = Thing("road", (-4.62, 0, 0), centre=(0, 0, .05), lsize=.13, plate_at=(0, .48, .06), tilt=.6); a.tiles = []
+    a = Thing("road", (-4.62, 0, 0), centre=(0, 0, .05), lsize=.15, plate_at=(0, .48, .06), tilt=.6); a.tiles = []
     for i in range(8):
         x = -.65 + i * .185; o = box("rt", .165, .42, .035, a.e, GOLD, (x, 0, i * .008), .008); w = state.hidden(box("rw", .12, .30, .006, a.e, GLOW, (x, 0, .036 + i * .008), .002)); a.tiles.append(w)
     def light(u, tail=1e9):
@@ -456,7 +456,7 @@ class Room:
         for y in (-.17, .17): box("cl", .16, .05, .22, g, GOLD, (0, y, BED - Z - .17), .012)
         merge(g); a = empty("dais", self.post1.e); dry(lathe("da", [(1e-4, 0), (1.30, 0), (1.32, -.01), (1.32, -.02)], self.post1.e, [mat("dais", (.012, .006, .004), 0, .5)], (.04, -.12, .0), 96)); ring("dg", 1.31, .008, a, GOLD, (.04, -.12, 0), n=96); merge(a)
         self.carriage = [Carriage(i) for i in range(3)]
-        s = self.station = {k: sign(k, A[k], r, p, out) for k, r, p, out in (("station1", WALL - .10, (-.43, -.02, .44), False), ("station2", STATION + .18, (-.98, .34, .40), False), ("station3", STATION + .02, (-.78, .10, 1.10), False),
+        s = self.station = {k: sign(k, A[k], r, p, out) for k, r, p, out in (("station1", WALL - .10, (-.43, -.02, .44), False), ("station2", STATION + .18, (-.98, .34, .40), False), ("station3", STATION + .02, (-1.02, -.02, .48), False),
             ("station4", STATION, (-.98, .52, .40), False), ("station5", STATION, (.0, -.30, .22), True), ("station6", STATION, (.50, -.42, .13), True), ("station7", WALL - .10, (.43, -.02, .44), False))}
         mirror(s["station2"]); self.shelf, self.tape, self.punch = shelf(), tape(), punch(s["station5"]); bench(s["station6"])
         self.seed = props.Seed("seed"); self.seed.e.parent = s["station4"].e; self.seed.parent = s["station4"].e; self.seed.loc = Vector((0, 0, .20)); self.seed.e.location = self.seed.loc
@@ -483,6 +483,7 @@ class Room:
         for x in self.inside + self.outside:
             if hasattr(x, "tag"): x.tag.rotation_euler = (0, 0, math.radians(az) - x.rot.z)
         for x in self.door.tags.values(): x.put()
+        for x in self.door.sockets.values(): state.vis(x, True)         # a ring of light: the socket is open
         for x in self.phones.signs.values(): x.put()
         state.vis(self.shelf.ace, after)
         for x in self.phones.devices: x.put(s=1.15 if "iPhone" in x.key else .98)
