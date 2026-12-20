@@ -1,4 +1,5 @@
 #include "replay_steps.h"
+#include "legal.h"
 #include "snap_room.h"
 #include "card.h"
 #include "view.h"
@@ -139,15 +140,19 @@ static int rs_build_deck(const RsCollect *c, int n, int trump_id, Card *deck) {
 // first so the walk sees this action's records and no others.
 #define RS_STEP_BEGIN(g) do { g_rs_n = 0; (g)->num_logs = 0; } while (0)
 
-// The last ROUND_END's closer (replay_steps.h), read off the table it closed.
-static _Thread_local int g_rs_closer = -1;
-
-static bool table_holds(const Game *g, int value) {
-    for (int b = 0; b < g->num_battles; b++) {
-        const Battle *t = &g->table_battles[b];
-        if (t->attack.value == value || (!card_is_none(t->defense) && t->defense.value == value)) return true;
+int replay_bout_goods(const Game *g, int8_t *seats) {
+    int n = 0;
+    if (g->num_battles <= 0) return 0;
+    for (int k = 0, s = g->first_attacker; k < g->num_players; k++, s = (s + 1) % g->num_players) {
+        if (s == g->defender || g->players[s].status != PLAYER_STATUS_IN) continue;
+        if (g->good_players_mask & (1u << s)) continue;   // said already: its good has its own step
+        // An attacker's menu lists its throw-ins before its GOOD (legal.c
+        // calc_moves), so a menu cut at one move is a throw-in exactly when the
+        // seat has any.
+        LegalMove first;
+        if (legal_moves_into(g, s, &first, 1) == 1 && first.type == MOVE_ATTACK) seats[n++] = (int8_t)s;
     }
-    return false;
+    return n;
 }
 
 void replay_action_apply(Game *g, const ReplayAction *a) {
@@ -178,17 +183,14 @@ void replay_action_apply(Game *g, const ReplayAction *a) {
             // transition is run directly - the same branch apply_round_end has
             // for it, and the reason the decoder reports ROUND_END as an atom
             // instead of leaving it to be inferred from a GOOD that never came.
-            // Read before the goods are said: who is judged (replay_steps.h closer).
-            g_rs_closer = -1;
-            for (int s = 0; s < g->num_players && g_rs_closer < 0; s++) {
-                if (s == g->defender || g->players[s].status != PLAYER_STATUS_IN) continue;
-                if (g->players[g->defender].hand_count == 0) break;   // nobody may throw in
-                for (int i = 0; i < g->players[s].hand_count; i++)
-                    if (table_holds(g, g->players[s].hand[i].value)) { g_rs_closer = s; break; }
-            }
-            for (int s = 0; s < g->num_players; s++) {
+            // The goods stop at the one that closes the bout. A replay says the
+            // judged goods first (rs_play), so that one may come before the
+            // end of the seats, and a seat past it would say good again into
+            // the next bout.
+            for (int s = 0; s < g->num_players && g->num_battles > 0; s++) {
                 if (s == g->defender) continue;
                 if (g->players[s].status != PLAYER_STATUS_IN) continue;
+                if (g->good_players_mask & (1u << s)) continue;
                 handle_good(g, s);
             }
             if (g->num_battles > 0) engine_run_round_transition(g);
@@ -211,9 +213,27 @@ const Game *replay_steps_last_game(void) { return &g_rs_game; }
 // phone's sink, the web's frames) keep the same signature.
 static const ReplayAction *g_rs_cur;
 
+// THE GOODS AT A BOUT'S END (replay_steps.h replay_bout_goods). A code keeps
+// one ROUND_END for them, so the playback says them itself: one GOOD step per
+// attacker who could have thrown in, in attacker order, before the ROUND_END
+// step. When every attacker still in could have, the last of them is the good
+// that closed the bout, so it IS the ROUND_END step and that step carries its
+// seat. g_rs_bout holds the order and how many of it were said before the step
+// now playing, for the memory (rs_step_memory).
+typedef struct {
+    int8_t seats[MAX_PLAYERS];
+    int    n;      // the goods judged at this bout's end
+    int    said;   // of them, the goods said before the step now playing
+    int    seat;   // the ROUND_END step's own good, or -1 when it had no choice
+} RsBoutGoods;
+static _Thread_local RsBoutGoods g_rs_bout;
+static _Thread_local ReplayAction g_rs_good;   // the bout-end GOOD step now playing
+static _Thread_local int g_rs_atom;            // the atom the step now playing belongs to, -1 for the deal
+
 typedef struct { EvwSink sink; void *ctx; } RsWalkCtx;
 
-// What a playback does at each step (the deal, then one per action). The two
+// What a playback does at each step (the deal, then one per action, and the
+// goods a bout's end adds: g_rs_bout). The two
 // consumers differ ONLY here: the phone walks the events to its own sink, the
 // web serializes the same events into the packed frame it already renders.
 // Neither re-derives anything - both are evwire_walk, once, from real hooks.
@@ -244,16 +264,39 @@ static int rs_play(const unsigned char *code, int code_len, int viewer,
 
     RS_STEP_BEGIN(gp);
     g_rs_cur = 0;                       // the deal is nobody's action
+    g_rs_atom = -1;
     r = replay_deal_start(gp, &hdr, deck, n_deck);
     if (r < 0) { engine_snap_hook = saved_hook; return r; }
     step(gp, viewer, u);
 
     for (int i = 0; i < n_acts; i++) {
+        g_rs_atom = i;
+        g_rs_bout.seat = -1;
+        if (acts[i].kind == REPLAY_ATOM_ROUND_END) {
+            g_rs_bout.n = replay_bout_goods(gp, g_rs_bout.seats);
+            int rest = 0;   // attackers still in whose good was no choice
+            for (int s = 0; s < gp->num_players; s++)
+                if (s != gp->defender && gp->players[s].status == PLAYER_STATUS_IN
+                    && !(gp->good_players_mask & (1u << s))) rest++;
+            rest -= g_rs_bout.n;
+            const int own = rest == 0 && g_rs_bout.n > 0 ? 1 : 0;
+            for (g_rs_bout.said = 0; g_rs_bout.said < g_rs_bout.n - own; g_rs_bout.said++) {
+                RS_STEP_BEGIN(gp);
+                memset(&g_rs_good, 0, sizeof g_rs_good);
+                g_rs_good.kind = REPLAY_ATOM_GOOD;
+                g_rs_good.seat = g_rs_bout.seats[g_rs_bout.said];
+                g_rs_cur = &g_rs_good;
+                handle_good(gp, g_rs_good.seat);
+                step(gp, viewer, u);
+            }
+            if (own) g_rs_bout.seat = g_rs_bout.seats[g_rs_bout.n - 1];
+        }
         RS_STEP_BEGIN(gp);
         g_rs_cur = &acts[i];
         replay_action_apply(gp, &acts[i]);
         step(gp, viewer, u);
     }
+    g_rs_bout.seat = -1;
 
     g_rs_cur = 0;
     engine_snap_hook = saved_hook;
@@ -419,11 +462,13 @@ typedef struct {
 
 // What the step now playing is (g_rs_cur): the index's record.
 static ReplayStep rs_step_record(void) {
-    // The deal is nobody's action; ROUND_END is every remaining attacker's, so
-    // it is nobody in particular's either (rs_apply says good for all of them).
+    // The deal is nobody's action. A ROUND_END is the goods of every attacker
+    // left, so it is nobody in particular's, unless it is one attacker's good
+    // that was a choice (g_rs_bout.seat).
     const int kind = g_rs_cur ? g_rs_cur->kind : REPLAY_ATOM_DEAL;
-    const int seat = (g_rs_cur && g_rs_cur->kind != REPLAY_ATOM_ROUND_END
-                      && g_rs_cur->seat >= 0) ? g_rs_cur->seat : RS_SEAT_NONE;
+    const int seat = !g_rs_cur ? RS_SEAT_NONE
+                   : g_rs_cur->kind == REPLAY_ATOM_ROUND_END ? (g_rs_bout.seat >= 0 ? g_rs_bout.seat : RS_SEAT_NONE)
+                   : g_rs_cur->seat >= 0 ? g_rs_cur->seat : RS_SEAT_NONE;
     // How many of the step's cards the MOVE named. A pickup takes whatever is
     // on the table and a good names nothing: the act IS the choice, so neither
     // names a card, however many the step moves. Everything else named what it
@@ -488,7 +533,6 @@ static void rs_step_play(const Game *g, int viewer, void *u) {
     rec.seat = s.seat;
     rec.named = s.named;
     rec.opens_bout = s.kind == REPLAY_ATOM_ATTACK && x->prev_battles == 0;
-    rec.closer = (int8_t)(s.kind == REPLAY_ATOM_ROUND_END ? g_rs_closer : -1);
     rec.joins = s.kind == REPLAY_ATOM_COVER && g_rs_cur->joins;
     if (rs_move_log_type(s.kind) >= 0) {
         if (x->g < x->n_gaps) x->at += x->gaps[x->g];
@@ -596,6 +640,8 @@ typedef struct {
     int at, li;                 // the next record: its byte offset and its index
     int want, idx;              // the step asked about, and the step cursor
     int paired;                 // records before the asked step's own, or -1
+    int8_t said[MAX_PLAYERS];   // a bout-end good: the goods said before it
+    int n_said;
 } RsMemoryCtx;
 
 // Walks the steps and the records side by side: each move step takes the next
@@ -606,9 +652,27 @@ static void rs_step_memory(const Game *g, int viewer, void *u) {
     RsMemoryCtx *m = (RsMemoryCtx *)u;
     const int me = m->idx++;
     if (me > m->want || !g_rs_cur) return;
+    // A good at a bout's end: the decoder writes the bout's goods as one run in
+    // its own order, and the playback says them in attacker order. Its memory
+    // is the log before that run, then the goods said before it in the
+    // playback's order, which is what its board shows. The run is left for the
+    // steps after it to pass over.
+    const bool bout_end = g_rs_cur == &g_rs_good
+                       || (g_rs_cur->kind == REPLAY_ATOM_ROUND_END && g_rs_bout.seat >= 0);
+    if (bout_end) {
+        while (m->li < m->n_logs && m->rec[m->at] != LOG_GOOD && m->rec[m->at] != LOG_ATTACK
+               && m->rec[m->at] != LOG_COVER && m->rec[m->at] != LOG_PASS && m->rec[m->at] != LOG_PICKUP) {
+            m->at += 4 + 2 * m->rec[m->at + 3];
+            m->li++;
+        }
+        if (me != m->want || m->li >= m->n_logs || m->rec[m->at] != LOG_GOOD) return;
+        m->paired = m->li;
+        m->n_said = g_rs_bout.said;
+        for (int k = 0; k < m->n_said; k++) m->said[k] = g_rs_bout.seats[k];
+        return;
+    }
     int type = rs_move_log_type(g_rs_cur->kind), seat = g_rs_cur->seat;
     if (g_rs_cur->kind == REPLAY_ATOM_GOOD) type = LOG_GOOD;
-    if (g_rs_cur->kind == REPLAY_ATOM_ROUND_END && g_rs_closer >= 0) type = LOG_GOOD, seat = g_rs_closer;
     if (type < 0) return;
     while (m->li < m->n_logs && m->rec[m->at] != LOG_ATTACK && m->rec[m->at] != LOG_COVER
            && m->rec[m->at] != LOG_PASS && m->rec[m->at] != LOG_PICKUP
@@ -653,11 +717,39 @@ int replay_steps_memory_v6(const unsigned char *code, int code_len, int step,
         dst += len;
         src += len;
     }
-    le_put_u16(out, (uint16_t)n);
+    // A bout-end good's earlier goods, written where the run they stand for
+    // began: the run holds a record for each of them, so they fit.
+    int k = 0;
+    for (; k < m.n_said && n + k < MAX_LOGS; k++) {
+        dst[0] = LOG_GOOD;
+        dst[1] = (unsigned char)m.said[k];
+        dst[2] = 0xFF;
+        dst[3] = 0;
+        dst += 4;
+    }
+    le_put_u16(out, (uint16_t)(n + k));
     return (int)(dst - out);
 }
 
-// Total steps a code replays to: the deal, then one per action. The web sizes
+typedef struct { int atoms, idx, at; } RsAtomCtx;
+
+static void rs_step_atom(const Game *g, int viewer, void *u) {
+    (void)g;
+    (void)viewer;
+    RsAtomCtx *x = (RsAtomCtx *)u;
+    if (x->at < 0 && g_rs_atom >= x->atoms) x->at = x->idx;
+    x->idx++;
+}
+
+int replay_steps_of_atoms_v6(const unsigned char *code, int code_len, int atoms) {
+    RsAtomCtx x = { atoms < 0 ? 0 : atoms, 0, -1 };
+    const int r = rs_play(code, code_len, VIEW_SPECTATOR, 0, rs_step_atom, &x);
+    if (r < 0) return r;
+    return x.at >= 0 ? x.at : x.idx;
+}
+
+// Total steps a code replays to: the deal, then one per action and the goods a
+// bout's end adds. The web sizes
 // its scrubber from this before it starts pulling frames.
 int replay_steps_count_v6(const unsigned char *code, int code_len,
                           ReplayHeader *hdr_out) {

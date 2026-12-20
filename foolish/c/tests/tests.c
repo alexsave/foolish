@@ -3867,9 +3867,10 @@ static void test_replay_step_index_says_what_each_step_is(void) {
             } else {
                 CHECK(named == 0, "a pickup, a good and a round end name no card");
             }
-            // A seat acts, or the bout closed on nobody in particular.
+            // A seat acts. A bout closes on nobody in particular, or on the
+            // good of an attacker who could have thrown in (replay_bout_goods).
             if (kind == REPLAY_ATOM_ROUND_END) {
-                CHECK(seat == RS_SEAT_NONE, "a round end is nobody's action");
+                CHECK(seat == RS_SEAT_NONE || seat < np, "a round end is nobody's action, or a real seat's good");
             } else {
                 CHECK(seat < np, "an action's seat is a real seat");
             }
@@ -3965,17 +3966,24 @@ static void test_replay_play_steps(void) {
         Card deck[MAX_DECK];
         int n_deck = 0, n_acts = 0, opens = 1;
         if (replay_deal_v6(code, enc, &hdr, deck, MAX_DECK, &n_deck, acts, REPLAY_MAX_ACTIONS, &n_acts) != REPLAY_EOK
-            || replay_deal_start(&rebuilt, &hdr, deck, n_deck) != REPLAY_EOK || n_acts != n - 1) {
+            || replay_deal_start(&rebuilt, &hdr, deck, n_deck) != REPLAY_EOK || n_acts > n - 1) {
             CHECK(0, "the code deals and lists its actions"); continue;
         }
         CHECK(!p[0].opens_bout && p[1].opens_bout, "the deal opens no bout, and the first attack opens the first");
+        // One step per action, and before a ROUND_END the GOOD steps its bout's
+        // end adds (none of them opens a bout).
+        int j = 1;
         for (int i = 0; i < n_acts; i++) {
+            if (acts[i].kind == REPLAY_ATOM_ROUND_END)
+                while (j < n && p[j].kind == REPLAY_ATOM_GOOD) { if (p[j].opens_bout) opens = 0; j++; }
+            if (j >= n) { opens = 0; break; }
             const int empty = rebuilt.num_battles == 0;
-            if (p[i + 1].opens_bout != (acts[i].kind == REPLAY_ATOM_ATTACK && empty)) opens = 0;
-            if (p[i + 1].opens_bout) { bouts++; if (i > 0) later_bouts++; }
+            if (p[j].opens_bout != (acts[i].kind == REPLAY_ATOM_ATTACK && empty)) opens = 0;
+            if (p[j].opens_bout) { bouts++; if (i > 0) later_bouts++; }
             replay_action_apply(&rebuilt, &acts[i]);
+            j++;
         }
-        CHECK(opens, "a bout opens at an ATTACK onto an empty table, and nowhere else");
+        CHECK(opens && j == n, "a bout opens at an ATTACK onto an empty table, and nowhere else");
 
         // THE CLOCK: one gap per ATTACK, COVER, PASS and PICKUP, the summary's
         // `moves`; every other step happens at the moment of the move before it.
@@ -4598,6 +4606,145 @@ static void test_replay_step_board_refuses_what_is_not_a_decision(void) {
           "and bytes that are not a code are refused, not replayed");
 }
 
+// EVERY GOOD THAT WAS A CHOICE, AT EVERY BOUT'S END (replay_steps.h
+// replay_bout_goods). A code keeps one ROUND_END for a bout's closing goods, so
+// the replay says them: one GOOD step for each attacker whose legal-move menu
+// offered a throw-in instead, in attacker order, then the ROUND_END for the rest.
+// When every attacker still in could have thrown in, the last of them closes the
+// bout, and the ROUND_END step is that seat's good. Each is held here against
+// the rebuilt game, judged by the WHOLE menu (not the one-move cut the kernel
+// reads).
+static void test_replay_bout_goods_are_each_judged(void) {
+    static unsigned char code[1 << 20];
+    static unsigned char index[1 << 14];
+    static unsigned char mem0[1 << 18], mem[1 << 18];
+    static ReplayAction acts[REPLAY_MAX_ACTIONS];
+    static LegalMoves menu;
+    static Game g, rebuilt;
+    int bouts = 0, several = 0, seated = 0, after_goods = 0, not_lowest_first = 0;
+    int order_ok = 1, steps_ok = 1, memory_ok = 1, games = 0;
+    for (int np = 3; np <= 5; np++) {
+        for (int seed = 0; seed < 20; seed++) {
+            unsigned char deal_seed[FOOLISH_SEED_LEN];
+            if (!rs_play_seeded(&g, np, 700 + seed, deal_seed)) continue;
+            const int enc = replay_encode_v6_from_game(&g, deal_seed, FOOLISH_SEED_LEN, 1 << 20, code, (int)sizeof code);
+            if (enc <= 0) continue;
+            const int steps = replay_steps_count_v6(code, enc, 0);
+            if (steps <= 0 || replay_steps_index_v6(code, enc, 0, index, (int)sizeof index) != steps * RS_INDEX_STRIDE) {
+                CHECK(0, "bout goods: the code has an index"); continue;
+            }
+            ReplayHeader hdr;
+            Card deck[MAX_DECK];
+            int n_deck = 0, n_acts = 0;
+            if (replay_deal_v6(code, enc, &hdr, deck, MAX_DECK, &n_deck, acts, REPLAY_MAX_ACTIONS, &n_acts) != REPLAY_EOK
+                || replay_deal_start(&rebuilt, &hdr, deck, n_deck) != REPLAY_EOK) {
+                CHECK(0, "bout goods: the code deals"); continue;
+            }
+            games++;
+            int j = 1;
+            for (int i = 0; i < n_acts && j < steps; i++) {
+                if (acts[i].kind == REPLAY_ATOM_ROUND_END) {
+                    // The whole menu of every attacker still in, in attacker order.
+                    int8_t want[MAX_PLAYERS];
+                    int n_want = 0, rest = 0;
+                    for (int k = 0, s = rebuilt.first_attacker; k < np; k++, s = (s + 1) % np) {
+                        if (s == rebuilt.defender || rebuilt.players[s].status != PLAYER_STATUS_IN) continue;
+                        if (rebuilt.good_players_mask & (1u << s)) continue;
+                        calculate_legal_moves(&rebuilt, s, &menu);
+                        int throws = 0;
+                        for (int m = 0; m < menu.n; m++) throws |= menu.moves[m].type == MOVE_ATTACK;
+                        if (throws) want[n_want++] = (int8_t)s; else rest++;
+                    }
+                    int8_t got[MAX_PLAYERS];
+                    CHECK(replay_bout_goods(&rebuilt, got) == n_want && !memcmp(got, want, (size_t)n_want),
+                          "bout goods: the kernel judges the seats whose whole menu offers a throw-in, in attacker order");
+                    const int own = rest == 0 && n_want > 0;
+                    bouts++;
+                    several += n_want >= 2;
+                    seated += own;
+                    after_goods += !own && n_want > 0;
+                    if (n_want >= 2 && want[0] > want[n_want - 1]) not_lowest_first++;
+                    // The steps: a GOOD per judged seat, then the ROUND_END.
+                    const int first_good = j;
+                    for (int k = 0; k < n_want - own; k++, j++) {
+                        if (j >= steps || index[j * RS_INDEX_STRIDE] != REPLAY_ATOM_GOOD
+                            || index[j * RS_INDEX_STRIDE + 1] != (unsigned char)want[k]) { order_ok = 0; break; }
+                        // Its memory: the log before the bout's goods, then the goods said before it.
+                        const int len = replay_steps_memory_v6(code, enc, j, mem, (int)sizeof mem);
+                        if (k == 0) {
+                            if (len < 2) { memory_ok = 0; continue; }
+                            memcpy(mem0, mem, (size_t)len);
+                        } else {
+                            const int len0 = replay_steps_memory_v6(code, enc, first_good, mem0, (int)sizeof mem0);
+                            int ok = len == len0 + 4 * k && (mem[0] | mem[1] << 8) == (mem0[0] | mem0[1] << 8) + k
+                                     && !memcmp(mem + 2, mem0 + 2, (size_t)(len0 - 2));
+                            for (int q = 0; ok && q < k; q++) {
+                                const unsigned char *r = mem + len0 + 4 * q;
+                                ok = r[0] == LOG_GOOD && r[1] == (unsigned char)want[q] && r[2] == 0xFF && r[3] == 0;
+                            }
+                            if (!ok) memory_ok = 0;
+                        }
+                    }
+                    if (j >= steps || index[j * RS_INDEX_STRIDE] != REPLAY_ATOM_ROUND_END
+                        || index[j * RS_INDEX_STRIDE + 1] != (own ? (unsigned char)want[n_want - 1] : RS_SEAT_NONE)) steps_ok = 0;
+                    if (own && j < steps) {
+                        const int len = replay_steps_memory_v6(code, enc, j, mem, (int)sizeof mem);
+                        const int len0 = n_want > 1 ? replay_steps_memory_v6(code, enc, first_good, mem0, (int)sizeof mem0) : len;
+                        if (len <= 0 || (n_want > 1 && len != len0 + 4 * (n_want - 1))) memory_ok = 0;
+                    }
+                } else if (index[j * RS_INDEX_STRIDE] != acts[i].kind) {
+                    steps_ok = 0;
+                }
+                replay_action_apply(&rebuilt, &acts[i]);
+                j++;
+            }
+            if (j != steps) steps_ok = 0;
+        }
+    }
+    DCHECK(games > 20 && bouts > 100, "bout goods: the games end bouts (%d games, %d bouts)", games, bouts);
+    CHECK(order_ok, "bout goods: one GOOD step per judged seat, in attacker order, before the ROUND_END");
+    CHECK(steps_ok, "bout goods: every other action is one step, and the ROUND_END is the last judged seat's good only when nobody else was left");
+    CHECK(memory_ok, "bout goods: each good's memory is the log before the bout's goods, then the goods said before it");
+    DCHECK(several > 0 && seated > 0 && after_goods > 0,
+          "bout goods: the games judged several seats at once (%d), closed on a judged good (%d), and closed after goods (%d)",
+          several, seated, after_goods);
+    DCHECK(not_lowest_first > 0, "bout goods: a bout whose attacker order is not seat order (%d)", not_lowest_first);
+}
+
+// THE MENU DECIDES, NOT THE CARDS' VALUES. At a played bout's end every attack
+// is covered, so a card of a value on the table can be thrown in exactly when
+// the defender holds a card to meet it, and the two rules agree on every game
+// above. They part on a defender with an empty hand: the values say yes, the
+// menu says no. A hand-built board, so the rule is held where they part. Three
+// seats; seat 2 led the bout against seat 1, so attacker order is 2, then 0.
+static void test_replay_bout_goods_reads_the_menu(void) {
+    Game g;
+    memset(&g, 0, sizeof g);
+    g.num_players = 3;
+    g.status = GAME_STATUS_PLAYING;
+    g.power_suit = SUIT_DIAMONDS;
+    g.first_attacker = 2;
+    g.defender = 1;
+    for (int s = 0; s < 3; s++) g.players[s].status = PLAYER_STATUS_IN;
+    g.num_battles = 1;
+    g.table_battles[0].attack = (Card){ SUIT_SPADES, 7 };
+    g.table_battles[0].defense = (Card){ SUIT_SPADES, 9 };
+    g.players[0].hand[0] = (Card){ SUIT_HEARTS, 7 };
+    g.players[0].hand_count = 1;
+    g.players[2].hand[0] = (Card){ SUIT_CLUBS, 9 };
+    g.players[2].hand_count = 1;
+    int8_t seats[MAX_PLAYERS];
+    g.players[1].hand_count = 0;
+    CHECK(replay_bout_goods(&g, seats) == 0,
+          "bout goods: a defender with no card left takes no throw-in, whatever values the attackers hold");
+    g.players[1].hand[0] = (Card){ SUIT_CLUBS, 6 };
+    g.players[1].hand_count = 1;
+    CHECK(replay_bout_goods(&g, seats) == 2 && seats[0] == 2 && seats[1] == 0,
+          "bout goods: with a card to meet them, both may throw in, the bout's first attacker first");
+    g.good_players_mask = 1u << 2;
+    CHECK(replay_bout_goods(&g, seats) == 1 && seats[0] == 0, "bout goods: a seat that already said good is not judged again");
+}
+
 static void test_replay_step_memory_is_the_public_log_before_the_move(void) {
     static unsigned char code[1 << 20];
     static unsigned char mem[1 << 18];
@@ -4622,14 +4769,16 @@ static void test_replay_step_memory_is_the_public_log_before_the_move(void) {
             const int seat = index[step * RS_INDEX_STRIDE + 1];
             const int len = replay_steps_memory_v6(code, enc, step, mem, (int)sizeof mem);
             if (!rs_is_move_atom(kind)) {
-                // A GOOD is a record of its own, and so is the judged good of a
-                // ROUND_END. Neither is a move step, so neither counts towards
-                // moves_so_far.
+                // A GOOD is a record of its own, and so is a ROUND_END that is
+                // one seat's good. Neither is a move step, so neither counts
+                // towards moves_so_far.
                 if (kind == REPLAY_ATOM_GOOD) {
                     CHECK(len > 0, "a good has the public log that came before it");
+                } else if (seat != RS_SEAT_NONE) {
+                    CHECK(len > 0, "a round end that is one seat's good has that good's memory");
+                    closes++;
                 } else {
-                    CHECK(len > 0 || len == -REPLAY_EINPUT, "a round end has its closer's memory or none");
-                    closes += len > 0;
+                    CHECK(len == -REPLAY_EINPUT, "a round end that was no choice has no memory");
                 }
                 continue;
             }
@@ -23918,6 +24067,8 @@ int main(void) {
     test_octogen_does_not_believe_a_log_the_board_contradicts();
     test_replay_step_board_refuses_what_is_not_a_decision();
     test_replay_step_memory_is_the_public_log_before_the_move();
+    test_replay_bout_goods_are_each_judged();
+    test_replay_bout_goods_reads_the_menu();
     test_replay_step_memory_refuses_what_it_cannot_pair();
     test_replay_step_frames_chunk_whole_frames_only();
     test_replay_deal_start_refuses_a_header_the_rebuild_disagrees_with();

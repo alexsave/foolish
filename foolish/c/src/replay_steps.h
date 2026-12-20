@@ -64,6 +64,16 @@ int replay_deal_start(Game *g, const ReplayHeader *hdr, const Card *deck, int n_
 // that translation, and it is why an analyser must not roll its own.
 void replay_action_apply(Game *g, const ReplayAction *a);
 
+// THE GOODS JUDGED AT A BOUT'S END. A code keeps one ROUND_END for the goods
+// that closed a bout, not who said them or in what order. A good was a choice
+// for an attacker whose legal-move menu (legal.h) offered a throw-in instead, so
+// a replay shows one GOOD step for each of them and the Oracle scores each one.
+// Writes those seats to `seats` (MAX_PLAYERS slots) in attacker order: the
+// bout's first attacker, then on around the table, the defender passed by. A
+// seat that already said good is not judged again. Read on the board the
+// ROUND_END closes, before any of its goods. Returns how many.
+int replay_bout_goods(const Game *g, int8_t *seats);
+
 // Play a v6 replay code back through the engine, handing every animation event
 // to `sink` in play order, masked for `viewer` (a seat, or VIEW_SPECTATOR).
 //
@@ -107,18 +117,28 @@ int replay_steps_frames_v6(const unsigned char *code, int code_len, int viewer,
                            unsigned char *out, int out_cap,
                            int *n_frames, int *next_step);
 
-// How many steps a code replays to (the deal + one per action), or -REPLAY_E*.
+// How many steps a code replays to (the deal, one per action, and the GOOD steps
+// a bout's end adds: replay_bout_goods), or -REPLAY_E*.
 // Sizes a scrubber before any frame is pulled.
 int replay_steps_count_v6(const unsigned char *code, int code_len,
                           ReplayHeader *hdr);
+
+// The first step of a code's atom `atoms` (0-based), which is where a reader that
+// knows "the first `atoms` atoms were already shown" starts: 1 + atoms, plus the
+// GOOD steps the bouts ended in those atoms added. The step count when `atoms` is
+// past the last atom. An iMessage bubble names its turn in atoms
+// (msg_atoms_before_claim), and this turns that into a step. Or -REPLAY_E*.
+int replay_steps_of_atoms_v6(const unsigned char *code, int code_len, int atoms);
 
 // What each step IS, one RS_INDEX_STRIDE-byte record per step, in step order:
 //
 //   u8  kind     REPLAY_ATOM_* - the action this step played. The opening deal
 //                reports REPLAY_ATOM_DEAL, which is otherwise a per-seat hand
 //                atom and never an action, so the two never collide.
-//   u8  seat     the acting seat, or RS_SEAT_NONE for the deal and ROUND_END
-//                (nobody in particular closes a bout).
+//   u8  seat     the acting seat, or RS_SEAT_NONE for the deal. A ROUND_END is
+//                RS_SEAT_NONE when its goods were no choice, and otherwise the
+//                seat whose good it is: the last attacker replay_bout_goods
+//                judged, when every attacker still in was judged.
 //   u8  named    how many of this step's cards the MOVE NAMED - the cards the
 //                seat CHOSE, which is not always the cards the step moved. A
 //                pickup's step carries the whole pile it swept and a good's
@@ -176,11 +196,6 @@ int replay_steps_index_v6(const unsigned char *code, int code_len,
 //
 //   opens_bout  an ATTACK onto an empty table: where a bout begins.
 //
-//   closer      a ROUND_END's judged good: the first attacker still IN who could
-//               have thrown in instead. -1 when none could (the good was no
-//               choice), and on every other kind. A code keeps no goods, so where
-//               several attackers could have, only the first is named.
-//
 //   at          when the step happened, unix seconds: `start_time` plus every
 //               gap up to and including its own. The gaps are one per ATTACK,
 //               COVER, PASS and PICKUP (ReplaySummary.moves), in step order;
@@ -193,7 +208,6 @@ typedef struct {
     uint8_t named;
     bool    joins;
     bool    opens_bout;
-    int8_t  closer;      // ROUND_END: the seat whose good closed the bout, or -1
     double  at;
 } ReplayPlayStep;
 _Static_assert(sizeof(ReplayPlayStep) == RS_PLAY_STRIDE, "a ReplayPlayStep is one play record");
@@ -261,9 +275,12 @@ int replay_steps_board_v6(const unsigned char *code, int code_len, int step, int
 //
 // The decoded log stream is not the step stream (see replay_steps_index_v6), but
 // the moves are one record each in both, in the same order: every ATTACK, COVER,
-// PASS and PICKUP step is the next record of those four types, a GOOD (and a
-// ROUND_END with a closer) the next GOOD record, and the pair must agree on the
-// type and the seat. A step with no record of its own, a step past the records,
+// PASS and PICKUP step is the next record of those four types, a GOOD the next
+// GOOD record, and the pair must agree on the type and the seat. The goods at a
+// bout's end (replay_bout_goods: its GOOD steps, and a ROUND_END with a seat)
+// are one run of GOOD records in the decoder's own order, so their memory is the
+// log before that run, then a GOOD record for each good the replay said before
+// them, in its order. A step with no record of its own, a step past the records,
 // or a pair that disagrees has no memory this can vouch for: -REPLAY_EINPUT.
 // `out` also holds the decode while this runs, so `out_cap` must fit the whole
 // decoded stream. Returns bytes written, or -REPLAY_E*.

@@ -190,8 +190,10 @@ int fio_replay_last_events_packed(const char *code, int viewer, int atoms_before
     int from = last;
     if (atoms_before >= 0) {
         // The bubble told us where it starts: step 0 is the DEAL, which no
-        // bubble adds, so B atoms behind it means step B+1 onward…
-        from = atoms_before + 1;
+        // bubble adds, so B atoms behind it means the first step of atom B
+        // onward (B+1, plus the goods the bouts before it ended on)…
+        from = replay_steps_of_atoms_v6(intbuf, ilen, atoms_before);
+        if (from < 0) { g_last_replay_error = -from; return FIO_EREPLAY; }
         if (from < 1) from = 1;
         if (from > n) from = n;          // added nothing: animate nothing
         // …except on a chain that IS only the deal (a genesis or the lobby's
@@ -200,8 +202,14 @@ int fio_replay_last_events_packed(const char *code, int viewer, int atoms_before
     } else {
         // No delta: the pre-round-16 guess. See the note above for what it
         // cannot separate.
-        // Back over the seatless tail (ROUND_END) to the acting step that caused it.
+        // Back over the bout's end (its ROUND_END and the goods the replay says
+        // before it, replay_bout_goods) and any seatless tail, to the acting
+        // step that caused it.
         int a = last;
+        if (idx[a * RS_INDEX_STRIDE] == REPLAY_ATOM_ROUND_END) {
+            a--;
+            while (a > 0 && idx[a * RS_INDEX_STRIDE] == REPLAY_ATOM_GOOD) a--;
+        }
         while (a > 0 && idx[a * RS_INDEX_STRIDE + 1] == RS_SEAT_NONE) a--;
         const unsigned char actor = idx[a * RS_INDEX_STRIDE + 1];
         if (actor != RS_SEAT_NONE) {

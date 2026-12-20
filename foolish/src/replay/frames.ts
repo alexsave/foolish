@@ -51,8 +51,6 @@ export interface ReplayFrame {
      *  split one multi-cover into consecutive steps and this frame merged them
      *  back. Absent for every other kind. */
     pairs?: { card: Card; target: Card }[];
-    /** A ROUND_END's closer, the seat whose good ended the bout; else null. */
-    closer: number | null;
     /** When it happened, unix seconds, or null for a replay cut without times. */
     time: number | null;
     /** An attack onto an empty table: where a bout begins. */
@@ -182,7 +180,6 @@ export function buildReplayFrames(
             seat: info.seat < 0 ? null : info.seat,
             cards: ev?.cards?.map((c) => ({ ...c })) ?? [],
             named: info.named,
-            closer: info.closer < 0 ? null : info.closer,
             time: startTime === null || !moveGaps ? null : info.at,
             opensBout: info.opensBout,
             step: i,
@@ -274,10 +271,11 @@ export function buildReverseFrames(frames: ReplayFrame[]): (AnimationSequenceMes
         const prev = frames[i - 1].game;
         // The action is the frame's first event; the ones after it are what the
         // action caused, and they land back on `prev` for free by being dropped.
-        const fe = frames[i].seq.events[0] as ViewEvent & FeedAnimationEvent;
+        // A good has no event at all, and steps back as a plain transition.
+        const fe = frames[i].seq.events[0] as (ViewEvent & FeedAnimationEvent) | undefined;
         let event: FeedAnimationEvent;
 
-        switch (fe.type) {
+        switch (fe?.type) {
             // hand->table on the way in => table->hand on the way out
             case 'attack_pass':
             case 'cover':
@@ -319,7 +317,7 @@ export function buildReverseFrames(frames: ReplayFrame[]): (AnimationSequenceMes
             default:
                 event = {
                     type: 'magic_transition',
-                    seat: fe.seat,
+                    seat: fe?.seat,
                     game_state: prev,
                 };
                 break;
