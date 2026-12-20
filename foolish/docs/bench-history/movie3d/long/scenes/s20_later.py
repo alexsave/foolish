@@ -19,26 +19,30 @@ G = {}
 
 
 def build(k):
-    global bg, bg0, kit, R, strip, glasses, icons, reel, wheel, blade, rec, rec_blocks, disc, well, line, copy, flash
+    global KEYS, bg, bg0, kit, R, strip, glasses, icons, reel, wheel, blade, rec, rec_blocks, disc, well, line, copy, flash
     import bpy; bg = bpy.data.worlds["w"].node_tree.nodes["Background"].inputs["Strength"]; bg0 = bg.default_value
-    kit = k; R = kit.room("all"); R.plates(kit); mats, mesh = kit.mats, kit.mesh; Z = R.Z
-    R.drum.mid = Vector((0, 0, .45)); R.drum.tag.location = (-.42, -.15, 0)      # the camera looks higher at the drum, and the plate leaves the place of the flusher
+    kit = k; KEYS = [(x[0], x[1], x[2], x[3] * 1.28, x[4], x[5]) if x[4] == "drum" else tuple(x) for x in k.s.keys]
+    R = kit.room("all"); R.plates(kit); mats, mesh = kit.mats, kit.mesh; Z = R.Z
+    R.drum.mid = Vector((0, 0, .75)); R.drum.tag.location = (-.42, -.15, 0)      # the camera looks higher at the drum, and the plate leaves the place of the flusher
     state.NAMED["ring"].location = (.4, .0, R.BED)                              # the top view looks a little toward the shelf
     from kit import organ as org
     # ---- the length of tape that the flusher cuts
     strip = kit.actor("strip", (0, 0, 0), centre=(0, 0, 0)); mesh.box("strip_b", .30, .085, .008, strip.e, mats.CREAM, (0, 0, 0), .002)
     for i in range(7): mesh.box("sh", .02, .02, .004, strip.e, mats.INK, (-.12 + i * .04, 0, .008), 0)
+    strip.label, strip.lsize, strip.plate_at = "moves from the tape", .07, (0, -.12, 0)
     # ---- the hourglass, the medal and the scale: the three reasons to write to SQLite
     icons = []
     h = kit.actor("hourglass", (0, 0, 0), centre=(0, 0, .15)); gm = kit.glass("hg glass", color=(.8, .9, 1), alpha=.3)
     mesh.lathe("hg1", [(1e-4, .02), (.09, .02), (.025, .14), (.09, .26), (1e-4, .26)], h.e, [gm], n=28)
     mesh.lathe("hs", [(1e-4, .02), (.05, .02), (.012, .10)], h.e, [mats.GOLD], n=20)
     for z in (.015, .265): mesh.lathe("hp", [(1e-4, 0), (.12, 0), (.12, .018), (1e-4, .018)], h.e, [mats.GOLD], (0, 0, z), 28)
+    h.label, h.lsize, h.plate_at = "10 minutes", .075, (0, -.16, -.02)
     icons.append(h)
     m = kit.actor("medal", (0, 0, 0), centre=(0, 0, .15))
     mesh.lathe("md", [(1e-4, .12), (.10, .12), (.11, .13), (.11, .15), (.10, .165), (1e-4, .165)], m.e, [mats.GOLD], (0, 0, 0), 36).rotation_euler = (math.pi / 2, 0, 0)
     mesh.text("1", .12, m.e, mats.INK, (0, -.02, .15), (math.pi / 2, 0, 0), depth=.01)
     mesh.box("rib", .06, .01, .12, m.e, mats.RED, (0, 0, .24), .003); mesh.box("rib2", .06, .01, .12, m.e, mats.RED, (0, 0, .24), .003).rotation_euler = (0, .5, 0)
+    m.label, m.lsize, m.plate_at = "rated game end", .075, (0, -.16, -.02)
     icons.append(m)
     s = kit.actor("scale", (0, 0, 0), centre=(0, 0, .15))
     mesh.lathe("sp", [(.07, 0), (.07, .02), (.015, .04), (.015, .25), (1e-4, .27)], s.e, [mats.GOLD], n=20)
@@ -46,6 +50,7 @@ def build(k):
     for x in (-.17, .17):
         mesh.lathe("pan", [(1e-4, 0), (.07, .025), (.075, .03)], s.e, [mats.GOLD], (x, 0, .12), 20)
         for sx in (-.045, .045): mesh.box("ch", .004, .004, .14, s.e, mats.GOLD, (x + sx, 0, .125), 0).rotation_euler = (0, -sx * 1.5, 0)
+    s.label, s.lsize, s.plate_at = "256 KiB for one game", .075, (0, -.2, -.02)
     icons.append(s)
     # ---- the film reel of the job worker: two discs with holes, a core, and a wind of film
     reel = kit.actor("reel", (0, 0, 0), centre=(0, 0, .13)); wheel = mesh.empty("reel_w", reel.e); wheel.location = (0, 0, .13)
@@ -54,12 +59,14 @@ def build(k):
     for i in range(5):
         a = i / 5 * math.tau; mesh.lathe("rh", [(1e-4, -.052), (.022, -.052), (.022, .052)], wheel, [mats.INK], (math.sin(a) * .1, 0, math.cos(a) * .1), 12).rotation_euler = (math.pi / 2, 0, 0)
     mesh.lathe("rf", [(.02, -.06), (.02, .06)], wheel, [mats.RED], (0, 0, 0), 12).rotation_euler = (math.pi / 2, 0, 0)
+    reel.label, reel.lsize, reel.plate_at = "replay of a finished game", .07, (0, -.25, 0)
     # ---- the record that is not whole: a paper strip with brass blocks, and the empty place of the first one
     rec = kit.actor("cut_record", (0, 0, 0), centre=(0, 0, .05)); mesh.box("rec_p", .98, .13, .008, rec.e, mats.CREAM, (0, 0, 0), .002)
     items = [(-.43 + i * .077, 0, .008, .062, .09, .05, 0) for i in range(1, 12)]
     mesh.obj("rec_blocks", org.boxes("rec_blocks", items, [mats.BRASS]), rec.e)
     mesh.box("rec_gap", .062, .09, .004, rec.e, mats.INK, (-.43, 0, .008), 0)
     mesh.text("J", .07, rec.e, mats.LABEL, (-.43, 0, .026), (0, 0, 0), depth=.004)
+    rec.label, rec.lsize, rec.plate_at = "half-written record", .07, (0, -.16, 0)
     blade = kit.actor("blade", (0, 0, 0), centre=(0, 0, .2)); mesh.box("bl", .05, .30, .20, blade.e, mats.STEEL, (0, 0, 0), .006); mesh.box("bh", .12, .34, .06, blade.e, mats.GOLD, (0, 0, .20), .01)
     # ---- the disc under glass, and the dark line from the tape
     well = kit.actor("well", (DISC[0], DISC[1], Z), centre=(0, 0, .05)); mesh.lathe("wl", [(1e-4, .004), (.50, .004), (.50, .0)], well.e, [mats.INK], n=48)
@@ -69,14 +76,16 @@ def build(k):
     mesh.box("dm", .70, .02, .01, disc, mats.GOLD, (0, 0, .024), .002); mesh.lathe("dh", [(1e-4, .02), (.05, .02), (.05, .035), (1e-4, .035)], disc, [mats.INK], n=16)
     mesh.lathe("wg", [(1e-4, .06), (.50, .06), (.50, .056), (1e-4, .056)], well.e, [kit.glass("floor glass", color=(.7, .85, 1), alpha=.16)], n=48)
     mesh.ring("wr", .51, .02, well.e, mats.GOLD, (0, 0, .03), n=48)
-    kit.name("disc", well)
+    kit.name("disc", well); well.label, well.lsize, well.plate_at = "disk", .09, (0, -.62, .03)
     line = kit.actor("dark_line", (0, 0, Z), centre=(0, 0, 0))
     a = Vector((-.06, -1.15)); b = Vector((DISC[0] + .52, DISC[1])); d = b - a
     for off, m, w in ((0, mats.INK, .045), (-.03, mats.GOLD, .008), (.03, mats.GOLD, .008)):          # an empty gutter: dark, with dull gold edges
         c = Vector((-d.y, d.x)).normalized() * off; ln = mesh.box("dl", w, d.length, .012, line.e, m, ((a.x + b.x) / 2 + c.x, (a.y + b.y) / 2 + c.y, .01), .002); ln.rotation_euler = (0, 0, math.atan2(-d.x, d.y))
+    line.label, line.lsize, line.plate_at = "not synced on every move", .08, (-.55, -1.55, .02)
     # ---- the copy of the drum: clear glass, one half of its size
     copy = kit.actor("drum_copy", (0, 0, 0), centre=(0, 0, .2)); cg = kit.glass("copy glass2", color=(.5, .8, 1), alpha=.35)
     for i in range(3): mesh.lathe("cd", [(1e-4, 0), (.27, 0), (.30, .025), (.30, .20), (.27, .225), (1e-4, .225)], copy.e, [cg], (0, 0, i * .25), 40)
+    copy.label, copy.lsize, copy.plate_at = "copy of the data", .09, (0, -.4, 0)
     flash = state.hidden(mesh.ring("copy_ring", .34, .01, copy.e, mats.GLOWB, (0, 0, .1), n=40))
 
 
@@ -121,7 +130,7 @@ def pose(t):
     kit.stage(t, show=False, past=False, gain=g, light=lt)
     R.room.lamp.data.energy = R.room.lamp_rest * g
     bg.default_value = bg0 * g                                                  # the sky lights the room too: it goes out with the lamp
-    cam = kit.keyed(t); az = cam[0]
+    cam = kit.keyed(t, KEYS); az = cam[0]; kit.look(*cam)
     gone = t >= mk["lights_out"] + .1 and t < mk["lights_on"] + 7.0        # the threads and the tables are gone from the dark on
     back = {n: mk["lights_on"] + 5.9 + .25 * i for i, n in enumerate(("job_worker", "worker1", "checkpointer", "flusher"))}
     tab = lambda i: mk["tape_forward"] + .35 + i * .18          # the time when table i comes back
@@ -166,8 +175,8 @@ def pose(t):
     # the hourglass, the medal and the scale
     for ic, t0 in zip(icons, (mk["hourglass"], mk["medal"], mk["scale"])):
         i = icons.index(ic); u = outb(seg(t, t0, t0 + .5)) * (1 - sm_(t, 8.2 + .2 * i, 8.8 + .2 * i))
-        base = Vector((DRUM[0] - .30 + .30 * i, DRUM[1] + .02, R.Z + 1.14 + .03 * math.sin(t * 2 + i)))
-        ic.put(base, (0, 0, -.35 + .0 * i), s=max(u * 1.4, 1e-3), show=u > .01)
+        base = Vector((DRUM[0] - .95 + .95 * i, DRUM[1] + .05, R.Z + 1.45 + .03 * math.sin(t * 2 + i)))
+        ic.put(base, (0, 0, 0), s=max(u * 1.1, 1e-3), show=u > .01)
     # ---- the job worker and the reel
     pj = [(8.8, jw.loc.x, jw.loc.y)]
     jx, jy = jw.loc.x, jw.loc.y; on_j = t < mk["lights_out"] + .1 or t >= back["job_worker"]

@@ -15,18 +15,35 @@ XL = -TILES * PITCH / 2                     # the lantern end of the road
 XR = -XL                                    # the doll end
 SLIVER_W = .21 * PITCH                      # 0.21 of a tile
 RULER_Y = 7.0                               # the middle of the ruler, in rig units: far from the road
-BAR_Y, LANE_Y = -1.25, 1.1                  # the bar and the row of dolls, in the frame of the ruler
-X0, X1, MS0, MS1 = -5.2, 5.2, 50.0, 20000.0
-DOLL_H, GAP = 1.05, .82
+BAR_Y, LANE_F, LANE_B = -1.3, .55, 1.85     # the bar and the two rows of dolls, in the frame of the ruler
+X0, X1, MS0, MS1 = -5.0, 5.0, 50.0, 20000.0
+DOLL_H, GAP = 1.5, .75
 ARRIVE = 15.0                               # the first doll starts to slide
+
+
+KEYS = None
+
+
+def emphasis(t):
+    """After the frame is set: the plate that the caption just named is large, the others are small until the ruler is whole."""
+    whole = kit.sm(kit.seg(t, 20.2, 20.8))
+    for j in range(14):
+        ta = kit.s.plates[0].t + 0.0
+        ta = next(p.t for p in kit.s.plates if p.obj == f"ruler{j}")
+        age = t - ta; cur = kit.sm(kit.seg(age, 0, .15)) * (1 - kit.sm(kit.seg(age, 1.0, 1.4)))
+        f = (.62 + .9 * cur) * (1 - whole) + whole
+        for t0, root in dolls[j].plates:
+            if root is not None and not root.hide_render: root.scale = tuple(x * f for x in root.scale)
 
 
 def tx(ms): return X0 + (X1 - X0) * math.log10(ms / MS0) / math.log10(MS1 / MS0)
 
 
 def build(k):
-    global kit, road, lit, lantern, glass, sliver, sl_dial, ruler, dolls, places, order, leaders, lead_dial, rings, ring_dial, tick_labels, hero, nod, m13, note, ends
+    global KEYS, kit, road, lit, lantern, glass, sliver, sl_dial, ruler, dolls, places, order, leaders, lead_dial, rings, ring_dial, tick_labels, hero, nod, m13, note, ends
     kit = k; mats, mesh, F = kit.mats, kit.mesh, kit.facts.F
+    KEYS = [x for x in kit.s.keys if x[0] <= 14.4] + [(17.0, 0, 30, 11.4, "ruler", 28), (28.0, 0, 30, 11.4, "ruler", 28)]
+    fin = kit.finish; kit.finish = lambda t: (fin(t), emphasis(t))[0]
     # ---- the road: 70 tiles in one mesh; a tile lights when the float of the dial passes its number
     items, idx = [], []
     for i in range(TILES): items.append((XL + (i + .5) * PITCH, 0, 0, PITCH * .88, .17, .03, 0)); idx += [i] * 8
@@ -47,6 +64,7 @@ def build(k):
     # ---- the red sliver: 0.21 of a tile
     rm = mats.mat("sliver", (.5, .01, .01), 0, .05, 1, emit=(1, .04, .02), es=1.0); sl_dial = mats.dial(rm)
     sliver = kit.actor("sliver", (XR + .012 + SLIVER_W / 2, 0, 0), centre=(0, 0, .06))
+    sliver.label, sliver.lsize, sliver.plate_at = "the server", .03, (0, -.11, .0)
     mesh.box("sliver_g", SLIVER_W, .17, .16, sliver.e, rm, (0, 0, 0), .003)
     # ---- the doll of M13 stands at the end of the road; the others stand in the row of the ruler
     for j in range(14): kit.doll(j)
@@ -55,18 +73,18 @@ def build(k):
     rank = sorted((j for j in range(14) if waits[j]), key=lambda j: (waits[j], -j))
     order = rank + [j for j in range(14) if not waits[j]]
     places = {}
-    for i, j in enumerate(rank): places[j] = (-GAP * 6 + i * GAP, tx(waits[j]))
-    places[1] = (GAP * 6 + 1.25, None)
+    for i, j in enumerate(rank): places[j] = (-GAP * 6 + i * GAP, tx(waits[j]), LANE_F if i % 2 == 0 else LANE_B)
+    places[1] = (GAP * 6 + 1.45, None, LANE_F)
     # ---- the ruler: a bar with ticks, lines to the dolls, a note on the scale
-    anchor = kit.actor("ruler", (0, RULER_Y, 0), centre=(.5, 0, .5))                      # the camera aims at this one: it never moves
-    ruler = kit.actor("ruler_set", (0, RULER_Y, 0), centre=(.5, 0, .5))                  # the bar, the ticks and the lines: it rises
+    anchor = kit.actor("ruler", (0, RULER_Y, 0), centre=(.6, .5, .9))                      # the camera aims at this one: it never moves
+    ruler = kit.actor("ruler_set", (0, RULER_Y, 0), centre=(.5, .5, .5))                  # the bar, the ticks and the lines: it rises
     gold, ink = mats.GOLD, mats.INK
-    mesh.box("bar", X1 - X0 + .6, .16, .05, ruler.e, gold, (0, BAR_Y, 0), .012)
+    mesh.box("bar", X1 - X0 + .8, .16, .05, ruler.e, gold, (0, BAR_Y, 0), .012)
     tick_labels = []
     for ms, big, name in ((50, 1, "50 ms"), (100, 1, "100 ms"), (200, 0, ""), (500, 0, ""), (1000, 1, "1 s"), (2000, 0, ""), (5000, 0, ""), (10000, 1, "10 s"), (20000, 1, "20 s")):
         mesh.box("tick", .035, .16 + (.24 if big else .1), .03, ruler.e, gold, (tx(ms), BAR_Y - (.12 if big else .05), .0), .006)
-        if name: tick_labels.append((kit.label(name, .27), tx(ms)))
-    note = kit.label("Log scale: each long mark is 10 times the one before", .25)
+        if name: tick_labels.append((kit.label(name, .42), tx(ms)))
+    note = kit.label("Log scale: each long mark is 10 times the one before", .30)
     lm = mats.mat("lead21", (.25, .15, .04), 1, .3, emit=(1, .55, .12), es=.8); lead_dial = mats.dial(lm)
     lb = mats.mat("lead21b", (.05, .1, .25), 1, .3, emit=(.15, .5, 1), es=.8); lbd = mats.dial(lb)
     leaders = []
@@ -74,8 +92,8 @@ def build(k):
     blue = (10, 11, 12, 13)
     for j in range(14):
         if places[j][1] is None: continue
-        xd, xt = places[j]; dx, dy = xt - xd, BAR_Y - LANE_Y; L = math.hypot(dx, dy)
-        e = mesh.box(f"lead{j}", .022, L, .012, ruler.e, lb if j in blue else lm, ((xd + xt) / 2, (LANE_Y + BAR_Y) / 2, .0), .004)
+        xd, xt, ly = places[j]; dx, dy = xt - xd, BAR_Y - ly; L = math.hypot(dx, dy)
+        e = mesh.box(f"lead{j}", .022, L, .012, ruler.e, lb if j in blue else lm, ((xd + xt) / 2, (ly + BAR_Y) / 2, .0), .004)
         e.rotation_euler = (0, 0, math.atan2(-dx, dy)); leaders.append(e)
         mesh.ball("tickdot", .05, ruler.e, lb if j in blue else lm, (xt, BAR_Y, .03))
     lead_dial = (lead_dial, lbd)
@@ -85,7 +103,8 @@ def build(k):
     dolls = {}
     for j in range(14):
         a = kit.actor(f"ruler{j}", (0, 0, 0), centre=(0, 0, DOLL_H / 2)); d = kit.doll(j); d.e.parent = a.e
-        i = order.index(j); a.plate_at = (-.55 if j == 1 else 0, -.5, 1.12 + .38 * (i % 3)); a.lsize = .19
+        i = order.index(j); lv = (i // 2) % 2 + (0 if i % 2 == 0 else 2); a.plate_at = (-.9 if j == 1 else 0, -.55, DOLL_H + .16 + .5 * lv); a.lsize = .24
+        if lv: mesh.box(f"stalk{j}", .014, .014, .5 * lv + .1, a.e, gold, (0, -.55, DOLL_H - .05), 0)
         dolls[j] = a
         if j in blue: rings.append(mesh.ring(f"halo{j}", .5, .03, a.e, gm, (0, 0, .02), n=48))
     for j in blue: kit.vis(rings[blue.index(j)], False)
@@ -93,12 +112,13 @@ def build(k):
 
 def lane(j):
     """Where doll j stands in the row of the ruler, in rig units."""
-    return Vector((places[j][0], RULER_Y + LANE_Y, 0))
+    return Vector((places[j][0], RULER_Y + places[j][2], 0))
 
 
 def pose(t):
     row, seg, sm, outb, lerp, inc = kit.s, kit.seg, kit.sm, kit.outb, kit.lerp, kit.inc
     kit.stage(t, air=4, past=False, dust=True)
+    kit.look(*kit.keyed(t, KEYS))
     road.plates = []                                                            # the plate "plain HTTP" of S18 belongs to the road of the map
     road_on = t < 17.4
     # ---- the road, the lantern and the card
@@ -132,8 +152,8 @@ def pose(t):
     # ---- the ruler
     up = seg(t, ARRIVE, ARRIVE + 1.0); ruler.put(ruler.loc + Vector((0, 0, -.3 * (1 - outb(up)))), s=(max(outb(up), 2e-3), max(outb(up), 2e-3), max(outb(up), 2e-3)), show=up > .01)
     r_on = t > ARRIVE + 1.0
-    for e, xt in tick_labels: kit.face(e, (xt, RULER_Y + BAR_Y - .62, .06), s=1.0 if r_on else 0.0)
-    kit.face(note, (0, RULER_Y + BAR_Y - 1.0, .06), s=1.0 if t > ARRIVE + 2.0 else 0.0)
+    for e, xt in tick_labels: kit.face(e, (xt, RULER_Y + BAR_Y - .55, .06), s=1.0 if r_on else 0.0)
+    kit.face(note, (.4, RULER_Y + BAR_Y - 1.15, .06), s=1.0 if t > ARRIVE + 2.0 else 0.0)
     glow = sm(seg(t, 23.0, 23.7)) * (.8 + .2 * math.sin(t * 5))
     lead_dial[0].default_value = .8; lead_dial[1].default_value = .8 + 6 * glow
     ring_dial.default_value = 9 * glow
