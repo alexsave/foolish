@@ -33,7 +33,7 @@ def build(k):
     push = kit.trip(a.frm, a.to, a.via or (), back=True, color="amber", t0=a.t0, t1=a.t1, hop=a)
     orb = kit.hidden(kit.ball("push", .075, kit.RIG, M.GLOW))
     for n in ("realtime", "bells", "postgres", "dial"): kit.town(n)
-    group = kit.actor("bots", (0, 0, 0)); group.label = "city bots"; group.lsize = .2; group.plate_at = (-1.5, -1.6, 0); group.tilt = .22
+    group = kit.actor("bots", (0, 0, 0)); group.label = "city bots"; group.lsize = .2; group.plate_at = (-1.5, -1.2, 1.55); group.tilt = 0.0      # above the heads: on the floor the seated bots and their walk covered it
     bot = []; paths = []
     for i in range(N):
         col = getattr(M, COLOURS[i]); root = kit.empty(f"bot{i}", group.e); b = dict(root=root)
