@@ -11,7 +11,7 @@ TAU = math.tau
 WAIVE = [("G3", "card_tray2", 33.0, 34.0, "the refused card lies on its tray and goes out with it")]
 HOLD = .34                                                                      # the size of a card that a figure carries
 H1, H2, K, B0, B1, B2, LV = (.45, .08), (.68, .20), (.26, .07), (-.56, -.02), (-.36, -.04), (-.28, -.20), (-.05, .07)
-TOYS = (("url", "door", 1.80, .17, "gold"), ("dynamodb", "drum", 2.55, .16, "red"), ("iot", "hub", 3.40, .18, "amber"))      # name, the part on its landing place, launch, size at the end, rope
+TOYS = (("url", "door", 1.80, .17), ("dynamodb", "drum", 2.55, .16), ("iot", "hub", 3.40, .18))      # name, the part on its landing place, launch, size at the end
 
 # t, az, el, dist, target, focal
 KEYS = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (4.7, -5, 19, 7.2, (.1, .1, 1.15), 33), (5.6, -5, 19, 7.2, (.1, .1, 1.15), 33),
@@ -34,14 +34,12 @@ def wheel_keys():
 
 
 def build(k):
-    global kit, st, P, hero, cross, old, ropes, boards, gcards, rcards, ccards, ticks, frames, seedglow, window, bundles, swarm, signs, WK, track, S1, S2
+    global kit, st, P, hero, cross, old, boards, gcards, rcards, ccards, ticks, frames, seedglow, bundles, swarm, signs, WK, track, S1, S2
     kit = k; mats, mesh = kit.mats, kit.mesh; P = kit.machine; st = P("stage"); st.make(10); WK = wheel_keys()
     old = kit._parts(9)
     hero = kit.hero(); boards = [kit.board("B14", table=("AH",), own=("6C", "TS", "8H", "KD"), other=5), kit.board("A14", table=("AH",), own=("9S", "JC", "7D", "QS"), other=6)]
     gcards = [kit.card("QS", "g1", mats.GOLD), kit.card("7D", "g2", mats.BLUE)]; rcards = [kit.card("TH", "r1", mats.GOLD), kit.card("8S", "r2", mats.BLUE)]; ccards = [kit.card(c, "c" + c) for c in CYCLE]
     hid = kit.hidden
-    ropes = []
-    for name, _, _, _, col in TOYS: ropes.append(hid(mesh.lathe("rope", [(.014, 0), (.014, 1)], kit.RIG, [kit.paths.thread_mat(col)], n=10)))
     ticks = []
     for i in range(3):
         o = hid(mesh.empty("tick", kit.RIG)); o.rotation_mode = "QUATERNION"; ticks.append(o)
@@ -49,18 +47,13 @@ def build(k):
     red = mats.mat("refused red", (.55, .004, .004), rough=.5, emit=(1, .01, .01), es=.5); cross = hid(mesh.empty("cross", kit.RIG)); cross.rotation_mode = "QUATERNION"          # the mark of the refused write
     for a in (-.785, .785): mesh.box("xk", .215, .036, .022, cross, red, (0, 0, .012 * (a > 0)), .010).rotation_euler = (0, 0, a)
     # The hero card meets the kernel, the file and the hub in turn, and each one shows its sign then.
-    signs = machine.Signs(kit, also=[("seed", 14.1, 15.9), ("drum", 16.5, 18.2), ("hub", 18.8, 20.8), ("drum", 23.6)])
+    signs = machine.Signs(kit, at={"frames": (st.at(.38, .44, .72), (2.0, -.7))}, until={"frames": 18.2}, also=[("seed", 14.1, 15.9), ("drum", 16.5, 18.2), ("hub", 18.8, 20.8), ("drum", 23.6)])
     frames = []                                                                 # a light frame on each tray: gold is a savepoint, red is a refusal
     for m in (mats.GLOWG, mats.GLOWR):
         for tr in P("press").trays:
             e = hid(mesh.empty("sp", tr)); frames.append(e)
             for x, y, sx, sy in ((0, .130, .222, .009), (0, -.130, .222, .009), (.107, 0, .009, .26), (-.107, 0, .009, .26)): mesh.box("spb", sx, sy, .010, e, m, (x, y, .014), 0)
     seedglow = hid(mesh.ring("sg2", .20, .008, st.e, mats.GLOW, (.16, .38, .07)))
-    def tag(parent, n, loc, size, rot=(0, 0, 0)):
-        e = mesh.empty("tag", parent); e.location = loc; e.rotation_euler = rot
-        mesh.lathe("tgd", [(1e-4, .010), (size, .010), (size, 0)], e, [mats.INK], n=28); mesh.ring("tgr", size, size * .12, e, mats.GOLD, (0, 0, .006), n=28); mesh.text(n, size * 1.5, e, mats.LABEL, (0, 0, .014), (0, 0, 0), depth=.004); return e
-    tag(rcards[0].e, "7", (.20, .28, .010), .105); tag(rcards[1].e, "6", (.20, .28, .010), .105)        # the version that each writer read
-    window = hid(tag(P("press").e, "7", (-.16, -.034, .737), .052, (math.pi / 2, 0, 0)))                 # the version of the game
     bundles = []
     for i in range(4):
         e = hid(mesh.empty("bun", st.e)); bundles.append(e)
@@ -126,7 +119,7 @@ def full_track():
 def doll(t):
     """The doll opens, shuts with a clap on the three services, opens again, and closes at the end. Returns how far it is open."""
     sq = 1.0
-    for _, _, a, _, _ in TOYS: x = t - a - 1.0; sq -= (.085 * math.exp(-x * 6) * math.cos(x * 19)) if 0 <= x < 1.2 else 0
+    for _, _, a, _ in TOYS: x = t - a - 1.0; sq -= (.085 * math.exp(-x * 6) * math.cos(x * 19)) if 0 <= x < 1.2 else 0
     clap = 5.02; x = t - clap; sq -= (.11 * math.exp(-x * 6.5) * math.cos(x * 18)) if 0 <= x < 1.4 else 0
     sq += .05 * kit.bump(kit.seg(t, 5.45, 5.75)) * -1
     kw = {}
@@ -139,20 +132,15 @@ def doll(t):
 
 
 def toys(t):
-    """The ring, the stack and the ball fly into the doll and shrink. A taut rope pulls each one: the rope was the trip."""
+    """The ring, the stack and the ball fly into the doll and shrink. Each one keeps its sign from M9."""
     if t >= 5.02: return
-    mouth = kit.Vector((0, 0, 1.06))
-    for (name, part, a, s1, _), rope in zip(TOYS, ropes):
+    for name, part, a, s1 in TOYS:
         o = kit.cloud(name); goal = st.at(*machine.M[part]); x = kit.seg(t, a, a + 1.0); u = x * x * (3 - 2 * x); crouch = kit.bump(kit.seg(t, a - .35, a + .05)); p = arc(o.loc, goal, u, .62)
         s = math.exp(kit.lerp(0, math.log(s1), kit.sm(kit.seg(x, .12, 1)))); y = t - a - 1.0; q = 1 - .10 * crouch - (.28 * math.exp(-y * 8) * math.cos(y * 22) if y >= 0 else 0)
         o.put(p, (0, 0, TAU * u * (1 if name != "url" else 0)), (s / math.sqrt(q), s / math.sqrt(q), s * q))
         if name == "dynamodb": o.spin.rotation_euler = (0, 0, .25 * t)
-        g = kit.sm(kit.seg(t, 1.6 + .1 * (a - 1.8), 2.0 + .1 * (a - 1.8)))      # the rope goes out, then it pulls the thing in
-        if 0 < g and x < .97:
-            far = in_mid(o); d = far - mouth; L = d.length * g; rope.location = mouth; rope.rotation_euler = d.to_track_quat("Z", "Y").to_euler(); w = .75 + .5 * kit.sm(x * 3); rope.scale = (w, w, max(L, 1e-3)); kit.vis(rope, True)
 
 
-def in_mid(o): return o.e.location + kit.Vector((o.mid.x * o.e.scale.x, o.mid.y * o.e.scale.y, o.mid.z * o.e.scale.z))
 
 
 def leftovers(t):
@@ -222,7 +210,6 @@ def trays(t):
     for i in (0, 1):
         kit.vis(frames[i], sp > .05 and (t > 27.6 + .25 * i)); kit.vis(frames[2 + i], bad > .05 and i == 1)
     press.tray(1, kit.sm(kit.seg(t, 33.4, 33.75)) * (1 - kit.sm(kit.seg(t, 34.6, 35.1))))
-    kit.grow(window, kit.outb(kit.seg(t, 31.9, 32.3)) * (1 - kit.sm(kit.seg(t, 36.4, 36.8))))
 
 
 def steady(t):

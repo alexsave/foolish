@@ -349,16 +349,16 @@ class Tape(Actor):
 
 
 class Shelf(Actor):
-    """A game that stays in memory: a small brass table on a shelf. cards(n) shows n cards on it."""
+    """A game that stays in memory: a small brass table on a shelf. cards(n) shows n cards on it: the second one is the move of the film."""
     def __init__(self, st):
         super().__init__("shelf", M["shelf"], (0, -.02, .26), (0, 0, .20), parent=st.e, lsize=.058, plate_at=(0, -.22, 0), tilt=.6); e = self.e
         lathe("sf", [(.075, 0), (.075, .014), (.030, .030), (.018, .07), (.018, .15), (.05, .175), (.150, .185), (.162, .195), (.162, .212), (.150, .218), (1e-4, .218)], e, [BRASS], n=56); lathe("sff", [(1e-4, .2195), (.140, .2195)], e, [FELT], n=48); ring("sfr", .150, .009, e, GOLD, (0, 0, .219), n=56)
         self.glow = state.hidden(ring("sfg", .172, .007, e, GLOW, (0, 0, .205), n=56)); self.c = []
-        for i, c in enumerate(("AS", "6C", "AH", "9S")): o = state.hidden(obj("sfc", cards.small(c), e, loc=((-.05, -.032, .055, .02)[i], (.03, .010, .02, -.06)[i], .224 + .003 * i))); o.scale = (.42,) * 3; o.rotation_euler = (0, 0, (.1, -.35, -.1, .3)[i]); self.c.append(o)
-        self.cards(2)
+        for i, c in enumerate(("AS", "AH")): o = state.hidden(obj("sfc", cards.small(c), e, loc=((-.045, .050)[i], (.02, .01)[i], .224 + .003 * i))); o.scale = (.42,) * 3; o.rotation_euler = (0, 0, (.1, -.1)[i]); self.c.append(o)
+        self.cards(1)
     def cards(self, n):
         for i, o in enumerate(self.c): state.vis(o, i < n)
-    def put(self, *a, **kw): super().put(*a, **kw); self.cards(2); return self
+    def put(self, *a, **kw): super().put(*a, **kw); self.cards(1); return self
 
 
 class Post(Actor):
@@ -478,7 +478,7 @@ class Signs:
     SIZE = .50                              # the height of the letters in lettering units; a caption has .44
     BOX = (-7.4, -2.75, 7.4, 3.1)           # the signs stay inside, over the caption
     NEAR = .86                              # a sign stands this much nearer to the camera than its part
-    AT = {"door": ((-.64, -.60, .42), (-1.9, .7)), "loop": ((0, -.62, .09), (-.2, -1.1)), "drum": ((-.68, .30, .22), (-2.2, .3)), "seed": ((.16, .38, .56), (1.5, 1.0)), "hub": ((.3125, -.6622, .38), (2.3, -.5)),
+    AT = {"door": ((-.64, -.60, .42), (-1.9, .7)), "loop": ((0, -.62, .09), (-.2, -1.1)), "drum": ((-.68, .30, .22), (-2.2, .3)), "seed": ((.16, .38, .56), (1.5, 1.0)), "shelf": ((-.62, -.12, .22), (-2.3, .5)), "hub": ((.3125, -.6622, .38), (2.3, -.5)),
           "wal": ((-.86, -.06, .12), (-2.2, .2)), "tape": ((.98, -.28, .06), (2.2, .7)), "post0": ((0, -.40, .30), (-1.2, .95)), "post1": ((.62, .42, .55), (1.6, .5)), "collar": ((.60, -.2687, .42), (3.9, .2))}
     FOLLOW = {"worker1": (1.8, .7), "flusher": (1.6, .7), "checkpointer": (-3.0, 1.2)}     # figures walk, so the point is over the head
 

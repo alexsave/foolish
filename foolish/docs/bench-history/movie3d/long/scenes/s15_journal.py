@@ -26,7 +26,7 @@ def build(k):
     TOP = machine.TOP
     loop, punch, tape, drum, hub, door, shelf, seed = (P(n) for n in ("loop", "punch", "tape", "drum", "hub", "door", "shelf", "seed"))
     w1, w2, fl, ck = (P(n) for n in ("worker1", "worker2", "flusher", "checkpointer"))
-    cards = [kit.card(c) for c in ("9S", "JC", "7D", "QS", "TH")] + [kit.card("KD")]
+    cards = [kit.card(c) for c in ("9S", "JC", "7D", "QS", "TH")]
     hero = kit.hero()
     for n in ("A", "B"): kit.phone(n)
 
@@ -132,7 +132,7 @@ def pose(t):
             if t < 15.7: p = lerp_v(st.at(-1.25, -.95, .75), seatp, sm(x)); s = .34 * kit.outb(seg(t, 15.0, 15.3))
             elif t < 22.8: p, s = seatp, .34
             else: p = lerp_v(seatp, st.at(-1.30, -1.15, .90), sm(seg(t, 22.8, 23.6))); s = .34 * (1 - .7 * sm(seg(t, 22.8, 23.6)))
-            kit.face(cards[5], p, (0, .12 * math.sin(t * 3), 0), s)
+            kit.face(hero, p, (0, .12 * math.sin(t * 3), 0), s)
         # the hero: on the carriage for one turn
         if 24.0 < t < 32.0:
             x = sm(seg(t, 24.0, 24.9)); u = sm(seg(t, 31.5, 32.0))
@@ -141,9 +141,9 @@ def pose(t):
             else: p = lerp_v(seatp, st.at(-1.30, -1.15, .45), u); s = .34 * (1 - .7 * u)
             kit.face(hero, p, (0, 0, 0), s); kit.studs(t)
     # stations that answer the carriage
-    shelf_on = max(pulse(t, 16.5, .3, .6, .4), sm(seg(t, 19.0, 19.6)) * (1 - sm(seg(t, 23.4, 24.0))))
+    shelf_on = sm(seg(t, 19.0, 19.6)) * (1 - sm(seg(t, 23.4, 24.0)))
     if shelf_on > .01: kit.vis(shelf.glow, True); shelf.glow.scale = (1 + .08 * shelf_on,) * 2 + (1,)
-    shelf.cards(2 + (t > 16.6) + (t > 26.6))
+    shelf.cards(1 + (t > 26.6))
     for ts in (20.9, 29.6):
         if t >= ts: hub.ring(t - ts)
     for ts in (17.9, 26.4):

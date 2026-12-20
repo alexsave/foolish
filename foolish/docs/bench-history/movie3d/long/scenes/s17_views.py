@@ -24,13 +24,13 @@ DOOR_A = (-.64, -.60)
 
 
 def build(k):
-    global kit, P, st, loop, hub, door, punch, tape, seed, collar, post0, post1, chips, frames, tablet, tabcards, signs, pile, tiles, beam, watch, hero, pcs, crank, M, TOP, TH, SLOPE, cards3
+    global kit, P, st, loop, hub, door, punch, tape, seed, collar, post0, post1, chips, frames, tablet, tabcards, signs, pile, tiles, watch, hero, pcs, crank, M, TOP, TH, SLOPE, cards3
     kit = k; P = kit.machine; st = P("stage"); st.make(13); M = kit.mats
     TOP = machine.TOP
     loop, hub, door, punch, tape, seed, collar, post0, post1 = (P(n) for n in ("loop", "hub", "door", "punch", "tape", "seed", "collar", "post0", "post1"))
     chips, frames = [P("chip"), P("chip2")], [P("frame"), P("frame2")]
     hero = kit.hero(); pcs = [kit.phone("A"), kit.phone("B")]
-    cards3 = [kit.card(c) for c in ("9S", "JC", "7D")]
+    cards3 = [hero] * 3          # the ace makes each move, and each cast and view shows the ace
     crank = [kit.card(c) for c in ("QS", "TH", "KD", "JS", "QH", "9C")]
     SLOPE = slopes()
     TH = [turn_time(n + HUBP) for n in range(3)] + [turn_time(6 + HUBP)]
@@ -59,9 +59,6 @@ def build(k):
         a = (r.random() - .5) * 2.6; x, y = r.gauss(0, .30), r.gauss(0, .20)
         tiles.append((g, Vector((x, y, .014 + .02 * (i // 4))), (r.gauss(0, .10), r.gauss(0, .10), a), .06 * i))
 
-    # The thin beam from the hub to the dark tablet: a bar of length 1 along z that a pose stretches.
-    beam = kit.hidden(kit.lathe("beam", [(.007, 0), (.007, 1.0)], kit.RIG, [M.GLOWB], n=10)); beam.rotation_mode = "QUATERNION"
-
     # The stopwatch: a gold case, a cream face, a red hand and a crown that the carriage presses.
     watch = kit.actor("stopwatch", (0, 0, 0), centre=(0, 0, .12)); e = watch.e
     kit.lathe("swc", [(1e-4, 0), (.10, 0), (.12, .02), (.12, .05), (.10, .07), (1e-4, .07)], e, [M.GOLD], (0, 0, 0), 40)
@@ -72,8 +69,8 @@ def build(k):
     for i in range(12): a = i / 12 * math.tau; kit.box("swt", .006, .014 if i % 3 else .024, .003, e, M.INK, (.083 * math.sin(a), .083 * math.cos(a), .0715), 0).rotation_euler = (0, 0, -a)
 
     side = lambda a, dx, half: lambda t: (Vector(a.e.location) - Vector((0, 0, half * a.e.scale.z)), (dx, -.55)) if t < TH[0] else None
-    signs = machine.Signs(kit, at={"chip": side(chips[0], -.75, .14), "frame": side(frames[0], .40, .39), "tablet": (TABLET_AT + Vector((0, -.05, .72)), (0, -.30))},
-                          also=[("tablet", 10.4), ("seed", 22.5, 23.6), ("tape", 23.8, 24.9), ("hub", 25.0, 26.1)])
+    signs = machine.Signs(kit, at={"chip": side(chips[0], -.75, .14), "frame": side(frames[0], .40, .39), "stopwatch": (st.at(SW_AT[0] - .10, SW_AT[1], TOP + .08), (-2.6, -.2)), "tablet": (TABLET_AT + Vector((0, -.05, .72)), (0, -.30))},
+                          until={"stopwatch": 18.5}, also=[("tablet", 10.4), ("seed", 22.5, 23.6), ("tape", 23.8, 24.9), ("hub", 25.0, 26.1)])
 
 
 # ---------------------------------------------------------------- the wheel
@@ -184,10 +181,7 @@ def pose(t):
     kit.vis(pile.e, on)
     pile.e.rotation_euler = (0, 0, 0)
 
-    # move 2: the hub looks at the dark tablet and builds no view
-    if 11.3 < t < 12.4:
-        bx = pulse(t, 11.45, .15, .6, .3); d = (sc - hubp); L = d.length
-        beam.location = hubp; beam.rotation_quaternion = d.to_track_quat("Z", "Y"); kit.vis(beam, bx > .02); beam.scale = (max(bx, 1e-3), max(bx, 1e-3), L)
+    # move 2: the dashboard is dark, so the hub sends only the cast
     th = TH[1]
     if th - .02 <= t < th + 1.1:
         x1 = sm(seg(t, th + .05, th + 1.0))
@@ -215,11 +209,11 @@ def pose(t):
     wp = st.at(SW_AT[0], SW_AT[1], TOP + .05)
     press = max([pulse(t, turn_time(n + .8), .12, .08, .25) for n in range(0, 4)])
     away = sm(seg(t, 18.4, 19.4))
-    if t < 19.5:
+    if 16.8 < t < 19.5:
         watch.hand.rotation_euler = (0, 0, -t * 2.0)
         watch.crown.location = (0, .11 - .02 * press, .035)
         watch.e.rotation_mode = "QUATERNION"; watch.e.location = wp + Vector((.6 * away, -.3 * away, .9 * away)); watch.e.rotation_quaternion = q0
-        watch.e.scale = (max(.75 * (1 - .9 * away), 2e-3),) * 3; kit.vis(watch.e, away < .999)
+        watch.e.scale = (max(.75 * (1 - .9 * away) * outb(seg(t, 16.9, 17.3)), 2e-3),) * 3; kit.vis(watch.e, away < .999)
 
     # ---- the hero move and full load
     seatp = loop.seat(z=.40)
