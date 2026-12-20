@@ -85,7 +85,7 @@ def build(k):
         p0 = tray_pos(cen, a["slot"], TILT); a["path"] = kit.paths.Path(p0, port_b, lift=.3)
     # POST /attack, the answer, the board for seat B: low arcs, so that no flight crosses the text zones
     inside = Vector((0, -.2, 1.6))             # the card stops above the chest of the doll, then drops to the table
-    trips = [kit.trip(h.frm, inside if i == 0 else h.to, h.via or (), back=False, color="gold", lift=lf, t0=h.t0, t1=h.t1, hop=h) for i, (h, lf) in enumerate(zip(kit.s.demo, (.47, .5, .3)))]
+    trips = [kit.trip(h.frm, inside if i == 0 else h.to, h.via or (), back=False, color="gold", lift=lf, t0=h.t0, t1=h.t1, hop=h) for i, (h, lf) in enumerate(zip(kit.s.demo, (.52, .5, .3)))]
     for b in boards + [answer]:
         todo = [b.e]
         while todo: x = todo.pop(); kit.rest.GHOSTLY.add(x.name); todo += x.children      # a tile does not hide the tray from gate G3
@@ -156,7 +156,7 @@ def pose(t):
     hs = None
     if row.hero[0] <= t:
         hide = (rs <= t < back) or t >= 39.6
-        if t < 9.0: kit.fly(hero, [tin], t, s=.8, fade=9.4)
+        if t < 9.0: kit.fly(hero, [tin], t, s=.7, fade=9.4)
         else:
             top = Vector(kit.place("table")) + Vector((0, 0, .63 * .42 / 2 + .01))
             p = Vector((0, -.2, 1.6)).lerp(top, sm(seg(t, 9.0, 9.9)))
