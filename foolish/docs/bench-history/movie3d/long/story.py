@@ -936,7 +936,7 @@ s.text("NOTE", 2.0, 23.0, "{F43.name}, October 2026: about {F106}, plus {F106.di
 s.cap(2.0, "M10 is one process on one small computer: {F43.cpus}, half a gigabyte.")
 s.cap(6.2, "The database is a file on its own disk. The pushes leave from the same process.")
 for t, obj, words in ((7.2, "door", "port {F80}"), (7.8, "loop", "the loop: owns every socket"), (8.4, "worker1", "{F84}"),
-                      (9.0, "drum", "SQLite, on the local disk"), (9.6, "hub", "the push hub")):
+                      (9.0, "drum", "SQLite, on the local disk"), (9.3, "seed", "the kernel: the rules in C"), (9.6, "hub", "the push hub")):
     s.plate(t, obj, words)
 s.cap(11.3, "The same four jobs, all inside one process.")
 s.cap(17.5, "A move makes no network trips now.")
@@ -1056,6 +1056,7 @@ s.cap(25.2, "M12 runs one worker. M11 had two.")
 s.cap(28.6, "The loop thread is pinned to CPU 0. Every other thread shares CPU 1.")
 s.plate(26.0, "post0", "CPU 0")
 s.plate(26.4, "post1", "CPU 1")
+s.plate(26.6, "worker1", "")          # one worker from here on: the sign "2 workers" goes
 s.plate(34.4, "collar", "{F90}")
 s.cap(34.1, "The record now has a fixed layout and a {F90} checksum.")
 s.marks = {"frame_lands": 5.0, "chip_arrives": 12.4, "keys_fit": 14.6, "keys_differ": 18.8, "frame_fetched": 20.2, "posts_rise": 25.6,

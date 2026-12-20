@@ -3,7 +3,7 @@
 # SCENE is an id, as S07, or the path of a scene file. Without a scene: every file in scenes/. Places: BH_TEX, BH_WORK.
 # GATES="G3 G4" runs only those. The stage gates need about 10 to 60 s a scene; G1 needs about 30 s more.
 H=$(cd "$(dirname "$0")" && pwd); B=/Applications/Blender.app/Contents/MacOS/Blender
-RAW=/Users/alex/Dev/foolish-bench-history-raw; TEX=${BH_TEX:-$RAW/movie3d/tex}; W=${BH_WORK:-$RAW/movie3d-long}/check
+RAW=/Users/alex/Dev/foolish-bench-history-raw; TEX=${BH_TEX:-$RAW/movie3d/tex}; W=${BH_WORK:-$RAW/movie3d-long}/check/$(basename "${1:-all}" .py)      # a folder for each scene, so parallel runs stay apart
 GATES=${GATES:-G1 G2 G3 G4 G5 G6 G7 G8}; SC=${BH_SCENES:-$H/scenes}; bad=0; mkdir -p "$W"
 want() { [[ " $GATES " == *" $1 "* ]]; }
 film() { "$B" -b --factory-startup -P "$H/film.py" -- "$TEX" "$@"; }        # OUTDIR SCENE FROM TO options
