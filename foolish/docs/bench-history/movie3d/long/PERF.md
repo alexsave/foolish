@@ -152,3 +152,5 @@ The gates draw no picture, and most of G4 is Blender's own update of the scene, 
 
 The preset `rough` keeps size and samples, and sets `lite`: shadows, traced light, fast GI, dither and the compositor go off, and the JPEG quality is 80.
 It removes the compositor and the shadow parts above, about a third of each frame.
+Measured on the live film render (two Blenders, frame file times): prelim 163 to 175 ms a frame for each Blender (S01 to S04), rough 104 to 127 ms (S04 end, S05), so 1.4 to 1.6 times the rate.
+In rough, the wait for the GPU picture (32%) and the colour change and file (24%) are now the largest parts.
