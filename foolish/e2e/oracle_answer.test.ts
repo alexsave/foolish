@@ -15,11 +15,20 @@
  * Each decision is deliberated again here and the struct's answer is held to
  * the captured one field by field.
  *
- * The fixture is thirteen decisions chosen for what they carry: Monte Carlo
+ * The fixture is twelve decisions chosen for what they carry: Monte Carlo
  * with and without memory, a single legal move, the exact regime with pruned
  * rows, a forced win, an unproven probe, voids, floors and pins, multi-card
  * covers over a part-covered table, passes, an 8-seat table, a 28-candidate
- * hand, storylines that resolve early. The capture they were cut from was every
+ * hand, storylines that resolve early.
+ *
+ * `idx` is a replay frame index (buildReplayFrames), not a wire step. Replay
+ * version 12 made a cover played in one move one frame, where a code without
+ * send times used to show one frame per card, so every decision after such a
+ * cover moved to a lower index. Each was re-indexed to the frame of the same
+ * wire step, and each still answers exactly what the text path did. A
+ * thirteenth decision was the last card of the 8-seat game's four-card cover
+ * at wire step 11. Under version 12 that card is part of one decision made at
+ * wire step 8, on a different board, so it was dropped rather than re-pinned. The capture they were cut from was every
  * decision of six games with memory on and off - 1,306 answers, 17,213 rows -
  * and this same comparison passed on all of it before the text path was
  * deleted. One thing no captured answer carried is a row with forced_loss set
