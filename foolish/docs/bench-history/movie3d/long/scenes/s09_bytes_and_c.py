@@ -65,6 +65,7 @@ class Token:
         self.kit, M = kit, kit.mats; self.a = a = kit.actor(key); e = self.e = a.e; e.rotation_mode = "QUATERNION"; g = kit.empty("tok", e); self.g = g
         kit.lathe("tk", [(1e-4, -.03), (.150, -.03), (.165, -.018), (.165, .018), (.150, .03), (1e-4, .03)], g, [M.GREY], n=44); kit.ring("tr", .150, .012, g, M.GOLD, (0, 0, .030), n=44)
         kit.lathe("tf", [(.118, .030), (.112, .038), (1e-4, .038)][::-1], g, [M.INK], n=40)
+        self.name = kit.actor(key + " name", lsize=.15, plate_at=(0, 0, 0), tilt=.45); self.name.make_plate(-1e9, "bot loop")
         self.open = [kit.hidden(kit.ball("eye", .020, g, M.GLOWG, (x, .028, .040))) for x in (-.048, .048)]
         self.shut = [kit.hidden(kit.box("lid", .050, .009, .008, g, M.CREAM, (x, .022, .036), .003)) for x in (-.048, .048)]
         kit.box("mo", .050, .009, .008, g, M.CREAM, (0, -.045, .036), .003)
@@ -74,7 +75,9 @@ class Token:
         for o in self.open: self.kit.vis(o, awake)
         for o in self.shut: self.kit.vis(o, not awake)
 
-    def fly(self, p, s=1.0, spin=0.0): self.kit.face(self.a, p, (0, spin, 0), s); self.eyes(True)
+    def fly(self, p, s=1.0, spin=0.0):
+        """The coin goes to p, with its name under it."""
+        self.kit.face(self.a, p, (0, spin, 0), s); self.eyes(True); self.name.put(self.kit.Vector(p) + self.kit.Vector((0, -.06, -.30)) * s, (0, 0, 0), s)
 
 
 def seat_board(kit, key, who, parent=None):
@@ -112,19 +115,22 @@ def work(kit, t, t0, t1):
     return TAU * x, (1 / q ** .5, 1 / q ** .5, q)
 
 
+NEAR = (1.75, 0, 0)                                  # phone A comes this much nearer for the hero move, so that it is in the frame
+
+
 class HeroMove:
     """The hero move of S09 and S10 in the wide shot. It reads every time from the row of story.py."""
-    def __init__(self, kit, bot=True, check=True):
-        self.kit, self.row = kit, kit.s; V = kit.Vector; T = kit.paths.Trip; r = kit.s; P = kit.port; self.hero = kit.hero()
+    def __init__(self, kit, bot=True):
+        self.kit, self.row = kit, kit.s; V = kit.Vector; T = kit.paths.Trip; r = kit.s; P = lambda n: kit.port(n) + V(NEAR) * (n == "phoneA"); self.hero = kit.hero()
         end = lambda n: P(n) + V((-.30, -.50, .0)) * (n == "postgres")       # in front of the name of the drum
         fly = lambda h, a, b, via, c, back=True: T(V(a), end(b), [P(v) for v in via], back=back, color=c, t0=h.t0, t1=h.t1, hop=h)
         self.red = [fly(h, CHEST, h.to, h.via, "red") for h in r.hops if h.colour == "red"]; am = [h for h in r.hops if h.colour == "amber"]
         self.post = fly(am[0], (.30, -1.0, 1.30), am[0].to, am[0].via, "amber"); self.bot = [fly(h, (.62, -.62, 1.30), h.to, h.via, "amber") for h in am[1:]]
-        ans = next(h for h in list(r.demo) + list(r.hops) if h.name == "the answer"); self.answer = fly(ans, CHEST, "phoneA", (), "gold", False)
+        ans = next(h for h in list(r.demo) + list(r.hops) if h.name == "the answer"); self.answer = fly(ans, CHEST, "phoneA", (), "gold", False); self.far = V(kit.phone("A").loc)
         t0 = r.hero[0]; self.arrive = T(P("phoneA"), V(CHEST), [P("kong")], t0=t0, t1=r.studs["CHECK"] - .12)
         self.ring = (self.post.t0 + self.post.t1) / 2; self.seen = r.studs["TELL"]; src = P("realtime")
-        self.casts = [T(src, P("phoneB"), t0=self.ring + .08, t1=self.seen), T(src, P("phoneA"), t0=self.ring + .12, t1=self.seen + .1), T(src, V((7.0, -.6, 1.5)), t0=self.ring + .16, t1=self.seen + .1)]
-        self.chip = push_chip(kit, "hero push"); self.cast = kit.board("to phone B"); self.token = Token(kit) if bot else None; self.stamp = kit.icon("check")
+        self.casts = [T(src, P("phoneB"), t0=self.ring + .08, t1=self.seen), T(src, P("phoneA"), t0=self.ring + .12, t1=self.seen + .1)]
+        self.chip = push_chip(kit, "hero push"); self.cast = kit.board("to phone B"); self.token = Token(kit) if bot else None
         self.pair = [seat_board(kit, "with the commit " + w, w) for w in "AB"]; self.boards = [kit.board("cast A", own=HELD[:4], other=6)]
         self.t0, self.commit = t0, (self.red[1].t0 + self.red[1].t1) / 2
 
@@ -132,8 +138,6 @@ class HeroMove:
         """riders(t, trip) shows what goes to Postgres with the card; by default the boards of the two seats."""
         kit, r, V = self.kit, self.row, self.kit.Vector; sg, sm = kit.seg, kit.sm; st = r.studs; s = .8; sway = .10 * math.sin(t * 1.9); load, save = self.red
         kit.studs(t); home = V(CHEST)
-        # CHECK: the stamp comes down inside the doll
-        c = st["CHECK"]; i = self.stamp; i.put((-.46, -.16, DESK), s=.9 * kit.span(t, self.t0 - .3, st["PLAY"], .4, .4)); i.stamp.location = (0, 0, .05 + .30 * (1 - kit.inc(sg(t, c - .3, c)) if t < c else sm(sg(t, c + .2, c + .6))))
         # PLAY: the kernel
         a, b = load.t1 + .05, st["PLAY"] + .15; turn, sq = work(kit, t, a + .25, st["PLAY"]); kit.seed().put(seed_at, (0, 0, turn), tuple(SEED * x for x in sq))
         # the card
@@ -162,6 +166,7 @@ class HeroMove:
         B = kit.town("bells"); B.pull(kit.span(t, self.ring - .12, self.ring + .4, .12, .4))
         # the phones
         A, Bp = kit.phone("A"), kit.phone("B"); back = r.card.t0 + .5; glow = lambda x: math.exp(-(t - x) * 3.5) * (t >= x)
+        A.put(self.far + V(NEAR) * (1 - sm(sg(t, fade, fade + .4))))
         if self.t0 < t < back: A.show(own=HELD, table=["AH"] if t >= ans.t1 else [], glow=glow(ans.t1))
         if self.seen <= t < back: Bp.show(table=["AH"], glow=glow(self.seen))
 
@@ -225,17 +230,11 @@ class Scroll:
 
     def pose(self, t, A, cut):
         s = np.repeat(np.linspace(0, self.L, self.N), 2); w = np.tile([-self.W / 2, self.W / 2], self.N); D = float(np.linalg.norm(np.array(A) - np.array(SLOT)))
-        gone = self.kit.sm(self.kit.seg(t, 11.5, 12.0)); ok = gone < 1 and D > .05
+        gone = self.kit.sm(self.kit.seg(t, 5.0, 5.5)); ok = gone < 1 and D > .05
         for o in (self.paper, self.ink): self.kit.vis(o, ok)
         if not ok: return
         k = 1 - gone; P = self.curve(s, w * k, t, A, cut); me = self.paper.data; me.vertices.foreach_set("co", P.astype(np.float32).ravel()); me.update()
         x = (self.L - self.wide) * .5 + self.tx[:, 0]; Q = self.curve(self.L - x, self.tx[:, 1] * k, t, A, cut); f = self.kit.sm(self.kit.seg(t, cut, cut + .6)); Q += np.array((0, -.006 * (1 - f) - .002, .006 * f)); me = self.ink.data; me.vertices.foreach_set("co", Q.astype(np.float32).ravel()); me.update()
-
-
-def knife(kit):
-    a = kit.actor("knife"); e = a.e; M = kit.mats
-    town.prism("kb", [(-.10, .30), (-.10, .10), (.10, -.20), (.10, .30)], -.010, .010, e, M.mat("blade", (.82, .86, .92), .35, .4, emit=(.6, .75, 1), es=.10), bev=.004); kit.box("kf", .20, .05, .045, e, M.GOLD, (0, 0, .29), .012)
-    kit.lathe("kh", kit.props.smooth_prof([(.040, .33), (.034, .40), (.046, .50), (.040, .60), (1e-4, .63)], 3), e, [M.RED], n=24); return a
 
 
 def rule_book(kit):
@@ -267,7 +266,7 @@ class Rack:
 def rest_key(k):
     """The key of story.py. Beside the build card the stage goes a little more to the left, so that phone B is clear of the card, and lower,
     so that the faces on the spiral are under the title."""
-    if tuple(k[4]) == (.3, .2, .6): k = (*k[:3], 9.5, (.3, .2, .30), k[5])           # the town from above, with the faces over the title
+    if tuple(k[4]) == (.3, .2, .6): k = (*k[:3], 10.4, (1.45, .2, .30), k[5])        # the town from above: the faces over the title, floor behind the numbers
     left = tuple(k[4]) == (2.4, .2, .6); t = k[0] - .6 * (left and k[0] < 42); return (t, *k[1:4], (2.62, .2, 1.30), k[5]) if left else (k[0] - .6 * (k[0] > 38), *k[1:]) if k[0] < 40 else tuple(k)
 
 
@@ -279,12 +278,12 @@ def keys(row):
 
 
 def build(k):
-    global kit, K, M, shade, sign, tag, scroll, blade, tray, blocks, three, book, seed, felt, halo, hero, frames, vtag, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
+    global kit, K, M, shade, sign, tag, scroll, tray, blocks, three, book, seed, felt, hero, frames, vtag, pair, rings, again, rack, wires, move, post, postchip, token, bot, views, cut
     kit = k; row = kit.s; M = kit.mats; V = kit.Vector; T = kit.paths.Trip; K = keys(row); cut = row.marks["cut"]; hero = kit.hero()
-    scroll = Scroll(kit); blade = knife(kit); book = rule_book(kit); seed = kit.seed(); felt = desk(kit)
+    scroll = Scroll(kit); book = rule_book(kit); seed = kit.seed(); felt = desk(kit)
     for o in book.e.children: town.no_rim(o)
     sign = [own_tag(kit, n) for n in ("kong", "gotrue", "postgres", "postgrest")]       # own_plates() takes the beginning of a name, so "postgres" takes the plate of PostgREST too
-    shade = [Shade(kit), Shade(kit, .7, "NUM1")]; halo = kit.hidden(kit.ring("halo", .30, .010, kit.RIG, M.GLOW, n=64))
+    shade = [Shade(kit), Shade(kit, .7, "NUM1")]
     # the 11 bytes on their tray; the last three are the move
     blocks = kit.blocks("m5_request", plates=False, color=brass(kit)); kit.own_plates("seed", "table"); tag = kernel_tag(kit, (.44, -.22, DESK)); kit.name("blocks", blocks); e = blocks.e; w = blocks.width
     kit.box("ty", w + .12, .16, .030, e, M.INK, (0, 0, -.034), .010); kit.box("tg", w + .15, .19, .018, e, M.GOLD, (0, 0, -.040), .008)
@@ -324,7 +323,7 @@ def pose(t):
 
 
 def bytes_(t):
-    """The JSON strip, the knife, the 11 blocks."""
+    """The JSON strip lets go of the card, and the 11 blocks come."""
     sg, sm, outb, inc, lerp, V = kit.seg, kit.sm, kit.outb, kit.inc, kit.lerp, kit.Vector; row = kit.s; m = row.marks; B = V(BLOCKS_AT)
     if 2.0 < t < 13.6: kit.phone("A").show(own=HELD, glow=math.exp(-(t - 2.0) * 3.5))
     # the card pulls in three tugs, then it stops
@@ -333,10 +332,8 @@ def bytes_(t):
     edge = p + V((-.17, 0, 0)) * (s / .74); f = sg(t, 12.0, 13.4)
     if f > 0: q = sm(f); p = p.lerp(wait, q) + V((.10, -.2, .10)) * kit.bump(q); s = lerp(s, .56, q)
     if t > 1.95: kit.face(hero, p + V((0, 0, .012 * math.sin(t * 2.4))), (0, TAU * sm(f), lean), s)
-    if 2.1 < t < 12.05: scroll.pose(t, b + V((-.17, 0, 0)) if t > cut else edge, cut)
+    if 2.1 < t < 5.6: scroll.pose(t, b + V((-.17, 0, 0)) if t > cut else edge, cut)
     scroll.a.put((-2.85, -2.95, .28), show=2.2 < t < 5.0)
-    if 3.9 < t < 5.4:
-        x = inc(sg(t, 4.25, cut)) if t < cut + .12 else 1 - sm(sg(t, cut + .12, 5.3)); blade.put((b.x - .255, b.y - .08, lerp(2.0, .84, x)), (0, 0, 0), outb(sg(t, 3.9, 4.2)) * (1 - sm(sg(t, 5.1, 5.35))))
     if 4.9 < t < 12.1:
         blocks.put(B, (0, 0, 0), outb(sg(t, 4.95, 5.35)) * (1 - inc(sg(t, 11.7, 12.05)))); t0 = m["blocks_stand"]
         for i, h in enumerate(blocks.homes):
@@ -360,8 +357,6 @@ def kernel(t):
     if t > 19: r, sq = work(kit, t, out - .75, out - .12); turn += r
     else: sq = (1 / q ** .5, 1 / q ** .5, q)
     if t > 14.0: seed.put(p, (0, 0, turn), tuple(SEED * v for v in sq))
-    u = sg(t, land, land + .9); on = 0 < u < 1; kit.vis(halo, on)
-    if on: r = lerp(.6, 2.3, kit.outc(u)); halo.location = (first.x, first.y, DESK + .015); halo.scale = (r, r, 1.6 * (1 - u) + .02)
     # the card
     if t > 13.6:
         a, b = V((-.80, -.20, 1.28)), V((.80, -.20, 1.42)); kit.studs(0); hero.studs([0, sm(sg(t, out, out + .25)), 0, 0]); s = .56
