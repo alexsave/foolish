@@ -833,10 +833,10 @@ s.plate(42.4, "gateway", "{F38.rate}")
 s.plate(47.0, "phoneB", "waits for a push that was dropped")
 s.plate(53.4, "phoneB", "")          # the push arrived: the plate goes
 s.plate(52.4, "gateway", "{F38.fix}")
+s.plate(20.0, "seed", "the kernel: the rules in C")
 s.marks = {"first_call": 13.6, "two_calls": 18.0, "wheel_turns": 28.0, "jam": 43.4, "stand_still": 47.0, "limit_up": 52.4, "necklace": 60.5}
 s.hero = (22.0, 41.0)
 s.slowed(22.0, 41.0, facts.F["F18.move"].value, shown=(22.4, 42.0))
-s.plate(20.0, "seed", "the kernel: the rules in C")
 s.trips("red", [(25.6, 27.0), (27.2, 30.2)] + [(30.4 + 1.3 * i, 31.7 + 1.3 * i) for i in range(7)])
 s.fly(39.7, 41.0, "doll", "phoneA", "the answer", via=("url",))
 s.num(1, 23.4, 58.0, "{F18.move}", "median move")
