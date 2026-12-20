@@ -37,7 +37,7 @@ def outward(t): return kit.smer(kit.seg(t, 37.4, 39.8)) - kit.smer(kit.seg(t, 59
 
 # The ride: (time, azimuth). Two equal angles are a stop; at the mirror the carriage only slows down.
 WAY = [[(0, -90), (12.6, -90), (14.6, -139), (18.8, -163), (21.4, -210), (30.2, -210), (31.8, -270), (37.0, -270), (39.9, -330), (48.5, -330), (50.1, -390), (58.7, -390), (60.5, -450), (67.6, -450), (76.2, -810), (80, -810)],
-       [(0, -90), (32.2, -90), (41.0, -130), (49.0, -172), (56.0, -305), (61.0, -412), (67.6, -412), (76.0, -810), (80, -810)],
+       [(0, -90), (32.2, -90), (41.0, -130), (49.6, -158), (56.0, -305), (61.0, -412), (67.6, -412), (76.0, -810), (80, -810)],
        [(0, -90), (41.5, -90), (50.0, -125), (57.0, -270), (61.4, -374), (67.6, -374), (75.8, -810), (80, -810)]]
 def angle(t, i=0): return float(kit_path([k[0] for k in WAY[i]], [[k[1]] for k in WAY[i]], t)[0])
 
@@ -133,7 +133,10 @@ def names(t):
     sm, seg = kit.sm, kit.seg; rest = sm(seg(t, 77.4, 79.0)); z = {k: max(rest, kit.span(t, a, b, .4, .4)) for k, a, b in STOPS}
     z["shelf"] = max(rest, kit.span(t, 20.0, 31.0, .4, .4)); z["loop"] = 0 if t < 5 else max(rest, 2.6 * kit.span(t, 69.6, 76.6, .6, .8))
     if 68 < t < 76.4:
+        z["loop"] = max(rest, z["loop"] * sm(seg(abs(math.remainder((angle(t, 1) + angle(t, 2)) / 2 + 58, 360)), 45, 65)))      # it makes room for the sign of the other moves
         for n, (k, _, _) in enumerate(STOPS[:-1]): d = abs(math.remainder(angle(t) - rm.A[k], 360)); z[k] = max(rest, 3.0 * (1 - sm(seg(d, 20, 32))) * sm(seg(t, 69.4, 70.2)))
+    if 69 < t < 76.4:                                                             # from above, the wall and the benches must not cover a name
+        for k, p in (("station1", (-.50, -.85, .10)), ("station4", (.0, -1.30, .10)), ("station6", (.0, .80, .10))): R.station[k].tag.location = p
     R.names(z, rest)
 
 
@@ -295,7 +298,7 @@ def send(t, D):
     for i, (a, f) in enumerate(other):
         s = sm(seg(t, 33.4 + 8.6 * i, 34.2 + 8.6 * i)) * (1 - sm(seg(t, 75.0, 76.0)))
         if s > 0: kit.grow(f, 1.5 * s)
-        w = s * (1 - sm(seg(t, 68.2, 69.0))); others[i].put(frame(angle(t, i + 1), rm.LOOP, rm.BED) @ Vector((0, .11, .50)), (0, 0, math.radians(AZ[0])), max(w, 1e-3), show=w > 1e-3)
+        w = s * (1 - sm(seg(t, 68.2, 69.0))); others[i].put(frame(angle(t, i + 1), rm.LOOP, rm.BED) @ Vector((-.30 * kit.span(t, 56.5, 61.5, 1, .8) * (i == 0), .11, .50)), (0, 0, math.radians(AZ[0])), max(w, 1e-3), show=w > 1e-3)
         if 0 < s and t < 66:
             M = frame(angle(t, i + 1), rm.LOOP, rm.BED); p, rz, rx = M @ Vector((0, -.13, .012)), M.to_euler().z, 0.0
             if t > 60.9: p, rz, rx, s = gather(t, 2 + i, p, rz, "C", i)

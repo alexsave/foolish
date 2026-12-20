@@ -1303,8 +1303,9 @@ s.cap(25.6, "The move works on a copy.")
 s.cap(30.2, "PLAY: the kernel checks the round and the rules, then applies the move.")
 s.cap(35.0, "The rules take about {F97.hi}.")
 s.text("NOTE", 30.2, 39.0, "{F97.lo:n} to {F97.hi}: measured on the dev rig.", colour="cream")
-s.cap(39.2, "KEEP: {F98} onto the tape. It is a write to memory.")
-s.cap(44.0, "The first byte is written last, to mark the record as complete.")
+s.cap(39.1, "KEEP: {F98} onto the tape. It is a write to memory.")
+s.cap(42.6, "The first byte goes in last and marks the record complete.")
+s.cap(46.4, "The copy replaces the kept game.")
 s.plate(41.0, "record_header", "header: {F98.header:n}")
 s.plate(42.0, "record_body", "record: {F98.record:n}")
 s.cap(49.2, "TELL: one cast for each seat, {F100}.")
@@ -1359,9 +1360,9 @@ s.cap(15.2, "After a crash, the server replays the tape through the same kernel.
 s.cap(19.8, "A record without its first byte was never answered. It is dropped.")
 s.cap(24.2, "The tape is not synced to the disk on every move. A crash of the whole machine can lose the last moves.")
 s.cap(31.1, "Every {F105}, a copy goes to S3 if the data changed.")
-s.marks = {"tape_in": 5.0, "hourglass": 5.4, "medal": 6.4, "scale": 7.4, "lights_out": 15.0, "lights_on": 15.8, "tape_forward": 17.0, "cut": 22.5,
+s.marks = {"tape_in": 5.0, "medal": 5.4, "hourglass": 6.4, "scale": 7.4, "lights_out": 15.0, "lights_on": 15.8, "tape_forward": 17.0, "cut": 22.5,
            "drum_copy": 31.6}
-s.must((5, "flusher"), (12, "reel"), (21, "shelf"), (22.5, "cut_record"), (29, "tape"), (33, "chest"))
+s.must((5, "flusher"), (12, "reel"), (19, "shelf"), (22.5, "cut_record"), (29, "disc"), (33, "chest"))
 s.sound(1.0, "paper")
 s.sound(12.0, "reel")
 s.sound(17.0, "punch", 50, 0.1)
@@ -1386,7 +1387,7 @@ s.cap(8.2, "The server's share is at most {F23.move}: {F45:n} of the wait.")
 s.cap(15.2, "Every build since M10 gives the far player about {F05}. Almost all of it is distance.")
 s.cap(23.2, "From that coast, M10 to M13 each reach about {F40:n} moves a second.")
 for _k in range(14):
-    s.plate(16.0 + 0.3 * _k, f"ruler{_k}", "M%d {F%d.far%s}" % (_k, 10 + _k, "" if _k == 1 else ":n"))
+    s.plate(16.0 + 0.3 * _k, f"ruler{_k}", "M%d: {F%d.far%s}" % (_k, 10 + _k, "_s" if _k == 2 else ""))
 s.marks = {"tiles": facts.F["F05"].value, "sliver_tiles": facts.F["F23.move"].value}
 s.must((11, "sliver"), *((21, f"ruler{_k}") for _k in range(14)))
 s.sound(0.4, "accordion note")

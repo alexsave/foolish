@@ -110,6 +110,7 @@ for _k, (_move, _push, _pace, _crank, _cpu, _far) in enumerate(ROWS):
             note="the CPU of the whole server: all threads, and the kernel's network work")
     if _far is not None:
         add(_id + ".far", _far[0], "ms", f"{RESULTS} hum96 r2, {_row}", places=_far[1], note=ROW_NOTES.get((_k, "far"), ""))
+add("F12.far_s", F["F12.far"].value / 1000, "s", "F12.far / 1000", "D", places=1)
 add("F11.far", None, "", RESULTS + " hum96 r2, row M-5fix", num=f"no move in {F['F04.window'].num} s")
 
 add("F15.lo", 95, "ms", RESULTS + " hum96 r1, row M-1, the runs")
@@ -227,7 +228,7 @@ add("F94.message", 34, "bytes", _RUN + "shared/c/stream_frame.h sf_put_req, path
 add("F94.wrap", F["F94.message"].value - F["F94.request"].value, "bytes", "F94.message - F94.request", "D", note="9 of head and 10 of path")
 add("F94.answer", 7, "bytes", _RUN + "foolish/c/src/table.h table_action_response", "M", note="15 in its socket message")
 add("F95", "HMAC-SHA256", "", "c_base/core/src/auth/jwt.c 1-13; c_base/providers/local/src/realtime/rt_local.c 455-467, 588-598",
-    note="the socket proves its token in its first message; later messages only check that it has not run out")
+    note="the socket proves its token in its first message; later messages check only that it has not run out and that its session has not ended")
 add("F96.bytes", 992, "bytes", "foolish/c/src/table.h TABLE_RESIDENT_SMALL; the same run", "M", note="a game with no bot that remembers cards")
 add("F96.games", 4096, "games", "foolish/server/src/store/journal.c 48 OV_MAX_GAMES")
 add("F97.lo", 0.25, "µs", SPEEDUPS + " The orders of magnitude", places=2, note="table_act on the dev rig, 250 ns; a pull request note")
