@@ -9,9 +9,9 @@ ID = "S12"
 CLAP = dict(gotrue=2.6, postgrest=3.1, postgres=3.6, realtime=4.1)      # the four sounds "board flat"
 SLIDE = dict(postgres=4.45, realtime=5.75)
 # The camera. The keys of story.py stay where no better place was found; the two ends are the handover.
-KEYS = [(0.0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, -18, 30, 10.8, (.6, .1, .6), 30), (10.9, 8, 31, 11.0, (.7, -.3, .4), 30),
+KEYS = [(0.0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.4, -18, 30, 10.8, (.6, .1, .6), 30), (10.9, -7, 32, 10.7, (.7, -.2, .4), 30),
         (12.8, 0, 25, 9.1, (-.12, -.5, .82), 36), (22.2, 3, 25, 8.8, (-.12, -.5, .66), 36),
-        (23.4, 17, 36, 5.3, (-.1, -.2, 1.34), 36), (25.0, 15, 36, 5.2, (-.1, -.2, 1.34), 36), (27.8, -18, 30, 7.9, (1.05, .2, .85), 34), (29.9, -17, 30, 7.8, (1.05, .2, .85), 34), (32.6, -5, 38, 12.0, (1.15, -.1, .5), 30), (41.2, -1, 38, 11.9, (1.15, -.1, .5), 30),
+        (23.4, 17, 36, 5.3, (-.1, -.2, 1.34), 36), (25.0, 15, 36, 5.2, (-.1, -.2, 1.34), 36), (27.8, -18, 30, 8.3, (.80, .2, 1.05), 34), (29.9, -17, 30, 8.2, (.80, .2, 1.05), 34), (32.6, -5, 38, 12.0, (1.15, -.1, .5), 30), (41.2, -1, 38, 11.9, (1.15, -.1, .5), 30),
         (43.2, -14, 29, 9.3, (2.85, -1.2, 1.08), 34), (45.2, -14, 29, 9.2, (2.85, -1.2, 1.08), 34), (47.4, -13, 29, 9.1, (2.85, -1.2, 1.0), 34), (51.8, -11, 29, 9.05, (2.85, -1.25, .96), 34),
         (53.6, -14, 29, 9.2, (2.85, -1.2, 1.08), 34), (57.2, -14, 29, 9.2, (2.85, -1.2, 1.08), 34),
         (58.9, -3, 31, 11.8, (4.0, 0, .4), 30), (61.0, -3, 31, 11.8, (4.0, 0, .4), 30), (64.0, -4, 13, 7.8, (.1, .3, 1.2), 33)]
@@ -30,18 +30,24 @@ TAGS = [("players", "A and B"), ("A's dashboard", "none"), ("B's dashboard", "no
 
 
 def build(k):
-    global kit, V, cloud, shade, prog, two, three, wires, lam, hero, guests, desk, key, tags, look, txn, posts, answer, arrive, wait, slot, dots, pulse, said
+    global kit, V, cloud, shade, prog, two, three, wires, lam, hero, guests, desk, key, tags, look, txn, posts, answer, arrive, slot, dots, pulse, said, names
     from kit import cloud
     kit = k; V = kit.Vector; M = kit.mats; row = kit.s
     kit.own_plates("phoneB")                                                    # it leaves with a move, so that the scene poses it
     prog = cloud.Program(kit.doll(8)); two = cloud.Copy("doll2", kit.doll(8), AT2); three = cloud.Copy("doll3", kit.doll(8), AT3)
     wires = [(kit.cloud("outline"), V((0, 0, 0)), MAIN), (kit.cloud("outline2"), V(AT2), TWO), (cloud.outline("outline3")(AT3), V(AT3), THREE)]
-    lam = kit.cloud("lam"); hero = kit.hero(); kit.seed(); kit.icon("check")
+    lam = kit.cloud("lam"); hero = kit.hero(); kit.seed().lsize = .12; kit.icon("check")
+    for n, size in dict(url=.28, dynamodb=.30, gateway=.26).items(): kit.cloud(n).lsize = size
+    kit.cloud("url").plate_at = (-1.55, -.02, .72); kit.cloud("outline").lsize = .26; kit.cloud("outline").plate_at = (1.75, .15, 1.30)
+    names = [o for f in kit.cloud("boards").flats.values() for o in f.children if o.name.startswith("ad") or o.type == "FONT"]          # the old addresses on the fronts
+    kit.actor("other_games", (-1.95, -2.2, 0), lsize=.24, tilt=.3); kit.actor("dropped", (1.35, -.45, 0), lsize=.22, tilt=.3); kit.actor("c_base", (-2.3, 0, 0), lsize=.26, tilt=.3)
 
     # three cards that show how a copy takes a call
     P = kit.paths.Trip; a, b, u, d = kit.port("phoneA"), kit.port("phoneB"), kit.port("url"), V(CHEST); d2 = V((AT2[0], AT2[1] - 1.05, 1.22))
-    guests = [(kit.card("QC", edge=M.GOLD), P(b, d, [u], t0=12.5, t1=13.5), P(d, b, [u], t0=16.0, t1=17.0)),
-              (kit.card("9D", edge=M.GOLD), P(a, d, [u], t0=16.9, t1=17.9), P(d, a, [u], t0=20.9, t1=21.8)), (kit.card("TC", edge=M.GOLD), P(b, d2, [u], t0=17.0, t1=18.0), P(d2, b, [u], t0=20.9, t1=21.8))]
+    # The first is the ace of Player A. The two at the same time are from other games, so they come from other places, and a sign says so.
+    far1, far2 = V((-6.2, -3.4, .9)), V((6.2, -3.4, .9))
+    guests = [(hero, P(a, d, [u], t0=12.5, t1=13.5), P(d, a, [u], t0=16.0, t1=17.0)),
+              (kit.card("9D", edge=M.GOLD), P(far2, d, [u], t0=16.9, t1=17.9), P(d, far2, [u], t0=20.9, t1=21.8)), (kit.card("TC", edge=M.GOLD), P(far1, d2, [u], t0=17.0, t1=18.0), P(d2, far1, [u], t0=20.9, t1=21.8))]
 
     # the desk inside the open doll: the key, the seal, the kernel
     desk = kit.actor("desk", (0, 0, .97)); kit.lathe("dd", [(1e-4, 0), (.74, 0), (.76, .012), (.74, .025), (1e-4, .025)], desk.e, [M.FELT], n=64); kit.ring("dr", .755, .014, desk.e, M.GOLD, (0, 0, .012))
@@ -59,17 +65,14 @@ def build(k):
     arrive = P(a, V((-.01, .12, 1.52)), [u], t0=row.hero[0], t1=22.8)
     tags = []
     for i, (ask, got) in enumerate(TAGS):
-        r = kit.actor(f"tag{i}"); r.e.rotation_mode = "QUATERNION"; w = .34 + .088 * len(f"{ask}: {got}"); r.wide = w
-        kit.box("tb", w, .36, .02, r.e, M.CREAM, (0, 0, 0), .008); kit.box("tg", w + .05, .41, .014, r.e, M.GOLD, (0, 0, -.004), .008)
-        tags.append((r, [kit.hidden(kit.text(s, .25, r.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)) for s in (ask, f"{ask}: {got}")]))
-    wait = kit.actor("wait", (-3.9, -2.6, 1.86), lsize=.17, plate_at=(.62, 0, -.06), tilt=.3); wait.make_plate(-1e9, "waits"); kit.ring("wo", .17, .012, wait.e, M.DARKG, (0, 0, 0), (math.pi / 2, 0, 0)); g = wait.hand = kit.empty("wg", wait.e)
-    for i in range(5): kit.ball("wp", .034 - i * .005, g, M.GLOWG, (math.sin(-i * .36) * .17, -.02, math.cos(-i * .36) * .17))
-
+        r = kit.actor(f"tag{i}"); r.e.rotation_mode = "QUATERNION"; w = 2.3
+        kit.box("tb", w, .48, .02, r.e, M.CREAM, (0, 0, 0), .008); kit.box("tg", w + .05, .53, .014, r.e, M.GOLD, (0, 0, -.004), .008)
+        tags.append((r, [kit.hidden(kit.text(s, .34, r.e, M.INK, (0, -.005, .022), (0, 0, 0), depth=.003)) for s in (ask, f"{ask}: {got}")]))
     # the place on phone B where the card has to be, and the way that the push did not go
     f = kit.phone("B"); slot = kit.hidden(kit.empty("slot", f.e)); slot.location = (0, -.066, .66); pulse = M.mat("slotm", (0, 0, 0), emit=(1, .12, .04), es=3)
     for x, z, w, h in ((0, .135, .22, .014), (0, -.135, .22, .014), (-.103, 0, .014, .27), (.103, 0, .014, .27)): kit.box("sl", w, .006, h, slot, pulse, (x, 0, z - h / 2), 0)
     way = kit.paths.Path(V(GATE), kit.port("phoneB")); dots = [kit.hidden(kit.ball("dot", .024, kit.RIG, pulse, way.at(i / 8))) for i in range(1, 8)]
-    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .18, (0, -.24, 0), .35, "phoneB_wait")))
+    P0 = [p for p in row.plates if p.obj == "phoneB"]; said = (P0[0].t, P0[1].t, kit.hidden(kit.plate(f.e, P0[0].text, .28, (0, -.24, 0), .35, "phoneB_wait")))
     shade = [Shade(kit), Shade(kit, .7, "NUM1")]; plan(row)
 
 
@@ -116,7 +119,9 @@ def pose(t):
         on = show if i == 0 else kit.span(t, 16.9, 22.4, .5, .5) * (i == 1) + kit.span(t, 41.5, 57.6, .5, .8)
         if on > .01: d = cam - at; w.put(s=on); w.look(math.atan2(d.x, -d.y))
     if 12 < t < 22.6: x = kit.outb(sg(t, 12.1, 12.9)) * (1 - kit.inc(sg(t, 21.9, 22.5))); lam.put(lam.loc + V((0, 0, 2.6 * (1 - x))))
-    if 12 < t < 22: callers(t)
+    if 2 < t < 6: kit.obj("c_base").put()
+    if 12 < t < 22: callers(t); x = kit.inc(sg(t, 21.0, 21.4)); kit.obj("other_games").put(s=1 - x, show=t > 16.9 and x < .99)
+    if 43 < t < 47: x = kit.inc(sg(t, 46.0, 46.4)); kit.obj("dropped").put(s=1 - x, show=x < .99)
     if 21.9 < t < 42.3: hero_move(t)
     if 41.9 < t < 58: full_load(t)
 
@@ -139,6 +144,11 @@ def scenery(t):
         for n, c in CLAP.items():
             s = SLIDE.get(n); x = kit.smer(sg(t, s, s + .8)) if s else 1.0
             b.flat(n, slide=x, sway=.16 * kit.ring_down(t - c, 11, 4) * (t < c + 2.5), show=t >= c, track=kit.sm(sg(t, s - .4, s)) if s else 1)
+    x = kit.outb(sg(t, 8.9, 9.3)) * (1 - kit.inc(sg(t, 12.0, 12.4)))               # the addresses show with the caption that names them
+    for o in names:
+        o.scale = (max(1.5 * x, 1e-3),) * 3
+        if o.type == "FONT": o.location = (0, -.13, .235)
+        kit.vis(o, t >= CLAP["realtime"] and x > .01)
     url, dyn, gate = kit.cloud("url"), kit.cloud("dynamodb"), kit.cloud("gateway")
     url.rise(t, 2.9) if t < 5 else url.put()
     dyn.rise(t, 5.0) if t < 7 else dyn.put()
@@ -186,11 +196,12 @@ def hero_move(t):
         tr.draw(t, fade)
         if t <= tr.t0: continue
         back = t >= (tr.t0 + tr.t1) / 2; kit.vis(q[0], not back); kit.vis(q[1], back); p = tr.at(t)
-        end = V((-3.55 + r.wide / 2, .18 - i * .45, .13)); x = sm(sg(t, tr.t1, tr.t1 + .45)); out = 1 - kit.inc(sg(t, 41.3, 41.8))
-        p = p + V((0, -.95, 0)) * abs(1 - 2 * sg(t, tr.t0, tr.t1))                     # a slip passes in front of the doll
-        if t < tr.t1: kit.face(r, p + V((0, 0, .16)), (0, 0, 0), .95 * kit.outb(sg(t, tr.t0, tr.t0 + .2)))
+        # All slips lie on one pile, so that only the last answer shows.
+        end = V((-2.05, -.2, .10 + .03 * i)); x = sm(sg(t, tr.t1, tr.t1 + .45)); out = 1 - kit.inc(sg(t, 41.3, 41.8))
+        p = p + V((.9, -.8, -.2)) * abs(1 - 2 * sg(t, tr.t0, tr.t1))                     # a slip passes beside the doll
+        if t < tr.t1: kit.face(r, p + V((0, 0, .16)), (0, 0, 0), .70 * kit.outb(sg(t, tr.t0, tr.t0 + .2)))
         else:
-            r.put(p.lerp(end, x) + V((0, 0, .5 * 4 * x * (1 - x))), s=.95 * out, show=out > .01); r.e.rotation_quaternion = kit.Euler((lerp(.9, .5, x), 0, lerp(0, .05 * (-1) ** i, x))).to_quaternion()
+            r.put(p.lerp(end, x) + V((0, -.7, .5)) * (4 * x * (1 - x)), s=lerp(.70, 1, x) * out, show=out > .01); r.e.rotation_quaternion = kit.Euler((lerp(.9, .5, x), 0, lerp(0, .06, x))).to_quaternion()
     # the pushes: through the gateway to a phone
     turn = 0
     for tr, b, to in posts:
@@ -198,9 +209,6 @@ def hero_move(t):
         line(tr, t, u, fade); turn += kit.outb(sg(t, mid - .12, mid + .38))
         if tr.t0 < t < tr.t1: kit.face(b, tr.path.at(u), (0, 0, 0), .8 * kit.outb(sg(t, tr.t0, tr.t0 + .25)) * (1 - kit.inc(sg(t, tr.t1 - .34, tr.t1 - .1))))
     kit.cloud("gateway").gate(turn)
-    # Player A waits: it shows with the caption that says so
-    x = kit.span(t, 34.3, answer.t1, .3, .25)
-    if x > .01: wait.put(s=1.35 * x); wait.hand.rotation_euler = (0, t * 3.2, 0)
 
 
 def crossed(b, on):

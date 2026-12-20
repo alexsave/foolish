@@ -18,15 +18,15 @@ MEET = {"A": V((-.78, -.6, 0)), "B": V((.78, -.6, 0))}      # at the end the two
 NEAR = 3.15                                          # the phones stand at this x in the first shot, and then make place for the row of wheels
 YAW = {"A": math.radians(13), "B": math.radians(-13)}
 N = len(game.WHEELS)
-PITCH, THICK, R = .092, .032, .37                   # the row of wheels: the space between two wheels shows the parts of the next one
-TURN = math.radians(34)                             # the row stands at this angle, its first wheel toward the viewer; it turns square when the number comes out
+PITCH, THICK, R = .108, .026, .37                   # the row of wheels: the space between two wheels shows the parts of the next one
+TURN = math.radians(50)                             # the row stands at this angle, its first wheel toward the viewer; it turns square when the number comes out
 SHUT = .0070                                        # the pitch of the wheels when the row is shut: all 81 make one drum
 LAID, AXIS = V((0, -1.4, 0)), .60                    # the place of the row, and the height of its axle
 LINE = math.radians(62)                             # the line of the choices: this turn from the top toward the viewer, so it looks at the camera
 DIAL, DIAL_S = V((-.02, -1.4, 1.22)), 1.84           # the wheel of move 10 alone, with its face to the viewer
 MENU = V((-2.10, -1.25, 1.78))                      # the first sign of the list
 STEP = .37
-MINI, MINI_S = V((2.60, -1.35, 0)), .27             # the row again, in front of phone B
+MINI, MINI_S = V((2.60, -1.35, 0)), .23             # the row again, in front of phone B
 BLOCKS = 2.42                                        # the scale of the byte blocks
 BUBBLE, BIG = V((0, -1.2, 1.34)), 1.16
 
@@ -51,14 +51,16 @@ def middle(i):
     return (a + w / 2) / n * TAU
 
 
-def wheel_mesh(name, n, parts, gap=.030):
-    """A wheel with its axis on x. n notches; parts = [(first notch, notches, slot)]. Each part is one raised piece of the rim and of both faces, over a dark core."""
+def wheel_mesh(name, n, parts, gap=.030, rim=None):
+    """A wheel with its axis on x. n notches; parts = [(first notch, notches, slot)]. Each part is one raised piece of the rim and of both faces, over a dark core.
+    rim = (first notch, notches, slot): a band that stands out of the edge over one part."""
     P, F, M = [], [], []
     h, c = THICK / 2, .010
     prof = [(-h, R * .30), (-h, R - c), (-h + c, R), (h - c, R), (h, R - c), (h, R * .30)]
     at = lambda x, r, a: (x, -r * math.sin(a), r * math.cos(a))
     k = max(2, math.ceil(72 / n))
-    for first, count, slot in parts:
+    band = [(-h * .6, R - .004), (-h * .6, R + .024), (h * .6, R + .024), (h * .6, R - .004)]        # the gold rim over the played part
+    for first, count, slot, prof in [(a, b, c, prof) for a, b, c in parts] + ([(rim[0], rim[1], rim[2], band)] if rim else []):
         for j in (first,):          # one part is one piece: the gap is only between two parts
             a0, a1 = (j + .5 * gap * min(n, 8) / 8) / n * TAU, (j + count - .5 * gap * min(n, 8) / 8) / n * TAU
             k = max(2, math.ceil(72 * count / n)); b = len(P); L = len(prof)
@@ -155,15 +157,15 @@ def build(k):
 
     # ---- the row: 81 wheels on one axle between two posts; the gold part of a wheel is the choice of its move
     row = kit.hidden(kit.empty("row", kit.RIG)); kit.name("wheels", row); wide = home(N - 1) + .16
-    choice = m.mat("choice", (1, .58, .13), 1, .22, emit=(1, .46, .07), es=.30)         # gold is the choice; the other parts have the colours of the list of move 10
-    colours = [choice, m.mat("part red", (.52, .012, .006), 0, .3, .6), m.mat("part blue", (.012, .10, .50), 0, .3, .6), m.mat("part cream", (.86, .72, .46), 0, .45, .3)]
+    choice = m.mat("choice", (1, .58, .13), 1, .22, emit=(1, .46, .07), es=.25)         # a gold rim marks the played part; a part has the colour of its place in the list
+    colours = [m.mat("part green", (.03, .30, .10), 0, .3, .6), m.mat("part red", (.52, .012, .006), 0, .3, .6), m.mat("part blue", (.012, .10, .50), 0, .3, .6), m.mat("part cream", (.86, .72, .46), 0, .45, .3)]
     wheels = []
     for i in range(N):
-        chosen = game.WHEELS[i][0] - 1; parts = []; at = k = 0
+        chosen = game.WHEELS[i][0] - 1; parts = []; at = 0
         for j, w in enumerate(game.PARTS[i]):
-            if j != chosen: k += 1
-            slot = 1 if j == chosen else 2 + (k - 1) % 3; parts.append((at, w, slot)); at += w
-        wheels.append(mesh.obj(f"wheel {i + 1}", wheel_mesh(f"wheel {i + 1}", at, parts), row, [m.INK, *colours], (home(i), 0, AXIS)))
+            if j == chosen: rim = (at, w, 5)
+            parts.append((at, w, 1 + j % 4)); at += w
+        wheels.append(mesh.obj(f"wheel {i + 1}", wheel_mesh(f"wheel {i + 1}", at, parts, rim=rim), row, [m.INK, *colours, choice], (home(i), 0, AXIS)))
     w10 = wheels[9]
     o = kit.lathe("axle", [(.014, -wide), (.014, wide)], row, [m.GOLD], n=16); o.rotation_euler = (0, math.pi / 2, 0); o.location = (0, 0, AXIS)
     posts = []
@@ -175,7 +177,7 @@ def build(k):
     # ---- the wheel of move 10 alone, with a colour for each of its four parts
     dial = kit.hidden(kit.empty("wheel10", kit.RIG)); dial.rotation_mode = "QUATERNION"; kit.name("wheel10", dial); pieces = []; s = 0
     for j, (words, w) in enumerate(game.MENU_10):
-        p = mesh.obj("part", wheel_mesh(f"part {j}", 8, [(s, w, 1)], gap=.045), dial, [m.INK, colours[j]]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
+        p = mesh.obj("part", wheel_mesh(f"part {j}", 8, [(s, w, 1)], gap=.045, rim=(s, w, 2) if j == 0 else None), dial, [m.INK, colours[j], choice]); pieces.append((p, (s + w / 2) / 8 * TAU)); s += w
     pointer = kit.hidden(kit.empty("pointer", kit.RIG)); o = kit.lathe("pt", [(1e-4, 0), (.085, .19), (.085, .22), (1e-4, .22)], pointer, [m.GLOW], n=4, smooth=False); o.scale = (1, .45, 1); kit.name("pointer", pointer)
 
     # ---- the list that the kernel sends up
@@ -189,10 +191,10 @@ def build(k):
     n = len(game.NUMBER) // 2; strip = kit.hidden(kit.empty("number", kit.RIG)); kit.name("number", strip); strip.location = LAID + V((0, 0, AXIS)); strip.rotation_euler = (math.pi / 2 - math.radians(24), 0, 0)
     paint = m.mat("digit", (1, .78, .40), .1, .4, emit=(1, .62, .20), es=1.3); wide2 = home(N - 1) * 2
     digits = []; cell = wide2 / n
-    plate = kit.empty("strip", strip); plate.location = (-wide2 / 2 - .05, 0, 0); kit.box("sb", wide2 + .10, .88, .03, plate, m.mat("strip", (.010, .008, .008), 0, .75), (wide2 / 2 + .05, 0, -.05), .012); kit.box("sc", wide2 + .16, .94, .03, plate, m.GOLD, (wide2 / 2 + .05, 0, -.065), .012); strip_plate = plate
+    plate = kit.empty("strip", strip); plate.location = (-wide2 / 2 - .05, 0, 0); kit.box("sb", wide2 + .10, .97, .03, plate, m.mat("strip", (.010, .008, .008), 0, .75), (wide2 / 2 + .05, 0, -.05), .012); kit.box("sc", wide2 + .16, 1.03, .03, plate, m.GOLD, (wide2 / 2 + .05, 0, -.065), .012); strip_plate = plate
     for j in range(n):
         x = (j + .5 - n / 2) * cell; g = kit.hidden(kit.empty("digit", strip)); g.location = (x, 0, 0)
-        for l in (0, 1): kit.text(game.NUMBER[j + l * n], .335, g, paint, (0, .20 - .40 * l, -.012), (0, 0, 0), depth=.006)
+        for l in (0, 1): kit.text(game.NUMBER[j + l * n], .37, g, paint, (0, .22 - .44 * l, -.012), (0, 0, 0), depth=.006)
         digits.append((g, x))
 
     # ---- one brass block for each byte: the 38 of the number, and 84 for header and names
@@ -259,7 +261,7 @@ def again(t, v):
 def pose(t):
     sm, seg, smer, outb, lerp, bump = kit.sm, kit.seg, kit.smer, kit.outb, kit.lerp, kit.bump
     spot = kit.span(t, 23.6, 37.6, 1.6, 1.2)          # the light goes down around the row of wheels and the number
-    kit.stage(t, gain=lerp(.8, .4, spot), light=dict(key=lerp(.95, 1.05, spot), rim=lerp(.9, .6, spot), cool=lerp(.8, .5, spot), fill=lerp(1.15, .8, spot), sheen=lerp(1, .25, spot)))
+    kit.stage(t, dust=False, gain=lerp(.8, .4, spot), light=dict(key=lerp(.95, 1.05, spot), rim=lerp(.9, .6, spot), cool=lerp(.8, .5, spot), fill=lerp(1.15, .8, spot), sheen=lerp(1, .25, spot)))
     az, el, dist, target, mm = kit.keyed(t); near = kit.span(t, 8.0, 41.0, 1.2, 1.2); kit.look(az, el, dist, target, mm, None, lerp(.55, .30, near))
     A, B = phone["A"], phone["B"]
 
@@ -267,7 +269,7 @@ def pose(t):
     u = smer(seg(t, mk["meet"], mk["meet"] + 1.5))
     apart = smer(seg(t, 7.6, 9.2))
     for w, p in phone.items():
-        q = SPOT[w].copy(); q.x *= lerp(NEAR / abs(q.x), 1, apart); q.x *= 1 + .55 * kit.span(t, 23.4, 41.4, 1.8, 1.8); p.put(q.lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
+        q = SPOT[w].copy(); q.x *= lerp(NEAR / abs(q.x), 1, apart); q.x *= 1 + 1.2 * kit.span(t, 23.4, 42.4, 1.8, 1.2); p.put(q.lerp(MEET[w], u), YAW[w] * (1 - .55 * u), .10 * bump(u))
     if t < mk["ace_down"] + .1: A.show(9, hide="AH" if t >= mk["ace_up"] else None)
     elif t < 28.0: A.show(10)
     else: A.show(N)

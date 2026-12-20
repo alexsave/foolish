@@ -34,14 +34,15 @@ SLOW = 10.0                                                 # IoT Core turns onc
 
 
 def build(k):
-    global kit, shade, prog, outline, gw, iot, stamp, wheel, dyn, hero, slips, tiles, dials
+    global kit, shade, prog, outline, gw, iot, stamp, wheel, dyn, hero, slips, tiles, dials, names
     global rails, lane_actor, rail_paths, rail_curves, threads, chips, pawns, pawn_path, flights, hop_trip, strip
     kit = k
     from kit import cloud, paths, mats
     M = mats
     prog = cloud.Program(kit.doll(9))
     gw, iot, stamp, wheel, dyn = (kit.cloud(n) for n in ("gateway", "iot", "stamp", "wheel", "dynamodb"))
-    kit.cloud("url"); kit.cloud("boards"); outline = kit.cloud("outline")
+    kit.cloud("url"); outline = kit.cloud("outline"); iot.lsize = .28
+    names = [o for f in kit.cloud("boards").flats.values() for o in f.children if o.name.startswith("ad") or o.type == "FONT"]          # the old addresses on the fronts: S12 named them
     hero = kit.hero(); shade = [Shade(kit), Shade(kit, .7, "NUM1")]
 
     # --- the two cases that still need the transaction, each a slip with its words
@@ -66,9 +67,9 @@ def build(k):
     rm = M.mat("rail wire", (1, .66, .26), 1, .12, emit=(1, .5, .1), es=.5)
     for ln, (a, b, lift) in ends.items():
         p = rail_paths[ln] = paths.Path(kit.Vector(a), kit.Vector(b), lift=lift); top = p.at(.5)
-        lane_actor[ln] = kit.actor("lane_" + ln.lower(), (0, 0, 0), parent=rails.e, centre=tuple(top), lsize=.22, tilt=.3, plate_at=(top.x + (.0 if ln != "S" else .3), top.y - .12, top.z + (.3 if ln != "S" else -.28)))
+        lane_actor[ln] = kit.actor("lane_" + ln.lower(), (0, 0, 0), parent=rails.e, centre=tuple(top), lsize=.30, tilt=.3, plate_at=(top.x + (.0 if ln != "S" else .3), top.y - .12, top.z + (.3 if ln != "S" else -.28)))
         rail_curves[ln] = tube(p, rails.e, rm, .035)
-    kit.actor("pawns", (2.6, -2.95, 0), lsize=.22, tilt=.3, plate_at=(0, -.36, .02))
+    kit.actor("pawns", (2.6, -2.95, 0), lsize=.28, tilt=.3, plate_at=(0, -.36, .02))
     # the threads of the two phones to IoT Core: the connection that stays open
     threads = {w: kit.trip("phone" + w, "iot", back=False, color="blue", t0=13.4 + .3 * (w == "B"), t1=14.5 + .3 * (w == "B")) for w in "AB"}
     pawns = []
@@ -105,8 +106,8 @@ def build(k):
         kit.box("tr", .205, .165, .014, e, M.GOLD, (0, 0, 0), .004); kit.box("tt", .17, .13, .03, e, m, (0, 0, .014), .008)
         strip.append(e); dials.append(M.dial(m))
     a_mid = strip[11].location; g_mid = strip[2].location
-    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.19, tilt=.3, plate_at=(0, -.62, .30))
-    kit.actor("program", (g_mid.x, g_mid.y, 0), centre=(0, 0, 0), lsize=.19, tilt=.3, plate_at=(0, -.62, .30))
+    kit.actor("way_in", (a_mid.x, a_mid.y, 0), centre=(0, 0, 0), lsize=.21, tilt=.3, plate_at=(0, -.80, .05))
+    kit.actor("program", (g_mid.x, g_mid.y, 0), centre=(0, 0, 0), lsize=.21, tilt=.3, plate_at=(0, -.80, .05))
 
 
 def tube(path, parent, m, width):
@@ -170,6 +171,8 @@ def pose(t):
     kit.stage(t, past=FREE if t > 5 else True, **prog.at(t, CALLS))
     kit.dress(9, skip=["iot", "stamp"])
     v = kit.keyed(t, KEYS); kit.look(*v); [x.pose(t, v[4]) for x in shade]
+    x = outb(seg(t, 42.6, 43.2))                                             # S14 starts with the addresses on the fronts
+    for o in names: o.scale = (max(x, 1e-3),) * 3; kit.vis(o, x > .01)
     gw.rise(t, -9.0, 12.0)
     stamp.rise(t, 2.2)
     on_iot = iot.rise(t, 12.3)

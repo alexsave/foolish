@@ -78,7 +78,7 @@ OBJECTS = {
     "output_state": "the state block", "output_a": "seat A's board", "output_b": "seat B's board", "output_push": "the push chip",
     # layout C, the call
     "url": "the Function URL ring", "dynamodb": "DynamoDB, the hexagon stack", "gateway": "API Gateway, the turnstile",
-    "iot": "IoT Core, the ringed ball", "boards": "the flat fronts of the town", "outline": "the gold outline of the absent doll",
+    "iot": "IoT Core, the ringed ball", "boards": "the flat fronts of the town", "other_games": "the cards from other games", "dropped": "the dropped pushes", "c_base": "the program of M8", "outline": "the gold outline of the absent doll",
     "doll2": "the second copy of the doll", "wheel": "the vault wheel", "stamp": "the hand stamp", "rails": "the three lanes", "lane_a": "Player A's lane",
     "lane_b": "Player B's lane", "lane_s": "the spectators' lane", "pawns": "the spectators",
     "tiles": "the strip of 19 tiles", "way_in": "the 14 amber tiles", "program": "the 5 gold tiles",
@@ -89,7 +89,7 @@ OBJECTS = {
     "tape": "the journal", "flusher": "the journal flusher", "shelf": "the shelf of game tables", "frame": "the framed full board",
     "chip": "the move chip", "keys": "the two board check keys", "phone_seed": "the kernel inside phone B", "post0": "the post CPU 0",
     "post1": "the post CPU 1", "collar": "the CRC-32C collar", "pile": "the frames on the floor", "tablet": "Player B's dashboard",
-    "stopwatch": "the stopwatch on the loop ring", "other_games": "the cards from other games", "chip2": "the push of the next move",
+    "stopwatch": "the stopwatch on the loop ring", "chip2": "the push of the next move",
     # the room and the end
     "phone_glass": "the phone with the glass back", "cloudfront": "the lacquer gate", "road": "the road", "room": "the round room",
     "job_worker": "the job worker", "chest": "the chest S3", "station1": "the door station", "station2": "the mirror",
@@ -826,8 +826,10 @@ s.key(60.6, LEFT_T)
 s.key(64.0, HANDOVER)
 s.head()
 s.text("NOTE", 1.8, 63.4, "Shown with one patch. As shipped, it stalled at full load.", colour="cream")
-for t, obj, words in ((2.4, "doll", "c_base: one C program"), (4.0, "url", "Function URL"), (5.6, "dynamodb", "DynamoDB: the game, one item"),
-                      (7.0, "gateway", "API Gateway: the push"), (8.0, "boards", "{F75}"), (12.6, "outline", "AWS Lambda")):
+# At most three signs show at a time; an empty text takes a sign away.
+for t, obj, words in ((2.4, "c_base", "c_base: one C program"), (5.2, "c_base", ""), (3.6, "url", "Function URL"), (6.6, "url", ""), (5.6, "dynamodb", "DynamoDB: the game, one item"), (8.4, "dynamodb", ""),
+                      (6.8, "gateway", "API Gateway: the push"), (8.8, "gateway", ""), (12.6, "outline", "AWS Lambda"), (16.8, "outline", ""), (17.0, "other_games", "moves from other games"),
+                      (26.2, "dynamodb", "DynamoDB: the game, one item"), (34.2, "dynamodb", ""), (34.3, "gateway", "API Gateway: the push"), (43.6, "dropped", "pushes for other games")):
     s.plate(t, obj, words)
 s.cap(2.0, "M8 moves from Supabase to AWS. One C program does all four jobs.")
 s.cap(6.8, "It keeps the old addresses, so the apps change one URL and one key.")
@@ -841,9 +843,10 @@ s.cap(42.2, "As shipped, the gateway passes {F38.rate:n} calls a second and drop
 s.cap(46.8, "In the test, a seat that misses its push waits for it. At full load the games stop.")
 s.cap(52.2, "This row raises that one limit. Human pace holds now: {F18.pace:n} of {F01:n} moves a second.")
 s.plate(42.4, "gateway", "{F38.rate}")
-s.plate(47.0, "phoneB", "waits for a push that was dropped")
+s.plate(47.0, "phoneB", "waits: its push was dropped")
 s.plate(53.4, "phoneB", "")          # the push arrived: the plate goes
 s.plate(52.4, "gateway", "{F38.fix}")
+s.plate(58.0, "gateway", "")
 s.plate(20.0, "seed", "the kernel: the rules in C")
 s.marks = {"first_call": 13.6, "two_calls": 18.0, "wheel_turns": 28.0, "jam": 43.4, "stand_still": 47.0, "limit_up": 52.4, "necklace": 60.5}
 s.hero = (22.0, 41.0)
@@ -893,8 +896,8 @@ s.plate(3.4, "stamp", "one write: {F79.write}")
 s.plate(6.9, "wheel", "transaction: {F79.txn_lo:n} to {F79.txn_hi}")
 s.cap(12.2, "The answer leaves first.")
 s.cap(15.4, "Then {B9.amber:n} publishes go out together, on one lane for each user.")
-for t, obj, words in ((13.0, "iot", "IoT Core, {F78}"), (14.0, "lane_a", "lane A"), (14.2, "lane_b", "lane B"), (14.4, "lane_s", "spectators' lane"), (14.4, "pawns", "spectators"),
-                      (15.0, "phoneA", "{F78} over a WebSocket"), (15.0, "phoneB", "{F78} over a WebSocket")):
+# At most three signs show at a time; an empty text takes a sign away.
+for t, obj, words in ((12.0, "stamp", ""), (12.0, "wheel", ""), (13.0, "iot", "IoT Core, {F78}"), (15.3, "iot", ""), (15.4, "lane_a", "lane A"), (15.5, "lane_b", "lane B"), (15.6, "pawns", "spectators")):
     s.plate(t, obj, words)
 s.cap(22.2, "One trip, then the answer. The mover does not wait for the pushes.")
 s.hero = (22.0, 27.0)
@@ -910,7 +913,7 @@ s.text("NOTE", 34.4, 38.0, "At full load: {F19.crank}. The test's own ceiling is
 s.cap(30.2, "The program works for {F39.program}. About {F39.entry} goes to reaching Lambda.")
 s.plate(31.4, "way_in", "reaching Lambda: about {F39.entry}")
 s.plate(33.0, "program", "the program: {F39.program}")
-s.cap(42.2, "The next build does not use Lambda.")
+s.cap(43.3, "The next build does not use Lambda.")
 s.marks = {"stamp_down": 4.8, "chips_leave": 17.0, "tiles_amber": facts.F["F39.entry"].value,
            "tiles_gold": round(facts.F["F39.program"].value), "necklace": 40.5}
 s.studs = {"CHECK": 22.8, "PLAY": 24.0, "KEEP": 25.8, "TELL": 28.6}
@@ -1160,12 +1163,12 @@ s.key(9.4, (-5, 9, 8.2, (-2.2, -0.9, 1.15), 45))
 s.key(18.9, (-5, 9, 7.9, (-2.2, -0.9, 1.15), 45))
 s.key(20.4, (-3, 8, 5.8, (-1.0, -1.4, 1.2), 45))
 s.key(23.4, (-3, 8, 5.7, (-1.0, -1.4, 1.2), 45))
-s.key(24.9, (0, 24, 9.3, (-0.45, -1.4, 0.7), 40))
-s.key(30.8, (0, 24, 9.1, (-0.45, -1.4, 0.7), 40))
-s.key(32.5, (0, 24, 9.0, (0, -1.4, 0.98), 40))
-s.key(37.4, (0, 24, 8.9, (0, -1.4, 0.98), 40))
-s.key(39.0, (0, 18, 9.0, (0, -1.4, 1.08), 40))
-s.key(41.4, (0, 18, 8.8, (0, -1.4, 1.08), 40))
+s.key(24.9, (0, 24, 11.2, (-1.0, -1.9, 0.35), 40))
+s.key(30.8, (0, 24, 11.0, (-1.0, -1.9, 0.35), 40))
+s.key(32.5, (0, 24, 10.3, (0, -1.4, 1.05), 40))
+s.key(37.4, (0, 24, 10.2, (0, -1.4, 1.05), 40))
+s.key(39.0, (0, 18, 9.6, (0, -1.4, 1.12), 40))
+s.key(41.4, (0, 18, 9.4, (0, -1.4, 1.12), 40))
 s.key(43.2, (0, 24, 10.6, (0, 0, 0.75), 32))
 s.key(45.8, (0, 24, 10.4, (0, 0, 0.75), 32))
 s.key(47.6, (8, 13, 6.7, (3.6, -0.8, 0.88), 45))
@@ -1184,7 +1187,7 @@ s.cap(15.8, "The code keeps only the choice: {F112.choice:n} of {F112.of:n}. A w
 s.plate(16.4, "wheel10", "move {F112.move:n}: choice {F112.choice:n} of {F112.of:n}")
 s.cap(19.5, "The kernel gives a likely move a wider part of the wheel.")
 s.cap(23.7, "Each move of the game has a wheel. This game has {F111.moves:n}.")
-s.plate(26.0, "gold_line", "gold: the move that was played")
+s.plate(26.0, "gold_line", "gold rim: the move that was played")
 s.cap(28.2, "The wheels fold into one number of {F113.digits}. It is {F113.bytes}.")
 s.num(1, 32.6, 37.4, "{F113.bytes}", "the whole game: {F111.moves}", roll=0.4)
 s.cap(32.6, "The {F111.moves} take {F114.bits:n} of its {F113.bits}.")
