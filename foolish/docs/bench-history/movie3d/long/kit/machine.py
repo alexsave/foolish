@@ -27,11 +27,11 @@ UNIT = .80                              # one stage unit in rig units
 TOP = .05                               # the top of the disc
 RUBY = mat("ruby", hexc("#c4062a"), 0, .08, 1, emit=(1, .01, .04), es=.25)
 BLUED = mat("blued", (.03, .09, .46), 1, .22)
-PLATE = mat("mainplate", hexc("#0a1830"), .55, .34, .4)
+PLATE = mat("mainplate", hexc("#0a1a38"), .10, .62, 0)
 M = {                                   # where each part stands
     "loop": (0, -.40, TOP), "seed": (.16, .38, TOP), "drum": (-.50, .30, TOP), "press": (-.50, .30, TOP), "wal": (-.80, -.06, TOP), "door": (-.64, -.60, TOP),
     "hub": (.3125, -.6622, TOP), "punch": (.56, -.2687, TOP), "collar": (.56, -.2687, TOP), "shelf": (-.54, -.12, TOP), "post0": (0, -.40, TOP), "post1": (.62, .42, TOP),
-    "worker1": (.45, .08, TOP), "worker2": (.68, .20, TOP), "flusher": (.62, .52, TOP), "checkpointer": (-.60, -.24, TOP), "clock": (0, .18, TOP),
+    "worker1": (.45, .08, TOP), "worker2": (.68, .20, TOP), "flusher": (.62, .52, TOP), "checkpointer": (-.81, -.30, TOP), "clock": (0, .18, TOP),
 }
 REST = {11: {"checkpointer": (-.12, .70, TOP)}, 12: {"worker1": (.40, .26, TOP), "flusher": (.62, .18, TOP), "checkpointer": (.84, .30, TOP)}}
 REST[13] = REST[12]
@@ -165,7 +165,7 @@ class Drum(Actor):
     """SQLite: three platters. spin(a) turns them; .glow is a bright ring that a pose may show."""
     H = .36
     def __init__(self, st):
-        super().__init__("drum", M["drum"], (0, -.22, .3), (0, 0, .2), parent=st.e, lsize=.058, plate_at=(0, -.31, 0), tilt=.6); e = self.e; self.disks = []
+        super().__init__("drum", M["drum"], (0, -.22, .3), (0, 0, .2), parent=st.e, lsize=.062, plate_at=(.03, -.27, .03), tilt=.35); e = self.e; self.disks = []
         for i in range(3):
             g = empty("dd", e); g.location = (0, 0, i * .12); self.disks.append(g)
             lathe("dr", [(1e-4, 0), (.205, 0), (.22, .012), (.22, .088), (.205, .10), (1e-4, .10)], g, [BLUE], n=56); ring("drr", .213, .007, g, GOLD, (0, 0, .10), n=56)
@@ -263,7 +263,7 @@ class Door(Actor):
 class Hub(Actor):
     """The push hub: a bell on a wheel that meshes with the loop. ring(s) rings it, s seconds after the stroke."""
     def __init__(self, st):
-        super().__init__("hub", M["hub"], (0, -.08, .22), (0, 0, .20), parent=st.e, lsize=.062, plate_at=(.20, -.17, 0), tilt=.6); e = self.e
+        super().__init__("hub", M["hub"], (0, -.08, .22), (0, 0, .20), parent=st.e, lsize=.062, plate_at=(.12, -.18, 0), tilt=.6); e = self.e
         st.mesh("hw", N_HUB, HUB_A, GOLD, spokes=0, bore=.03, jewel=False)
         lathe("hp", [(.07, .072), (.07, .084), (.018, .10), (.016, .34), (1e-4, .34)], e, [STEEL], (0, .0, 0), 28); g = self.bell = empty("hb", e); g.location = (0, 0, .335)
         lathe("hbl", props.smooth_prof([(.112, -.205), (.094, -.18), (.072, -.11), (.055, -.04), (.018, -.004), (1e-4, 0)], 3), g, [GOLD], n=48); ring("hbr", .107, .006, g, RED, (0, 0, -.196), n=48); ball("hbt", .020, g, RUBY, (0, 0, .012))
@@ -413,6 +413,10 @@ def on_stage(st, key, a):
     a.e.parent = a.parent = st.e; a.loc = Vector(M[key]); a.e.location = a.loc; a.plate_at, a.tilt, a.lsize = (0, -.155, 0), .6, .058; return a
 
 
+def seed(st):
+    a = on_stage(st, "seed", props.Seed()); a.plate_at = (0, -.25, 0); return a
+
+
 def hop(a, t, stops, z=.085, stride=.16, look=None):
     """Walks a figure: stops = [(time, x, y)], in stage units. It stands before the first and after the last time, and between two equal places.
     It makes small jumps with a squash at each landing and turns to its way. look is the yaw at rest. Returns where its hands are, in rig units."""
@@ -437,7 +441,7 @@ def hands(a, up=.43):
 MADE = {}
 FIG = {"worker1": ("request", 0), "worker2": ("request", 1), "flusher": ("flusher", 0), "checkpointer": ("checkpointer", 0)}
 MAKERS = dict(loop=Loop, drum=Drum, press=Press, wal=Wal, door=Door, hub=Hub, punch=Punch, shelf=Shelf, collar=Collar, clock=Clock,
-              post0=lambda st: Post(st, 0), post1=lambda st: Post(st, 1), seed=lambda st: on_stage(st, "seed", props.Seed()), stage=None, tape=None, **{k: None for k in FIG})
+              post0=lambda st: Post(st, 0), post1=lambda st: Post(st, 1), seed=lambda st: seed(st), stage=None, tape=None, **{k: None for k in FIG})
 
 
 def get(name):
