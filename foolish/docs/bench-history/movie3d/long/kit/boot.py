@@ -26,7 +26,7 @@ FPS = 60
 # rough judges story and layout only: lite=True removes shadows, traced light, fast GI, dither, bloom and the edge filter (PERF.md "Rough").
 PRESETS = {
     "rough": dict(scale=50, samples=1, shadow=.25, smooth=False, jpeg=80, lite=True),
-    "rough2": dict(scale=50, samples=1, shadow=.125, smooth=False, jpeg=80, cheap=True),
+    "rough2": dict(scale=50, samples=1, shadow=.25, smooth=False, jpeg=80, cheap=True),
     "prelim": dict(scale=50, samples=1, shadow=.25, smooth=True, jpeg=92),
     "fast": dict(scale=100, samples=4, shadow=.5, smooth=False, jpeg=98),
     "full": dict(scale=100, samples=12, shadow=1.0, smooth=False, jpeg=0),
@@ -59,7 +59,8 @@ def settings(samples=None, alpha=False):
         e.use_raytracing = False; e.use_fast_gi = False; r.dither_intensity = 0; e.shadow_step_count = 1      # a 128 MB pool made the shadow answer wait 35% of the frame: the 512 of settings() stays
         for l in bpy.data.lights:
             if l.name != "key": l.use_shadow = False
-            else: l.use_shadow_jitter = False; l.shadow_maximum_resolution = .02
+            else: l.use_shadow_jitter = False         # shadow scale .125 and a 2 cm shadow texel gave speckles on the doll faces
+        e.light_threshold = .1; e.use_volumetric_shadows = False; e.volumetric_tile_size = "16"; e.volumetric_samples = 16
     g = bpy.data.node_groups.new("comp", "CompositorNodeTree"); g.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); scene.compositing_node_group = g
     rl, gl, out = g.nodes.new("CompositorNodeRLayers"), g.nodes.new("CompositorNodeGlare"), g.nodes.new("NodeGroupOutput")
     for nm, val in (("Type", "Bloom"), ("Quality", "Low" if PRESET.get("cheap") else "Medium"), ("Threshold", 1.6), ("Strength", .28), ("Size", .5)):
