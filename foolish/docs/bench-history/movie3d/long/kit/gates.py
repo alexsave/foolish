@@ -11,6 +11,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from . import boot, cam, mesh, paths, props, state, zones
+from .rng import nrng
 
 FRAME = (-8, -4.5, 8, 4.5)
 SEEN, INSIDE = .60, .80                 # G3: this part of the object is not covered, this part of its box is in the action area
@@ -25,6 +26,9 @@ def cut(a, b): return (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[
 def crosses(a, b): return area(cut(a, b)) > TOUCH * max(1e-9, min(area(a), area(b)))
 
 
+DIRS = nrng("gate directions").normal(size=(400, 3)).astype(np.float32)
+
+
 def tree(o):
     out, todo = [], [o]
     while todo: x = todo.pop(); out.append(x); todo += x.children
@@ -36,11 +40,13 @@ def solid(o): return [x for x in tree(o) if x.type in ("MESH", "FONT", "CURVE") 
 
 _pts = {}
 def points(o):
-    """Some points of an object in its own frame: all of a small mesh, a part of a large one."""
+    """Points of an object in its own frame that give its box: all of a small mesh, the outermost ones of a large mesh.
+    (A stride through a stack of cards would meet the same corner of each card.)"""
     if o.type != "MESH": return np.array(o.bound_box)
     k = o.data.name
     if k not in _pts:
-        a = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", a); a = a.reshape(-1, 3); _pts[k] = a[::max(1, len(a) // 400)]
+        a = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", a); a = a.reshape(-1, 3)
+        _pts[k] = a[np.unique((a @ DIRS.T).argmax(0))] if len(a) > 400 else a
     return _pts[k]
 
 
@@ -267,4 +273,9 @@ def g8(f):
 def run(f, names):
     """True when every gate passes."""
     every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G8=g8)
-    return all([every[n](f) for n in names])
+    ok = True
+    for n in names:
+        ok &= every[n](f)
+        for o in bpy.data.objects:          # see_all() hides things in the viewport, and Blender does not move what is hidden there
+            if o.hide_viewport: o.hide_viewport = False
+    return ok
