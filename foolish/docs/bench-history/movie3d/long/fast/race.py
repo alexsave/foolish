@@ -16,6 +16,8 @@ import gpu
 import numpy as np
 
 W, H = 960, 540          # the size of the film; --draw 640 draws smaller and ffmpeg scales up
+# The bloom of the compositor, done by ffmpeg on the CPU: the bright parts, blurred, added back.
+GLOW = "split[a][b];[b]lutrgb=r='clip((val-170)*3,0,255)':g='clip((val-170)*3,0,255)':b='clip((val-170)*3,0,255)',gblur=sigma=9[g];[a][g]blend=all_mode=addition:all_opacity=.3"
 
 
 def log(*a): print("race:", *a, flush=True)
@@ -38,7 +40,6 @@ def main():
     t0 = time.time(); f = film.Film(sid); log(f"{sid} loaded in {time.time() - t0:.1f} s, {f.frames} frames")
     scene = bpy.context.scene; e = scene.eevee
     e.taa_samples = 1
-    if boot.flag("--shadows"): e.use_shadows = True; e.shadow_resolution_scale = .25
     win, area, space, region = view3d()
     space.overlay.show_overlays = False; space.shading.type = "RENDERED"; space.show_gizmo = False
     space.region_3d.view_perspective = "CAMERA"
@@ -48,7 +49,7 @@ def main():
     dw = boot.opt("--draw", W); dh = dw * H // W
     offs = [gpu.types.GPUOffScreen(dw, dh, format="RGBA8") for _ in range(2)]
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{dw}x{dh}", "-r", str(60 // step), "-i", "-",
-                           "-vf", f"vflip,scale={W}:{H}:flags=bicubic", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv444p", out], stdin=subprocess.PIPE)
+                           "-vf", f"vflip,scale={W}:{H}:flags=bicubic,{GLOW}", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv444p", out], stdin=subprocess.PIPE)
     obs = bpy.data.objects; nob = len(obs); hr = np.zeros(nob, bool); hv = np.zeros(nob, bool)
     tm = dict(pose=0.0, sync=0.0, draw=0.0, read=0.0, pipe=0.0); t1 = time.time(); last = None
 

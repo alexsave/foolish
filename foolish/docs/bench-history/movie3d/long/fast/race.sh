@@ -1,10 +1,10 @@
 #!/bin/bash
-# The race cut: race.sh WORKDIR [STEP]. STEP 4 draws 15 pictures a second and shows each one twice in a 30 fps film.
+# The race cut: race.sh WORKDIR [STEP]. STEP 2 is 30 fps. PRESET=rough2 adds the cheap key light shadow (140 ms against 85 a picture).
 # Main pass: fast/race.py, one Blender with a window for each scene, raw frames into one H.264 file a scene (WORKDIR/seg).
 # Lettering: hud.py at the same step into WORKDIR/h. Join: kit/join.py for the order and the dips, then one ffmpeg with WORKDIR/../score.wav.
 # A finished scene file is kept, so a stopped run continues.
 H=$(cd "$(dirname "$0")/.." && pwd); B=/Applications/Blender.app/Contents/MacOS/Blender; TEX=/Users/alex/Dev/foolish-bench-history-raw/movie3d/tex
-W=$1; STEP=${2:-4}; [ -n "$W" ] || { sed -n 2,5p "$0"; exit 1; }; mkdir -p "$W/seg" "$W/h"; W=$(cd "$W" && pwd)
+W=$1; STEP=${2:-2}; [ -n "$W" ] || { sed -n 2,5p "$0"; exit 1; }; mkdir -p "$W/seg" "$W/h"; W=$(cd "$W" && pwd)
 IDS=$(cd "$H" && python3 -c "import story; print(' '.join(s.id for s in story.SCENES))")
 TOTAL=$(cd "$H" && python3 -c "import story; print(sum(len(range(0, s.frames, $STEP)) for s in story.SCENES))")
 T0=$(date +%s)
@@ -17,7 +17,7 @@ tick() {    # WORKDIR/progress.txt: the main pass pictures so far (from the logs
 for s in $IDS; do
     [ -s "$W/seg/$s.mkv" ] && continue
     echo "main pass, scene $s" > "$PH"; tick
-    "$B" --factory-startup --window-geometry 0 0 480 300 --no-window-focus -P "$H/fast/race.py" -- "$TEX" "$W/seg/$s.part.mkv" "$s" 0 0 --step "$STEP" --preset rough > "$W/seg/$s.log" 2>&1
+    "$B" --factory-startup --window-geometry 0 0 480 300 --no-window-focus -P "$H/fast/race.py" -- "$TEX" "$W/seg/$s.part.mkv" "$s" 0 0 --step "$STEP" --preset "${PRESET:-rough}" > "$W/seg/$s.log" 2>&1
     grep -q "^race: $s done" "$W/seg/$s.log" || { echo "$s failed, see $W/seg/$s.log"; exit 1; }
     mv "$W/seg/$s.part.mkv" "$W/seg/$s.mkv"; grep "^race: $s done" "$W/seg/$s.log"
 done
