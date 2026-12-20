@@ -133,7 +133,7 @@ def build(k):
     # Where the job sign hangs while its job runs: the upper left of the frame of that camera.
     at = {}
     for job, (az, el, d) in SIGHT.items():
-        tg = kit.Vector(LOOK if job == "check" else (.10, 0, 1.22)); cam.place(tg + cam.ball(az, el, d), tg, 50 if job == "check" else 42)
+        tg = kit.Vector(LOOK if job == "check" else (.10, 0, 1.07)); cam.place(tg + cam.ball(az, el, d), tg, 50 if job == "check" else 42)
         p = cam.unscreen(-4.9, .55, d * .93) if job == "check" else cam.unscreen(-5.35, .95, d * .95)
         at[job] = (p, (0, 0, math.radians(az + (6 if job == "check" else 0))))
     # The camera goes to the right for KEEP, and the signs of KEEP and TELL go with it. The book leans back, because it stands upright.
@@ -179,7 +179,7 @@ def pose(t):
     s = kit.s; seg, sm, smer, inc, lerp, V, M = kit.seg, kit.sm, kit.smer, kit.inc, kit.lerp, kit.Vector, s.marks
     e = sm(seg(t, 0, 3.5)); base = dict(key=1, rim=1, cool=1, fill=1)
     op = smer(seg(t, 11.1, 12.7)) - smer(seg(t, 36.5, SHUT)); arc = math.sin(math.pi * op) if 0 < op < 1 else 0
-    kit.stage(t, k=0, past=False, light={k: lerp(tap.R1_LIGHT[k], base[k], e) for k in base}, top=V((0, 1.78 * op, -.98 * op + 1.75 * arc)), top_rot=kit.Euler((-.10 * op - .25 * arc, 0, 0)),
+    kit.stage(t, k=0, past=False, gain=lerp(tap.R1_GAIN, 1, sm(seg(t, 37, 41.5))), light={k: lerp(tap.R1_LIGHT[k], base[k], e) for k in base}, top=V((0, 1.78 * op, -.98 * op + 1.75 * arc)), top_rot=kit.Euler((-.10 * op - .25 * arc, 0, 0)),
               sq=1 - .05 * math.exp(-(t - SHUT) * 7) * math.cos((t - SHUT) * 18) * (SHUT < t) * (1 - sm(seg(t, 38.4, 39.2))))
     gone = inc(seg(t, .6, 4.6))
     if gone < 1: tap.row_of_dolls(kit, gone)
@@ -260,6 +260,6 @@ def keys():
     """The keys of story.py at both ends; between them the camera goes to what moves."""
     K = kit.s.keys; V = kit.Vector; c, p = SIGHT["check"], SIGHT["play"]
     b, a = (kit.phone(w).loc + V((0, 0, .53)) for w in "BA"); b = b + V((-.40, 0, 0)); a = a + V((.40, 0, 0))
-    return [tuple(K[0]), (3.4, -2, 9, 7.2, (0, 0, 1.62), 40), (6.0, *c, LOOK, 50), (10.2, *c, LOOK, 50), (12.8, *p, (.10, 0, 1.22), 42), (18.6, *p, (.10, 0, 1.22), 42),
-            (20.6, *p, (.34, 0, 1.22), 42), (26.1, *p, (.34, 0, 1.22), 42), (28.2, 0, 17, 9.7, (0, -.8, 1.45), 32), (30.1, -18, 12, 3.5, b, 42), (31.9, -16, 12, 3.45, b, 42),
-            (33.6, 16, 12, 3.5, a, 42), (35.7, 18, 12, 3.45, a, 42), (36.7, 11, 13, 5.3, (-1.9, -1.4, .62), 38), (38.3, 4, 13, 7.6, (0, 0, 1.64), 36), tuple(K[-1])]
+    return [tuple(K[0]), (3.4, -2, 9, 7.2, (0, 0, 1.62), 40), (6.0, *c, LOOK, 50), (10.2, *c, LOOK, 50), (12.8, *p, (.10, 0, 1.07), 42), (18.6, *p, (.10, 0, 1.07), 42),
+            (20.6, *p, (.34, 0, 1.07), 42), (26.1, *p, (.34, 0, 1.07), 42), (28.2, 0, 17, 9.7, (0, -.8, 1.45), 32), (30.1, -18, 12, 3.5, b, 42), (31.9, -16, 12, 3.45, b, 42),
+            (33.6, 16, 12, 3.5, a, 42), (35.7, 18, 12, 3.45, a, 42), (36.7, 11, 13, 5.3, (-1.9, -1.4, .62), 38), (38.3, 3, 12, 7.9, (0, 0, 1.36), 36), (39.6, 2, 12, 7.8, (0, 0, 1.38), 36), tuple(K[-1])]

@@ -11,8 +11,10 @@ SEAT, ARC = (-3.3, -4.3), [None] + [(44.5 + 38 * (1 - .88 ** j) / (1 - .88 ** 13
 HOLD = (-1.72, -3.02, 1.40)                             # here the flick ends and the slow flight starts
 R1_CARD = (.62, -2.45, 1.50)                            # the card at rest key R1
 R1_TURN = (-26, 6, .10)                                 # its azimuth, elevation and roll there
+R1_GAIN = .55                                           # the brightness of the air: the dolls stand out against a dark one
 R1_LIGHT = dict(key=.80, rim=1.0, cool=.9, fill=.7)
 HAND = ["9S", "JC", "AH", "7D", "QS", "TH"]             # the hand of player A; the ace stands in the middle
+RUN = (16.2, 18.3)                                      # the camera and the light go from M0 to M13 while the number runs
 TAP = 2.74
 BLUR = .45                                              # the depth of field at R1: the focus is on the card
 
@@ -79,7 +81,8 @@ def build(k):
     def spot(name, size, color):
         l = bpy.data.lights.new(name, "SPOT"); l.energy = 0; l.color = color; l.spot_size = size; l.spot_blend = .7; l.shadow_soft_size = .3; l.use_shadow = False
         return link(bpy.data.objects.new(name, l), kit.RIG)
-    spot0, spot13, lamp = spot("lit M0", .62, (1, .80, .55)), spot("lit M13", .30, (1, .86, .70)), spot("on the card", .75, (1, .90, .78))
+    only = bpy.data.collections.new("the cards"); [only.objects.link(o) for c in fan for o in (c.e, *c.e.children)]
+    spot0, spot13, lamp = spot("lit M0", .62, (1, .80, .55)), spot("lit M13", .30, (1, .86, .70)), spot("on the card", .75, (1, .90, .78)); lamp.light_linking.receiver_collection = only    # the dolls behind the card stay dark
 
 
 def aim(o, p, at):
@@ -104,9 +107,9 @@ def card_at(t):
     p0, _, s0 = fan_place(2, 3.1)
     if t < 4.75:
         x = kit.seg(t, 3.12, 4.75); x = 1 - (1 - x) ** 2.2; p = p0.lerp(kit.Vector(HOLD), x) + kit.Vector((0, -.22, .16)) * 4 * x * (1 - x)
-    else: p = kit.Vector(way(t, [(4.75, *HOLD), (9, -1.50, -2.98, 1.45), (14.5, -1.16, -2.92, 1.47), (19.5, -.35, -2.72, 1.52), (24, *R1_CARD)]))
+    else: p = kit.Vector(way(t, [(4.75, *HOLD), (7.6, -1.56, -3.00, 1.56), (10, -1.44, -2.97, 1.47), (13.4, -1.26, -2.88, 1.47), (15.0, -1.04, -2.42, 1.51), (16.6, -.82, -2.00, 1.40), (20, -.20, -2.15, 1.44), (24, *R1_CARD)]))
     W = math.tau
-    az, el, roll = way(t, [(3.1, 16, 6, 0), (4.9, -2, 14, -W - .14), (9, -33, -6, -W + .10), (14.5, -70, 9, -W - .06), (19.5, -44, 3, -W + .06), (24, R1_TURN[0], R1_TURN[1], R1_TURN[2] - W)])
+    az, el, roll = way(t, [(3.1, 16, 6, 0), (4.9, -2, 14, -W - .14), (7.1, -30, 2, -W + .02), (9.2, -42, -5, -W + .10), (14.5, -70, 9, -W - .06), (19.5, -44, 3, -W + .06), (24, R1_TURN[0], R1_TURN[1], R1_TURN[2] - W)])
     return p, turn(kit, az, el, roll), kit.lerp(s0, 1, kit.sm(kit.seg(t, 3.12, 4.6)))
 
 
@@ -114,12 +117,12 @@ def pose(t):
     from kit import cam
     seg, sm, lerp, V = kit.seg, kit.sm, kit.lerp, kit.Vector
     on = sm(seg(t, .30, .75))                                                   # the screen wakes
-    wake = sm(seg(t, 3.4, 6.6)); front = sm(seg(t, 19.2, 23.6))                  # the row takes its rim light; then the key light comes
-    dark = dict(key=.05 + .03 * wake, rim=.12 + 1.25 * wake, cool=.10 + 1.2 * wake, fill=.03 + .04 * wake)
-    kit.stage(t, k=0, past=[], gain=lerp(.04 + .86 * wake, 1, front), light=dict({k: lerp(dark[k], R1_LIGHT[k], front) for k in dark}, sheen=lerp(.05 + .75 * wake, 1, front)))
+    wake = sm(seg(t, 6.6, 8.0)); front = sm(seg(t, 21.0, 23.2))                  # the row comes out of the dark under the title; at the end the key light comes
+    dark = dict(key=.02 + .53 * wake, rim=.06 + 1.56 * wake, cool=.06 + 1.24 * wake, fill=.01 + .47 * wake)
+    kit.stage(t, k=0, past=[], gain=lerp(.04 + .40 * wake, R1_GAIN, front), light=dict({k: lerp(dark[k], R1_LIGHT[k], front) for k in dark}, sheen=lerp(.05 + .75 * wake, 1, front)))
     row_of_dolls(kit)
-    u = seg(t, 18.05, 18.65); d13 = kit.doll(13); hop = .34 * kit.bump(u)            # the last server jumps when its number stands
-    d13.e.location.z = hop; d13.e.scale = kit.Vector(d13.e.scale) * (1 + .12 * math.sin(math.pi * seg(t, 16.4, 17.2)))
+    u = seg(t, 18.05, 18.65); d13 = kit.doll(13); hop = .13 * kit.bump(u)            # the last server jumps when its number stands
+    d13.e.location.z = hop
 
     ph = kit.phone("A"); ph.put(); tap = math.exp(-max(0, t - TAP) * 4) * (t > TAP)
     rest = [c for c in HAND if c != "AH"]
@@ -149,17 +152,25 @@ def pose(t):
         o.location = card_at(t0)[0] + d * (.10 + .16 * kit.outc(seg(age, 0, 1.2)) + .012 * age) + V((0, 0, -.010 * age))
         kit.grow(o, g * seg(age, 0, .1) * (1 - sm(seg(age, 5 + 6 * g, 7 + 6 * g))))
 
-    c = kit.keyed(t, keys(t)); kit.look(*c, "ace" if t >= 3.12 else None, lerp(.6, BLUR, seg(t, 4, 6))); p = card_at(max(t, 3.12))[0]; eye = c[3] + cam.ball(*c[:3])
+    c = kit.keyed(t, keys(t)); kit.look(*c, sharp(t) if t >= 3.12 else None, lerp(.6, BLUR, seg(t, 4, 6))); p = card_at(max(t, 3.12))[0]; eye = c[3] + cam.ball(*c[:3])
     aim(lamp, eye + V((-.5, -.1, 1.1)), p); lamp.data.energy = (7 + 11 * sm(seg(t, 3, 6))) * on * (1 - front)
-    # The first server takes light with its number, and the last server with its own.
-    m13 = kit.doll(13).e.location.copy()
-    aim(spot0, (-2.2, -4.6, 3.6), (0, 0, 1.3)); spot0.data.energy = 620 * sm(seg(t, 14.5, 15.2)) * (1 - front)
-    aim(spot13, m13 + V((-1.2, -1.0, 1.5)), m13 + V((0, 0, .22))); spot13.data.energy = 200 * sm(seg(t, 16.4, 17.0)) * (1 - front)
+    # The first server takes light with its number. Then the light goes down the row with the camera, and stays on the last server.
+    aim(spot0, (-2.2, -4.6, 3.6), (0, 0, 1.3)); spot0.data.energy = 620 * sm(seg(t, 14.3, 15.0)) * (1 - .6 * seg(t, 16.6, 17.6)) * (1 - front)
+    u = 13 * kit.smer(seg(t, *RUN)); i = min(12, int(u)); d = [kit.doll(j) for j in (i, i + 1)]; q = d[0].e.location.lerp(d[1].e.location, u - i); g = .88 ** u
+    aim(spot13, q + V((-1.9, -1.5, 2.3)) * max(g, .42), q + V((0, 0, 1.1 * g))); spot13.data.energy = 700 * max(g, .42) ** 2 * sm(seg(t, 16.0, 16.6)) * (1 - front)
+
+
+def sharp(t):
+    """The point that is in focus: the card, M0, M13, and the card again at R1."""
+    c, m = card_at(t)[0], kit.doll(13).e.location; m = kit.Vector((m.x, m.y, .25)); seg, sm = kit.seg, kit.sm
+    return c.lerp(kit.Vector((-.3, -.7, 1.3)), sm(seg(t, 13.9, 15.0))).lerp(m, kit.smer(seg(t, *RUN))).lerp(c, sm(seg(t, 21.0, 23.0)))
 
 
 def keys(t):
-    """The camera. Until 19 s it goes with the card; the target is moved so that the text has its place."""
-    V = kit.Vector
+    """The camera. Until 14 s it goes with the card, then it shows M0 and travels down the row to M13. It passes M0 while the stage is dark, and from 6.6 to 8.4 it looks over the card,
+    so that the title stands on the dark air."""
+    V = kit.Vector; m = kit.doll(13).e.location; m = V((m.x, m.y, 0))
     p = from_phone(0, .36, .93).lerp(V(HOLD), kit.smer(kit.seg(t, 2.8, 4.75))) if t < 4.75 else card_at(t)[0]
-    return [(0, 18, 3, 1.75, p + V((0, 0, .03)), 62), (2.7, 14, 4, 2.05, p + V((0, 0, .02)), 60), (5.0, -8, 5, 2.35, p + V((0, 0, .10)), 46),
-            (7.2, -34, 6, 2.75, p + V((.01, 0, .20)), 39), (9.2, -52, 7, 2.85, p + V((.02, 0, .18)), 35), (14.2, -56, 7, 2.45, p + V((.03, .02, .16)), 33), (19.0, -50, 8, 3.2, p + V((.06, .22, .10)), 31), (24.0, *tuple(kit.s.keys[-1])[1:])]
+    return [(0, 18, 3, 1.75, p + V((0, 0, .03)), 62), (2.7, 14, 4, 2.05, p + V((0, 0, .02)), 60), (4.75, -12, 5, 2.35, p + V((0, 0, .10)), 46),
+            (6.6, -50, 2, 2.85, p + V((.02, 0, .37)), 35), (8.4, -52.5, 2, 2.85, p + V((.02, 0, .37)), 35), (9.3, -53, 7, 2.85, p + V((.02, 0, .14)), 35), (13.6, -56, 7, 2.7, p + V((.03, .02, .13)), 33),
+            (15.2, -44, 6, 4.0, (-.15, -1.0, 1.37), 35), (RUN[0], -44, 6, 3.95, (-.12, -1.0, 1.37), 35), (RUN[1], -50, 8, 2.0, m + V((-.02, 0, .24)), 45), (20.9, -46, 8, 1.85, m + V((-.02, 0, .21)), 45), (22.8, -15, 6.4, 6.6, (1.15, 0, 1.2), 41), (24.0, *tuple(kit.s.keys[-1])[1:])]
