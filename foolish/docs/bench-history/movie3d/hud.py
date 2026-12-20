@@ -64,7 +64,7 @@ put("One second, slowed down.", .80, L, 3.72, S.FIN + .6, f1 + .3, GOLD); put("E
 put("", .50, RX, 2.86, f0 - .2, f1 + .55, CREAM, True, fn=lambda t: f"M13: {int(52672 * seg(t, f0, f1)):,} moves"); put("", 1.1, RX, 3.66, f0 - .6, f1 + .5, GOLD, True, fn=lambda t: f"{seg(t, f0, f1):.3f} s")
 put("M13, 14 November 2026", .30, L, .62, f1 + .7, e + .3, ERAM[3]); put("52,672 moves/s", 1.0, L, -.12, f1 + .8, e + .35, GOLD); put("on a t4g.nano: 2 vCPU, 0.5 GiB of memory", .38, L, -.90, f1 + 1.0, e + .4, CREAM)
 put("M0, on the same machine: 55.5", .38, L, -1.48, f1 + 1.5, e + .45, CREAM)
-put("Full load is 96 games, or 40 on the Supabase rows (Free plan limit). The load test itself capped M9.", .25, L, -4.15, f1 + 1.2, e + .3, CREAM)
+put("The load test itself capped M9.", .25, L, -4.2, f1 + 1.3, e + .3, CREAM); put("Full load is 96 games, or 40 on Supabase (Free plan limit).", .25, L, -3.8, f1 + 1.2, e + .3, CREAM)
 put("foolish.cards", 1.5, 0, .1, e + 5.0, 1e9, CREAM, center=True)
 
 cam = D.objects.new("cam", D.cameras.new("cam")); scene.collection.objects.link(cam); scene.camera = cam; cam.location = (0, 0, 20); cam.data.lens = 45; cam.data.clip_end = 100

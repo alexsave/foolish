@@ -460,7 +460,7 @@ def build_mech():
     nt.links.new(wv.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
     g["tape"] = link(D.objects.new("tape", c), RIG); c.materials.append(m)
     # The big C that drops into M6, and the small bots of M7.
-    g["C"] = empty("C", RIG); text("C", 1.15, g["C"], GOLD, font=FONTB, depth=.12)
+    g["C"] = empty("C", RIG); text("C", 1.5, g["C"], LABEL, font=FONTB, depth=.12)
     g["bots"] = []
     for i in range(6):
         b = empty("bot", RIG); cm = [RED, GREEN, BLUE, ORANGE, CREAM, DKGREEN][i]
@@ -481,7 +481,7 @@ def arc(a, b, i, n):
     return lambda u: a.lerp(b, u) + (Vector((0, 0, h)) + j) * (4 * u * (1 - u))
 
 HOPS, THREAD = [], []
-TMAT = {"g": mat("thr_g", (0, 0, 0), emit=(1, .36, .03), es=1.9), "r": mat("thr_r", (0, 0, 0), emit=(1, .045, .008), es=1.5)}
+TMAT = {"g": mat("thr_g", (0, 0, 0), emit=(1, .36, .03), es=1.9), "r": mat("thr_r", (0, 0, 0), emit=(1, .02, .006), es=.85)}
 for k in range(14):
     hs = hops(k); L = []
     for i, (a, b, t0, t1) in enumerate(hs):
@@ -552,13 +552,15 @@ STACKM = stack_mat()
 STACK = stacks()
 TAG = []
 for k in range(14):
-    g = empty("tag", None); text(f"M{k}", .34, g, LABEL, (0, 0, .46), depth=.02); text(f"{N[k]:,}", .46 if k > 9 else .34, g, CREAM, (0, 0, 0), depth=.012); TAG.append(g)
+    g = empty("tag", None); TAG.append(g)
+    if k > 9: text(f"M{k}", .34, g, LABEL, (0, 0, .50), depth=.02); text(f"{N[k]:,}", .46, g, CREAM, (0, 0, .06), depth=.012)
+    else: text(f"M{k}   {N[k]:,}", .27, g, LABEL, (0, 0, 0), depth=.012)
 
 # ---------------------------------------------------------------- lights and camera
 LR = empty("lightrig")
 def area(name, loc, size, energy, color, target=(0, 0, 1.1)):
     l = D.lights.new(name, "AREA"); l.shape = "DISK"; l.size = size; l.color = color; l.energy = energy
-    o = link(D.objects.new(name, l), LR); o.location = loc; o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return (l, energy)
+    l.specular_factor = {"rim": .55, "cool": .35}.get(name, 1); o = link(D.objects.new(name, l), LR); o.location = loc; o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); return (l, energy)
 LIGHTS = [area("key", (-4.2, -5.5, 6.2), 2.6, 620, (1, .83, .62)), area("rim", (4.8, 5.2, 4.6), 2.2, 760, (1, .50, .22)), area("cool", (-6.5, 3.0, 4.0), 2.5, 420, (.36, .52, 1)), area("fill", (4.5, -6, 2.0), 4.5, 110, (1, .72, .55))]
 
 CAMD = D.cameras.new("cam"); CAM = link(D.objects.new("cam", CAMD)); scene.camera = CAM; CAM.rotation_mode = "QUATERNION"
@@ -566,7 +568,7 @@ CAMD.dof.use_dof = True; CAMD.clip_start = .01; CAMD.clip_end = 400
 
 # Camera keys in row time: (t, azimuth, elevation, distance, tx, ty, tz, focal length). Azimuth 0 looks along +y.
 CK = {
-    0: [(0, -6, 6, 6.6, 0, 0, 1.25, 42), (2.2, 10, 10, 6.4, 0, 0, 1.35, 42), (4.6, 4, 9, 3.6, 0, 0, 1.6, 42), (8.6, -14, 8, 3.2, 0, 0, 1.7, 42), (10.5, -4, 11, 7.0, .1, 0, 1.2, 42)],
+    0: [(0, -6, 6, 6.6, 0, 0, 1.25, 42), (2.2, 8, 11, 8.6, 0, 0, 1.3, 36), (5.0, 4, 10, 4.5, 0, 0, 1.5, 38), (8.6, -13, 9, 4.1, 0, 0, 1.55, 38), (10.4, -4, 12, 8.6, .1, 0, 1.2, 36)],
     1: [(1.5, 0, 14, 7.6, 0, .2, 1.15, 33), (4.6, 12, 12, 8.0, .2, .8, 1.15, 33), (7.2, -8, 15, 5.8, 1.0, 1.0, 1.25, 33), (10.0, -24, 17, 5.2, 1.35, 1.2, 1.35, 33), (13.4, 4, 13, 8.0, .2, .4, 1.1, 33)],
     2: [(1.5, 8, 12, 7.8, .1, .4, 1.15, 33), (3.6, 22, 14, 6.6, 1.1, .9, 1.2, 33), (6.2, 4, 12, 7.7, .1, .4, 1.15, 33)],
     3: [(1.6, -2, 11, 7.2, .4, .5, 1.15, 33), (3.2, 36, 8, 4.0, 2.8, 1.7, 1.0, 33), (4.9, 30, 9, 4.3, 2.7, 1.6, 1.0, 33), (6.8, -6, 14, 7.4, .2, .4, 1.1, 33), (9.4, 6, 13, 7.8, .1, .4, 1.15, 33)],
@@ -576,10 +578,10 @@ CK = {
     7: [(1.5, 2, 12, 7.4, .1, .2, 1.1, 33), (5.0, -8, 10, 7.0, .1, .2, 1.0, 33)],
     8: [(1.5, 0, 12, 8.2, 0, .4, 1.3, 33), (4.4, 10, 5, 7.4, 0, .4, 1.5, 33), (8.0, -12, 10, 6.6, .3, .4, 1.4, 33), (11.4, 2, 12, 8.0, .1, .4, 1.35, 33)],
     9: [(1.5, 4, 11, 7.8, .1, .4, 1.35, 33), (5.0, -16, 8, 6.0, .9, .4, 1.3, 33), (7.6, 0, 12, 7.8, .1, .4, 1.3, 33)],
-    10: [(1.6, 2, 14, 8.0, 0, .2, 1.2, 35), (4.4, -4, 16, 6.6, 0, 0, 1.3, 35), (6.6, -16, 17, 3.1, 0, 0, 1.35, 42), (9.4, 8, 15, 3.3, 0, 0, 1.35, 42), (12.6, 0, 12, 6.6, 0, 0, 1.3, 35)],
-    11: [(1.5, 0, 13, 6.2, 0, 0, 1.25, 35), (4.0, 22, 20, 3.4, .2, -.3, 1.15, 42), (6.2, 14, 26, 5.2, .2, -.9, .8, 35), (8.6, 0, 13, 6.8, 0, -.1, 1.15, 35)],
-    12: [(1.5, 0, 14, 5.6, 0, 0, 1.3, 35), (3.6, -18, 20, 2.9, .05, .05, 1.35, 42), (7.0, 0, 13, 6.4, 0, 0, 1.2, 35)],
-    13: [(1.5, 0, 12, 6.4, .2, 0, 1.2, 35), (3.4, 12, 10, 6.2, 1.3, .1, 1.1, 35), (7.6, 0, 10, 6.4, 0, 0, 1.2, 35)],
+    10: [(1.6, 2, 14, 8.0, 0, .2, 1.2, 35), (4.4, -4, 16, 6.6, 0, 0, 1.3, 35), (6.6, -16, 17, 3.1, 0, 0, 1.35, 42), (8.6, 4, 15, 3.6, 0, 0, 1.35, 42), (10.6, 4, 14, 8.2, 0, 0, 1.35, 35), (12.6, 0, 12, 8.2, 0, 0, 1.3, 35)],
+    11: [(1.5, 0, 13, 6.2, 0, 0, 1.25, 35), (4.0, 22, 20, 3.4, .2, -.3, 1.15, 42), (6.2, 10, 22, 7.6, .1, -.6, .9, 35), (8.6, 0, 13, 8.2, 0, -.1, 1.15, 35)],
+    12: [(1.5, 0, 14, 5.6, 0, 0, 1.3, 35), (3.6, -18, 20, 2.9, .05, .05, 1.35, 42), (5.6, -6, 14, 7.6, 0, 0, 1.25, 35), (7.2, 0, 13, 8.0, 0, 0, 1.2, 35)],
+    13: [(1.5, 0, 12, 6.4, .2, 0, 1.2, 35), (3.4, 12, 10, 6.2, 1.3, .1, 1.1, 35), (5.6, 5, 11, 7.8, .2, 0, 1.2, 35), (7.6, 0, 10, 7.4, 0, 0, 1.2, 35)],
 }
 CAMK = [(0.0, -30, 3, 4.2, .9, -1.2, 1.5, 48), (4.2, -20, 5, 6.6, 1.45, -.5, 1.2, 44), (INTRO - 1.6, -12, 6, 7.2, 1.35, 0, 1.25, 42)]
 for k in range(14): CAMK += [(R[k]["t0"] + a[0], *a[1:]) for a in CK[k] if not (k == 0 and a[0] == 0)]
@@ -616,9 +618,9 @@ def camera(t):
     rot = Matrix.Rotation(a, 3, "Z"); tg, pos, foc = rot @ (tgt * s), rot @ ((tgt + d) * s), di * s
     if t > FIN - .01:
         # The ride: the camera keeps the smallest doll in view, then falls back to show the whole spiral.
-        u = cl((t - COUNT0) / (COUNT1 - COUNT0)); z = height(13, t) + .25
-        ride = sm(seg(t, FIN, COUNT0 + .4)); pull = smer(seg(t, COUNT0 + 2.4, COUNT1 + .6)); az2 = a + math.radians(az) + (t - FIN) * .10 + pull * opt("--wz", 2.2)
-        dist = math.exp(lerp(math.log(di * s), math.log(22.5), pull)) * (1 + 1.1 * ride * (1 - pull)); el2 = math.radians(lerp(el, 9, ride) + opt("--el", 21) * pull * (1 - .25 * smer(seg(t, COUNT1, HOLD)))); tz2 = lerp(tz * s, lerp(z, 4.35, pull), ride)
+        u = cl((t - COUNT0) / (COUNT1 - COUNT0)); z = TOPZ * (u * u / .12 if u < .06 else min(u - .03, .97 + .03 * sm(seg(t, COUNT1, COUNT1 + 1.5)))) + .25; x1 = t - FIN + .01; turn = x1 * x1 / 3 if x1 < 1.5 else x1 - .75
+        ride = sm(seg(t, FIN, COUNT0 + .4)); pull = smer(seg(t, COUNT0 + 2.4, COUNT1 + .6)); az2 = a + math.radians(lerp(az, -10, ride)) + turn * .012 * pull + pull * 2.09
+        dist = math.exp(lerp(math.log(di * s), math.log(22.5), pull)) * (1 + .75 * ride * (1 - pull)); el2 = math.radians(lerp(el, 17, ride) + 11 * pull * (1 - .25 * smer(seg(t, COUNT1, HOLD)))); tz2 = lerp(tz * s, lerp(z, 4.35, pull), ride)
         fin = smer(seg(t, HOLD - .2, HOLD + 2.6)); dist = math.exp(lerp(math.log(dist), math.log(1.25), fin)); tz2 = lerp(tz2, TOPZ + .30, fin); el2 = lerp(el2, math.radians(12), fin)
         tg = Vector((tg.x * (1 - ride), tg.y * (1 - ride), tz2)); pos = tg + Vector((math.sin(az2) * math.cos(el2), -math.cos(az2) * math.cos(el2), math.sin(el2))) * dist; foc = dist
         f = lerp(f, 37, pull)
@@ -721,7 +723,7 @@ def pose(t):
             o.location = (b.x, b.y, height(j, t) - math.ceil(N[j] / NC) * CT); o.rotation_euler = (0, 0, STACKYAW[j])
         tg2 = TAG[j]; q = outb(seg(t, COUNT1 + .2 + j * .09, COUNT1 + .9 + j * .09)) * (1 - inc(seg(t, HOLD - .1 , HOLD + .5))); vis(tg2, q > .001)
         if q > .001:
-            b = spot(j) if j < 13 else Vector((0, 0, 0)); fw = (pos - b).normalized() * 1.1 * (j > 8); tg2.location = (b.x + fw.x, b.y + fw.y, height(j, t) + H * Q ** j + .16); tg2.scale = (q * 1.35,) * 3; tg2.rotation_euler = (0, 0, facing(b))
+            b = spot(j) if j < 13 else Vector((0, 0, 0)); top = Vector((b.x, b.y, height(j, t) + H * Q ** j + .20)); side = CAM.rotation_quaternion @ Vector((1, 0, 0)); top += side * {11: 1.02, 10: -1.08, 1: 1.25}.get(j, 0) - Vector((0, 0, .55 if j in (10, 11) else 0)); tg2.location = top + (pos - top).normalized() * 1.8; tg2.scale = (q * 1.35,) * 3; tg2.rotation_euler = (0, 0, facing(b))
 
 def gone_hide(x): return x < 2e-3
 STACKYAW = [(j + 1) * DELTA for j in range(14)]
@@ -776,7 +778,7 @@ def pose_parts(t, k, tr):
         if ln < .004: tp.hide_render = True
     # The C kernel falls into M6.
     x = t - T0[6]; c = MECH["C"]; v = 1.9 < x < 4.2; vis(c, v)
-    if v: u = seg(x, 1.9, 3.0); w = inc(seg(x, 3.4, 3.95)); c.location = (0, 0, lerp(6.5, 2.55, outb(u)) - 2.0 * w); c.rotation_euler = (0, 0, 5 * (1 - sm(u)) + w * 3 + .15 * math.sin(x * 5)); q = 1 - .55 * w; c.scale = (q, q, q)
+    if v: u = seg(x, 1.9, 3.0); w = inc(seg(x, 3.4, 3.95)); c.location = (0, 0, lerp(6.5, 2.55, outb(u)) - 2.0 * w); c.rotation_euler = (0, 0, 3 * (1 - sm(u * 1.4)) + .15 * math.sin(x * 5)); q = 1 - .55 * w; c.scale = (q, q, q)
     for i, b in enumerate(MECH["bots"]):         # six bots hop in along the front
         x = t - T0[7] - 1.6 - i * .16; v = x > 0 and t < T0[8] + .7 + i * .05; vis(b, v)
         if v: u = cl(x / .8); hp = abs(math.sin(u * math.pi * 2)) * .5 * (1 - u * .5); a2 = -1.25 + i * .5; o = inc(seg(t, T0[8] + .1 + i * .05, T0[8] + .7 + i * .05)); b.location = (math.sin(a2) * 2.0 + (1 - u) * 5, -math.cos(a2) * 1.5 + .1, hp + .12 * abs(math.sin(t * 5 + i)) * (1 if u >= 1 else 0)); show(b, 1 - o)
@@ -854,7 +856,7 @@ def pose_swarm(t, k, tr, s, a):
         if env > 0:
             i = np.arange(n); sp = {10: .34, 11: .46, 12: .62, 13: .8}[k]; u = np.mod(U1[i] + t * sp, 1); side = np.where(U2[i] < .5, 1, -1); A, M, B = np.array([-2.95, -1.4, .8]), np.array([0, -.1, 1.35]), np.array([2.95, -1.4, .8])
             X = np.where((side > 0)[:, None], A, B); Y = np.where((side > 0)[:, None], B, A); v = u[:, None]; p = np.where(v < .5, X + (M - X) * (v * 2), M + (Y - M) * (v * 2 - 1)); w = 4 * np.abs(np.mod(u * 2, 1) * (1 - np.mod(u * 2, 1))); wid = .16 + .34 * w
-            ph = U3[i] * math.tau + u * 14 + t; p[:, 2] += 1.15 * w + np.sin(ph) * wid; p[:, 1] += np.cos(ph) * wid; ca, sa = math.cos(a), math.sin(a); p *= s; q = np.stack([p[:, 0] * ca - p[:, 1] * sa, p[:, 0] * sa + p[:, 1] * ca, p[:, 2]], 1)
+            ph = U3[i] * math.tau + u * 14 + t; p[:, 2] += .95 * w + np.sin(ph) * wid; p[:, 1] += np.cos(ph) * wid; ca, sa = math.cos(a), math.sin(a); p *= s; q = np.stack([p[:, 0] * ca - p[:, 1] * sa, p[:, 0] * sa + p[:, 1] * ca, p[:, 2]], 1)
             pts = (q, np.stack([ph, ph * .7 + U1[i] * 6, ph * .4], 1), s * 1.0 * env * np.minimum(1, np.minimum(u, 1 - u) * 12) * (1.5 if k == 10 else 1.3 if k < 13 else 1.1))
     v = pts is not None
     if FLY.hide_render == v: FLY.hide_render = not v
