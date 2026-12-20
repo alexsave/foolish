@@ -37,7 +37,7 @@ for s in "$@"; do
         film "$W" "$s" 0 0 --digest --frames "$(j "${F[@]}")" 2>&1 | grep ^digest | sort > "$W/d1"; film "$W" "$s" 0 0 --digest --frames "$(j "${R[@]}")" 2>&1 | grep ^digest | sort > "$W/d2"
         for i in 12 33 51; do film "$W" "$s" 0 0 --digest --frames "${F[$i]}" 2>&1 | grep ^digest; done > "$W/d3"
         D=$(comm -3 "$W/d1" "$W/d2" | awk '{print $2}' | sort -nu | tr '\n' ' '); A=$(sort "$W/d3" | comm -13 "$W/d1" - | awk '{print $2}' | tr '\n' ' ')
-        film "$W/a" "$s" 0 0 --scale 25 --frames "$(j "${F[@]}")" > "$W/log" 2>&1; film "$W/b" "$s" 0 0 --scale 25 --frames "$(j "${P[@]}")" >> "$W/log" 2>&1
+        film "$W/a" "$s" 0 0 --scale 25 --warm "$(j "${P[@]}")" --frames "$(j "${F[@]}")" > "$W/log" 2>&1; film "$W/b" "$s" 0 0 --scale 25 --warm "$(j "${P[@]}")" --frames "$(j "${P[@]}")" >> "$W/log" 2>&1
         X=$(python3 "$H/kit/same.py" "$W/a" "$W/b" 12 2>&1); x=$?
         if [ "$(wc -l < "$W/d1")" -eq 60 ] && [ "$(wc -l < "$W/d3")" -eq 3 ] && [ -z "$D$A" ] && [ $x = 0 ]; then say G1 PASS "$s: 60 scenes equal in order, in reverse, alone; $X"
         else say G1 FAIL "$s: scenes that differ: ${D:-none}; alone: ${A:-none}; $X"; fi

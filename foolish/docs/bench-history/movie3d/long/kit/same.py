@@ -6,7 +6,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-LEVELS, SHARE = 2, .001         # the noise of EEVEE on Metal was 1 level in 5 of 129,600 pixels
+LEVELS, SHARE = 2, .001         # after film.py --warm the noise of EEVEE on Metal is 1 level in a few of 129,600 pixels
 a, b, want = sys.argv[1], sys.argv[2], int(sys.argv[3]); n, worst, most, bad = 0, 0, 0, []
 for f in sorted(glob.glob(os.path.join(b, "*", "*.png"))):
     g = os.path.join(a, os.path.relpath(f, b))

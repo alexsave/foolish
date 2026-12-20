@@ -70,6 +70,7 @@ Call `kit.own_plates("stack")` when your scene makes them itself.
 - `CUTS = [12.0]` permits a hard camera cut at 12.0 s.
 - G1 compares the scene state bit for bit, and the pictures with a limit of 2 levels in 1 pixel of 1000.
   EEVEE on Metal gives a few pixels one level of noise for the same state.
+  About 10 s after its start it also changes the floor once, by 1 to 4 levels, so G1 renders with `--warm`, which waits for that change first.
 - `tests/gates.sh` proves each gate with a bad layout.
   Run it after a change in `kit/gates.py` or `check.sh`.
 

@@ -7,6 +7,7 @@ must() { # WORD of the fault, gate, name, command: the gate must be red, and for
 }
 run() { env "$1" GATES="$2" "$L/check.sh" "$H/$3"; }
 run BAD=none "G1 G2 G3 G4 G8" bad_scene.py > "$BH_WORK/good" 2>&1 && echo "passes      the good scene" || { echo "THE GOOD SCENE IS RED"; cat "$BH_WORK/good"; bad=1; }
+python3 "$H/same_test.py" || bad=1
 must "scenes that differ: 0" G1 "a pose that counts its calls" run BAD=leak G1 bad_scene.py
 must "camera jumps" G2 "a camera jump" run BAD=jump G2 bad_scene.py
 must "start border" G2 "a camera that moves at a border" run BAD=border G2 bad_scene.py
