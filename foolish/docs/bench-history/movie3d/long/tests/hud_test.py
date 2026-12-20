@@ -39,7 +39,7 @@ check("one caption at a time; text rests in its zone", f)
 f = []
 for s in story.SCENES:        # the rail: seats, order and time
     seats = P.bead_seats(s)
-    if s.rail and s.k is not None and any(s.hops): 
+    if s.rail and s.k is not None and any(s.hops):
         if len(seats) != len(zones.rail(sum(len(x) for x in __import__("facts").TRIPS[s.k]))): f.append(f"{s.id} has {len(seats)} beads")
         reds = [b[3] for b in seats]
         if reds != sorted(reds, reverse=True): f.append(f"{s.id} red beads are not first")
@@ -47,6 +47,39 @@ for s in story.SCENES:        # the rail: seats, order and time
         for i, b in enumerate(seats):
             if not any(k[0] == ("r", i) for k in P.items(s, min(b[4] + .1, s.rail[1] - .01))): f.append(f"{s.id} bead {i} is not on the rail after its trip")
 check("the rail holds every trip, red first", f)
+
+f = []
+for n in range(22):           # the rule of the rail: large beads that do not touch, on one or two wires, at the right edge
+    seats, wires, Z = zones.rail(n), zones.wires(n), zones.RAIL
+    if len(seats) != n: f.append(f"{n} trips give {len(seats)} seats")
+    if len(wires) != (1 if n <= 10 else 2): f.append(f"{n} trips are on {len(wires)} wires")
+    for x, y, r in seats:
+        if r < .15: f.append(f"{n} trips: a bead of radius {r:.3f} is too small")
+        if not any(y == wy and x0 <= x - r and x + r <= x1 + 1e-9 for x0, x1, wy in wires): f.append(f"{n} trips: a bead is not on a wire")
+    for i, (x, y, r) in enumerate(seats):
+        if any((x - u) ** 2 + (y - v) ** 2 < (r + q + .04) ** 2 for u, v, q in seats[:i]): f.append(f"{n} trips: two beads touch")
+    if seats and abs(max(x + r for x, _, r in seats) - zones.ZONES["NUM1"]["x"]) > 1e-6: f.append(f"{n} trips: the row does not end at the right edge")
+half = lambda size: size * .42
+top, low = zones.COUNT["y"] + half(zones.COUNT["size"]), zones.COUNT["y"] - half(zones.COUNT["size"])
+if top > zones.ZONES["PLATE"]["y"] - half(zones.ZONES["PLATE"]["size"]): f.append("the count touches the plate")
+if low < zones.RAIL["y"] + zones.RAIL["r"]: f.append("the count touches the beads")
+m1 = [b[3] for b in P.bead_seats(story.scene("S05"))]
+if m1 != [True] * 11 + [False] * 10 or zones.rows(21) != [11, 10]: f.append("M1 does not have its red beads on the first wire and its amber beads on the second")
+check("beads are large and separate; up to ten trips on one wire, more on two, 11 and 10 for M1", f)
+
+f = []; said = {}
+for s in story.SCENES:        # the words count the beads that are in sight
+    if not P.has_rail(s): continue
+    trips = len(P.bead_seats(s)); said[s.id] = []
+    for n in range(0, s.frames):
+        t = n / 60; it = {k[0]: k for k in P.items(s, t) if k[0][0] == "r"}
+        on = sum(isinstance(k[1], int) for k in it); w = it.get(("r", "count"))
+        want = None if not s.rail[0] <= t < s.rail[1] or (trips and not on) else "1 trip" if on == 1 else f"{on} trips"
+        if (w and w[1]) != want: f.append(f"{s.id} {t:.2f} s: {w and w[1]!r} with {on} beads, not {want!r}")
+        if w and w[1] not in said[s.id]: said[s.id].append(w[1])
+    if said[s.id][-1:] != ["1 trip" if trips == 1 else f"{trips} trips"]: f.append(f"{s.id} ends with {said[s.id][-1:]}")
+if said.get("S14") != ["0 trips"]: f.append(f"S14 says {said.get('S14')}, not 0 trips")
+check("the words count the beads; a build with no trips says 0 trips", f)
 
 f = []
 for s in story.SCENES:        # the card: five rows, its parts in the box

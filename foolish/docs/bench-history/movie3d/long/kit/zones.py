@@ -12,7 +12,9 @@ TITLE_X3 = -5.62                        # the title starts here when the tag has
 LABEL_SIZE, LABEL_DROP = .30, .72       # the label under a number
 CAP_STEP = .52                          # from the first caption line to the second
 CARD_BOX = (2.4, -2.4, 7.45, 2.6)
-RAIL = dict(x0=4.45, x1=7.45, y=.25, r=.085)
+# The rail of beads: one bead is one trip. The words that count the trips are over the first wire.
+RAIL = dict(x1=7.45, y=.08, r=.155, pitch=.37, row=10, drop=.38, empty=3.0)        # row: the most beads on one wire; drop: from the first wire to the second
+COUNT = dict(x=7.45, y=.47, size=.40, align=1)
 MARGIN = (7.6, 4.4)                     # text stays inside |x| and |y| of this: 5% of the width, and the NOTE line of section 4.4
 CAP_CHARS = 60
 
@@ -25,8 +27,23 @@ def lines(x, tag=""):
     return out
 
 
+def rows(n):
+    """How many beads each wire holds. More than RAIL["row"] beads go on two wires, in halves: the 21 of M1 are its 11 red and its 10 amber ones."""
+    return [n] if n <= RAIL["row"] else [n - n // 2, n // 2]
+
+
 def rail(n):
-    """The seats of n beads on the rail, left to right: [(x, y, radius)]. Many beads get smaller, so that all fit."""
-    if not n: return []
-    w = RAIL["x1"] - RAIL["x0"]; r = min(RAIL["r"], w / n / 2.06); p = 2.06 * r
-    return [(RAIL["x1"] - r - (n - 1 - i) * p, RAIL["y"], r) for i in range(n)]
+    """The seats of n beads on the rail, left to right, the first wire first: [(x, y, radius)]."""
+    return [(RAIL["x1"] - RAIL["r"] - (k - 1 - i) * RAIL["pitch"], RAIL["y"] - j * RAIL["drop"], RAIL["r"])
+            for j, k in enumerate(rows(n)) for i in range(k)]
+
+
+def wires(n):
+    """The wires for n beads: [(x0, x1, y)]. Two wires are always as long as the first wire of M1, because S06 shows the beads of M1 on the wires of M2."""
+    k = rows(n); w = max(RAIL["empty"], (k[0] if len(k) == 1 else RAIL["row"] + 1) * RAIL["pitch"] + .05)
+    return [(RAIL["x1"] - w, RAIL["x1"], RAIL["y"] - j * RAIL["drop"]) for j in range(len(k))]
+
+
+def count(n):
+    """The words over the beads."""
+    return f"{n} trip" + ("" if n == 1 else "s")

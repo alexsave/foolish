@@ -82,14 +82,21 @@ def measure(row):
     return [(x, [(f"{x.zone} \"{l[0]}\"", text_box(*l)) for l in zones.lines(x, tag)]) for x in row.texts]
 
 
+def measure_rail(row, facts):
+    """The boxes of the rail: the widest words of the count, and each wire at its full length."""
+    k = getattr(row, "k", None); n = 0 if k is None else sum(len(x) for x in facts.TRIPS[k]); c, r = zones.COUNT, zones.RAIL["r"]
+    words = max((text_box(zones.count(i), c["x"], c["y"], c["size"], c["align"]) for i in range(n + 1)), key=area)
+    return [("COUNT", words)] + [(f"BEADS {j + 1}", (x0, y - r, x1, y + r)) for j, (x0, x1, y) in enumerate(zones.wires(n))]
+
+
 def texts_at(f, t):
     """The lettering on screen at time t: [(what, box, owner)]."""
-    if not hasattr(f, "boxes"): f.boxes = measure(f.row)
+    r = getattr(f.row, "rail", None)
+    if not hasattr(f, "boxes"): f.boxes = measure(f.row); f.beads = measure_rail(f.row, f.kit.facts) if r else []
     out = [(a, b, x) for x, L in f.boxes if x.t0 <= t < x.t1 for a, b in L]
     c = getattr(f.row, "card", None)
     if c and c.t0 <= t < c.t1: out.append((f"CARD {c.name}", zones.CARD_BOX, c))
-    r = getattr(f.row, "rail", None)
-    if r and r[0] <= t < r[1]: out.append(("BEADS", (zones.RAIL["x0"], zones.RAIL["y"] - .09, zones.RAIL["x1"], zones.RAIL["y"] + .09), r))
+    if r and r[0] <= t < r[1]: out += [(a, b, r) for a, b in f.beads]
     return out
 
 

@@ -77,17 +77,21 @@ def specs(s):
         for r, (job, lines) in enumerate(s.card.lines):
             out[("c", r, "job")] = Spec("text", CARD_SIZE, -1, "gold", .06)
             out[("c", r, "text")] = Spec("text", CARD_SIZE, -1, "cream", .06)
-    seats = bead_seats(s)
-    if seats:
-        out[("r", "wire")] = Spec("wire", 0, 0, "gold", 0)
+    if has_rail(s):
+        seats = bead_seats(s); c = zones.COUNT
+        out[("r", "count")] = Spec("text", c["size"], c["align"], "cream", .06)
+        for j, (x0, x1, _) in enumerate(zones.wires(len(seats))): out[("r", "wire", j)] = Spec("wire", x1 - x0, 0, "gold", 0)
         for i, (x, y, r, red, _) in enumerate(seats):
             out[("r", i)] = Spec("bead", r, 0, "red" if red else "amber", 0)
     return out
 
 
+def has_rail(s): return bool(s.rail) and s.k is not None
+
+
 def bead_seats(s):
     """[(x, y, radius, is_red, time)] for the rail of the scene: red beads first, as on the necklace; a bead drops in at the end of its trip."""
-    if not s.rail or s.k is None: return []
+    if not has_rail(s): return []
     red, amber = (len(x) for x in facts.TRIPS[s.k])
     seats = zones.rail(red + amber)
     hops = sorted((h for h in s.hops if h.colour in ("red", "amber")), key=lambda h: (h.colour != "red", h.n))
@@ -133,16 +137,19 @@ def items(s, t):
                 for k, ln in enumerate(lines):
                     put(out, ("c", r, "text") if k == 0 else ("c", r, "text", k), ln, off, rot, sc, CARD_TEXT, y - CARD_SIZE * .5 - k * CARD_PITCH)
             y -= CARD_PITCH * len(lines) + CARD_GAP
-    seats = bead_seats(s)
-    if seats and s.rail[0] <= t < s.rail[1]:
+    if has_rail(s) and s.rail[0] <= t < s.rail[1]:
+        seats = bead_seats(s)
         u, v = window(s.rail[0], s.rail[1], t, IN, OUT)
         off, rot, sc = swing(u, v, 1)
         off = (off[0], 0.0, 0.0)
-        zr = zones.RAIL
-        put(out, ("r", "wire"), "", off, (0, 0, 0), 1.0, (zr["x0"] + zr["x1"]) / 2, zr["y"])
+        for j, (x0, x1, y) in enumerate(zones.wires(len(seats))): put(out, ("r", "wire", j), "", off, (0, 0, 0), 1.0, (x0 + x1) / 2, y)
+        grown = []
         for i, (x, y, r, red, bt) in enumerate(seats):
             b = outb(seg(t, max(bt, s.rail[0] + IN * .6), max(bt, s.rail[0] + IN * .6) + BEAD_IN))
-            if b > 0: put(out, ("r", i), "", off, (0, 0, 0), max(b, 1e-3), x, y)
+            if b > 0: put(out, ("r", i), "", off, (0, 0, 0), max(b, 1e-3), x, y); grown.append(b)
+        # The words change when a bead starts to grow, so they add no picture. They come with the first bead; a build with no trips says so at once.
+        if grown or not seats:
+            put(out, ("r", "count"), zones.count(len(grown)), off, (0, 0, 0), max(1e-3, max(grown)) if len(grown) == 1 else 1.0, zones.COUNT["x"], zones.COUNT["y"])
     return tuple(out)
 
 

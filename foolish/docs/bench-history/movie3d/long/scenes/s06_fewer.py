@@ -1,6 +1,6 @@
 """S06, M2: ten trips fewer.
 The 21 beads of M1 hang on the rail. The 10 amber ones drop off and roll away: a human move no longer starts the bot loop.
-The grey bot loop token sits down inside the doll. Then one move: 9 trips that the answer waits for, the answer, and 3 broadcasts that it does not wait for."""
+Then one move: 9 trips that the answer waits for, the answer, and 3 broadcasts that it does not wait for."""
 import math
 
 from mathutils import Matrix
@@ -14,7 +14,7 @@ WAIVE = [("G4", "phoneB", 15.0, 19.0, "the build card touches the corner of phon
 
 
 def build(k):
-    global kit, V, hero, card_trips, push_trips, orbs, answer, beads, bead_obj, token, ring_at, tower
+    global kit, V, hero, card_trips, push_trips, orbs, answer, beads, bead_obj
     kit = k; V = kit.Vector; M = kit.mats; row = kit.s
     hero = kit.hero()
     hops = list(row.hops) + list(getattr(row, "demo", ()))
@@ -27,12 +27,6 @@ def build(k):
     beads = kit.actor("beads", (0, 0, 0))
     bead_obj = [kit.ball("bead", .1, beads.e, M.BEADR if i < RED_OLD else M.BEADA) for i in range(RED_OLD + AMBER_OLD)]
     for o in bead_obj: kit.hidden(o)
-    # the grey token of the bot loop: a coin with a loop on its top
-    token = kit.actor("bot_token", (0, 0, 1.0)); e = token.e
-    kit.lathe("tk", [(1e-4, 0), (.17, 0), (.185, .015), (.185, .05), (.17, .065), (1e-4, .065)], e, [M.GREY], n=40)
-    kit.ring("tl", .105, .022, e, M.STEEL, (0, 0, .09), (0, 0, 0), 32)
-    kit.box("ta", .07, .07, .03, e, M.INK, (.105, 0, .09), .01)
-    kit.rng("s06 beads")
 
 
 # ---------------------------------------------------------------- the beads of M1
@@ -70,27 +64,23 @@ def old_beads(t):
                     u -= D1; v2 = e1 * v1; D2 = 2 * v2 / G; z = rr + (v2 * u - .5 * G * u * u if u < D2 else 0)
             roll = max(0.0, tau - T1); v0 = 2.1 + .12 * (j % 4); A = .7; roll = min(roll, v0 / A); dist = v0 * roll - .5 * A * roll * roll
             side = V((-right.y, right.x, 0)) * (.35 * math.sin(j * 1.7))
-            big = 1.5 + .8 * kit.sm(tau / .5)
+            big = 1.0 + .25 * kit.sm(tau / .5)
             gone = 1 - kit.sm(kit.seg(t, 6.6, 7.3))
             o.location = V((p0.x, p0.y, z)) + (right * dist + side * dist * .3); s = rr / .1 * big * gone
         else:
             p, unit, right = screen_to_rig(t, x, y); gone = 1 - kit.sm(kit.seg(t, 6.6, 7.3)) if not amber else 1.0
-            o.location = p; s = 1.4 * r * unit / .1 * grow * gone
+            o.location = p; s = r * unit / .1 * grow * gone
         o.scale = (max(s, 1e-3),) * 3; kit.vis(o, s > 2e-3 and t >= 2.7)
 
 
 # ---------------------------------------------------------------- the pose
 def pose(t):
     sg, row = kit.seg, kit.s
-    op = kit.span(t, 5.7, 7.7, .7, .6)
-    kit.stage(t, open=op)
+    kit.stage(t)
     kit.dress(2, skip=("game_logs",))                                    # the town of M1; game_logs comes up below
     logs = kit.town("game_logs"); logs.rise(t, 5.0)
     if t > row.marks["necklace"] - .2: kit.dress(2)
     old_beads(t)
-    # the bot loop token sits down inside the doll
-    z = 1.0 + 1.6 * (1 - kit.outb(sg(t, 6.2, 6.9)))
-    token.put((0, 0, z), (0, 0, .4 * (1 - kit.sm(sg(t, 6.2, 6.9)))), show=t > 6.0)
     hero_move(t)
     phones(t)
 

@@ -51,13 +51,13 @@ def materials(k):
 def make_mesh(kind, size):
     me = D.meshes.new(kind); bm = bmesh.new()
     if kind == "wire":
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=.013, radius2=.013, depth=3.0, matrix=Matrix.Rotation(1.5707963, 4, "Y"))
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=.018, radius2=.018, depth=size, matrix=Matrix.Rotation(1.5707963, 4, "Y"))
     elif kind == "panel":
         b = P.zones.CARD_BOX; w, h = b[2] - b[0] + .5, b[3] - b[1] + .3
         for x, y in ((-w, -h), (w, -h), (w, h), (-w, h)): bm.verts.new((x / 2, y / 2, -.12))
         bm.faces.new(list(bm.verts))
     else:
-        bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=size)
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=size)
     bm.to_mesh(me); bm.free()
     for p in me.polygons: p.use_smooth = True
     return me
