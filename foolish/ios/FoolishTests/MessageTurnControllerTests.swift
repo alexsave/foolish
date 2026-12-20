@@ -357,10 +357,10 @@ final class MessageTurnControllerTests: XCTestCase {
         let live = MessageTurnController(parentPayload: parentBytes, parent: parent,
                                          mySeat: 0, store: store)
         let kept = [CardSet.card(6).identity, CardSet.card(22).identity]
-        store.setHandOrder(kept, gameId: live.gameIdString)
+        store.setHandOrder(kept, gameId: live.handOrderKey)
         await live.begin()
         XCTAssertFalse(live.isOver)
-        XCTAssertEqual(store.handOrder(gameId: live.gameIdString), kept,
+        XCTAssertEqual(store.handOrder(gameId: live.handOrderKey), kept,
                        "a mid-game open keeps the arrangement - that is the whole point of the cache")
 
         // Now a finished chain: play a real game out, seal phase 3, open it.
@@ -382,12 +382,44 @@ final class MessageTurnControllerTests: XCTestCase {
         let finished = try await k.seal(phase: 3, lastActorSeat: 0, gameId: 4242,
                                         parent8: Data(repeating: 0, count: 8), joins: joins)
         let env = try await MessageEnvelope.decode(payload: finished, viewer: -1)
-        store.setHandOrder(kept, gameId: "4242")
+        let overKey = MessageTurnController.handOrderKey(gameId: "4242", dealTag: env.dealTag)
+        store.setHandOrder(kept, gameId: overKey)
         let over = MessageTurnController(parentPayload: finished, parent: env,
                                          mySeat: 0, store: store)
         await over.begin()
         XCTAssertTrue(over.isOver, "the played-out chain is finished")
-        XCTAssertTrue(store.handOrder(gameId: "4242").isEmpty,
+        XCTAssertTrue(store.handOrder(gameId: overKey).isEmpty,
                       "opening a finished chain clears the arrangement")
+    }
+
+    /// A rematch keeps the game id and deals a new seed: the new deal starts
+    /// with no arrangement, and the old deal reopened still has its own.
+    func testANewDealOfTheSameGameStartsWithNoHandArrangement() async throws {
+        let store = MessageGameStore(defaults: UserDefaults(suiteName: "test.hod.\(UUID().uuidString)")!)
+        let joins = [MessageJoin(seat: 0, name: "A"), MessageJoin(seat: 1, name: "B")]
+        var boards: [MessageTurnController] = []
+        for salt: UInt8 in [1, 2] {
+            let k = MessageKernel.shared
+            try await k.newGame(seed: Data((0..<32).map { UInt8($0) &+ salt }), players: 2)
+            let bytes = try await k.seal(phase: 2, lastActorSeat: 0, gameId: 4242,
+                                         parent8: Data(repeating: 0, count: 8), joins: joins)
+            let env = try await MessageEnvelope.decode(payload: bytes, viewer: -1)
+            boards.append(MessageTurnController(parentPayload: bytes, parent: env,
+                                                mySeat: 0, store: store))
+        }
+        let (first, rematch) = (boards[0], boards[1])
+        XCTAssertEqual(first.gameIdString, rematch.gameIdString)
+
+        let sorted = [CardSet.card(22).identity, CardSet.card(6).identity]
+        store.setHandOrder(sorted, gameId: first.handOrderKey)
+        XCTAssertTrue(store.handOrder(gameId: rematch.handOrderKey).isEmpty,
+                      "the new deal does not inherit the last deal's arrangement")
+        XCTAssertEqual(store.handOrder(gameId: first.handOrderKey), sorted)
+    }
+
+    func testHandOrderKeyBehindItsFlag() {
+        XCTAssertEqual(MessageTurnController.handOrderKey(gameId: "7", dealTag: "ab", perDeal: true), "7.ab")
+        XCTAssertEqual(MessageTurnController.handOrderKey(gameId: "7", dealTag: "ab", perDeal: false), "7")
+        XCTAssertTrue(MessageTurnController.handOrderPerDealByDefault)
     }
 }

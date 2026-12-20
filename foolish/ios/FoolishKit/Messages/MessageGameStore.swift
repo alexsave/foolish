@@ -642,7 +642,8 @@ public final class MessageGameStore {
     // iMessage the same memory lived only in FHandFan's @State ("never
     // persisted or sent anywhere"), so every reopen of a game reset the hand
     // to the kernel's canonical order. This store is the web's memory made
-    // durable: card IDENTITIES in display order, keyed by gameId.
+    // durable: card IDENTITIES in display order, keyed by the DEAL
+    // (MessageTurnController.handOrderKey): a rematch keeps the game id.
     //
     // It is deliberately NOT in the kernel and NOT in the wire: the resident
     // Game is rebuilt from the shared chain on every decode (the canonical

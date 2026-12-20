@@ -253,6 +253,30 @@ public final class MessageTurnController: ObservableObject {
 
     public var gameIdString: String { String(gameId) }
 
+    /// A hand arrangement belongs to one DEAL. A rematch keeps the game id, so
+    /// a row keyed by the id alone sorted the next deal's hand by the last
+    /// one's. Clearing at game end is not enough: a device that never opens the
+    /// final move never sees the end.
+    public static let handOrderPerDealByDefault = true
+
+    nonisolated public static var handOrderPerDeal: Bool {
+        #if DEBUG || SOLO_TESTING
+        return MessageDevBoard.flag("hand.perdeal", shipping: handOrderPerDealByDefault)
+        #else
+        return handOrderPerDealByDefault
+        #endif
+    }
+
+    /// The key of a deal's row in the hand-order store (`MessageEnvelope.dealKey`).
+    nonisolated public static func handOrderKey(gameId: String, dealTag: String,
+                                    perDeal: Bool = handOrderPerDeal) -> String {
+        perDeal ? "\(gameId).\(dealTag)" : gameId
+    }
+
+    public var handOrderKey: String {
+        Self.handOrderKey(gameId: gameIdString, dealTag: dealTag)
+    }
+
     /// Continue a chain I just opened. The resident game may already be this
     /// payload (the view decoded it to resolve my seat); `begin()` re-adopts it
     /// anyway so the controller owns the base unambiguously. `store` is where
@@ -637,7 +661,7 @@ public final class MessageTurnController: ObservableObject {
         // exists only to survive mid-game reopens. Not done at apply(): an
         // unsent final move can still be undone, and the arrangement must
         // survive that undo.
-        if view?.isOver == true { store.clearHandOrder(gameId: gameIdString) }
+        if view?.isOver == true { store.clearHandOrder(gameId: handOrderKey) }
         ready = true
     }
 
@@ -1719,7 +1743,7 @@ public final class MessageTurnController: ObservableObject {
         await refresh()
         // Round-8 #4: the final move is committed to the thread (no undo left),
         // so this game's stored hand arrangement has nothing left to order.
-        if view?.isOver == true { store.clearHandOrder(gameId: gameIdString) }
+        if view?.isOver == true { store.clearHandOrder(gameId: handOrderKey) }
     }
 
     /// Undo the last staged action by rebuilding the base and replaying all but
