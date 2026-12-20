@@ -20,6 +20,7 @@ HOOK = [(-1.125 + .75 * i, 0, 2.55) for i in range(4)]
 CHEST = (0, -1.45, 1.38)
 LOOK = (0, -1.45, 1.27)                                 # the camera looks under the card, so that the caption has its place
 HAND_A = ["9S", "JC", "7D", "QS", "TH"]; HAND_B = ["6C", "TS", "8H", "KD", "JS", "QH"]
+MEET, PART = (29.6, 30.9), (35.9, 37.3)                 # the two phones stand side by side for "Each seat sees only its own cards."
 SHUT = 38.0                                             # the doll is closed again
 TOP = .115                                              # the height of the felt over the rim of the doll
 SIGHT = {"check": (-10, 20, 2.95), "play": (6, 34, 3.3)}         # the camera while the job runs: azimuth, elevation, distance
@@ -41,8 +42,11 @@ def make_rest(kit):
 def phones(kit, t=1e9, told=29.4):
     """Both phones. After told, each screen shows the ace on the table, its own hand face up and the other hand face down."""
     new = t >= told; glow = math.exp(-(t - told) * 2.2) if new else 0
-    kit.phone("A").put().show(own=HAND_A, other=6, table=["AH"] if new else [], glow=glow)
-    kit.phone("B").put().show(own=HAND_B, other=5 if new else 6 if t < 2 else 5, table=["AH"] if new else [], glow=glow)
+    x = kit.smer(kit.seg(t, *MEET)) - kit.smer(kit.seg(t, *PART)); hop = kit.Vector((0, 0, .10 * math.sin(math.pi * x)))
+    for who, side in (("A", -1), ("B", 1)):                                     # they come together, so that one look compares both screens
+        h = kit.phone(who); h.put(h.loc.lerp(kit.Vector((side * .64, -3.7, 0)), x) + hop, (h.rot.x, 0, kit.lerp(h.rot.z, -side * math.radians(7), x)))
+    kit.phone("A").show(own=HAND_A, other=6, table=["AH"] if new else [], glow=glow)
+    kit.phone("B").show(own=HAND_B, other=5 if new else 6 if t < 2 else 5, table=["AH"] if new else [], glow=glow)
 
 
 def rest(kit):
@@ -139,9 +143,9 @@ def build(k):
     # The camera goes to the right for KEEP, and the signs of KEEP and TELL go with it. The book leans back, because it stands upright.
     p = at["play"][0] + kit.Vector((.24, 0, 0)); r = at["play"][1]; at["keep"] = at["tell"] = (p, (-math.radians(22), 0, r[2]))
     hints = []
-    for who, side in (("A", 1), ("B", -1)):
+    for who, side in (("A", -1), ("B", 1)):
         o = "B" if who == "A" else "A"; ph = kit.phone(who).e
-        hints += [(who, i, kit.hidden(kit.plate(ph, s, .105, (side * x, -.03, z), 0, f"hint_{who}{i}"))) for i, (s, x, z) in enumerate(((f"Player {o}'s hand", .99, .98), ("own hand", .775, .32)))]
+        hints += [(who, i, kit.hidden(kit.plate(ph, s, .105, (side * x, -.03, z), .02, f"hint_{who}{i}"))) for i, (s, x, z) in enumerate(((f"Player {o}'s hand", .83, .98), ("own hand", .69, .32)))]
 
 
 def mix(a, b, x): return tuple(kit.lerp(p, q, x) for p, q in zip(a, b))
@@ -176,19 +180,23 @@ def card_path(t):
 
 def pose(t):
     from kit import cam
-    s = kit.s; seg, sm, smer, inc, lerp, V, M = kit.seg, kit.sm, kit.smer, kit.inc, kit.lerp, kit.Vector, s.marks
+    s = kit.s; cl, seg, sm, smer, inc, lerp, V, M = kit.cl, kit.seg, kit.sm, kit.smer, kit.inc, kit.lerp, kit.Vector, s.marks
     e = sm(seg(t, 0, 3.5)); base = dict(key=1, rim=1, cool=1, fill=1)
-    op = smer(seg(t, 11.1, 12.7)) - smer(seg(t, 36.5, SHUT)); arc = math.sin(math.pi * op) if 0 < op < 1 else 0
-    kit.stage(t, k=0, past=False, gain=lerp(tap.R1_GAIN, 1, sm(seg(t, 37, 41.5))), light={k: lerp(tap.R1_LIGHT[k], base[k], e) for k in base}, top=V((0, 1.78 * op, -.98 * op + 1.75 * arc)), top_rot=kit.Euler((-.10 * op - .25 * arc, 0, 0)),
+    op = smer(seg(t, 11.1, 12.7)) - smer(seg(t, 36.5, SHUT)); lid = tap.way(op, [(0, 0), (.06, .16), (.35, .26), (.62, .62), (.82, .30), (1, -.98)])[0]
+    kit.stage(t, k=0, past=False, gain=lerp(tap.R1_GAIN, 1, sm(seg(t, 37, 41.5))), light={k: lerp(tap.R1_LIGHT[k], base[k], e) for k in base}, top=V((0, 1.78 * op, lid)), top_rot=kit.Euler((-.10 * op - .12 * math.sin(math.pi * cl(op)), 0, 0)),
               sq=1 - .05 * math.exp(-(t - SHUT) * 7) * math.cos((t - SHUT) * 18) * (SHUT < t) * (1 - sm(seg(t, 38.4, 39.2))))
+    low = 1 - smer(seg(t, 11.5, 12.5)) + smer(seg(t, 36.2, 36.9))                # the table is in the doll when the lid passes
+    lift = V((0, 0, .55 * (kit.span(t, 10.9, 13.2, .4, .5) + kit.span(t, 36.2, 38.0, .5, .5))))    # the rail goes up to let the lid pass
     gone = inc(seg(t, .6, 4.6))
     if gone < 1: tap.row_of_dolls(kit, gone)
     phones(kit, t)
 
     # ------------------------------------------------------------ the rail with its four hooks, and the job signs
-    rail.put(rail.loc + V((0, 0, 2.2 * (1 - kit.outb(seg(t, .9, 2.2))))), show=t > .9)
+    rail.put(rail.loc + lift + V((0, 0, 2.2 * (1 - kit.outb(seg(t, .9, 2.2))))), show=t > .9)
     ck = sign(0, t, 4.0, 9.9); pl = sign(1, t, 11.2, 18.3); kp = sign(2, t, 19.1, 25.0); tl = sign(3, t, 25.95, 27.5)
     if tl: tl.bell.rotation_euler = (0, .6 * kit.ring_down(t - 26.6, 11, 1.1) * (1 - sm(seg(t, 29.5, 31))), 0)
+    for i, a in enumerate(icons):
+        if i == 0 or t > 30: a.e.location += lift                               # only what hangs on the rail goes with it
     for i, a in enumerate(icons):                                               # the four signs turn once, together
         x = smer(seg(t, M["icons_turn"] + .12 * i, M["icons_turn"] + 2.0 + .12 * i))
         if t >= M["icons_turn"]: a.put(HOOK[i], (0, 0, math.tau * x if x < 1 else 0))
@@ -204,7 +212,7 @@ def pose(t):
         p0, q0 = card_path(11.1); x = smer(seg(t, 11.1, 13.4)); end = V((0, .02, 1.0 + TOP + .010)); hit = t - 13.4
         p = p0.lerp(end, x) + V((0, .10, .68)) * math.sin(math.pi * x ** .7); flat = kit.Euler((0, 0, 0)).to_quaternion()
         knock = math.exp(-(t - M["ghost_lands"]) * 9) * math.sin((t - M["ghost_lands"]) * 30) * .03 if t > M["ghost_lands"] else 0
-        if t < SHUT - .1: tap.lay(hero, p + V((0, 0, max(0, knock))), q0.slerp(flat, sm(seg(t, 12.0, 13.35))), lerp(1, .72, x))
+        if t < SHUT - .1: tap.lay(hero, p + V((0, 0, max(0, knock) - .24 * low * (t > 36))), q0.slerp(flat, sm(seg(t, 12.0, 13.35))), lerp(1, .72, x))
     kit.studs(t)
 
     # ------------------------------------------------------------ CHECK: the stamp leaves the sign and presses the seal
@@ -220,7 +228,7 @@ def pose(t):
 
     # ------------------------------------------------------------ PLAY
     if 11.1 < t < SHUT:
-        table.put()
+        table.put(table.loc + V((0, 0, -.24 * low)), s=1 - .16 * low)
         good = math.exp(-(t - 13.4) * 1.1) * (t > 13.4) * (t < 15) + 1.0 * kit.span(t, 16.4, 25.5, .5, .8) * (.35 + .65 * math.exp(-max(0, t - 17.6) * .9)); bad = math.exp(-(t - 15.0) * 2.6) * (t >= 15.0)
         table.lit.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (1, .02, .01, 1) if 15.0 <= t < 16.3 else (1, .50, .10, 1)
         kit.mats.dial(table.lit).default_value = 1.5 * max(good, bad); kit.mats.dial(table.spot).default_value = .25 + 2.2 * (.5 + .5 * math.sin(t * 5)) * kit.span(t, 12.3, 13.4, .3, .1)
@@ -250,8 +258,8 @@ def pose(t):
         q = tap.turn(kit, 0, 14).slerp(R @ kit.Euler((math.pi / 2, 0, 0)).to_quaternion(), sm(x)); sink = seg(t, b1, b1 + .25)
         boards[who].put(p + (R @ V((0, .06, 0))) * sink, s=lerp(.9 * max(up, .01), .92, x)); boards[who].e.rotation_quaternion = q
     for who, i, root in hints:
-        t0, t1 = (29.9, 33.2) if who == "B" else (33.2, 36.6)
-        kit.grow(root, kit.outb(seg(t, t0 + .35 * (1 - i), t0 + .35 * (1 - i) + .4)) * (1 - inc(seg(t, t1, t1 + .4))))
+        t0 = 32.4 if i == 0 else 31.0                                           # first the own hands, then the hands that stay face down
+        kit.grow(root, kit.outb(seg(t, t0, t0 + .4)) * (1 - inc(seg(t, 35.7, 36.1))))
 
     kit.look(*kit.keyed(t, keys()), *(("ace", tap.BLUR) if t < 11.5 else (None, lerp(tap.BLUR, 1, sm(seg(t, 36, 41))))))
 
@@ -259,7 +267,6 @@ def pose(t):
 def keys():
     """The keys of story.py at both ends; between them the camera goes to what moves."""
     K = kit.s.keys; V = kit.Vector; c, p = SIGHT["check"], SIGHT["play"]
-    b, a = (kit.phone(w).loc + V((0, 0, .53)) for w in "BA"); b = b + V((-.40, 0, 0)); a = a + V((.40, 0, 0))
     return [tuple(K[0]), (3.4, -2, 9, 7.2, (0, 0, 1.62), 40), (6.0, *c, LOOK, 50), (10.2, *c, LOOK, 50), (12.8, *p, (.10, 0, 1.07), 42), (18.6, *p, (.10, 0, 1.07), 42),
-            (20.6, *p, (.34, 0, 1.07), 42), (26.1, *p, (.34, 0, 1.07), 42), (28.2, 0, 17, 9.7, (0, -.8, 1.45), 32), (30.1, -18, 12, 3.5, b, 42), (31.9, -16, 12, 3.45, b, 42),
-            (33.6, 16, 12, 3.5, a, 42), (35.7, 18, 12, 3.45, a, 42), (36.7, 11, 13, 5.3, (-1.9, -1.4, .62), 38), (38.3, 3, 12, 7.9, (0, 0, 1.36), 36), (39.6, 2, 12, 7.8, (0, 0, 1.38), 36), tuple(K[-1])]
+            (20.6, *p, (.34, 0, 1.07), 42), (26.1, *p, (.34, 0, 1.07), 42), (28.2, 0, 17, 9.7, (0, -.8, 1.45), 32), (29.6, 0, 16, 9.5, (0, -1.0, 1.36), 32), (30.9, -3, 11, 4.65, (0, -3.7, .715), 42),
+            (35.7, 3, 10, 4.45, (0, -3.7, .715), 42), (38.3, 3, 12, 7.9, (0, 0, 1.36), 36), (39.6, 2, 12, 7.8, (0, 0, 1.38), 36), tuple(K[-1])]
