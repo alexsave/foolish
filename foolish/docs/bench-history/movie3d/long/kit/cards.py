@@ -7,7 +7,7 @@ from mathutils import Euler, Vector
 
 from . import mats, state
 from .ease import lerp
-from .mesh import empty, lathe_mesh, obj
+from .mesh import box, empty, lathe_mesh, obj
 from .mats import hexc, mat
 from .rng import nrng
 from .world import RIG
@@ -125,7 +125,9 @@ def seat_of(i):
     return np.stack([(c % 3 - 1) * CW * 1.035 + h1 * .006, (c // 3 - .5) * CH * 1.03 + h2 * .006, (l + .5) * CT], 1), h1 * .045
 
 def stacks(N, only=None):
-    """Each stack is one mesh of real cards; the shader-free way to grow it is a mask by card index."""
+    """Each stack is one mesh of real cards. To grow it, let it rise out of the floor.
+    The cards cast no shadow: that took 187 to 345 ms a frame. A plain box inside each stack, 0.008 smaller on each side and one card lower, casts it.
+    The box is a child of the stack, so it follows the stack, and only the shadow maps see it."""
     out, sm_ = [], stack_mat()
     for k, n in enumerate(N):
         if only is not None and k not in only: out.append(None); continue
@@ -138,7 +140,9 @@ def stacks(N, only=None):
         me.update(calc_edges=True); uv = me.uv_layers.new(name="UVMap"); U = np.zeros((n, 5, 4, 2), np.float32); r = (i * 7 % 9); su = (i * 5 % 4)
         for j, (a0, b0) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): U[:, 0, j, 0] = (r + a0) / 9; U[:, 0, j, 1] = (su + b0) / 4
         uv.data.foreach_set("uv", U.ravel()); me.materials.append(mats.ATLAS); me.materials.append(sm_); me.polygons.foreach_set("material_index", np.tile([0, 1, 1, 1, 1], n).astype(np.int32))
-        out.append(state.hidden(obj(f"stack{k}", me)))
+        o = state.hidden(obj(f"stack{k}", me)); o.visible_shadow = False; out.append(o)
+        c = box(f"stack{k} shade", CW * 3.07 - .016, CH * 2.03 - .016, max(1e-4, (math.ceil(n / NC) - 1) * CT), o, mats.INK, bev=0)
+        c.visible_camera = c.visible_diffuse = c.visible_glossy = c.visible_transmission = False; state.GHOSTLY.add(c.name)
     return out
 
 def stack_mat():
