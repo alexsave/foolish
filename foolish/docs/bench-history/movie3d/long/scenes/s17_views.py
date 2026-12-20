@@ -12,7 +12,7 @@ TABLET_AT, TABLET_TURN = Vector((2.95, .35, 0)), -.30      # rig units; the turn
 PHONE_AT, PHONE_TURN = Vector((1.62, -.62, 0)), math.radians(-10)       # player B's phone stands here for the first part
 WIDE = (8, 34, 5.6, (1.14, -.15, .72), 36)                  # the machine, the phone and the dashboard in one picture
 CAM = [(0, -4, 13, 7.8, (.1, .3, 1.2), 33), (1.5, -4, 13, 7.8, (.1, .3, 1.2), 33), (3.2, *WIDE), (16.6, 4, *WIDE[1:]), (18.0, 0, 46, 3.2, (0, -.22, 1.04), 50), (20.6, 3, 46, 3.2, (0, -.22, 1.04), 50),
-       (21.9, *machine.VIEW), (25.8, -5, *machine.VIEW[1:]), (28.6, 4, 30, 4.4, (.10, -.10, 1.10), 42), (30.2, 16, 24, 5.3, (1.36, 0, 1.3), 38), (35, 16, 24, 5.3, (1.36, 0, 1.3), 38)]
+       (21.9, *machine.VIEW), (25.8, -5, *machine.VIEW[1:]), (28.8, 2, 38, 4.2, (.10, -.02, 1.22), 42), (30.2, 16, 24, 5.3, (1.36, 0, 1.3), 38), (35, 16, 24, 5.3, (1.36, 0, 1.3), 38)]
 TILT = math.radians(-8)
 # P(t) is the number of turns that the loop wheel has made. A hold is two keys with one value. The moves: one lap each.
 KEYS = [(0, 0), (4.0, 0), (5.7, 1), (11.0, 1), (12.7, 2), (13.6, 2), (15.3, 3), (16.7, 3), (17.9, 3.8), (19.5, 4.7), (20.9, 5.6), (21.7, 6.0), (21.9, 6.0),
@@ -176,8 +176,8 @@ def pose(t):
     # the pile of frames: it drops in after the views and goes before the next move
     fade = 1 - sm(seg(t, 10.0, 10.8)); on = 6.15 < t < 10.9
     for g, loc, rot, dl in tiles:
-        u = sm(seg(t, 6.15 + dl, 6.8 + dl)); g.location = loc + Vector((0, 0, 1.3 * (1 - u)))
-        g.rotation_euler = (rot[0] * u, rot[1] * u, rot[2]); g.scale = (max(fade, 2e-3),) * 3
+        u = seg(t, 6.2 + dl, 6.65 + dl) ** 2; g.location = loc + Vector((0, 0, .85 * (1 - u)))
+        g.rotation_euler = (rot[0] * u, rot[1] * u, rot[2]); g.scale = (max(fade * sm(seg(t, 6.15 + dl, 6.35 + dl)), 2e-3),) * 3
     kit.vis(pile.e, on)
     pile.e.rotation_euler = (0, 0, 0)
 
