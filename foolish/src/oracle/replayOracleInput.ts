@@ -32,11 +32,9 @@ const KIND_TO_MTYPE: Record<number, string> = {
     [REPLAY_ATOM_PASS]: 'pass',
     [REPLAY_ATOM_PICKUP]: 'pickup',
     [REPLAY_ATOM_GOOD]: 'good',
-    [REPLAY_ATOM_ROUND_END]: 'good',   // the closer's (see decider)
+    [REPLAY_ATOM_ROUND_END]: 'good',   // when it has a seat, that seat's good
 };
 
-/** Whose decision a step is: its actor, or the seat whose good closed the bout. */
-const decider = (f: ReplayFrame): number | null => f.kind === REPLAY_ATOM_ROUND_END ? f.closer : f.seat;
 
 /** The decision step under the cursor: the nearest decision at or before the
  *  paused step. Returns null when none exists (Oracle button disabled).
@@ -44,7 +42,7 @@ const decider = (f: ReplayFrame): number | null => f.kind === REPLAY_ATOM_ROUND_
  *  merges the run the wire split - so there is nothing to group again. */
 export function findDecisionIndex(frames: ReplayFrame[], stepIdx: number): number | null {
     for (let j = Math.min(stepIdx, frames.length - 1); j >= 1; j--) {
-        if (decider(frames[j]) !== null && ORACLE_DECISION_KINDS.has(frames[j].kind)) return j;
+        if (frames[j].seat !== null && ORACLE_DECISION_KINDS.has(frames[j].kind)) return j;
     }
     return null;
 }
@@ -102,7 +100,7 @@ export function buildOracleJob(
     if (j == null || j < 1) return null;          // step 0 is the deal; j >= 1
     const move = frames[j];
     const pre = frames[j - 1].game;               // the board the move was made on
-    const seat = decider(move);
+    const seat = move.seat;
     if (seat == null) return null;
 
     // The KERNEL's step, not this array's index: a merged cover run makes them

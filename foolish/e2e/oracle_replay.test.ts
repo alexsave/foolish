@@ -27,7 +27,7 @@ import { readFileSync } from 'node:fs';
 
 import { gunzip } from '../sdk/ts/wasm/gunzip.ts';
 import { buildReplayFrames } from '../src/replay/frames.ts';
-import { REPLAY_ATOM_COVER, REPLAY_ATOM_PASS, REPLAY_ATOM_PICKUP, REPLAY_ATOM_NAMES } from '../sdk/ts/gen/kernel_consts.bots.ts';
+import { REPLAY_ATOM_COVER, REPLAY_ATOM_PASS, REPLAY_ATOM_PICKUP, REPLAY_ATOM_GOOD, REPLAY_ATOM_ROUND_END, REPLAY_ATOM_NAMES } from '../sdk/ts/gen/kernel_consts.bots.ts';
 import { buildOracleJob, findDecisionIndex } from '../src/oracle/replayOracleInput.ts';
 import { OracleInstance } from '../src/oracle/oracleBridge.ts';
 import { OracleAccumulator } from '../src/oracle/accumulator.ts';
@@ -210,13 +210,54 @@ test('§12.2-1b the recorded move is one of the candidates, at every decision', 
     // Every decision kind the Oracle deliberates has to be exercised, or a
     // regression in the one that is missing passes unnoticed - which is exactly
     // how the pickup bug survived.
-    for (const kind of ['ATTACK', 'COVER', 'PASS', 'PICKUP']) {
+    for (const kind of ['ATTACK', 'COVER', 'PASS', 'PICKUP', 'GOOD']) {
         assert.ok((total[kind] ?? 0) > 0, `no ${kind} decision covered - the fixtures stopped exercising it`);
     }
     const counts = Object.keys(total).sort().map((k) => `${k} ${total[k]}`).join(', ');
     const cut = Object.keys(budgeted).sort().map((k) => `${k} ${budgeted[k]}`).join(', ') || 'none';
     console.log(`  §12.2-1b: recorded move found at every decision (${counts}); cut by a full bucket: ${cut}`);
     assert.deepEqual(missing, {});
+});
+
+test('§12.2-1e every attacker who could have thrown in at a bout\'s end has a good the Oracle scores', async () => {
+    // A code keeps one ROUND_END for a bout's closing goods. The replay shows a
+    // GOOD step for each attacker whose legal-move menu offered a throw-in, in
+    // attacker order (c/src/replay_steps.h replay_bout_goods), and when nobody
+    // else was left the last of them is the ROUND_END step, carrying its seat.
+    // Each is a decision of that seat's: the Oracle deliberates it from that
+    // seat, and both the good and a throw-in are on the panel with a score.
+    const inst = await freshInstance();
+    let judged = 0, several = 0, closing = 0;
+    for (const [label, brains, seed] of [...SHAPES, ...WIDE, ['6p-pass-762', PASS_BOARD, 762] as [string, string[], number]]) {
+        const { code, frames, id } = await fixture(label, brains, seed);
+        let run: number[] = [];
+        for (let j = 1; j < frames.length; j++) {
+            const f = frames[j];
+            const closes = f.kind === REPLAY_ATOM_ROUND_END && f.seat !== null;
+            if (f.kind !== REPLAY_ATOM_GOOD && !closes) {
+                if (f.kind === REPLAY_ATOM_ROUND_END && run.length >= 2) several++;
+                run = [];
+                continue;
+            }
+            assert.ok(!run.includes(f.seat!), `${id} step ${j}: seat ${f.seat} is judged once at a bout's end`);
+            run.push(f.seat!);
+            if (closes) { closing++; if (run.length >= 2) several++; run = []; }
+            const job = buildOracleJob(frames, code, j, true, id);
+            assert.ok(job, `${id} step ${j}: the good is a decision`);
+            assert.equal(job!.seat, f.seat, `${id} step ${j}: deliberated from the seat that said it`);
+            inst.setKnobs({ ...ORACLE_KNOBS, w1: 8 });
+            const r = inst.analyzeOnce(job!, 0x600d + j);
+            assert.ok('record' in r, `${id} step ${j}: the good is answered`);
+            const rows = (r as { record: { candidates: { type: string; score: number | null; verdict_val?: number }[] } }).record.candidates;
+            const scored = (t: string) => rows.some((c) => c.type === t && (c.score !== null || c.verdict_val !== undefined));
+            assert.ok(scored('good'), `${id} step ${j}: the good is scored`);
+            assert.ok(scored('attack'), `${id} step ${j}: and so is a throw-in, since one was legal`);
+            judged++;
+        }
+    }
+    assert.ok(judged > 10 && several > 0 && closing > 0,
+        `bout-end goods judged: ${judged}, bouts with several: ${several}, closed on a judged good: ${closing}`);
+    console.log(`  §12.2-1e: ${judged} bout-end goods scored, ${several} bouts with several, ${closing} closed on one`);
 });
 
 test('§12.2-1c every pass a hand can make is on the panel', async () => {

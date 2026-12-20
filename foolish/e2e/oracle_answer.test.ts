@@ -28,7 +28,11 @@
  * wire step, and each still answers exactly what the text path did. A
  * thirteenth decision was the last card of the 8-seat game's four-card cover
  * at wire step 11. Under version 12 that card is part of one decision made at
- * wire step 8, on a different board, so it was dropped rather than re-pinned. The capture they were cut from was every
+ * wire step 8, on a different board, so it was dropped rather than re-pinned.
+ * The replay then gained a GOOD step for each attacker who could have thrown
+ * in at a bout's end (c/src/replay_steps.h replay_bout_goods), which moved
+ * three 3- and 6-seat decisions up again; each was found by its board and still
+ * answers exactly what the text path did. The capture they were cut from was every
  * decision of six games with memory on and off - 1,306 answers, 17,213 rows -
  * and this same comparison passed on all of it before the text path was
  * deleted. One thing no captured answer carried is a row with forced_loss set

@@ -1315,11 +1315,12 @@ static void test_pickup_hold(void) {
 // This plays a game ONE ACTION PER BUBBLE - the exact shape that used to be
 // indistinguishable from one bubble holding the lot - and pins three things per
 // bubble: the delta counts what THIS seal added and nothing earlier, it
-// survives the wire, and the step stream it indexes into really is "the deal,
-// then one step per atom" (`replay_steps_count_v6 == turn + 1`). That last one
-// is load-bearing and invisible: the reader takes the last n_new STEPS, so if
-// steps ever stopped being 1:1 with atoms the group would silently slide onto
-// the wrong moves.
+// survives the wire, and the step stream it indexes into ends where the atoms
+// do (`replay_steps_of_atoms_v6(turn) == replay_steps_count_v6`). That last one
+// is load-bearing and invisible: the reader opens the steps at the first step of
+// atom `turn - n_new`, so if the atom-to-step map ever disagreed with the steps
+// the group would silently slide onto the wrong moves. Steps are not 1:1 with
+// atoms: a bout's end adds a GOOD step per attacker who could have thrown in.
 // One bubble's atoms, as (kind, seat) pairs - enough to say WHICH action each
 // one is without re-implementing the codec.
 typedef struct { int kind, seat; } DAtom;
@@ -1341,7 +1342,7 @@ static int datoms_of(const unsigned char *body, int len, DAtoms *out) {
 }
 
 static void test_bubble_delta(void) {
-    int bubbles = 0, multi = 0, superseded = 0, expanded = 0;
+    int bubbles = 0, multi = 0, superseded = 0, expanded = 0, opened_on_goods = 0;
     for (int np = 2; np <= 4; np++) {
         for (int gi = 0; gi < 8; gi++) {
             uint8_t seed[MSG_SEED_LEN];
@@ -1435,11 +1436,12 @@ static void test_bubble_delta(void) {
                 CHECK(e.format == MSG_FORMAT_RULES,
                       "np=%d game=%d: a delta sealed as format %d", np, gi, e.format);
 
-                // THE INVARIANT the reader indexes on: deal + one step per atom.
+                // THE INVARIANT the reader indexes on: the atoms end where the steps do.
                 const int steps = replay_steps_count_v6(e.actions, e.actions_len, NULL);
-                CHECK(steps == (int)e.turn + 1,
-                      "np=%d game=%d: %d steps for %d atoms (the group would slide)",
-                      np, gi, steps, e.turn);
+                const int end = replay_steps_of_atoms_v6(e.actions, e.actions_len, e.turn);
+                CHECK(steps > (int)e.turn && end == steps,
+                      "np=%d game=%d: %d steps, and %d atoms end at step %d (the group would slide)",
+                      np, gi, steps, e.turn, end);
 
                 // AND WHAT THE DELTA MEANS. `atoms_before` is where the reader
                 // opens the animation, so everything before it must be history
@@ -1462,6 +1464,19 @@ static void test_bubble_delta(void) {
                 const int atoms_before = (int)e.turn - (int)e.n_new;
                 CHECK(atoms_before >= 0,
                       "np=%d game=%d: a delta of %d past turn %d", np, gi, e.n_new, e.turn);
+                // The step the reader opens at is this turn's first atom's own:
+                // that atom's kind, or a GOOD the replay says before a ROUND_END.
+                if (atoms_before < child.n) {
+                    static unsigned char sidx[RS_INDEX_STRIDE * 4096];
+                    const int from = replay_steps_of_atoms_v6(e.actions, e.actions_len, atoms_before);
+                    const int il = replay_steps_index_v6(e.actions, e.actions_len, 0, sidx, (int)sizeof sidx);
+                    const int k = from >= 1 && from * RS_INDEX_STRIDE < il ? sidx[from * RS_INDEX_STRIDE] : -1;
+                    const int want = child.a[atoms_before].kind;
+                    CHECK(k == want || (want == REPLAY_ATOM_ROUND_END && k == REPLAY_ATOM_GOOD),
+                          "np=%d game=%d: the turn opens at step %d, a %d, not its atom %d's %d",
+                          np, gi, from, k, atoms_before, want);
+                    opened_on_goods += want == REPLAY_ATOM_ROUND_END && k == REPLAY_ATOM_GOOD;
+                }
                 if (have_parent) {
                     CHECK(atoms_before <= parent.n,
                           "np=%d game=%d: the bubble starts at %d, past the parent's %d atoms",
@@ -1506,6 +1521,8 @@ static void test_bubble_delta(void) {
     // these, and the front of the turn goes with them.
     CHECK(superseded > 0,
           "no bubble ever superseded a pending good - the case the mark exists for never happened");
+    CHECK(opened_on_goods > 0,
+          "no bubble opened on the goods a bout's end adds - the map from atoms to steps went untested");
     printf("  bubble delta: %d bubbles (%d multi-action), %d goods superseded, "
            "%d turns the codec expanded\n", bubbles, multi, superseded, expanded);
 
@@ -1604,19 +1621,21 @@ static void test_nothing_bubble(void) {
                   "np=%d game=%d: the sentinel did not survive the wire (%d)", np, gi, d.n_new);
 
             // THE POINT OF ALL OF IT: nothing animates. The reader opens the
-            // step stream at `atoms_before + 1` (fio_replay_last_events_packed),
-            // and for this bubble atoms_before IS the atom count - one past the
-            // last step, so the suffix is empty. Asked the way the phone asks
-            // it, against the frame writer itself, rather than by re-deriving
-            // the arithmetic and agreeing with myself.
+            // step stream at the first step of atom `atoms_before`
+            // (fio_replay_last_events_packed), and for this bubble atoms_before
+            // IS the atom count - one past the last step, so the suffix is
+            // empty. Asked the way the phone asks it, against the frame writer
+            // itself, rather than by re-deriving the arithmetic and agreeing
+            // with myself.
             const int steps = replay_steps_count_v6(d.actions, d.actions_len, NULL);
-            CHECK(steps == (int)d.turn + 1,
-                  "np=%d game=%d: %d steps for %d atoms", np, gi, steps, d.turn);
             const int atoms_before = (int)d.turn;   // what MessageEnvelope.atomsBefore yields
+            const int from = replay_steps_of_atoms_v6(d.actions, d.actions_len, atoms_before);
+            CHECK(from == steps,
+                  "np=%d game=%d: %d atoms end at step %d of %d", np, gi, d.turn, from, steps);
             static unsigned char frames[65536];
             int n_frames = -1, next_step = 0;
             const int fr = replay_steps_frames_v6(d.actions, d.actions_len, -1,
-                                                  atoms_before + 1, 0,
+                                                  from, 0,
                                                   frames, sizeof(frames), &n_frames, &next_step);
             CHECK(fr >= 0, "np=%d game=%d: the empty suffix errored (%d)", np, gi, fr);
             CHECK(n_frames == 0,
