@@ -5423,21 +5423,24 @@ static void print_goldens(void) {
 // that header byte as whatever its output buffer held, here stale stack. The
 // encoder now writes it as 0 (what the phone's zeroed buffer always produced)
 // and decode ignores it, so nothing a device ever sealed reads differently.
-// Every other byte of all four is as captured.
+// Every other byte of all four is as captured, except the bodies: when the
+// replay format went to 12 each body was transcoded (decoded by the version 11
+// kernel, encoded by the version 12 one, every cover its own move, since a
+// version 11 code never said which covers were one move). The headers did not move.
 static const char *const GOLDEN_HEX[4] = {
     "f7050002515151515151515107000103010100000000000000002bf3a623483c4f879a33932efdbeef2b"
-    "36a75bc695b9e59694e15aa5764ede8f341207030004416c657801044d69726102054a6f6e6173070008"
-    "1c9b8f4dfeba616753477e6603f34abb",
+    "36a75bc695b9e59694e15aa5764ede8f341207030004416c657801044d69726102054a6f6e6173070010"
+    "39371b980134f026da78be6603f34abc",
     "f7050003525252525252525272000002002e00000000000000008a15e717926cb1a776a796b62bfe3d79"
-    "32ad677732128daca1ca85a45cd81e9c452372020004416c657801044d697261720028f0ced16a912ff0"
-    "03f163a8157c7a2b756cbdbe1b8b648f4fc33744bcc60e6d4c5d2323a80bdb6ea46108047d007e0b6e9a"
-    "d2869a222b",
+    "32ad677732128daca1ca85a45cd81e9c452372020004416c657801044d6972617200a3c33b45aa44b577"
+    "7174753d48f4bfa983f8d3eca715457c05d6276c2d6ca20bcf79af1ca3a51257cca286bfde007e0b6e9a"
+    "d2869a222c",
     "f706000053535353535353530000000401000000000000000000e837280bdc9b13c8521a993e5a3e8bc6"
     "2db37329d06a35c3afb3b1a343625ea9ad0b0000ff44c9ed0102040004416c657801044d69726102054a"
     "6f6e6173030550726979610000",
     "f706000254545454545454540100020401000000000000000000475869fe26cb76e82e8e9dc7887ed913"
     "29b97fda6dc3dddabd9cdca229eb9fb50d0c01000200000000ff040004416c657801044d69726102054a"
-    "6f6e61730305507269796101000ede3230036216286db62bf7a77b",
+    "6f6e61730305507269796101000ede3230036216286db62bf7a77c",
 };
 
 // WHAT THE BUILDER SEALS TODAY, for the same four shapes. Not the shipped
@@ -5447,20 +5450,22 @@ static const char *const GOLDEN_HEX[4] = {
 // The shipped bubbles above still decode, re-encode byte for byte and replay;
 // these hold the builder still from here on. Re-captured with --print-goldens,
 // and again when a dealt hand became ascending (game.c deal_initial): the
-// bots read hands in that order and played different games.
+// bots read hands in that order and played different games. Re-captured again
+// at replay format 12: the same games, and golden 1's body now says which of
+// its covers were one move.
 static const char *const GOLDEN_BUILD_HEX[4] = {
     "f70500025151515151515151050001030102000000000000000087e000ae0d555fca235461be10fc3840"
     "09a34d55d8985794521d958a77530dc5341205030004416c657801044d69726102054a6f6e6173050030"
-    "8e2577a247694c8f2dc84db708bb",
+    "8e2577a247694c8f2dc84db708bc",
     "f7050003525252525252525250000002001d00000000000000002dfbf0be0d8b172b3463193eb836c563"
-    "17b75accb61b903b5f51628db2e791bd452350020004416c657801044d697261500092ac33550307c4ba"
-    "d71c3f8a980c0e7b196ec72776013c8ab060c15dfc7636a849eccb9d25ee1859070b806b",
+    "17b75accb61b903b5f51628db2e791bd452350020004416c657801044d6972615000024ab0e10f40da32"
+    "f3b923223d28e0fdef243b5e7aaaa98bd2c886d4add16c3c3d75c318ab63d12fa0c70b806c",
     "f706000053535353535353530000000401000000000000000000f913b1bc68c2c2d90298a7cbe3375753"
     "571a6062836bf6679e3a1f3f1021defbad0b0000ff44c9ed0102040004416c657801044d69726102054a"
     "6f6e6173030550726979610000",
     "f7060002545454545454545401000204010000000000000000002514e2306e62fe00d0faa519f392fc0e"
     "fa0262bb02787aa3beaaa333cdc409920d0c01000200000000ff040004416c657801044d69726102054a"
-    "6f6e617303055072697961010004dbd65b6b7b89dcd1989926d5bf3b",
+    "6f6e617303055072697961010004dbd65b6b7b89dcd1989926d5bf3c",
 };
 
 static int unhex(const char *h, unsigned char *out, int cap) {
@@ -5924,16 +5929,17 @@ static void test_rule_0f_bounds(void) {
 // The mid-game turn bubbles e2e/msg_wire.test.ts holds the wasm decoder to, at
 // 2, 3 and 4 seats. Each is cut where the defender may pick up while an
 // attacker can still throw in (poses_the_race), with a bout already closed.
+// Their bodies were transcoded to replay format 12 like GOLDEN_HEX's.
 static const char *const RR_PARENT_HEX[3] = {
     "f7020002efcdab89674523010800000200020000000000000000ae15293755bd748b2919627cd0591ffb"
-    "42d7f9b2e9b57da5c2839ed47bd7ced7020004416e6e300104416e6e31080001160bfd262e4eebc37f51"
-    "85633815bb",
+    "42d7f9b2e9b57da5c2839ed47bd7ced7020004416e6e300104416e6e310800022c17fb85b2c638f71cd5"
+    "f3033815bc",
     "f7020002efcdab89674523010a0000030001000000000000000079d87206410d37d302c19dfb6cacbc8b"
-    "ebf879d242622082315709cc0f183788030004416e6e300104416e6e310204416e6e320a00014e7c15a7"
-    "6d16a9d936b7129ac3ea1675b2bb",
+    "ebf879d242622082315709cc0f183788030004416e6e300104416e6e310204416e6e320a000539f056a6"
+    "1c15c533f7b4fa7b322d1675b2bc",
     "f7020002efcdab89674523010700000400010000000000000000449bbad52d5dfb1bdb68d87a09fe591b"
     "9419f9f39b0ec35e9f2b75c5a359a138040004416e6e300104416e6e310204416e6e320304416e6e3307"
-    "0001fb939199634c21e090786ebed827307b",
+    "0001fb939199634c21e090786ebed827307c",
 };
 
 static int rr_parent(int np, unsigned char *out, int cap) {
@@ -6611,17 +6617,19 @@ static void test_damaged_link(void) {
 // reason: the bots play a different game from the same deal. The finished
 // game's body was transcoded to replay format 11 (the same game, its trump
 // symbol re-radixed), which the generator reproduces byte for byte; the lobby
-// moved with it, because its parent8 is the finished bubble's digest.
+// moved with it, because its parent8 is the finished bubble's digest. Both were
+// re-captured from --rematch-fixture at replay format 12: the same game, its
+// body now saying which covers were one move, and the lobby moved with it again.
 //
 // MUTATION-CHECKED:
 //   msg_rematch_seed draws from half the moment           -> "builds other bytes"
 static const char *const REMATCH_FINISHED_HEX =
     "f7050003606000000000000081000004011b00000000000000005880cc882c9c9b76d5ec5ef52e4902e1"
     "5ff3853a67afe662df0e439231c67a7fe43400040004416c657801044d69726102054a6f6e6173030550"
-    "726979618100098303451733da354a6d0e91d798da500ebb34187b646dea7f3bcd497a5997526d335938"
-    "a46c48d2a338683ff0e03a88f9586d566fac46754b243116aeb777ab9bcb201d7b3dfb";
+    "726979618100013060628d469b523cc753421e24b934bd7f3cebc1c7794479dcbb4083b3cf31146557c1"
+    "0ed748fc0ad63a9d7056058dde943b505e9bb74a099709618fbca151d22071db201d7b3dfc";
 static const char *const REMATCH_LOBBY_HEX =
-    "f706000060600000000000000000020401006060e9e2642c8a6979a2e6c7c0ab58dd52fde74a0ee01d4d"
+    "f706000060600000000000000000020401001d1734800b50e60879a2e6c7c0ab58dd52fde74a0ee01d4d"
     "40a633291f9021abd84f5797c3e8349234120000ff44c9ed0102040004416c657801044d69726102054a"
     "6f6e6173030550726979610000";
 
