@@ -296,8 +296,7 @@ s.key(5.0, (-30, 5, 1.8, "ace", 70))
 s.key(9.0, (60, 8, 2.6, "ace", 50))
 s.key(14.5, (72, 8, 2.3, "ace", 50))
 s.key(24.0, REST["R1"])
-s.text("CENTRE", 5.6, 8.8, "One move,")
-s.text("CENTRE2", 7.0, 8.8, "fourteen servers")
+s.text("CENTRE", 5.6, 8.8, "How your move is handled")          # Alex wrote this line
 s.cap(9.2, "Between your tap and your friend's screen, a server does its work.")
 s.text("NUM1", 14.5, 16.4, "{F10.crank}", "the first server", (0, facts.F["F10.crank"].value, 0.8, "{:,.1f} moves/s"))
 s.text("NUM1", 16.5, 19.5, "{F23.crank}", "the last one",
@@ -337,7 +336,7 @@ s.cap(11.2, "PLAY: apply the rules and make the new board.")
 s.cap(19.2, "KEEP: save the game, in memory or on disk.")
 s.cap(26.3, "TELL: show the move to the other seats.")
 s.cap(30.8, "Each seat sees only its own cards.")
-s.cap(36.2, "You will see how each build did them.")
+s.cap(36.2, "You'll see how each build did them.")
 for t, obj, word in ((4.6, "icon check", "CHECK"), (11.6, "icon play", "PLAY"), (19.6, "icon keep", "KEEP"), (26.2, "icon tell", "TELL")):
     OBJECTS[obj] = f"the job icon {word}"
     s.plate(t, obj, word)
