@@ -161,6 +161,14 @@ export class OracleController {
         switch (m.t) {
             case 'batch': {
                 this.acc.add(m.record);
+                // Solved only when every row is proven; until then the rows
+                // the solver could not prove are still being scored.
+                if (this.acc.solved()) {
+                    this.status = 'exact';
+                    this.stopFleet();
+                    this.publish(true);
+                    break;
+                }
                 // convergence checkpoint (§8.7), held past the minimum focus
                 // duration so the sharpening is perceptible on fast devices.
                 const elapsed = Date.now() - this.startMs;
@@ -173,11 +181,6 @@ export class OracleController {
                 }
                 break;
             }
-            case 'exact':
-                this.status = 'exact';
-                this.stopFleet();
-                this.publish(true);
-                break;
             case 'forced':
                 this.status = 'forced';
                 this.stopFleet();

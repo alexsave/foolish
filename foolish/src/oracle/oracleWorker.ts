@@ -82,17 +82,21 @@ async function runLoop(job: OracleJob, seedSalt: number, gen: number): Promise<v
 
         const solverApplied = !!(rec.solver && rec.solver.applied);
         const cands = rec.candidates || [];
-        const hasWinLoss = cands.some((c) => c.verdict === 'win' || c.verdict === 'loss');
 
-        // 11a EXACT - proven; stop the fleet.
-        if (solverApplied && hasWinLoss) { post({ t: 'exact', decisionId: job.decisionId, gen }); return; }
-        // 11b FORCED/SOLVED - nothing to accumulate; stop after this batch.
+        // 11a SOLVED is the controller's to call, on every batch it has merged
+        // (OracleAccumulator.solved: every row proven). A proven row beside a
+        // '?' is not solved, and this keeps batching so the '?' gets a score.
+        // 11b FORCED - the batch sampled nothing (one move left, or every row
+        // proven), so no later batch will either; stop after this one. The
+        // controller has already called a proven board solved from its batch.
         const allZero = cands.length > 0 && cands.every((c) => (c.nsim || 0) === 0);
-        if (allZero && !hasWinLoss) { post({ t: 'forced', decisionId: job.decisionId, gen }); return; }
-        // 11c UNPROVEN-SOLVER DEFUSE - solver gate passes but proves nothing;
-        // set the probe budget to 0 (the kernel asks for it per probe) so later
-        // batches are pure-MC-priced, and keep batching.
-        if (solverApplied && !hasWinLoss && solveBudget !== 0) { solveBudget = 0; knobsDirty = true; }
+        if (allZero) { post({ t: 'forced', decisionId: job.decisionId, gen }); return; }
+        // 11c DEFUSE - the probe ran. Its verdicts are the same on every batch
+        // of this position (the accumulator keeps the first), and a row it left
+        // unproven stays so at any budget (c/ENDGAME_CYCLES.md). So set the
+        // probe budget to 0 (the kernel asks for it per probe), and later
+        // batches are pure-MC-priced.
+        if (solverApplied && solveBudget !== 0) { solveBudget = 0; knobsDirty = true; }
 
         // Adaptive batch sizing (§8.6): aim ~40 ms/batch.
         if (batchMs < ORACLE_BATCH_FAST_MS && w1 < ORACLE_W1_MAX) {

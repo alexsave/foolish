@@ -226,6 +226,9 @@ void og_rank(const OgRankAsk *ask, OgRankAnswer *out) {
         conv = true;
     }
     out->converged = conv;
+    bool solved = n > 0;
+    for (int i = 0; i < n && solved; i++) solved = og_verdict_proven(ask->rows[i].verdict);
+    out->solved = solved;
     for (int i = 0; i < n; i++) og_rank_line(&out->lines[i], i);
     if (n == 0) return;
 

@@ -74,7 +74,7 @@ export function rankCandidates(k: RankKernel, list: OracleCandidate[], exact: bo
     const rows = a.lines.map((l) => ({
         ...list[l.row], ef: l.shown ? l.ef : null, se: l.se, shadowSe: l.shadowSe, best: l.best, pick: l.pick, cls: CLASS_NAME[l.cls] ?? null, bar: l.bar,
     }));
-    return { rows, converged: a.converged };
+    return { rows, converged: a.converged, solved: a.solved };
 }
 
 /** The kernel's answer as the record the accumulator, the worker and the

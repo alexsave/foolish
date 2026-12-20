@@ -58,6 +58,14 @@ enum {
     OG_VERDICT_DRAW    = 5,
 };
 
+// A PROVEN verdict: the exact solver reached the end of every line under the
+// move. UNKNOWN (the search stopped short), ILLEGAL and NONE prove nothing.
+// The one test of it: the rank's `solved` and octogen's oracle shortcut both
+// ask this.
+static inline bool og_verdict_proven(int v) {
+    return v == OG_VERDICT_WIN || v == OG_VERDICT_LOSS || v == OG_VERDICT_DRAW;
+}
+
 #ifdef OG_EXPLAIN_BUILD
 // Matches OG_MAX_CANDS for an oracle build and OG_MAX_VOIDS (octogen_strategy.c
 // asserts both), so this header never decides how wide octogen thinks.

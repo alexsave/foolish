@@ -406,6 +406,29 @@ int main(void)
             CHECK(ans.lines[i].row == want[i], "line %d is row %d, want %d", i, ans.lines[i].row, want[i]);
         for (int i = 0; i < 6; i++)
             CHECK(!ans.lines[i].best && !ans.lines[i].pick && ans.lines[i].cls == OG_CLASS_NONE, "no Best or classes");
+        CHECK(!ans.solved, "a row with no verdict beside five proven ones is not solved");
+    }
+
+    /* ---- solved: every row proven, and nothing less ----------------------- */
+    TEST("rank: solved means every row is proven");
+    {
+        static const uint8_t proven[] = { OG_VERDICT_WIN, OG_VERDICT_LOSS, OG_VERDICT_DRAW };
+        static const uint8_t not_proven[] = { OG_VERDICT_UNKNOWN, OG_VERDICT_NONE, OG_VERDICT_ILLEGAL };
+        reset(true);
+        for (int i = 0; i < 3; i++) { const int r = row(3.0, 0.01, 3.0, 0.01); ask.rows[r].verdict = proven[i]; }
+        og_rank(&ask, &ans);
+        CHECK(ans.solved, "a win, a loss and a draw: solved");
+        for (int k = 0; k < 3; k++) {
+            reset(true);
+            for (int i = 0; i < 3; i++) { const int r = row(3.0, 0.01, 3.0, 0.01); ask.rows[r].verdict = proven[i]; }
+            const int q = row(3.0, 0.01, 3.0, 0.01);
+            ask.rows[q].verdict = not_proven[k];
+            og_rank(&ask, &ans);
+            CHECK(!ans.solved, "one row that is not proven (verdict %d) and it is not solved", not_proven[k]);
+        }
+        reset(true);
+        og_rank(&ask, &ans);
+        CHECK(!ans.solved, "no rows is not solved");
     }
 
     return report("oracle_rank");
