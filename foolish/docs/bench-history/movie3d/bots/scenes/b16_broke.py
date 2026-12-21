@@ -55,8 +55,8 @@ def build(k):
     notebook = Actor("notebook", (-1.25, .75, 0), (0, 0, 1.0), plate_at=(0, -.62, 0))
     box("notebook post", .04, .04, .80, notebook.e, mats.WOOD, (0, 0, .004), .006)
     box("notebook cover", .30, .03, .22, notebook.e, mats.INK, (0, 0, .93), .008)
-    box("notebook pages", .27, .034, .19, notebook.e, mats.CREAM, (0, 0, .93), .002)
-    meter = Actor("coin meter", (-4.2, 2.2, 0), (0, 0, 1.0), plate_at=(0, -.62, 0))
+    box("notebook pages", .27, .036, .19, notebook.e, mats.CREAM, (0, 0, .93), .002)
+    meter = Actor("coin meter", (-4.2, 2.2, 0), (0, 0, 1.0), plate_at=(0, -.3, 1.5))
     box("coin post", .04, .04, .70, meter.e, mats.WOOD, (0, 0, .004), .006)
     for i in range(10):
         c = lathe("coin", [(1e-4, 0), (.08, 0), (.08, .05), (1e-4, .05)], meter.e, [mats.GOLD if i < 9 else mats.INK], (0, 0, .70 + .055 * i), 20)
@@ -106,7 +106,7 @@ def pose(t):
     for j, (n, t0) in enumerate((("twin 1", 14.2), ("twin 2", 14.9))):
         if t >= t0 and t < 23.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(3) + kit.Vector((0, 0, .75)), T.table.seat(1, .22 + .18 * j) + kit.Vector((.1 * j, 0, .11)), .3), s=.3)
         else: kit.vis(cards_[n].e, False)
-    T.lock.put(s=1.8 * sm(seg(t, 13.6, 14.0)), show=t >= 13.6); T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
+    T.lock.put(s=1.8 * sm(seg(t, 13.6, 14.0)), show=13.6 <= t < 17.0); T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
     # 4: a push two times, then three pushes out of order and a phantom card
     top = T.bells.port + kit.Vector((0, 0, 1.0)); scr = T.phones["B"].port + kit.Vector((0, 0, .5))
     for i, (t0, d) in enumerate(((17.3, .8), (17.8, .8), (19.6, .7), (19.8, 1.5), (20.0, .7))):
