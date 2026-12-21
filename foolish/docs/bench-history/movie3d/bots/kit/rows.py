@@ -260,6 +260,9 @@ class Accounts(Actor):
     ribbon. The dolls stand in two rows (front, back, front, ...), because the hats of two dolls side by side would touch.
     lines: the four lines of drawer 1, on a card that comes out of it. tags: the words of the seven tags. scroll: the words on the scroll.
     The scroll hangs from a rail on two posts at the rack's ends, behind and over the dolls, and unrolls 0.80 to +x."""
+    S = 1.0                              # the size of the whole rack (B18 sets 1.6: its drawer card and tags must read)
+    CARD_W = .95                         # the width of the card of drawer 1
+    CARD_S = 1.0                         # the size of the card of drawer 1 (B18 sets 2.0)
     def __init__(self, key="accounts", loc=(0, 0, 0), leg=.50, lines=(), tags=(), scroll="", code=6, rot=(0, 0, 0), parent=None):
         super().__init__(key, loc, (0, -RD / 2, leg + RB), rot=rot, parent=parent)
         from . import citydolls
@@ -289,11 +292,11 @@ class Accounts(Actor):
             if i < len(tags) and tags[i]: _words(tags[i], .022, tg, INK, (0, -.003 - LIFT, -TAG_H / 2), depth=.001)
         # the card of drawer 1: four lines; it rises out of drawer 1 and stands left of the rack
         self.card = c = state.hidden(empty(key + " card", b))
-        cw, ch = .52, .28
+        cw, ch = self.CARD_W, .40; self.cw = cw
         box(key + " card body", cw, .004, ch, c, _mat("card"), (0, 0, 0), .002)
         box(key + " card edge", cw + .02, .002, ch + .02, c, GOLD, (0, .003 + LIFT, -.01), .001)
         for j, s in enumerate(lines):
-            _words(s, .036, c, INK, (-cw / 2 + .03, -.002 - LIFT, ch - .05 - j * .060), depth=.001, align="LEFT")
+            _words(s, .074, c, INK, (-cw / 2 + .03, -.002 - LIFT, ch - .09 - j * .085), depth=.001, align="LEFT")
         # the scroll: two posts, a rail, a fixed end and a roll that moves to +x; the paper and the code lines show behind the roll
         sc = self.scroll_e = state.hidden(empty(key + " scroll", b)); sz0, sz1, sy = .66, .96, RD / 2 + .015
         for sx in (-1, 1): box(f"{key} post", .025, .025, sz1 + .04, sc, BRASS, (sx * (RW / 2 - .03), sy, 0), .004)
@@ -303,7 +306,7 @@ class Accounts(Actor):
         for x in (-.40,):
             lathe(key + " end", [(.018, 0), (.018, sz1 - sz0 + .02)], sc, [WOOD], (x - .016, sy, sz0 - .01), n=16, smooth=False)
         self.roll = lathe(key + " roll", [(.03, 0), (.03, sz1 - sz0 + .02)], sc, [_mat("tape")], (0, sy, sz0 - .01), n=24, smooth=False)
-        self.head = _words(scroll, .06, sc, INK, (-.36, sy - .001 - LIFT, sz1 - .05), depth=.001, align="LEFT") if scroll else None
+        self.head = _words(scroll, .12, sc, INK, (-.36, sy - .001 - LIFT, sz1 - .09), depth=.001, align="LEFT") if scroll else None
         self.head_end = -.36 + (width(self.head) if self.head else 0)
         self.code = []
         for j in range(code):
@@ -316,7 +319,7 @@ class Accounts(Actor):
         """rise: the rack rises from the floor (0 to 1). dolls: how many dolls stand (0 to 7, a share lands with a small hop).
         unroll: the scroll (0 to 1). card: drawer 1 opens and its card rises (0 to 1). t, idle: the idle of the dolls (off by default: a doll
         that rocks would cut its ribbon)."""
-        self.put(self.loc + Vector((0, 0, -(self.leg + RB + .02) * (1 - sm(rise)))), show=rise > 0)
+        self.put(self.loc + Vector((0, 0, -(self.leg + RB + .02) * (1 - sm(rise)) * self.S)), s=self.S, show=rise > 0)
         for i, (d, w) in enumerate(zip(self.dolls, self.wear)):
             u = cl(dolls - i)
             h = .12 * (1 - outb(u)) if u < 1 else 0.0
@@ -325,9 +328,9 @@ class Accounts(Actor):
             state.vis(w, u >= 1)
         f = self.fronts[0]; o = sm(seg(card, 0, .35)); f.location = (self.xs[0], -RD / 2 - .12 * o, (RB - AH) / 2)
         r = sm(seg(card, .25, 1))
-        a = Vector((self.xs[0], -RD / 2 - .10, RB / 2)); b = Vector((-RW / 2 - .34, -RD / 2 - .02, RB + .10))
+        a = Vector((self.xs[0], -RD / 2 - .10, RB / 2)); b = Vector((-RW / 2 - .12 - .5 * self.cw * self.CARD_S, -RD / 2 - .02, RB + .10))
         self.card.location = a.lerp(b, r) + Vector((0, 0, .25 * 4 * r * (1 - r)))
-        self.card.scale = (max(.05, r),) * 3; state.vis(self.card, r > 0)
+        self.card.scale = (max(.05, r) * self.CARD_S,) * 3; state.vis(self.card, r > 0)
         self._scroll(unroll)
         return self
 
@@ -374,7 +377,11 @@ class Journal:
 
             def run(self, n, out=None):
                 self._n.default_value = n; self._out.default_value = self.length if out is None else out; state.vis(self.e, True); return self
-        return _J()
+        j = _J()
+        for m in j.e.data.materials:                      # the paper is a warm grey so that it does not burn out on the dark floor and the holes read
+            b = m.node_tree.nodes["Principled BSDF"].inputs["Base Color"]
+            if not b.links: b.default_value = (.50, .40, .26, 1.0)
+        return j
 
 
 class Table(Actor):
