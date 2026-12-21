@@ -35,6 +35,8 @@ NAMES = ["random", "handwritten", "robusta", "firecracker", "blackpowder", "cord
 MOTHER = (0.0, 0.2); MOTHER_OUT = Vector((0, 0.2, 1.0))
 MOTHER_UP, MOTHER_BACK = 2.4, 1.4
 TABLE = (0.0, -1.60); TABLE_R, TABLE_Z = .60, .55
+FELT_Z, FELT_TOP = TABLE_Z + .003, TABLE_Z + .009
+CARD_T, CARD_GAP = .006, .003                # a small card is 0.006 thick; each card lies 0.003 over the thing under it
 STRENGTH = Vector((-4.50, -1.30, 0)); RULER = Vector((-3.55, -1.30, 0)); RULER_S = 1.5
 PAIR = Vector((4.40, -1.30, 0)); RAIL = Vector((5.00, -2.30, 0)); RAIL_L = 2.40
 WS = 3.0                                    # the toy world tables of this scene, against sheet M12
@@ -144,11 +146,11 @@ def post_pose(i, cam, rise, turn, rung=True):
 
 
 def card_table(e):
-    """The card table under e: a turned leg, a wooden top, green felt and a brass rim. The felt starts 0.002 inside the wood, so no two faces share a plane."""
+    """The card table under e: a turned leg, a wooden top, green felt and a brass rim. The felt lies 0.003 over the wood (FELT_Z, its top FELT_TOP)."""
     m = kit.mats
     kit.lathe("ct leg", [(.18, 0), (.20, .03), (.08, .08), (.05, .30), (.09, .45), (.10, TABLE_Z - .04), (1e-4, TABLE_Z - .04)], e, [m.WOOD], n=32)
     kit.lathe("ct top", [(1e-4, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z), (1e-4, TABLE_Z)], e, [m.WOOD], n=64)
-    kit.lathe("ct felt", [(1e-4, TABLE_Z - .002), (TABLE_R, TABLE_Z - .002), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], e, [m.FELT], n=64)
+    kit.lathe("ct felt", [(1e-4, FELT_Z), (TABLE_R, FELT_Z), (TABLE_R, FELT_TOP), (1e-4, FELT_TOP)], e, [m.FELT], n=64)
     kit.ring("ct rim", TABLE_R + .02, .012, e, m.BRASS, (0, 0, TABLE_Z + .002))
 
 
@@ -184,10 +186,11 @@ def build(k):
         if nm == "mother top": S.mother_top = o
     kit.ring("mother band", .85, .012, S.mother.e, gold, (0, 0, .5))
 
-    # The card table: a fan of six cards that opens. Each card is 0.003 above the one under it.
+    # The card table: a fan of six cards that opens. Each card is CARD_GAP above the one under it.
     g = S.table = kit.actor("card_table", (TABLE[0], TABLE[1], 0), port=(0, 0, TABLE_Z + .02))
     card_table(g.e)
-    S.fan = [kit.mesh.obj(f"ct card {j}", kit.cards.small(c), g.e, loc=(0, -.05, TABLE_Z + .009 + .003 * j)) for j, c in enumerate(["6H", "9S", "JD", "QC", "KH", "AS"])]
+    S.fan = [kit.mesh.obj(f"ct card {j}", kit.cards.small(c), g.e, loc=(0, -.05, FELT_TOP + CARD_T / 2 + CARD_GAP + (CARD_T + CARD_GAP) * j))
+             for j, c in enumerate(["6H", "9S", "JD", "QC", "KH", "AS"])]
 
     # The strength table: a toy world of 4 seats at 3 times its size, three small New York dolls, the candidates, the ruler.
     S.world = WD.World(4, "strength_table"); kit.name("strength_table", S.world.e)
