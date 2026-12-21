@@ -382,7 +382,7 @@ def KT(toy): return (14, 22, 4.0, tuple(toy), 40)      # the toy (a point)
 
 SEAT_R = 1.05                   # the distance of a seat from the table centre
 TOY_AT = (1.60, -0.40, 0)
-RULER_AT = (-1.70, -0.30, 0)
+RULER_AT = (-2.05, -0.30, 0)       # its tag clears the grey doll of the left seat
 BOARD_AT = (-1.90, 0.90, 0)
 CRATE_AT = (-3.40, -1.10, 0)
 SHELF_AT = (3.30, 0.90, 0)
@@ -403,18 +403,19 @@ def plain(key, loc=(0, 0, 0), yaw=0.0):
 
 
 class NameBoard(Actor):
-    """A slate 0.90 x 0.30 x 0.02 in a wood frame on a three-leg easel 0.9 high: the bot's key in chalk white (0.10), the date under it (0.05)."""
+    """A slate 1.30 x 0.46 x 0.02 in a wood frame on a three-leg easel 0.9 high: the bot's key in chalk white (0.17 or less, to fit), the date under it (0.08).
+    The words must read at KW (6.4 m, 34 mm)."""
     def __init__(self, word, date, key="name_board", loc=BOARD_AT):
-        super().__init__(key, loc, centre=(0, 0, 1.05), lsize=.08, plate_at=(0, -.2, 1.45))
+        super().__init__(key, loc, centre=(0, 0, 1.12), lsize=.08, plate_at=(0, -.2, 1.55))
         M = _mats(); e = self.e
         chalk = mat("chalk", hexc("#F2F0EA"), 0, .9, emit=(.95, .94, .9), es=.15)
         for a in (-.5, .5, math.pi):
             leg = box("easel leg", .03, .03, .95, e, M["shelf"], (.28 * math.sin(a), .12 * math.cos(a) + .05, 0), .006); leg.rotation_euler = (.12 * math.cos(a), -.12 * math.sin(a), 0)
-        p = empty("slate", e); p.location = (0, -.04, 1.05); p.rotation_euler = (math.pi / 2 - .18, 0, 0)
-        box("slate frame", .94, .34, .025, p, M["shelf"], (0, 0, -.025), .006)
-        box("slate", .90, .30, .02, p, mat("slate", hexc("#2B2F33"), 0, .85), (0, 0, -.019), .002)
-        text(word, .10, p, chalk, (0, .04, .004), rot=(0, 0, 0), depth=.001)
-        text(date, .05, p, chalk, (0, -.08, .004), rot=(0, 0, 0), depth=.001)
+        p = empty("slate", e); p.location = (0, -.04, 1.12); p.rotation_euler = (math.pi / 2 - .18, 0, 0)
+        box("slate frame", 1.36, .52, .025, p, M["shelf"], (0, 0, -.025), .006)
+        box("slate", 1.30, .46, .02, p, mat("slate", hexc("#2B2F33"), 0, .85), (0, 0, -.019), .002)
+        text(word, min(.17, 1.15 / (.56 * max(1, len(word)))), p, chalk, (0, .07, .004), rot=(0, 0, 0), depth=.001)
+        text(date, .08, p, chalk, (0, -.13, .004), rot=(0, 0, 0), depth=.001)
 
 
 class ResearchShelf(Actor):
@@ -438,7 +439,8 @@ class TrialStage:
     .table      transformer.GameTable with the scene's seat count; .opponents: plain grey dolls on the other seats
     .ruler      worlds.Ruler(n) at RULER_AT (hidden until .put(t, ruler=True)); .board the name board; .crate; .shelf the research shelf
     .spot       a spot light (#FFF1D6) that .aim(p) points at the toy
-    .leave(t, t0, kind, toy=None): the end: kind "crate" hops the doll (and the toy actor) into the crate on one arc (h 0.8, 0.7 s),
+    .leave(t, t0, kind, toy=None): the end: kind "crate" hops the doll (and the toy actor) into the crate (0.7 s): up to 0.9,
+                over to the crate at that height, then straight down through the open top, so it never meets a wall;
                 the doll packs down to 0.35 on the way (a 1.20 doll does not fit a 0.50 crate), and the lid claps (outb, 0.3 s);
                 kind "shelf" slides the doll and the toy to the research shelf (0.7 s, sm). Returns True when the doll has left.
     The border: each scene starts and ends on KW with the trial doll's seat empty (call .leave so it has gone, or hide the doll)."""
@@ -480,7 +482,7 @@ class TrialStage:
         if kind == "crate":
             u = seg(t, t0, t0 + .7); self.crate.lid(1 - outb(seg(t, t0 + .75, t0 + 1.05)) if u >= 1 else sm(seg(t, t0 - .3, t0)))
             if u >= 1: return True
-            p = d0.lerp(c + Vector((0, 0, .05)), sm(u)) + Vector((0, 0, .8 * bump(u) + .5 * u)); s = lerp(1, .35, sm(u))
+            p = d0.lerp(c, sm(seg(u, 0, .7))) + Vector((0, 0, .9 * sm(seg(u, 0, .35)) - .85 * sm(seg(u, .7, 1)))); s = lerp(1, .35, sm(seg(u, 0, .6)))
             self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - sm(seg(u, 0, .4))))
             for r in self.rack.cards: state.vis(r, False)
             if toy is not None: toy.put(p + Vector((.25 * s, 0, .1)), s=s)

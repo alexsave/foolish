@@ -1,5 +1,5 @@
 """The trial stage of B14a to B14n with no toy: frame 0 KW, 1 KH, 2 KV, 3 the hop into the crate, 4 the slide to the research shelf.
-    film.py -- TEXDIR OUTDIR .../tests/trial_stage_scene.py 0 0 --frames 0,1,2,3,4"""
+    film.py -- TEXDIR OUTDIR .../tests/trial_stage_scene.py 0 0 --frames 0,1,2,3,4,5"""
 from types import SimpleNamespace as NS
 
 ID = "TRIAL"
@@ -25,5 +25,6 @@ def pose(t):
     S.ruler.set(2.8, 1.0, frm=2.5)
     if i == 3: S.leave(10.35, 10.0, "crate")
     if i == 4: S.leave(10.35, 10.0, "shelf")
-    key = [shelf.KW, shelf.KH, shelf.KV, shelf.KV, shelf.KW][i]
+    if i == 5: S.leave(10.60, 10.0, "crate")
+    key = [shelf.KW, shelf.KH, shelf.KV, shelf.KV, shelf.KW, shelf.KV][i]
     kit.look(*key)
