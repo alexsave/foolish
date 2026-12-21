@@ -30,8 +30,9 @@ RAIL_X0, RAIL_DX, RAIL_Y, RAIL_Z, RAIL_TILT = -2.75, .50, 1.60, 1.00, 35.0
 QUIET_AT, NOISY_AT = (-1.75, .20, .30), (1.75, .20, .30)
 LANE_W = .30                            # the depth of one lane
 LENGTH = 3.00
-MOSCOW_AT, MOSCOW_YAW, MOSCOW_H = (-3.60, 1.20), 24.0, 1.80
-SMALL_AT, SMALL_H = (-3.45, -.55), .60
+# Moscow stands at x -4.10, not -3.60 (storyboard): at -3.60 its body (radius about 0.70) cuts the quiet stands' step and the rail shelf.
+MOSCOW_AT, MOSCOW_YAW, MOSCOW_H = (-4.10, 1.20), 24.0, 1.80
+SMALL_AT, SMALL_H = (-3.60, -.70), .60
 BOARD_AT = (-5.20, -1.20)
 COIN_Z = 1.30
 SCALE_AT, PALE_AT, PALE_H = (0.0, -1.40), (1.10, -1.60), 1.0
@@ -47,6 +48,8 @@ FF = (0, 30, 5.6, (0, -1.5, .3), 36)
 
 LANE_HEX = ("#1F4E9A", "#F08A24", "#2E8B57", "#7A3E9D")
 TRACK_HEX = {"quiet": ("#F3E2BD", "#6B4226"), "noisy": ("#C8102E", "#E2B33C")}      # board, groove
+RES_R = .02                             # a result marble in a cup of a world
+PLAYED = .5                              # the rim glow of a world that has played, 0 to 1
 STEP = .22                              # M14: one first place moves a horse this far, with 12 worlds shown
 
 # The words that the props carry (model sheets M14, M16 and B09). story.FUSION_WORDS wins over each of them.
@@ -127,7 +130,7 @@ class Track:
     at is the centre of the base board, in rig units. Lane 0 is the far lane (lane 1 on screen)."""
     def __init__(self, kind, lanes, at, words):
         self.kind, self.n, self.at = kind, lanes, Vector(at)
-        self.e = state.name(kind, empty(kind + " track", RIG)); self.e.location = at
+        self.e = state.name(kind, empty(kind + " track", RIG)); self.e.location = at; state.name(kind + "_track", self.e)
         self.dims = []
         def dm(nm, hx, **kw):
             m, v = dmat(f"{kind} {nm}", hx, **kw); self.dims.append(v); return m
@@ -161,13 +164,17 @@ class Track:
         box(kind + " arrow", .14, .012, .014, self.e, LABEL, (1.30, deep / 2 + .06, .095), .002)
         hd = obj(kind + " arrowhead", D.meshes.new(kind + " ah"), self.e, [LABEL], (1.37, deep / 2 + .06, .102))
         hd.data.from_pydata([(0, -.006, -.025), (0, -.006, .025), (.045, -.006, 0), (0, .006, -.025), (0, .006, .025), (.045, .006, 0)], [], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        # The place plates hang from a finish gantry over the lane ends: the horses pass under them (horse top 0.26, plate bottom 0.30).
         self.plates, self.nums = [], []
+        fx = LENGTH / 2 - .08
+        for sy in (-1, 1): rod(f"{kind} gantry post{sy}", .01, .56, self.e, brass, (fx, sy * (deep / 2 - .01), .033))
+        rod(kind + " gantry bar", .012, deep, self.e, brass, (fx, deep / 2, .58), (math.pi / 2, 0, 0))
         for i in range(lanes):
-            p = empty(f"{kind} plate{i}", self.e); p.location = (LENGTH / 2 + .12, self.lane_y(i), .15)
-            rod(f"{kind} platepost{i}", .006, .15, self.e, brass, (LENGTH / 2 + .12, self.lane_y(i) + .03, 0))
-            box(f"{kind} plateg{i}", .25, .03, .13, p, GOLD, (0, .012, -.065), .008)
-            box(f"{kind} platei{i}", .23, .03, .11, p, INK, (0, 0, -.055), .008)
-            self.nums.append(text("0.00", .07, p, LABEL, (0, -.024, 0), depth=.006)); self.plates.append(state.hidden(p))
+            p = empty(f"{kind} plate{i}", self.e); p.location = (fx, self.lane_y(i), .46)
+            rod(f"{kind} platehanger{i}", .004, .11, p, brass, (0, .012, .006))
+            box(f"{kind} plateg{i}", .27, .03, .16, p, GOLD, (0, .012, -.08), .008)
+            box(f"{kind} platei{i}", .25, .03, .14, p, INK, (0, 0, -.07), .008)
+            self.nums.append(text("0.00", .10, p, LABEL, (0, -.024, 0), depth=.006)); self.plates.append(state.hidden(p))
         # The runners, the inlets of the chutes, and the tie bar.
         self.horses = []
         for i in range(lanes):
@@ -353,7 +360,7 @@ class FusionStage:
         self.moscow = citydolls.make(7, scale=MOSCOW_H / 2.2)
         self.small = citydolls.make(6, scale=SMALL_H / 2.2)
         # The world rail: a brass shelf on two posts, and one slot for each world, tilted 35 degrees to the camera.
-        self.shelf = state.name("rail", empty("world rail", RIG))
+        self.shelf = state.name("fusion_rail", state.name("rail", empty("world rail", RIG)))
         box("rail shelf", 6.2, .25, .03, self.shelf, BRASS, (0, RAIL_Y, RAIL_Z - .05), .008)
         for sx in (-1, 1): rod(f"rail post{sx}", .02, RAIL_Z - .05, self.shelf, BRASS, (sx * 3.0, RAIL_Y + .05, 0))
         self.slots, self.blinks, self.blinkv, self.deals = [], [], [], {}
@@ -362,7 +369,7 @@ class FusionStage:
             frustum(f"world wedge {i + 1}", .12, .12, .12, .02, .07, s, WOOD, (0, 0, -.072), .004)       # its top stays .002 under the foot of the world
             m = mat(f"blink {i + 1}", (1, .66, .26), 1, .2, emit=(1, .62, .18), es=0.0); self.blinkv.append(mats.dial(m))
             self.blinks.append(lathe(f"world blink {i + 1}", [(.168, .118), (.178, .118), (.178, .128), (.168, .128)], s, [m], n=48))
-            self.slots.append(s)
+            self.slots.append(state.name(f"world {i + 1}", s))
         for d in deals: self.deals[d] = self._deal(worlds, d)
         self.deal = deals[0]
         # The two tracks, their stands, chutes and marbles.
@@ -376,6 +383,10 @@ class FusionStage:
                 tr.chutes.append(c); tr.paths.append(paths)
             for j in range(2 * tr.n):
                 tr.marbles.append(state.hidden(ball(f"{tr.kind} marble{j}", .02, RIG, mat(f"{tr.kind} marble{j}", hexc(LANE_HEX[j % tr.n]), .2, .2, 1, emit=hexc(LANE_HEX[j % tr.n]), es=.6))))
+        # The result of each world: one small marble a lane, left in the cup of its place (the cups of worlds.World, numbered 1 to 4).
+        # They stay while the race runs, so the rail keeps a record of every play-out. Made for one track: one race shows at a time.
+        rm = [mat(f"result lane{l}", hexc(LANE_HEX[l]), .2, .25, 1, emit=hexc(LANE_HEX[l]), es=.4) for l in range(3)]
+        self.res = [[state.hidden(ball(f"result {i + 1}.{l}", RES_R, self.slots[i], rm[l])) for l in range(3)] for i in range(WORLDS)]
         # The game table of the stage, at the left; only close shots and B11 see it.
         # M16: a noise top and a tray beside each seat of each world, on a wooden collar around the table. Hidden until B09.
         tm = Top.mesh(); self.collars, self.tops, self.trays = [], [], []
@@ -392,7 +403,11 @@ class FusionStage:
         self.coin, self.scale = Coin(RIG, fw), Scale(SCALE_AT, fw)
         self.pale = citydolls.make(7, scale=PALE_H / 2.2)
         if hasattr(self.pale, "ghost"): self.pale.ghost(.4)
-        self.board = kit.board("fusion", table=("9C",), own=("7C", "7D", "7H", "TC"), other=4)
+        root = lambda d: getattr(d, "unit", d.e)
+        state.name("pale_moscow", root(self.pale)); state.name("moscow", root(self.moscow))         # the second make(7) took the name "moscow"
+        state.name("small octogen", root(self.small))
+        self.chest = empty("fusion chest", root(self.moscow)); self.chest.location = (0, 0, 1.25); state.name("fusion", self.chest)    # the camera target "fusion"
+        self.board = kit.board("game_table", table=("9C",), own=("7C", "7D", "7H", "TC"), other=4)
         # The gold pool under the tracks: a wide warm light from above.
         l = D.lights.new("pool", "AREA"); l.shape = "DISK"; l.size = 6.0; l.color = (1, .62, .25); l.energy = 260; l.use_shadow = False
         self.pool = link(D.objects.new("pool", l), RIG); self.pool.location = (0, .2, 3.2)
@@ -431,6 +446,17 @@ class FusionStage:
             x = outb(cl(u * (WORLDS * .12 + .3) / .3 - i * .12 / .3)) if u < 1 else 1.0
             state.grow(getattr(w, "e", w), x)
 
+    def result(self, i, places, x=1.0, swell=1.0):
+        """The marbles of world i in the cups of their places (1 to 4); x grows them (0 hides). Two marbles in one cup sit side by side."""
+        w = self.deals[self.cur][i]
+        for l, p in enumerate(places):
+            m = self.res[i][l]
+            if x <= 1e-3 or p is None: state.vis(m, False); continue
+            same = [k for k, q in enumerate(places) if q == p]; j = same.index(l); off = (j - (len(same) - 1) / 2) * 2.2 * RES_R
+            c = w.cups[p - 1].location; a = math.atan2(c.y, c.x)
+            loc = Vector((c.x - math.sin(a) * off, c.y + math.cos(a) * off, w.HT - .012 + .007 + RES_R + .001))     # over the groove ring and the cup
+            m.location = loc * swell; m.scale = (x * swell,) * 3; state.vis(m, True)
+
     def blink(self, i, x):
         """The gold glow of the rim ring of world i, 0 to 1."""
         self.blinkv[i].default_value = 4.0 * x
@@ -453,16 +479,19 @@ class FusionStage:
     def pose(self, t, quiet=1.0, noisy=.4, deal=None, small=True):
         """Every part at rest: the dolls in their places, the worlds of `deal`, the horses at the start, and the track lights."""
         self.quiet.dim(quiet); self.noisy.dim(noisy)
-        self.show_deal(deal or self.deal)
+        self.cur = deal or self.deal
+        self.show_deal(self.cur)
         for tr in (self.quiet, self.noisy): tr.run([0.0] * tr.n, t)
         self.board.put((*BOARD_AT, .02), (0, 0, 0))
         self.moscow.put((*MOSCOW_AT, 0), MOSCOW_YAW, t)
         if small: self.small.put((*SMALL_AT, 0), 0, t)
-        state.vis(getattr(self.pale, "e", self.pale), False)          # B09 shows it
+        state.vis(getattr(self.pale, "unit", self.pale.e), False)    # B09 shows it
 
-    def race(self, tr, table, t0, dt, t, seats=SEATS, shown=WORLDS, plates=True, rest=False):
+    def race(self, tr, table, t0, dt, t, seats=SEATS, shown=WORLDS, plates=True, rest=False, results=True, texts=None):
         """One race at time t (storyboard 1067-1070). For world i at t0 + i dt: its chutes show, three marbles run down in 0.25 s,
         its rim blinks gold, and each horse moves by its step in 0.2 s. With rest=True the race is over and the horses stand at the end.
+        texts: the words of the place plates (the story row); by default the means of the table.
+        Each world that has played keeps the marbles of its result in the cups of their places (results=False hides them).
         Returns the index of the world that plays now, or None."""
         st = steps(table, seats, shown); n = len(table); now = None; dist = [0.0] * tr.n; moving = set()
         for i in range(n):
@@ -471,23 +500,86 @@ class FusionStage:
             for l in range(tr.n):
                 dist[l] += st[i][l] * u
                 if 0 < u < 1 and st[i][l] > 0: moving.add(l)
+            if not rest and t > ti + .4: self.blink(i, PLAYED)            # a world that has played keeps a low glow on its rim
+            if results and (rest or t >= ti):
+                live = not rest and t <= ti + .4; pop = math.sin(math.pi * seg(t, ti, ti + .4)) if live else 0.0
+                self.result(i, table[i], 1.0 if rest else outb(seg(t, ti, ti + .15)), 1 + .22 * pop)
             if rest or t < ti or t > ti + .4: continue
-            now = i; slot = self.slots[i]
-            self.chutes(tr, i, True); self.blink(i, math.sin(math.pi * seg(t, ti, ti + .4)))
+            now = i; w = self.deals[self.cur][i]; pop = math.sin(math.pi * seg(t, ti, ti + .4))
+            self.chutes(tr, i, True); self.blink(i, pop)
+            state.grow(getattr(w, "e", w), 1 + .22 * pop)                 # the world that plays now swells for a moment
             x = seg(t, ti, ti + .25)
             for l in range(tr.n):
                 m = tr.marbles[(i % 2) * tr.n + l]
-                if x < 1: m.location = bez(*tr.paths[i][l], inc(x) * .3 + x * .7) + Vector((0, 0, .03))      # it rolls on top of the tube: .008 + .02 + .002; state.vis(m, True)
+                if x < 1:           # it rolls on top of the tube: .008 + .02 + .002 over the tube axis
+                    m.location = bez(*tr.paths[i][l], inc(x) * .3 + x * .7) + Vector((0, 0, .03)); state.vis(m, True)
         tr.run(dist, t, moving)
-        if plates: tr.finish(means(table), 1.0 if rest else seg(t, t0 + n * dt, t0 + n * dt + .35))
+        if plates: tr.finish(texts or means(table), 1.0 if rest else seg(t, t0 + n * dt, t0 + n * dt + .35))      # texts: the plates of the story row
         return now
+
+
+# ---------------------------------------------------------------- scene helpers (B07 to B09 and BP-F's scenes)
+_REF = None
+
+
+def say(facts, src):
+    """Fills {BFnn} (the number and its unit) and {BFnn:n} (the number alone) from facts.F, as story.py does."""
+    import re
+    global _REF
+    _REF = _REF or re.compile(r"\{(BF[\w.]+?)(:n)?\}")
+    return _REF.sub(lambda m: facts.F[m.group(1)].num if m.group(2) else facts.F[m.group(1)].text, src)
+
+
+class Signs:
+    """Words on the stage of one scene: each is a kit.label that faces the camera. make() in build(), show() in pose().
+    A sign is (key, words, place in rig units, t0, t1, size); it grows in 0.3 s at t0 and goes in 0.25 s at t1."""
+    def __init__(self, kit, rows):
+        self.kit, self.rows, self.o = kit, rows, {}
+        for key, words, *_ in rows: self.o[key] = kit.label(words, .3)
+
+    def show(self, t, where=None):
+        """where: {key: place} for signs that move with a prop."""
+        for key, words, at, t0, t1, size in self.rows:
+            x = outb(seg(t, t0, t0 + .3)) * (1 - sm(seg(t, t1 - .25, t1)))
+            if x > 1e-3: self.kit.face(self.o[key], Vector((where or {}).get(key, at)), s=size / .3 * x)
+
+
+def plate_signs(kit, places, size=.16, sizes=None, tracks=()):
+    """The plates of the scene's story row as Signs at the places that the scene gives ({object name: rig point}).
+    The plates "quiet_plateN" and "noisy_plateN" print on the place plates of the tracks instead (track.finish).
+    The scene draws all its plates itself (kit.own_plates), so each stands where nothing else stands."""
+    P = list(kit.s.plates); kit.own_plates(*{p.obj for p in P}); rows, sizes = [], sizes or {}
+    for p in P:
+        if p.obj[:-1] in ("quiet_plate", "noisy_plate"): continue
+        nxt = [q.t for q in P if q.obj == p.obj and q.t > p.t]
+        rows.append((f"{p.obj}@{p.t}", p.text, places[p.obj], p.t, min(nxt) if nxt else kit.s.len + 1, sizes.get(p.obj, size)))
+    return Signs(kit, rows)
+
+
+def plate_texts(kit, kind):
+    """The texts and the time of the place plates of one track in the story row: ([text of lane 1, 2, 3], t) or None."""
+    P = [p for p in kit.s.plates if p.obj.startswith(kind + "_plate")]
+    if not P: return None
+    P.sort(key=lambda p: p.obj); return [p.text for p in P], P[0].t
+
+
+def dolls_module():
+    """BP-A's kit/citydolls.py, or the STAND-IN of tests/fusion_stub.py while it is not in the tree. Delete the stand-in branch when it lands."""
+    import importlib
+    import os
+    import sys
+    try: return importlib.import_module("kit.citydolls")
+    except ModuleNotFoundError as e:
+        if e.name != "kit.citydolls": raise
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests"))
+    return importlib.import_module("fusion_stub")
 
 
 def stage(kit, worlds=None, citydolls=None, deals=("B07",)):
     """Makes the fusion stage, once, in build(). worlds and citydolls default to BP-A's kit files.
     deals: the keys of the sets of worlds that the scene needs ("B07", "B08", ...); the first one shows by default."""
     if worlds is None: from . import worlds
-    if citydolls is None: from . import citydolls
+    if citydolls is None: citydolls = dolls_module()
     return FusionStage(kit, worlds, citydolls, deals)
 
 
