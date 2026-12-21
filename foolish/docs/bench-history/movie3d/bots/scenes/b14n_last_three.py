@@ -26,7 +26,7 @@ def build(k):
     kit = k
     R = Run(kit, ID, seats=4, word="", date="", doll=False, research="parked", ruler_label=""); S = R.S
     top = S.table.top_z + .003
-    knobs = shelf.Knobs(key="belief_knobs", loc=(0, -.25, top)); scroll = Scroll("astrolite", (-.30, .22, top), lines=("rule 1", "rule 2", "rule 3")); box_ = shelf.Matchbox("tiny durak bots", key="matchbox", loc=(.30, .22, top))
+    knobs = shelf.Knobs(key="belief_knobs", loc=(0, -.30, top)); scroll = Scroll("astrolite", (-.40, .12, top + .008), lines=("rule 1", "rule 2", "rule 3")); box_ = shelf.Matchbox("tiny durak bots", key="matchbox", loc=(.45, .25, top))
     S.board.e.scale = (1, 1, 1)
 
 
@@ -34,9 +34,9 @@ def pose(t):
     R.begin(t, board=(1e9, None))
     top = S.table.top_z + .003
     sink = 1 - sm(seg(t, 6.8, 7.2))
-    knobs.put(s=max(sink, 1e-3), show=sink > 1e-3); scroll.put(s=max(sink, 1e-3), show=sink > 1e-3)
+    knobs.put(s=1.5 * max(sink, 1e-3), show=sink > 1e-3); scroll.put(s=1.6 * max(sink, 1e-3), show=sink > 1e-3)
     for i in range(7): knobs.turn(i, seg(t, .5 + .15 * i, .8 + .15 * i))
     knobs.needle_at(0.0)
     scroll.unroll(seg(t, 3.2, 4.0))
-    u = seg(t, 5.6, 6.3); a = Vector((.30, .22, top)); b = S.shelf.top() + Vector((0, 0, .02))
-    box_.put(a.lerp(b, sm(u)) + Vector((0, 0, .6 * bump(u))), s=max(1 - sm(seg(t, 6.8, 7.2)), 1e-3), show=t < 7.2)
+    u = seg(t, 5.6, 6.3); a = Vector((.45, .25, top)); b = S.shelf.top() + Vector((0, 0, .02))
+    box_.put(a.lerp(b, sm(u)) + Vector((0, 0, .6 * bump(u))), s=1.5 * max(1 - sm(seg(t, 6.8, 7.2)), 1e-3), show=t < 7.2)

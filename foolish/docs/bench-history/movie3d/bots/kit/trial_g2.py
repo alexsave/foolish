@@ -397,8 +397,8 @@ class Scroll(Actor):
         self.items = []
         for i, w in enumerate(lines):
             y = -.07 - .09 * i
-            t = text(w, .02, e, INK, (-.03, y, .004), rot=(0, 0, 0), depth=.0008); self.items.append(t)
-            s = ball("seal", .015, e, red, (.07, y, .006)); s.scale = (1, 1, .35); self.items.append(s)
+            t = text(w, .02, e, INK, (-.03, y, .006), rot=(0, 0, 0), depth=.0008); self.items.append(t)
+            s = ball("seal", .015, e, red, (.07, y, .009)); s.scale = (1, 1, .35); self.items.append(s)
 
     def unroll(self, u):
         L = .30 * sm(u); self.roll.location = (0, -L, .03)
@@ -478,7 +478,7 @@ class Dial(Actor):
         lathe("dial disc", [(1e-4, 0), (.09, 0), (.09, .012), (1e-4, .012)], self.e, [BRASS], n=32, smooth=False)
         for i, n in enumerate((2, 3, 4, 5, 6)):
             a = math.radians(-120 + 60 * i)
-            box("dial tick", .006, .02, .002, self.e, INK, (.07 * math.sin(a), .07 * math.cos(a) - .01, .0125), 0).rotation_euler = (0, 0, -a)
+            box("dial tick", .006, .02, .002, self.e, INK, (.07 * math.sin(a), .07 * math.cos(a) - .01, .0145), 0).rotation_euler = (0, 0, -a)
         text("2", .028, self.e, INK, (-.06, .036, .0135), rot=(0, 0, 0), depth=.001)
         text("6", .028, self.e, INK, (.06, .036, .0135), rot=(0, 0, 0), depth=.001)
         self.p = empty("dial pointer", self.e); self.p.location = (0, 0, .0135)

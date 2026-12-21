@@ -35,7 +35,7 @@ def pose(t):
     R.begin(t)
     S.aim(W + Vector((0, 0, .5)), seg(t, .8, 1.5) * (1 - seg(t, 7.0, 7.6)))
     ts = sm(seg(t, 6.9, 7.3))
-    gs = 1 - sm(seg(t, 8.6, 9.0))
+    gs = 1 - sm(seg(t, 8.0, 8.4))
     world.put(W, 0.0, s=3.0 * max(gs, 1e-3), show=gs > 1e-3); world.deal(1.0)
     pts = []
     def mpos(w, loc, s, t0):
@@ -61,5 +61,10 @@ def pose(t):
     for d, v, t0 in ((d1, V1, 5.4), (d2, V2, 5.7)):
         d.put(show=t > 3.4); d.set(v * sm(seg(t, t0, t0 + .6)))
     gone = R.finish(t, 8.0, "crate", ball)
+    if 8.0 <= t < 8.7:
+        # the ball rides .6 s from the doll (shelf.leave uses .25 s, which cuts into the pawn body; the shared change is in the report)
+        u = seg(t, 8.0, 8.7); c = Vector(shelf.CRATE_AT); d0 = Vector((0, -shelf.SEAT_R, 0))
+        p = d0.lerp(c, sm(seg(u, 0, .7))) + Vector((0, 0, .9 * sm(seg(u, 0, .35)) - .85 * sm(seg(u, .7, 1)))); sc = lerp(1, .35, sm(seg(u, 0, .6)))
+        ball.put(p + Vector((.6 * sc, 0, .1)), s=sc)
     for g in (t1, t2, d1, d2):
-        if t > 8.5: g.put(s=max(1 - sm(seg(t, 8.5, 8.9)), 1e-3), show=t < 8.9)
+        if t > 8.0: g.put(s=max(1 - sm(seg(t, 8.0, 8.4)), 1e-3), show=t < 8.4)

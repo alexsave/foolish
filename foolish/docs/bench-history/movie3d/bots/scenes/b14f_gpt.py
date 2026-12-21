@@ -71,7 +71,7 @@ def pose(t):
     if u_end > 0 and on:
         c = Vector(shelf.CRATE_AT); d0 = Vector((0, -shelf.SEAT_R, 0)); u = u_end
         p = d0.lerp(c, sm(seg(u, 0, .7))) + Vector((0, 0, .9 * sm(seg(u, 0, .35)) - .85 * sm(seg(u, .7, 1))))
-        s = lerp(1, .35, sm(seg(u, 0, .6))); w = sm(seg(u, 0, .35))
+        s = lerp(1, .5, sm(seg(u, 0, .6))); w = sm(seg(u, 0, .35))
         toy.put(Vector(PH).lerp(p + Vector((.75 * s, 0, 0)), w), s=max(lerp(1, s, w), 1e-3))
     else:
         toy.put(show=on)

@@ -111,7 +111,7 @@ def pose(t):
     if t >= M["slide"] and not gone:
         for r in S.rack.cards: kit.vis(r, False)
         d0 = Vector((0, -shelf.SEAT_R, 0)); p = d0.lerp(S.shelf.top(), sm(uu)); s = lerp(1, .5, sm(uu))
-        toy.put(p + Vector((.3, 0, -S.table.top_z * s)), s=s)
+        toy.put(p + Vector((.45, 0, -S.table.top_z * s)), s=s)
     if gone:
         S.doll.put(Vector((0, -shelf.SEAT_R, 0)), s=1e-3); S.rack.put(s=1e-3); toy.put(s=1e-3)
         for r in S.rack.cards: kit.vis(r, False)
