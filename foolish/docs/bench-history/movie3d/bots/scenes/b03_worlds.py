@@ -76,7 +76,7 @@ def _kit_module(name):
 SEOUL, MADRID = (-3.65, 1.50), (3.75, 1.60)          # the plinths (radius 1.25) stay clear of the racks
 TABLE = Vector((0, -1.55, 0)); TABLE_R, TABLE_Z = .55, .55
 CUP = (-1.75, -0.75, 0)
-HEAP = Vector((-2.40, -0.45, 0))           # left, above the caption band of the first keys
+HEAP = Vector((-2.62, 0.00, 0))           # left, above the caption band of the first keys
 RULER = (2.35, -1.45, 0)
 RULER_S = .65                               # the ruler at 65 %: at 8 places it stays under Madrid's face
 TRACK_S = .55
@@ -192,8 +192,8 @@ def build(k):
         kit.box(f"rack {key} base", W, ROWY * 2 + .10, .05, rk.e, rack_m, (0, RACK_Y + ROWY / 2, 0), .012)
         kit.box(f"rack {key} step", W, ROWY + .04, STEP, rk.e, rack_m, (0, RACK_Y + ROWY + .04, .05 + .001), .012)
         kit.box(f"rack {key} edge", W, .03, .045, rk.e, m.mat(f"rack {key} edge", m.hexc(LANE_HEX[s_]), 0, .35, .5), (0, RACK_Y - ROWY / 2 - .05 - .016, .0), .008)       # in front of the base, not under it
-        S.w2[key] = [worlds.World(2, f"world {key}{i}", hands(r_, 2, 6)) for i in range(8)]
-        S.w6[key] = [[worlds.World(6, f"world {key}{i} run{r}", hands(r_, 6, 4)) for i in range(4)] for r in range(2)]
+        S.w2[key] = [worlds.World(2, f"world {key}{i}", hands(r_, 2, 6), rk.e) for i in range(8)]       # children of the rack: set_a is the rack with its worlds
+        S.w6[key] = [[worlds.World(6, f"world {key}{i} run{r}", hands(r_, 6, 4), rk.e) for i in range(4)] for r in range(2)]
         # A flag of the place over each world: phase 1 for the 8 worlds, phase 2 for the 4 worlds of each run.
         S.flags[key] = {"p1": [_flag(f"flag {key}{i}", S.p1[key][i]) for i in range(8)],
                         "r": [[_flag(f"flag {key}{i} run{r}", S.runs[r][key][i]) for i in range(4)] for r in range(2)]}
@@ -225,7 +225,7 @@ def build(k):
         S.seoul.city.rack.hand(OUR_HAND)
         for j, k_ in enumerate((2, 4, 6, 8)):                  # four toy tables on the ribs of Madrid's fan (sheet M4): felt discs facing out
             rib = S.madrid.city.ribs[min(k_, len(S.madrid.city.ribs) - 1)]
-            d = kit.empty(f"madrid fan world {j}", rib); d.location = (0, -.012 - .004 * j, .31)      # apart in depth: the closed fan stacks the ribs
+            d = kit.empty(f"madrid fan world {j}", rib); d.location = (0, -.020 - .012 * j - (k_ - 5) * .0045, .31)      # 0.012 apart in depth after the rib offset: the closed fan stacks the ribs
             kit.lathe(f"madrid fan world {j} felt", [(1e-4, 0), (.05, 0), (.05, .008), (1e-4, .008)], d, [m.FELT], n=24).rotation_euler = (math.pi / 2, 0, 0)
             kit.ring(f"madrid fan world {j} rim", .05, .003, d, m.BRASS, (0, -.004, 0), (math.pi / 2, 0, 0))
 
@@ -251,7 +251,7 @@ def _flag(key, place):
     S.W.cylinder(key + " rod", .005, .197, pin, m.BRASS, (0, 0, 0), 8)
     plate = kit.empty(key + " plate", e); plate.location = (0, 0, .20)
     kit.box(key + " board", .22, .014, .11, plate, S.flag_m[place == 1], (0, 0, 0), .006)
-    kit.text(ORD[place], .085, plate, m.INK, (0, -.009, .055), depth=.002)
+    kit.text(ORD[place], .085, plate, m.INK, (0, -.012, .055), depth=.002)
     return NS(e=e, pin=pin, plate=plate)
 
 
@@ -259,7 +259,7 @@ def _flag_pose(f, foot, t0, t):
     """The flag rises out of the middle of the table at foot in 0.3 s (outb). Its pin stands on the felt, 0.002 over it."""
     u = kit.seg(t, t0, t0 + .3)
     if u <= 0: kit.vis(f.e, False); return
-    k = max(1e-3, kit.outb(u))
+    k = max(.15, kit.outb(u))
     f.e.location = foot + Vector((0, 0, S.W.World.HT * W_S + .002)); f.pin.scale = (1, 1, k); kit.vis(f.e, True)
     f.plate.location = (0, 0, .20 * k); f.plate.scale = (k, k, k)              # the plate grows whole, so its words never cut into it
 
@@ -434,24 +434,24 @@ def pose(t):
             sink = 1 - sm(seg(t, T_SHRINK, T_SHRINK + .5)) if i >= 4 else 1.0
             x = outb(seg(t, rise, rise + .4)) * sink
             on = phase == 0 and x > 1e-3
-            w.put(_spot(key, i), 0.0, max(x, 1e-3) * W_S, on)
+            w.put(_spot(key, i) - Vector((RACK_X[s_], 0, 0)), 0.0, max(x, 1e-3) * W_S, on)
             f = S.flags[key]["p1"][i]
             if not on: kit.vis(f.e, False); continue
             w.deal(seg(t, deal, deal + DEAL))
             if t >= run_t:
-                pts.append(w.e.matrix_basis @ w.marble(seg(t, run_t, run_t + RUN), S.p1[key][i])); lanes.append(MARBLE_LANE[s_])
+                pts.append(S.racks[key].e.matrix_basis @ w.e.matrix_basis @ w.marble(seg(t, run_t, run_t + RUN), S.p1[key][i])); lanes.append(MARBLE_LANE[s_])
             if x > .999: _flag_pose(f, _spot(key, i), run_t + RUN, t)
             else: kit.vis(f.e, False)
         for r in range(2):
             for i, w in enumerate(S.w6[key][r]):
                 on = phase == r + 1
-                w.put(_spot(key, i), 0.0, W_S, on)
+                w.put(_spot(key, i) - Vector((RACK_X[s_], 0, 0)), 0.0, W_S, on)
                 f = S.flags[key]["r"][r][i]
                 if not on: kit.vis(f.e, False); continue
                 deal, run_t = _run_times(r, i)
                 w.deal(seg(t, deal, deal + DEAL))
                 if t >= run_t:
-                    pts.append(w.e.matrix_basis @ w.marble(seg(t, run_t, run_t + RUN), S.runs[r][key][i])); lanes.append(MARBLE_LANE[s_])
+                    pts.append(S.racks[key].e.matrix_basis @ w.e.matrix_basis @ w.marble(seg(t, run_t, run_t + RUN), S.runs[r][key][i])); lanes.append(MARBLE_LANE[s_])
                 _flag_pose(f, _spot(key, i), run_t + RUN, t)
     S.marbles.set(pts, lanes)
 
