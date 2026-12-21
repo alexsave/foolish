@@ -5,12 +5,12 @@ Units are metres. The model frame: x goes right, y goes away from the camera, z 
 The cabinet stands in the model frame from x -1.30 to 1.30, y 0 to 0.60 and z 0 to 1.80; the answer fan stands on its roof.
 
 All words and numbers on the model come from the caller (story.py and facts.py): the token list, the answer card and the counter plate text.
-The thread pattern comes from pattern(g, ...), where g is the generator of the named draw kit.nrng("B13.attention")."""
+The thread pattern is PATTERN, a fixed table with no random draw (STORYBOARD_BOTS.md B13)."""
 import math
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 from . import cards, dolls, state
 from .actor import Actor
@@ -25,11 +25,11 @@ N = 24                          # token positions that the model shows
 PITCH = .10                     # the distance between two tokens
 TILE = (.085, .116)             # a token tile: width, height
 TILT = math.radians(75)         # a tile on the rail leans back by 15 degrees
-RAIL_Y, RAIL_Z = .06, .03       # the bottom edge of each tile on the rail
+RAIL_Y, RAIL_Z = .06, .06       # the bottom edge of each tile on the rail: 2 mm over the rail top (.055), with room for the tilted back face
 LAYER_Z = (.70, 1.25)           # the tops of the two glass shelves
 BEAD_R, BEAD_Y = .035, .22
 RING_Y = BEAD_Y + .07           # the feed-forward rings stand behind the beads
-FAN_C, FAN_R, FAN_A = Vector((0, .40, 1.25)), 1.10, math.radians(60)    # the answer fan: centre, radius, half the angle
+FAN_C, FAN_R, FAN_A = Vector((0, .40, 1.32)), 1.10, math.radians(60)    # the answer fan: centre, radius, half the angle
 SLOTS = 54                      # 52 cards, then "PICK UP" and "STOP"
 SLOT = (.040, .055)
 THREAD_R = (.004, .012)         # the thinnest and the thickest attention thread
@@ -69,6 +69,13 @@ def tube_mesh(name, pts, r=1.0, sides=6, cap=True):
     return me
 
 
+def prism(name, pts, z0, z1):
+    """A flat prism: the polygon pts (x, y) between the heights z0 and z1."""
+    n = len(pts); v = [(x, y, z0) for x, y in pts] + [(x, y, z1) for x, y in pts]
+    f = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]
+    me = D.meshes.new(name); me.from_pydata(v, [], f); me.update(); return me
+
+
 UNIT = None
 def unit_tube():
     """One tube of radius 1 from the origin to (0, 0, -1). A thread is this mesh with the scale (r, r, length)."""
@@ -83,7 +90,9 @@ class Thread:
         self.a, self.b, self.r = Vector(a), Vector(b), r; d = self.b - self.a; self.L = d.length
         me = unit_tube(); self.e = obj(name, me, parent, [m], self.a); self.e.visible_shadow = False
         sl = self.e.material_slots[0]; sl.link = "OBJECT"; sl.material = m          # all threads share one mesh, so the colour sits on the object
-        self.e.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); self.e.scale = (r, r, self.L)
+        # a roll of 15 degrees about the axis: no side face of a thread in the plane of the beads lies in that plane, so threads that cross
+        # in the plane do not share a face plane (G10)
+        self.e.rotation_euler = (d.to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), math.radians(15))).to_euler(); self.e.scale = (r, r, self.L)
 
     def set(self, grow=1.0, slack=0.0):
         """grow: the share that has come out of the top end. slack: the share of the top that has dropped to the bottom end."""
@@ -94,26 +103,41 @@ class Thread:
         self.e.scale = (self.r, self.r, self.L * n)
 
 
-def pattern(g, n=N, focus=(), k=3):
-    """The fixed attention pattern: for each layer, head and bead, the k strongest targets as [(j, weight)], weight 0 to 1.
-    g is a numpy generator (kit.nrng("B13.attention")). focus lists the token places that get the thick threads (the trump and the card to cover).
-    Head 1 looks near its own place; head 2 looks at the focus tiles. Layer 2 points at the layer 1 beads in the same way."""
-    out = []
-    for layer in range(2):
-        heads = []
-        for h in range(2):
-            z = g.normal(0, 1, (n, n))
-            i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
-            z += -.35 * abs(i - j) if h == 0 else -.05 * abs(i - j)
-            for f in focus: z[:, f] += 2.6 if h == 1 else 1.4
-            w = np.exp(z - z.max(1, keepdims=True)); w /= w.sum(1, keepdims=True)
-            rows = []
-            for r in range(n):
-                top = np.argsort(-w[r], kind="stable")[:k]; mx = w[r, top[0]]
-                rows.append([(int(t), float(w[r, t])) for t in top])          # the real share of the softmax: most threads are thin
-            heads.append(rows)
-        out.append(heads)
-    return out
+# The places of the row (STORYBOARD_BOTS.md B13, "The real shape"): CLS; the role; HAND and 5 cards; TRUMP and its card;
+# TABLE and 2 cards; SIZES and 2 size tiles; HISTORY and 7 events. The model checks that the scene's tokens follow it.
+CLS_AT = 0
+WORDS = (1, 2, 8, 10, 13, 16)           # the six word tiles: ATTACK (the role), HAND, TRUMP, TABLE, SIZES, HISTORY
+TRUMP_AT = 9                            # the trump card: it has a gold corner
+TABLE_AT = 11                           # the first card on the table
+
+
+def section_of(i):
+    """The word tile that opens the section of place i."""
+    return max([w for w in WORDS if w <= i] or [CLS_AT])
+
+
+def _pattern():
+    """The fixed thread pattern: PATTERN[layer][head][i] = [(j, radius)], 3 threads for each bead and head. It has no random draw.
+    It is a drawing of the mechanism ("each position can read each other position, and two heads read in two ways"), not a trained net.
+    Layer 1: head 1 reads tile i (0.012), tile i - 1 (0.007) and the section word of i (0.005); head 2 reads the trump card (0.010),
+    the first TABLE card (0.008) and CLS (0.004); the CLS bead reads the six word tiles (0.008), three with each head.
+    Layer 2: head 1 reads beads i, i - 1 and i + 1 of layer 1; head 2 reads the CLS, trump and first TABLE beads."""
+    l1 = [[], []]; l2 = [[], []]
+    for i in range(N):
+        if i == CLS_AT:
+            l1[0].append([(w, .008) for w in WORDS[:3]]); l1[1].append([(w, .008) for w in WORDS[3:]])
+        else:
+            third = section_of(i)
+            if third in (i, i - 1): third = min(i + 1, N - 1)       # a word tile reads its next tile in place of itself
+            l1[0].append([(i, .012), (i - 1, .007), (third, .005)])
+            l1[1].append([(TRUMP_AT, .010), (TABLE_AT, .008), (CLS_AT, .004)])
+        a, b = (i - 1, i + 1) if 0 < i < N - 1 else ((1, 2) if i == 0 else (N - 2, N - 3))
+        l2[0].append([(i, .010), (a, .006), (b, .006)])
+        l2[1].append([(CLS_AT, .010), (TRUMP_AT, .008), (TABLE_AT, .004)])
+    return (l1, l2)
+
+
+PATTERN = _pattern()
 
 
 class Group:
@@ -169,13 +193,13 @@ class GameTable(Actor):
     def __init__(self, key="card_table", loc=(0, 0, 0), r=.60, z=.55, seats=2):
         from .mats import FELT
         super().__init__(key, loc, centre=(0, 0, z), port=(0, 0, z + .01), lsize=.12, plate_at=(0, -r - .15, z + .25))
-        e = self.e; self.r, self.z = r, z; self.top_z = z + .006
+        e = self.e; self.r, self.z = r, z; self.top_z = z + .008
         lathe("gt leg", [(.16, 0), (.18, .03), (.07, .08), (.05, .30), (.09, .45), (.10, z - .04), (1e-4, z - .04)], e, [WOOD], n=32)
         lathe("gt top", [(1e-4, z - .04), (r + .03, z - .04), (r + .03, z), (1e-4, z)], e, [WOOD], n=64)
-        lathe("gt felt", [(1e-4, z + .001), (r, z + .001), (r, z + .006), (1e-4, z + .006)], e, [FELT], n=64)
+        lathe("gt felt", [(1e-4, z + .003), (r, z + .003), (r, z + .008), (1e-4, z + .008)], e, [FELT], n=64)      # 3 mm over the top (G10)
         ring("gt rim", r + .02, .012, e, BRASS, (0, 0, z + .004))
         for k, a in enumerate(seat_angles(seats)):     # seat 1 at the front (south), the others clockwise seen from above
-            ball(f"gt seat{k}", .025, e, GOLD if k == 0 else CREAM, (math.sin(a) * (r - .03), -math.cos(a) * (r - .03), z + .006 + .022))
+            ball(f"gt seat{k}", .025, e, GOLD if k == 0 else CREAM, (math.sin(a) * (r - .03), -math.cos(a) * (r - .03), self.top_z + .022))
 
 
 def painted(name, image, alpha=1.0):
@@ -192,10 +216,14 @@ def painted(name, image, alpha=1.0):
 
 class Model(Actor):
     """The transformer cabinet. tokens: N entries, each a card ("9H"), a word for a cream marker tile ("HAND"), or "CLS" for the gold tile.
-    answer: the card whose fan slot lights. counter: the words of the brass plate on the right wall. weights: pattern(...)."""
-    def __init__(self, tokens, answer, counter, weights, key="transformer", loc=(0, 0, 0), plate_at=(-1.62, -.05, 1.0)):
+    answer: the card whose fan slot lights. counter: the words of the brass plate on the right wall.
+    shape: the words of a modelled shape plate on the top rail, or None when the scene shows the row's plate there.
+    The tokens must follow the places of the row: CLS at CLS_AT and a word tile at each place of WORDS."""
+    def __init__(self, tokens, answer, counter, shape, key="transformer", loc=(0, 0, 0), plate_at=(-1.62, -.05, 1.0)):
         super().__init__(key, loc, port=(0, RAIL_Y, .10), centre=(0, .30, .95), lsize=.12, plate_at=plate_at)
         if len(tokens) != N: raise ValueError(f"the model shows {N} tokens, not {len(tokens)}")
+        if tokens[CLS_AT] != "CLS" or any(is_card(tokens[w]) for w in WORDS) or not is_card(tokens[TRUMP_AT]) or not is_card(tokens[TABLE_AT]):
+            raise ValueError("the tokens do not follow the places of the row (CLS_AT, WORDS, TRUMP_AT, TABLE_AT)")
         e = self.e; self.tokens = list(tokens)
         self.wood, self.dark = mat("tf wood", LIGHT_WOOD, 0, .5, .3), mat("tf back", hexc("#1C1A22"), 0, .45, .6)
         self.glass = glass("tf glass", (.80, .90, 1), .25)
@@ -220,9 +248,11 @@ class Model(Actor):
             self.beads.append(bs); self.rings.append(rs)
         self.ff_rest = [[Vector(b.location) for b in bs] for bs in self.beads]
         self._tokens(tk)
-        self._threads(weights, l1, l2)
+        self._threads(l1, l2)
         self._fan(top, answer)
         self._counter(fr, counter)
+        if shape: self._shape(top, shape)
+        self._roof_holes(top)
 
     # ------------------------------------------------------------ parts
     def _frame(self, g, top):
@@ -232,7 +262,7 @@ class Model(Actor):
             for y in (.025, .575): box("tf post", .05, .05, 1.80, g.e, self.wood, g.at((sx * 1.275, y, 0)), .008)
             box("tf side", .012, .55, 1.74, g.e, self.glass, g.at((sx * 1.28, .30, .03)), .003)
         box("tf back", 2.50, .02, 1.74, g.e, self.dark, g.at((0, .59, .03)), .004)
-        box("tf rail", 2.50, .04, .02, g.e, BRASS, g.at((0, RAIL_Y, .005)), .006)
+        box("tf rail", 2.50, .04, .02, g.e, BRASS, g.at((0, RAIL_Y, .035)), .006)       # on the base (top .033), 2 mm over it
         box("tf roof", 2.64, .64, .05, top.e, self.wood, top.at((0, .30, 1.75)), .012)
         box("tf roof edge", 2.66, .02, .03, top.e, BRASS, top.at((0, -.015, 1.76)), .005)
         self.lamps = []
@@ -254,8 +284,18 @@ class Model(Actor):
             else:
                 box("tile", TILE[0], TILE[1], .006, r, CREAM, (0, TILE[1] / 2, -.006), .002)
                 text(tok, min(.034, .078 / (.48 * len(tok))), r, ink_word, (0, TILE[1] / 2, .0035), rot=(0, 0, 0), depth=.001)
+            if i == TRUMP_AT:           # the gold corner of the trump card, 2 mm over its face
+                x0, y1 = -TILE[0] / 2 + .004, TILE[1] - .004
+                obj("trump corner", prism("trump corner", [(x0, y1), (x0 + .032, y1), (x0, y1 - .032)], .002, .003), r, [GOLD])
             self.tiles.append(r); self.slot_of.append(self.slot(i))
             self.put_token(i)
+        # the place numbers: a brass plate 0.03 x 0.015 on the front of the rail under each tile, 2 mm off the rail face; it lights as its tile lands
+        self.num_es = []
+        for i in range(N):
+            m = mat(f"tf place {i + 1}", hexc("#B08D57"), 1, .3, emit=(1, .78, .40), es=0.0); self.num_es.append(m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"])
+            p = empty(f"place {i + 1}", g.e); p.location = g.at((x_of(i), RAIL_Y - .02 - .002, .0525)); p.rotation_euler = (math.pi / 2, 0, 0)
+            box("place plate", .030, .015, .003, p, m, (0, -.0075, 0), .0008)
+            text(str(i + 1), .011, p, INK, (0, -.0112, .0035), rot=(0, 0, 0), depth=.0005)
 
     def slot(self, i):
         """The place of tile i on the rail, in the model frame."""
@@ -273,7 +313,7 @@ class Model(Actor):
         p, rx = way.at(max(d, 0.0))
         r.location = g.at(p); r.rotation_euler = (rx, 0, 0); state.vis(r, True)
 
-    def _threads(self, weights, l1, l2):
+    def _threads(self, l1, l2):
         """Layer 1 threads go from the layer 1 beads down to the tile tops; layer 2 threads go from the layer 2 beads down to the layer 1 beads.
         Head 1 leaves a bead on its left side and head 2 on its right side, so that two threads to one target do not merge."""
         self.threads = [[], []]
@@ -281,11 +321,10 @@ class Model(Actor):
             for h in range(2):
                 dx = (-.014, .014)[h]
                 for i in range(N):
-                    for j, w in weights[li][h][i]:
+                    for j, r in PATTERN[li][h][i]:
                         a = Vector((x_of(i) + dx, BEAD_Y, LAYER_Z[li] + BEAD_R)); a.z += BEAD_R * .2
                         b = self.tile_top(j) if li == 0 else Vector((x_of(j), BEAD_Y, LAYER_Z[0] + 2 * BEAD_R))
                         b.x += dx * .5
-                        r = lerp(THREAD_R[0], THREAD_R[1], cl((w - .15) / .6) ** 1.5)
                         self.threads[li].append(Thread(f"thread{li}.{h}.{i}.{j}", g.e, g.at(a), g.at(b), r, self.heads[h]))
 
     def _fan(self, g, answer):
@@ -308,12 +347,27 @@ class Model(Actor):
             self.fan.append(r)
         k = names.index(answer); self.answer_k = k
         self.glowm = mat("fan glow", (0, 0, 0), emit=(1, .62, .14), es=0.0)
-        self.glow = box("fan glow", SLOT[0] + .016, SLOT[1] + .016, .002, self.fan[k], self.glowm, (0, 0, -.006), 0); self.glow.visible_shadow = False
+        self.glow = box("fan glow", SLOT[0] + .03, SLOT[1] + .03, .002, self.fan[k], self.glowm, (0, 0, -.006), 0); self.glow.visible_shadow = False
+        self.fan_rest = Vector(self.fan[k].location)
         tip = FAN_C + Vector((math.sin(-FAN_A + 2 * FAN_A * k / (SLOTS - 1)), 0, math.cos(-FAN_A + 2 * FAN_A * k / (SLOTS - 1)))) * (FAN_R - SLOT[1] / 2 - .01)
         cls = Vector((x_of(0), BEAD_Y, LAYER_Z[1] + 2 * BEAD_R))
         # the answer thread starts at the CLS bead of layer 2, which belongs to the layer 2 part; it is in the top part so that it goes with the fan
         self.answer = Thread("answer thread", g.e, g.at(tip), g.at(cls), GOLD_R, self.goldm)
         self.answer_from, self.answer_to = cls, tip
+
+    def _shape(self, g, words):
+        """The shape plate: brass 0.90 x 0.16 that hangs on the front of the roof, 2 mm off it, centre; one line in Oswald 0.045 (smaller if long)."""
+        p = empty("tf shape", g.e); p.location = g.at((0, -.027, 1.71)); p.rotation_euler = (math.pi / 2, 0, 0)
+        box("shape plate", .90, .16, .008, p, BRASS, (0, -.08, 0), .004)
+        text(words, min(.045, .84 / (.42 * max(1, len(words)))), p, INK, (0, -.016, .0085), rot=(0, 0, 0), depth=.001)
+        self.shape = p
+
+    def _roof_holes(self, g):
+        # the answer thread goes through the roof: a brass ring 2 mm over the roof top and under the roof bottom marks the hole
+        d = self.answer_to - self.answer_from
+        for z in (1.80 + .007, 1.75 - .007):       # the ring centres: 2 mm plus the tube radius off the roof
+            q = self.answer_from + d * ((z - self.answer_from.z) / d.z)
+            ring("roof hole", .040, .005, g.e, BRASS, g.at((q.x, q.y, z)), (0, 0, 0), n=24)        # inner radius 0.035: clear of the oblique thread
 
     def _counter(self, g, words):
         p = empty("tf counter", g.e); p.location = g.at((1.53, -.01, 1.05)); p.rotation_euler = (math.pi / 2, 0, 0)
@@ -341,8 +395,13 @@ class Model(Actor):
         """The gold thread rises from the CLS bead to the fan (u, 0 to 1), then the slot of the answer glows (glow, 0 to 1)."""
         self.answer.set(1.0, 1 - sm(u)) if u < 1 else self.answer.set(1.0, 0.0)
         state.vis(self.answer.e, u > 1e-3)
-        self.glowm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 6 * cl(glow)
+        self.glowm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 14 * cl(glow)
         state.vis(self.glow, glow > 1e-3)
+        x = sm(cl(glow)); f = self.fan[self.answer_k]; f.location = self.fan_rest + Vector((0, -.04 * x, 0)); f.scale = (1 + .8 * x,) * 3
+
+    def place_light(self, i, x):
+        """The place number under tile i lights (x 0 to 1)."""
+        self.num_es[i].default_value = 3.0 * cl(x)
 
     def lamps_on(self, x):
         for o in self.lamps: o.data.energy = 6 * x
@@ -374,7 +433,7 @@ class Bench(Actor):
         super().__init__(key, loc, centre=(0, size[1] / 2, -size[2] / 2))
         w, d, h = size; m = mat("bench wood", LIGHT_WOOD, 0, .5, .2); e = self.e
         box("bench top", w, d, .06, e, m, (0, d / 2, -.06), .012)
-        box("bench apron", w - .2, .03, .10, e, m, (0, .06, -.16), .006)
+        box("bench apron", w - .2, .03, .098, e, m, (0, .08, -.16), .006)        # on the leg middle line: no face shares a plane with a leg
         for sx in (-1, 1):
             for y in (.08, d - .08): box("bench leg", .07, .07, h - .06, e, m, (sx * (w / 2 - .10), y, -h), .01)
 
@@ -464,5 +523,6 @@ class Gauge(Actor):
         p = cl(p); x = lerp(-self.L / 2, self.L / 2, p)
         self.slider.location = (x, 0, -.04)
         # the red fill runs from 0 to the slider; a mesh of width 1 with its left edge at the origin of its box
-        self.fill.location = (-self.L / 2 + p * self.L / 2, -.002, -.008); self.fill.scale = (max(p * self.L, 1e-4), 1, 1)
+        # it starts 3 mm inside the left end of the bar, so that its end face does not share the plane of the bar's end (G10)
+        w = max(p * self.L - .003, 1e-4); self.fill.location = (-self.L / 2 + .003 + w / 2, -.002, -.008); self.fill.scale = (w, 1, 1)
         state.vis(self.fill, p > 1e-3)

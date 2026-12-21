@@ -1,13 +1,14 @@
-"""B13 The transformer (STORYBOARD_BOTS.md lines 1224-1257, BP-G).
+"""B13 The transformer (STORYBOARD_BOTS.md rev 2, lines 1482-1549; the model sheet M19 at 599-620; BP-G).
 
 One early bot (nitro) was a small transformer. The game lies on the game table as 24 tiles (cards and marker words); the tiles slide
 along the floor and up onto the token rail of the cabinet. The threads of attention grow in two layers, the gold thread lifts the answer
 to the fan, and the reader doll plays it. The teacher (espresso) comes up: the reader copies it, and the win gauge stops at 40.4%.
 Then the model turns into paper, the sheets fall into the crate and the lid closes.
 
-The times come from the row of story.py (marks). The reader has no plinth, so its card rack is a rack of the citydolls form (M10)
-at the reader's scale on two posts (_Rack).
-Changes against the storyboard, for no collisions: the reader and the gauge turn into paper too (the reader cannot fit in the crate),
+The times come from the row of story.py (marks). The racks are shelf.Rack (the citydolls form M10 at the reader's scale).
+The thread pattern is transformer.PATTERN, a fixed drawing; the shape plate on the roof says so for the whole scene.
+At the end the reader waddles along a lane in front of the game table and hops into the crate; it packs down to 0.35 on the hop
+(a 1.20 doll does not fit a 0.50 crate), as the trial doll of B14a to B14n does. Its rack, the mat and the gauge turn into paper,
 and the bench goes with the model, so that only the game table and the crate stay for B14.
 The camera of 0 to 15 s is CAM below (wider at the start, close on the rail at 5 s, the fan in frame at 13.5 s); story.py keys take over at 15 s."""
 import importlib
@@ -19,8 +20,9 @@ from mathutils import Vector
 ID = "B13"
 
 # Camera keys of 0 to 15 s (az, el, dist, target, mm). The change for story.py is in BP-G2's report.
-CAM = [(0.0, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (3.2, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (4.6, -4, 14, 3.4, (-0.2, 0.15, 0.95), 36),
-       (7.0, -4, 14, 3.4, (-0.2, 0.15, 0.95), 36), (8.2, -7, 24, 5.8, (0, 0.6, 1.75), 36), (15.0, 7, 24, 5.8, (0, 0.6, 1.75), 36)]
+CAM = [(0.0, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (3.2, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (4.6, -6, 10, 4.0, (-0.3, 0.15, 1.45), 36),
+       (7.0, -6, 10, 4.0, (-0.3, 0.15, 1.45), 36), (8.2, -7, 22, 6.4, (0, 0.6, 1.85), 36), (15.0, 7, 22, 6.4, (0, 0.6, 1.85), 36),
+       (16.0, 12, 24, 6.0, (2.6, -0.2, 0.7), 34)]          # the last key is the row key of 16.0 s, so the hand-over is smooth
 
 
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
@@ -28,17 +30,18 @@ MODEL = Vector((0, .15, .70))           # the origin of the model and the bench:
 TABLE = Vector((-2.40, -0.90, 0))
 READER, READER_YAW = Vector((2.30, -0.40, 0)), -20
 TEACHER, TEACHER_YAW = Vector((3.40, 0.50, 0)), -30
-GAUGE = Vector((2.60, -1.30, 0.50))
+GAUGE = Vector((1.45, -1.25, 0.50))     # clear of the rack and the mat
 CRATE = Vector((-3.40, -1.10, 0))
 MAT = Vector((3.10, -0.45, 0))          # the felt mat where the reader and the teacher play
 MAT_W, MAT_D, MAT_H = .56, .40, .012
 
-# The game as tokens, in the order of the rail: CLS, the role and seat, HAND and its cards, TABLE and its card, HISTORY and its events.
-TOKENS = ["CLS", "DEFENDER", "SEAT 2", "HAND", "9H", "7S", "QD", "KC", "AS", "TABLE", "8H", "HISTORY",
-          "ATTACK", "6C", "COVER", "10C", "ATTACK", "7D", "COVER", "9D", "ATTACK", "JC", "COVER", "KD"]
-FOCUS = (4, 10)                         # the thick threads: the 9 of hearts in the hand and the 8 of hearts that it must cover
+# The game as tokens, in the order of the rail (transformer.WORDS, TRUMP_AT, TABLE_AT): CLS; the role; HAND and 5 cards; TRUMP and its card;
+# TABLE and 2 cards (an attack of 9C covered by 10C, so the attacker may add the 9H); SIZES and 2 size tiles; HISTORY and 7 events.
+TOKENS = ["CLS", "ATTACK", "HAND", "9H", "7S", "QD", "KC", "AS", "TRUMP", "JD", "TABLE", "9C", "10C",
+          "SIZES", "6 CARDS", "4 CARDS", "HISTORY", "SEAT 2", "ATTACK", "COVER", "PICK UP", "SEAT 1", "ATTACK", "COVER"]
 ANSWER = "9H"
-ROWS = [(.33, (0, 1, 2)), (.17, (3, 4, 5, 6, 7, 8)), (.01, (9, 10)), (-.15, (11, 12, 13, 14, 15, 16, 17)), (-.31, (18, 19, 20, 21, 22, 23))]
+ROWS = [(.33, (0, 1, 2)), (.17, (3, 4, 5, 6, 7)), (.01, (8, 9, 10, 11, 12)), (-.15, (13, 14, 15, 16)), (-.31, (17, 18, 19, 20, 21, 22, 23))]
+LANE = [Vector((2.70, -1.90, 0)), Vector((-2.95, -1.90, 0))]      # the reader's way to the crate: in front of the gauge and the game table
 HAND = ["9H", "7S", "QD", "KC", "AS"]   # the reader's rack
 TEACH = ["7H", "QC", "KH"]              # the teacher's rack; each one is copied by the reader with the same rank
 COPY = ["7S", "QD", "KC"]
@@ -64,17 +67,16 @@ def build(k):
     global T0, GAP, T_L1, T_FF1, T_L2, T_FF2, T_GOLD, T_GLOW, T_PLAY, T_TEACH, PAIRS, T_GAUGE, T_SLACK, T_WAVE, T_LID, T_STAMP
     mk = kit.s.marks
     T0, GAP = mk["tokens"], mk["token_gap"]
-    T_L1, T_L2 = mk["attend1"], mk["attend2"]; T_FF1, T_FF2 = T_L1 + .5, T_L2 + .4
-    T_GOLD = T_L2 + .7; T_GLOW = T_GOLD + .5; T_PLAY = mk["answer"] - .15            # the card lands at answer + 0.6
-    T_TEACH, PAIRS = mk["teacher"], [mk["copies"] + 1.4 * n for n in range(3)]
+    T_L1, T_L2 = mk["attend1"], mk["attend2"]; T_FF1, T_FF2 = mk.get("ring1", T_L1 + .5), T_L2 + .4
+    T_GOLD = T_L2 + .7; T_GLOW = T_GOLD + .5; T_PLAY = mk.get("play", mk["answer"] + .6) - .75            # the card lands at answer + 0.6
+    T_TEACH, PAIRS = mk["teacher"], [mk["copies"] + mk.get("copy_gap", 1.4) * n for n in range(3)]
     T_GAUGE = 17.0                                                                 # with NUM2
     T_SLACK, T_WAVE, T_LID = mk["slack"], mk["paper"], mk["lid"]
     T_STAMP = 24.9                                                                 # with the caption "the code is deleted"
     S.T = T
     S.cd = _kit_module("citydolls")
-    w = T.pattern(kit.nrng("B13.attention"), focus=FOCUS)
     F = importlib.import_module("facts").F
-    S.model = T.Model(TOKENS, ANSWER, F["BF82"].text, w, loc=MODEL)
+    S.model = T.Model(TOKENS, ANSWER, F["BF82"].text, None, loc=MODEL)      # the shape plate is the row's plate "shape_plate"
     S.bench = T.Bench(loc=MODEL)
     S.table = T.GameTable(loc=TABLE)
     S.reader = T.Reader(loc=READER, yaw=math.radians(READER_YAW), paint=T.painted("reader paint", "plain_reader.png"))
@@ -102,33 +104,43 @@ def build(k):
 
     # plate anchors (story.py plates name them)
     A = lambda key, p, at=(0, 0, 0), size=.07: kit.actor(key, MODEL + Vector(p), plate_at=at, lsize=size)
-    S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.10), A("token_sign", (0, -.18, -.26), size=.10), A("threads", (-1.70, .10, 1.00), size=.10),
-                 A("layer1", (-1.70, .10, .74), size=.10), A("layer2", (-1.70, .10, 1.29), size=.10)]
+    S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.10), A("token_sign", (0, -.18, -.26), size=.10),
+                 A("layer1", (-1.70, .10, .74), size=.10), A("layer2", (-1.70, .10, 1.29), size=.10),
+                 A("head1", (1.70, .10, 1.12), size=.10), A("head2", (1.70, .10, .96), size=.10), A("feed_forward", (1.70, .10, .80), size=.10),
+                 A("shape_plate", (0, -.03, 1.71), size=.065)]
     k_ = S.model.answer_k; a = -T.FAN_A + 2 * T.FAN_A * k_ / (T.SLOTS - 1)
     slot = T.FAN_C + Vector((math.sin(a), 0, math.cos(a))) * T.FAN_R
-    S.anchors.append(A("answer_slot", (slot.x - .45, slot.y - .1, slot.z + .14), size=.10))
+    S.anchors.append(A("answer_slot", (slot.x - .30, slot.y - .1, slot.z + .24), size=.10))
+    kit.name("threads", S.model.threads[0][72 + 3 * 23].e)     # the long head 2 thread from the last bead of layer 1 to the trump card (MUST_SEE at 10 s)
 
     # the racks (STAND-IN for citydolls M10 at the reader's scale) and the played cards
-    S.rack = _Rack("reader rack", READER, READER_YAW, HAND)
-    S.trk = _Rack("teacher rack", TEACHER, TEACHER_YAW, TEACH, ghost=True)
+    S.rack = shelf.Rack("reader rack", READER, math.radians(READER_YAW), HAND)
+    S.trk = shelf.Rack("teacher rack", TEACHER, math.radians(TEACHER_YAW), TEACH, ghost=True)
     S.plays = []        # (rack, card index, start, mat spot, layer)
     S.plays.append((S.rack, 0, T_PLAY, (-.12, -.06, 0), 0))
     for n, t in enumerate(PAIRS):
         S.plays.append((S.trk, n, t, (-.10 + n * .11, .09, 0), 1 + 2 * n))
         S.plays.append((S.rack, 1 + n, t + .4, (.03 + n * .08, -.07, 0), 2 + 2 * n))
 
-    # the paper: 40 sheets for the model, 4 for the bench, 4 for the reader and its rack, 2 for the gauge
+    # the reader's walk: from its spot to the lane, along the lane, then the hop into the crate
+    T_WALK = T_WAVE + .45; S.walk = [READER, LANE[0], LANE[1]]
+    lens = [(S.walk[k + 1] - S.walk[k]).length for k in range(2)]
+    S.walk_t = (T_WALK, T_LID - .85)                           # about 2 m/s: it waddles while the sheets fall
+    S.walk_len = lens
+    S.hop = (S.walk_t[1], S.walk_t[1] + .7)                    # the lid starts at the mark "lid"
+
+    # the paper: 40 sheets for the model, 4 for the bench, 4 for the rack and the mat, 2 for the gauge
     S.papers = shelf.Papers(kit.rng("B13.paper"), n=50)
     spots = [(part, MODEL + p) for part, p in S.model.paper_spots(40)]
     spots += [(5, MODEL + Vector((x, .3, -.1))) for x in (-1.2, -.4, .4, 1.2)]
-    spots += [(6, READER + Vector((dx, -.2, z))) for dx, z in ((-.15, .9), (.15, .9), (-.15, .4), (.15, .4))]
+    spots += [(6, READER + Vector((dx, -.45, z))) for dx, z in ((-.25, .35), (.25, .35), (.55, .15), (.85, .15))]
     spots += [(7, GAUGE + Vector((x, -.05, .1))) for x in (-.3, .3)]
     S.spots = spots
-    S.part_t = [T_WAVE + k * .24 for k in range(5)] + [T_WAVE + 1.25, T_WAVE + 1.4, T_WAVE + 1.55]      # when each part has gone
+    S.part_t = [T_WAVE + k * .24 for k in range(5)] + [T_WAVE + 1.25, T_WAVE + .15, T_WAVE + 1.55]      # the rack goes first: the reader walks out through its place; when each part has gone
     falls = []
     for n, (part, p) in enumerate(spots):
-        t0 = S.part_t[part] + .05 + (n % 5) * .06
-        dur = 1.25 + .1 * (n % 3) + (.5 if part >= 6 else 0)
+        t0 = S.part_t[part] + .05 + (n % 7) * .05
+        dur = 1.9                                   # one length for all, so a later sheet stays over an earlier one on the drop; in the air at 25.0 s; all down before the reader drops into the crate
         falls.append((t0 + dur, n, t0, dur))
     S.falls = {}
     for rank, (land, n, t0, dur) in enumerate(sorted(falls)): S.falls[n] = (t0, dur, rank)     # the pile goes up in the order of landing
@@ -141,59 +153,24 @@ def _kit_module(name):
         return None
 
 
-# ================================================================== STAND-IN: the card rack (until citydolls gives M10)
-class _Rack:
-    """An arc of wood in front of a doll at the reader's scale (radius 0.50, 100 degrees), on two posts, with cards that stand in its slot
-    and face the camera. play(i, t, t0, dst, layer) lifts card i 0.12, flies it on an arc of 0.3 in 0.5 s and lays it on the mat."""
-    R, Z, PITCH = .50, .30, .19
-
-    def __init__(self, key, loc, yaw, hand, ghost=None):
-        m = kit.mats; self.a = kit.actor(key, loc, rot=(0, 0, math.radians(yaw))); e = self.a.e; self.hand = hand
-        wood = m.mat(key + " wood", m.hexc("#B87A3C"), 0, .55, .2)
-        self.alpha = None
-        if ghost:
-            wood.surface_render_method = "BLENDED"; self.alpha = wood.node_tree.nodes["Principled BSDF"].inputs["Alpha"]
-        pts = [(self.R * math.sin(a), -self.R * math.cos(a), self.Z) for a in [math.radians(-50 + 100 * i / 20) for i in range(21)]]
-        kit.mesh.obj(key + " rail", _tube(key + " rail", pts, .022), e, [wood])
-        for a in (-45, 45):
-            r = math.radians(a); kit.box(key + " post", .03, .03, self.Z - .02, e, wood, (self.R * math.sin(r), -self.R * math.cos(r), 0), .006)
-        self.cards, self.rest = [], []
-        n = len(hand)
-        for i, c in enumerate(hand):
-            a = (i - (n - 1) / 2) * self.PITCH / self.R
-            root = kit.hidden(kit.empty(f"{key} c{i}", kit.RIG)); o = kit.mesh.obj(f"{key} card {c}", kit.cards.small(c), root)
-            self.cards.append(root); o.rotation_euler = (math.pi / 2, 0, 0); o.location = (0, 0, .232 / 2)      # stands up, face to -y
-            self.rest.append((a, Vector((self.R * math.sin(a), -self.R * math.cos(a), self.Z + .012))))
-        self.loc, self.yaw = Vector(loc), math.radians(yaw)
-
-    def world(self, p):
-        from mathutils import Matrix
-        return self.loc + Matrix.Rotation(self.yaw, 3, "Z") @ Vector(p)
-
-    def put(self, s=1.0, alpha=1.0):
-        self.a.put(s=s)
-        if self.alpha is not None: self.alpha.default_value = alpha
-
-    def pose_card(self, i, t, t0, dst, layer, mat_top):
-        """Card i: in the rack before t0; then up 0.12 (0.25 s), an arc of 0.3 (0.5 s) to dst on the mat, where it lies flat on its layer."""
-        r = self.cards[i]; a, p = self.rest[i]; base = self.world(p)
-        up = kit.sm(kit.seg(t, t0, t0 + .25)); u = kit.seg(t, t0 + .25, t0 + .75)
-        flat_z = mat_top + .003 + .003 * (layer + 1)
-        end = Vector(dst) + Vector((0, 0, flat_z))
-        if u <= 0:
-            r.location = base + Vector((0, 0, .12 * up)); r.rotation_euler = (0, 0, self.yaw + a); return
-        k = kit.sm(u); top = base + Vector((0, 0, .12))
-        # the card's root is its bottom edge while it stands; it ends flat with its middle at end
-        r.location = top.lerp(end - Vector((0, .116, 0)), k) + Vector((0, 0, .30 * kit.bump(u)))
-        r.rotation_euler = (-math.pi / 2 * k, 0, (self.yaw + a) * (1 - k))
-
-
-def _tube(name, pts, r):
-    from kit.transformer import tube_mesh
-    return tube_mesh(name, pts, r)
-
-
 # ================================================================== the pose
+def _reader(t):
+    """The reader: on its spot; then it waddles along S.walk (a sway of 6 degrees, a bob of 3 cm, 2.4 steps a metre) and faces its way;
+    then it hops into the crate: up to 0.9, over the crate at that height, straight down through the open top, packing to 0.35."""
+    sm = kit.sm; seg = kit.seg
+    if t < S.walk_t[0]: S.reader.put(); return
+    if t >= S.hop[1]: kit.vis(S.reader.e, False); return
+    if t < S.hop[0]:
+        L = sum(S.walk_len); d = L * sm(seg(t, *S.walk_t)); k = 0 if d < S.walk_len[0] else 1
+        a, b = S.walk[k], S.walk[k + 1]; f = (d - (S.walk_len[0] if k else 0)) / S.walk_len[k]
+        p = a.lerp(b, min(1.0, f)); ph = 2.4 * d * math.pi
+        p.z = .03 * abs(math.sin(ph)); yaw = math.atan2(-(b - a).x, (b - a).y) + math.pi
+        S.reader.put(p, rot=(0, math.radians(6) * math.sin(ph), yaw)); return
+    u = seg(t, *S.hop); a = S.walk[-1]; c = CRATE + Vector((0, 0, .06))
+    p = a.lerp(c, sm(seg(u, 0, .7))) + Vector((0, 0, .9 * sm(seg(u, 0, .35)) - .9 * sm(seg(u, .7, 1))))
+    S.reader.put(p, s=kit.lerp(1, .35, sm(seg(u, 0, .6))), rot=(0, 0, -math.pi / 2))
+
+
 def pose(t):
     seg, sm, outb, bump, lerp = kit.seg, kit.sm, kit.outb, kit.bump, kit.lerp
     T = S.T; M = S.model
@@ -212,6 +189,7 @@ def pose(t):
     for i, way in S.ways:
         d = SPEED * (t - S.leave[i]) if t > S.leave[i] else 0.0
         M.put_token(i, way, d)
+        M.place_light(i, seg(t, S.leave[i] + way.L / SPEED, S.leave[i] + way.L / SPEED + .2))      # its place number lights as it lands
 
     # ---- attention: layer 1, then layer 2; the threads go slack at T_SLACK
     slack = seg(t, T_SLACK, T_SLACK + .6)
@@ -224,9 +202,11 @@ def pose(t):
     # ---- the reader, its rack and the mat; the teacher with its rack. A card that lies on the mat goes with the mat.
     s_r = 1 - extra[1]
     light = sm(seg(t, T_TEACH, T_TEACH + .8)) * (1 - sm(seg(t, T_SLACK, T_SLACK + .6)))
+    _reader(t)
     if s_r > 1e-3:
-        tilt = max([kit.span(t, t0 - .2, t0 + .3, .2, .2) for r, i, t0, *_ in S.plays if r is S.rack] + [0])
-        S.reader.put(s=s_r); S.reader.lean(tilt); S.rack.put(s=s_r); S.mat.put(s=s_r)
+        if t < S.walk_t[0]:
+            S.reader.lean(max([kit.span(t, t0 - .2, t0 + .3, .2, .2) for r, i, t0, *_ in S.plays if r is S.rack] + [0]))
+        S.rack.put(s=s_r); S.mat.put(s=s_r)
     if light > 1e-3:
         S.teacher.put(); S.teacher.light(light); S.trk.put(alpha=.45 * light)
     for rack, on in ((S.rack, s_r > 1e-3), (S.trk, light > .3)):
@@ -237,7 +217,7 @@ def pose(t):
             kit.vis(root, show)
             if not show: continue
             t0, dst, layer = play or (1e9, (0, 0, 0), 0)
-            rack.pose_card(i, t, t0, MAT + Vector(dst), layer, S.mat_top)
+            rack.pose_card(i, t, t0, MAT + Vector(dst) + Vector((0, 0, S.mat_top)), layer)
             if landed: root.scale = (s_r, s_r, s_r)
     s_g = 1 - extra[2]
     if s_g > 1e-3:
@@ -254,6 +234,6 @@ def pose(t):
     S.papers.show(t >= T_WAVE)
     for n, (part, p) in enumerate(S.spots):
         t0, dur, rank = S.falls[n]
-        S.papers.sheet(n, p, S.crate.mouth(rank, len(S.spots)), gone_all[part], seg(t, t0, t0 + dur))
+        S.papers.sheet(n, p, S.crate.mouth(rank, len(S.spots)), gone_all[part], seg(t, t0, t0 + dur), lift=.012 * rank)
     S.crate.lid(1 - outb(seg(t, T_LID, T_LID + .5)))
     S.crate.stencil(0, outb(seg(t, T_STAMP, T_STAMP + .25)) if t >= T_STAMP else -1)

@@ -137,13 +137,14 @@ class Papers:
     DROP = .9           # the height over its end where a sheet stops its arc and falls straight down, flat
     ARC = .8            # the share of u for the arc; the rest is the straight drop
 
-    def sheet(self, i, start, end, pop, u, face=(math.pi / 2, 0, 0)):
+    def sheet(self, i, start, end, pop, u, face=(math.pi / 2, 0, 0), lift=0.0):
         """Sheet i: pop (0 to 1) is its growth at the start place, where it stands as the paper twin of a part, facing the camera;
         u (0 to 1) is its fall: an arc with a side drift and a flutter from start to a point DROP over end (rig points),
-        then a straight drop, flat, into the end place (so it never cuts a wall of the crate). At u = 1 it lies flat at end."""
+        then a straight drop, flat, into the end place (so it never cuts a wall of the crate). At u = 1 it lies flat at end.
+        lift raises the point DROP: give a later sheet of the pile a higher one, so that two sheets that arrive together pass one over the other."""
         s = self.sheets[i]; q = self.par[i]
         if pop <= 1e-3: state.vis(s, False); return
-        state.vis(s, True); a, b = Vector(start), Vector(end); over = b + Vector((0, 0, self.DROP))
+        state.vis(s, True); a, b = Vector(start), Vector(end); over = b + Vector((0, 0, self.DROP + lift))
         r1 = Vector((0, 0, q["spin"] * 2))
         if u < self.ARC:
             v = u / self.ARC; k = sm(v); p = a.lerp(over, k)
@@ -503,15 +504,17 @@ def stage(kit, sid, **kw):
 class Rack:
     """A card rack of the citydolls form (M10) at the 1.20 doll's scale: an arc of wood (radius 0.50, 100 degrees) on two posts, cards standing
     in its slot and facing the camera. pose_card(i, t, t0, dst, layer): card i rises 0.12 (0.25 s), flies on an arc of 0.3 (0.5 s) and lies flat
-    at dst (a point on a surface) on its layer (0.003 a layer). Before t0 it stands in the rack."""
+    at dst (a point on a surface) on its layer (0.009 a layer: the card thickness and a 3 mm gap). Before t0 it stands in the rack."""
     R, Z, PITCH = .50, .30, .19
 
-    def __init__(self, key, loc, yaw=0.0, hand=("9H", "7S", "QD", "KC", "AS")):
+    def __init__(self, key, loc, yaw=0.0, hand=("9H", "7S", "QD", "KC", "AS"), ghost=False):
         from . import cards
         from .transformer import tube_mesh
         from .world import RIG
         self.a = Actor(key, loc, rot=(0, 0, yaw)); e = self.a.e; self.hand = list(hand)
-        wood = mat(key + " wood", hexc("#B87A3C"), 0, .55, .2)
+        wood = mat(key + " wood", hexc("#B87A3C"), 0, .55, .2); self.alpha = None
+        if ghost:                   # a see-through rack (the teacher's): put(alpha=...) sets its alpha
+            wood.surface_render_method = "BLENDED"; self.alpha = wood.node_tree.nodes["Principled BSDF"].inputs["Alpha"]
         pts = [(self.R * math.sin(a), -self.R * math.cos(a), self.Z) for a in [math.radians(-50 + 100 * i / 20) for i in range(21)]]
         obj(key + " rail", tube_mesh(key + " rail", pts, .022), e, [wood])
         for a in (-45, 45):
@@ -524,15 +527,16 @@ class Rack:
             self.rest.append((a, Vector((self.R * math.sin(a), -self.R * math.cos(a), self.Z + .012))))
         self.loc, self.yaw = Vector(loc), yaw
 
-    def put(self, s=1.0):
+    def put(self, s=1.0, alpha=1.0):
         self.a.put(s=s)
         for r in self.cards: state.vis(r, s > 1e-3)
+        if self.alpha is not None: self.alpha.default_value = alpha
 
     def pose_card(self, i, t, t0, dst, layer=0):
         from mathutils import Matrix
         r = self.cards[i]; a, p = self.rest[i]; base = self.loc + Matrix.Rotation(self.yaw, 3, "Z") @ p
         up = sm(seg(t, t0, t0 + .25)); u = seg(t, t0 + .25, t0 + .75)
-        end = Vector(dst) + Vector((0, 0, .003 + .003 * (layer + 1)))
+        end = Vector(dst) + Vector((0, 0, .006 + .009 * layer))       # a card is 6 mm thick about its middle: 3 mm free under each layer (G10)
         if u <= 0:
             r.location = base + Vector((0, 0, .12 * up)); r.rotation_euler = (0, 0, self.yaw + a); return
         k = sm(u); top = base + Vector((0, 0, .12))
