@@ -176,7 +176,7 @@ def build(k):
 
     # The plates of the row are small signs of this scene, each on while its beat runs (the kit plates are too large at this scale).
     kit.own_plates("stand1", "stand2", "level", "arm")
-    S.signs = [(p.t, p.obj, kit.label(p.text, .13)) for p in kit.s.plates if p.obj in ("stand1", "stand2", "level", "arm")]
+    S.signs = [(p.t, p.obj, kit.label(p.text, .17 if p.obj.startswith("stand") else .13)) for p in kit.s.plates if p.obj in ("stand1", "stand2", "level", "arm")]
 
 
 def _key_x(i): return (i - 2) * KEY_W
@@ -298,7 +298,8 @@ def pose(t):
     S.result.set(F["BF35.after"].value, seg(t, 23.0, 23.8), frm=F["BF35.before"].value, digits=3)
 
     # The signs: each one from its plate time until the next plate of the same thing, or the end of its beat.
-    st1, st2 = _stand_spot(0) + Vector((-.22, 0, .40)), _stand_spot(1) + Vector((.30, 0, .55))
+    # in front of the piano and low, so that the gold text sits on the dark front of it and not on the doll's skirt
+    st1, st2 = _stand_spot(0) + Vector((-.55, -.50, .15)), _stand_spot(1) + Vector((.80, -.50, .15))
     where = {"stand1": st1, "stand2": st2, "level": S.level.location + Vector((0, 0, .20)), "arm": PIANO + Vector((ax, .1, KEY_TOP + .40))}
     stop = {"stand1": T_PUSH1 - .2, "stand2": T_PUSH1 - .2, "level": T_PUSH1 - .2, "arm": T_RESULT}
     for t0, name, o in S.signs:

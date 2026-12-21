@@ -87,12 +87,13 @@ FLIP = .4                           # a back turns face up
 T_CLOCK = (7.0, 15.0)               # the left button is down and the counter runs
 T_GROW = (7.5, 11.5)                # levels 1 to 4 grow
 T_PRUNE = (11.7, 12.1, 12.5, 12.9)  # prune of level 1, 2, 3, 4 (0.3 s each): two of three of the tree go dark at once, then each level dims; the dark branches shrink at 13.0 to 14.5
-T_GLOW = 14.0
+T_GLOW = 11.8                      # the gold path glows from the first prune, so that it stands out of the dark branches at 12.5 s
 T_SLIDE = 15.0                      # the first card of the gold path slides to the table (0.4 s)
 T_RIGHT = 15.4                      # the right button goes down
 T_SINK = 16.0                       # the tree folds into the table (0.6 s)
 T_SIGN = 16.6
-DARK = (.42, .36, .46)             # a folded branch
+DARK = (.10, .08, .12)             # a folded branch: near black, so that the gold path is the only bright wire
+OPP_R, OPP_SC, OPP_STEP = .38, .85, .16   # the opponent's row: radius on the table, card scale, step. In front of the pawn, clear of the deck stand
 COUNT_END = 438217                  # a picture of work (decor); the caption gives the real budget BF38.a
 T_OUT = 20.6                        # story.py marks handover: the stage sinks and St. Petersburg waddles left (Moscow comes in B07)
 SLIDE_Z = .10                       # the slide runs this far over the felt
@@ -119,7 +120,7 @@ def build(k):
     S.back, S.fly = [], []
     f = kit.empty("opp row"); S.opp_row = f; kit.name("opponent_hand", f)
     for j, c in enumerate(THEIRS):
-        o = kit.mesh.obj(f"opp card {j}", kit.cards.small(c), f); o.scale = (.5, .5, .5); S.back.append(o)
+        o = kit.mesh.obj(f"opp card {j}", kit.cards.small(c), f); o.scale = (OPP_SC,) * 3; S.back.append(o)
         g = kit.mesh.obj(f"flier {j}", kit.cards.small(c)); S.fly.append(g)
     # the bot's hand, face up, on its own seat
     f2 = kit.empty("our row"); S.our_row = f2
@@ -157,8 +158,13 @@ def _slot(j):
     return (j - 2) * .09
 
 
-def _slot_world(row_i, j, r=.495):
-    p = S.table.seat(row_i, r); a = S.table.angle(row_i); u = _slot(j)
+def _oslot(j):
+    """The same for the opponent's row: bigger cards, wider step, so that the five read from the camera."""
+    return (j - 2) * OPP_STEP
+
+
+def _slot_world(row_i, j, r=.495, slot=_slot):
+    p = S.table.seat(row_i, r); a = S.table.angle(row_i); u = slot(j)
     # the local x axis of the row after yaw a + pi
     ax = Vector((math.cos(a + math.pi), math.sin(a + math.pi), 0))
     return Vector((p.x, p.y, S.table.card_z(0, .5))) + ax * u
@@ -200,12 +206,12 @@ def pose(t):
 
     # ---- the opponent's five cards: backs up at first, each turns face up after its card has landed
     row = S.opp_row; i = index(OPP)
-    p = S.table.seat(i, .495); a = S.table.angle(i)
+    p = S.table.seat(i, OPP_R); a = S.table.angle(i)
     row.location = (p.x, p.y, S.table.card_z(0, .5) + sink.z); row.rotation_euler = (0, 0, a + math.pi)
     for j, o in enumerate(S.back):
         land = T_FLY + j * T_FLY_STEP + FLY
         u = sm(seg(t, land, land + FLIP))
-        o.location = (_slot(j), 0, .09 * bump(u))
+        o.location = (_oslot(j), 0, .09 * bump(u))
         o.rotation_euler = (math.pi * (1 - u), 0, 0)
     kit.vis(row, True)
     # the five fliers: a card of the notebook strip flies to its place over the table, face down at the end, then it is gone
@@ -214,10 +220,10 @@ def pose(t):
         flying = 0 < u < 1
         kit.vis(g, flying)
         if flying:
-            q = S.nb.strip_spot(OPP, j); e = _slot_world(i, j) + Vector((0, 0, .006))
+            q = S.nb.strip_spot(OPP, j); e = _slot_world(i, j, OPP_R, _oslot) + Vector((0, 0, .006))
             pos = q.lerp(e, sm(u)); pos.z += .30 * bump(u)
             g.location = pos
-            sc = lerp(.26, .5, sm(u)); g.scale = (sc, sc, sc)
+            sc = lerp(.26, OPP_SC, sm(u)); g.scale = (sc, sc, sc)
             g.rotation_euler = (math.pi * sm(u), 0, a + math.pi + (1 - sm(u)) * math.radians(40))
 
     # ---- the bot's hand on its own seat; the first card of the gold path slides to the table
@@ -267,7 +273,9 @@ def pose(t):
             kit.vis(n.pivot, shrink < .97)             # G10: a pivot at scale 1e-3 shares planes, so it is hidden
             d = sm(seg(t, t0, t0 + .3)); g = (1, .66, .26)
             col.default_value = (*[x + (y - x) * d for x, y in zip(g, DARK)], 1); met.default_value = 1 - .85 * d; rough.default_value = .12 + .5 * d
-    S.tree.glow(sm(seg(t, T_GLOW, T_GLOW + .6)))
+    S.tree.glow(1.6 * sm(seg(t, T_GLOW, T_GLOW + .6)))
+    for n in S.tree.nodes:                           # the gold path is thicker than the other wires
+        if n.on: n.wire.data.bevel_depth = .006 + .005 * sm(seg(t, T_GLOW, T_GLOW + .6))
     S.tree.sink(seg(t, T_SINK, T_SINK + .6))
     S.tree.e.location = (TREE[0], TREE[1], TREE[2] - .04 * sm(seg(t, T_SINK, T_SINK + .6)))
 
@@ -283,6 +291,10 @@ def pose(t):
     # 8 to 15.5 s toward the tree and the clock counter (28% closer).
     z1 = .30 * sm(seg(t, 3.2, 4.2)) * (1 - sm(seg(t, 7.0, 8.0)))
     z2 = .28 * sm(seg(t, 7.6, 8.8)) * (1 - sm(seg(t, 15.0, 16.0)))
-    if z1 > 0 or z2 > 0:
+    # 16 to 19 s: toward the clock, so that the stopped counter and the sign read.
+    z3 = .34 * sm(seg(t, 15.9, 16.7)) * (1 - sm(seg(t, 18.6, 19.4)))
+    if z1 > 0 or z2 > 0 or z3 > 0:
         az, el, dist, tg, mm = kit.keyed(t)
-        kit.look(az, el, dist * (1 - z1 - z2), tg + Vector((-.5, .25, 0)) * (z1 / .30) + Vector((.35, 0, -.1)) * z2, mm)
+        tg = tg + Vector((-.5, .25, 0)) * (z1 / .30) + Vector((.35, 0, -.1)) * z2
+        tg = tg + (Vector((CLOCK[0], CLOCK[1], CLOCK[2] + .1)) - tg) * (z3 / .34) * .6
+        kit.look(az, el, dist * (1 - z1 - z2 - z3), tg, mm)
