@@ -6,6 +6,7 @@ A builder agent with Blender 5.2 builds each scene from its section, from "Conve
 The writer of this file built nothing and rendered nothing.
 
 All facts were read in the repository at commit `9883e25e` (20 December 2026).
+This is revision 2 (21 December 2026); section 17 lists what changed and which scene ids changed.
 Paths start at the repository root.
 `C` is `foolish/c`, `L` is `foolish/docs/bench-history/movie3d/long`, `B` is `foolish/docs/bench-history/movie3d/bots`.
 
@@ -17,21 +18,21 @@ Eight painted dolls stand on a road to Moscow, and each doll is one bot of the c
 The first dolls play with dice and with a rulebook, and the next dolls deal many possible tables and play each one to the end.
 Three repairs made that idea strong: a notebook of what each seat showed, a rule that keeps the cheap card, and an exact solver for the end of a game.
 The Moscow doll, fusion, runs the race two times on one set of tables and changes its pick only when a measuring stick says that the second race found something.
-For a year the game only looked consistent: paper locks, five separate writes and pushes with no order held it together, and they broke.
-Then one version number, one C kernel and one journal made it consistent by construction, and the same work made the bots small and fast.
+For more than a year the game had no program that stayed awake: a rented function did each bot's turn from a database row, and six parts of that turn broke.
+Then one version number closed the breaks, one server with one C kernel replaced the trick, and the same work made the bots small and fast.
 
 ### 1.2 Quick reference
 
 | item | value |
 |---|---|
-| length | 9:40 (580 s) |
-| frame | 1920 x 1080, 60 frames a second, 34,800 frames |
-| scenes | 20: B01 to B20 in 7 acts; each scene renders alone |
+| length | 11:50 (710 s) |
+| frame | 1920 x 1080, 60 frames a second, 42,600 frames |
+| scenes | 34: B01 to B12, B12a, B13, B14a to B14n, B15 to B20, in 7 acts; each scene renders alone |
 | explanation | on-screen text only: captions, plates on objects, numbers |
-| sound | `score.py` cues: one city motif for each doll, one sound for each mechanism |
+| sound | the score tool of the long cut (`score.py`): one motif for each city as note lists, a cue for each act, one sound for each mechanism (section 12) |
 | new code | folder `B` (a copy of `L`, section 9) |
-| work packages | 14 (section 10) |
-| render estimate | about 23 min for a rough cut with `fast/race.sh` (78 ms a frame, 30 frames a second); about 4.6 h final with `--preset fast` (480 ms a frame) |
+| work packages | 17 (section 10) |
+| render estimate | about 28 min for a rough cut with `fast/race.sh` (78 ms a frame, 30 frames a second); about 5.7 h final with `--preset fast` (480 ms a frame) |
 
 The render rates come from `../README.md`, table "Rendering".
 
@@ -51,14 +52,28 @@ The render rates come from `../README.md`, table "Rendering".
 | B10 | 4:10 | 42 | III | The pin and the measuring stick | Opus | BP-F |
 | B11 | 4:52 | 22 | III | One real decision | Opus | BP-F |
 | B12 | 5:14 | 20 | III | Measured, and live | Sonnet | BP-F |
-| B13 | 5:34 | 28 | IV | The transformer | Opus | BP-G |
-| B14 | 6:02 | 28 | IV | Six more that left | Sonnet | BP-G |
-| B15 | 6:30 | 34 | V | It looked consistent | Opus | BP-H |
-| B16 | 7:04 | 30 | V | What each screen saw | Opus | BP-H |
-| B17 | 7:34 | 34 | V | One number, one kernel | Opus | BP-I |
-| B18 | 8:08 | 30 | V | The proof | Opus | BP-I |
-| B19 | 8:38 | 44 | VI | Smaller and faster | Opus | BP-J |
-| B20 | 9:22 | 18 | VII | The ladder again | Sonnet | BP-B |
+| B12a | 5:34 | 24 | III | The Oracle | Opus | BP-O |
+| B13 | 5:58 | 28 | IV | The transformer | Opus | BP-G |
+| B14a | 6:26 | 8 | IV | The one-card bot | Sonnet | BP-G1 |
+| B14b | 6:34 | 10 | IV | Hacker | Sonnet | BP-G1 |
+| B14c | 6:44 | 10 | IV | Champion and Ultimate Champion | Sonnet | BP-G1 |
+| B14d | 6:54 | 10 | IV | NEAT | Sonnet | BP-G1 |
+| B14e | 7:04 | 10 | IV | The console bot | Sonnet | BP-G1 |
+| B14f | 7:14 | 10 | IV | The GPT bot | Sonnet | BP-G1 |
+| B14g | 7:24 | 10 | IV | Dynamite | Sonnet | BP-G2 |
+| B14h | 7:34 | 10 | IV | Fulminate | Sonnet | BP-G2 |
+| B14i | 7:44 | 8 | IV | Semtex | Sonnet | BP-G2 |
+| B14j | 7:52 | 10 | IV | Torpex | Sonnet | BP-G2 |
+| B14k | 8:02 | 10 | IV | Novichok | Sonnet | BP-G2 |
+| B14l | 8:12 | 8 | IV | Distilled | Sonnet | BP-G2 |
+| B14m | 8:20 | 8 | IV | Cordite Max | Sonnet | BP-G2 |
+| B14n | 8:28 | 8 | IV | The last three | Sonnet | BP-G2 |
+| B15 | 8:36 | 38 | V | A table with nobody at it | Opus | BP-H |
+| B16 | 9:14 | 34 | V | Where the turn broke | Opus | BP-H |
+| B17 | 9:48 | 34 | V | Each break closed, then one server | Opus | BP-I |
+| B18 | 10:22 | 26 | V | The proof | Opus | BP-I |
+| B19 | 10:48 | 44 | VI | Smaller and faster | Opus | BP-J |
+| B20 | 11:32 | 18 | VII | The ladder again | Sonnet | BP-B |
 
 ### 1.4 The cast
 
@@ -75,7 +90,7 @@ The render rates come from `../README.md`, table "Rendering".
 
 Source: `C/src/bots.c` 133-247 (read).
 Tiers 2, 4 and 7 are `simple_heuristic`, `espresso` and `gunpowder`; they have no city and stay off the road.
-Supporting figures: the reader doll of the transformer (B13), six retired toys (B14), the green function doll and the town of the long cut (B15 to B17), the gold kernel doll (B17, B18), seven small account dolls (B18).
+Supporting figures: the Oracle doll on its balcony (B12a), the reader doll of the transformer (B13), the trial dolls of the bots with no city (B14a to B14n), the green function doll, the bot shells and the town of the long cut (B15 to B17), the gold kernel doll (B15 to B18), seven small account dolls (B18).
 
 ## 2. The plot
 
@@ -96,25 +111,26 @@ Each act has a theme, a setup, a turn and a payoff.
 - Turn 3: Warsaw finds that ties threw away the cheap card, and one changed line repairs it.
 - Payoff: St. Petersburg solves the end of the game exactly; the method family is complete.
 
-### Act III - Fusion (B07 to B12). Theme: a second opinion counts only with evidence.
+### Act III - Fusion (B07 to B12, B12a). Theme: a second opinion counts only with evidence.
 
 - Setup: Moscow holds St. Petersburg inside it; one set of worlds feeds two race tracks.
 - Turn 1: the quiet race is full of twins, and St. Petersburg breaks each tie by its rank order.
 - Turn 2: noise in the play-outs helps, but it breaks the ties by luck; the first fusion loses at six seats.
 - Payoff: the pin and the measuring stick: the noisy pick wins only when its lead is longer than two standard errors; one real decision is replayed from the kernel; the measured table and the live date close the act.
+- Coda (B12a): the Oracle has Moscow's brain and plays no seat; from a balcony it studies one moment of a finished game, in the player's browser, and gives each possible move a number.
 
-### Act IV - What left (B13, B14). Theme: a measured failure is a result.
+### Act IV - The bots with no city (B13, B14a to B14n). Theme: a measured failure is a result.
 
 - Setup: a small transformer reads the game as a row of tokens.
 - Turn: it copies its teacher and stays below it.
-- Payoff: its code falls into a crate with a date; six more toys follow, each with its number.
+- Payoff: its code falls into a crate with a date; fourteen short scenes follow, one bot each: what it looked at, how it chose, and why it has no city.
 
-### Act V - Fake consistency, then real consistency (B15 to B18). Theme: a thing that only looks consistent breaks under load; a thing that is consistent by construction can be proved.
+### Act V - The edge-function trick (B15 to B18). Theme: a table that only looks live breaks at each step; a table that one program owns can be proved.
 
-- Setup (the fake): in the Supabase town a paper tag on a table row is the lock, the game is saved in five separate writes, and a browser tab keeps the bots awake.
-- Turn 1 (where it broke): a dead function leaves its paper lock for 150 s; a reader between two writes replays a move, and two fours of spades lie on the table; pushes arrive out of order and a screen shows cards of two rounds; the belief bots get an empty log and play blind; one stored row gives two different bot moves.
-- Turn 2 (the real): one version number on the game row, all tables in one transaction; each push carries the version and a screen drops an older one; the whole table moves into one C kernel that the server, the browser and the phone share; a bot decision is a function of the stored row.
-- Payoff (the proof): the journal and the kill test; 0 of 10,000 replays differ; the bot's notebook lives in the row and 0 of 50,438 moves differ after reloads; the seven seeded accounts of each city are one drawer rack whose ids are data in the code.
+- Setup (the trick): no program stays awake for a game; a rented function wakes, loads the game's row, plays and writes the row back; the same function plays the bots' turns in eight steps; a move, a browser tab or a database clock wakes it.
+- Turn 1 (where the bot's turn broke): a lost wake-up freezes a table for 7 minutes; the function dies with its paper baton for 150 s; a half-saved row gives two fours of spades; one bot move shows two times and a phantom card stays on a screen; the bots get an empty log, and one row gives two moves; a clock wakes a dead table for 67 days.
+- Turn 2 (each break closed, then the trick replaced): one version number and one write; a token that returns by itself; a clock in the database; a version on each push; the log and the seed in the row; then one server program with the kernel as the one thing that changes a game.
+- Payoff (the proof): the journal and the kill test; 0 of 10,000 replays differ; the bot's notebook lives in the row and 0 of 50,438 moves differ after reloads; the seven seeded accounts of each city are one small rack whose ids are data in the code.
 
 ### Act VI - Smaller and faster (B19). Theme: each saved byte and millisecond has a commit.
 
@@ -129,8 +145,8 @@ Each act has a theme, a setup, a turn and a payoff.
 
 ### 2.1 The consistency arc in three lines
 
-1. Fake: paper lock rows (`game_locks`, `bot_locks`, July 2025), five separate saves, pushes with no order number and bots that a browser tab woke; it broke as a 150 s leaked lock, two fours of spades on one table, a phantom card on the screen in 80 of 80 reordered runs, blind belief bots, and one row that gave two bot moves.
-2. Real: a version number with one transaction (`5ebe11c8`, 16 June 2026), a version gate on each push (`caaa41d5`, 18 June 2026), the whole table in the C kernel (17 September 2026), decisions seeded from the stored row (`cfc48115`, `4fef3fe1`), the journal (`a2412588`, 19 October 2026) and the bot memory in the row (`00704895`, 31 October 2026).
+1. The trick: a bot had no process; a rented function did its turn in eight steps (wake, token, kernel, row, think, write, push, wait) from a database row, and each screen showed a live table.
+2. The breaks and their fixes: a lost wake-up (the database clock, `73b659b6`); a baton that leaked for 150 s (`093cb0bd`, then the lease of `5ebe11c8`); a half-saved row and two fours of spades (the version and one write, `5ebe11c8`, 16 June 2026); a doubled move and a phantom card (the version on each push, `caaa41d5`); an empty log (`3b6b6fd1`) and a move that depended on the instance (`cfc48115`, `4fef3fe1`); a wake-up that never stopped (`ae2f7d603`). Then one server replaced the trick (13 to 19 October 2026), with the journal (`a2412588`) and the bot memory in the row (`00704895`).
 3. Proof: 0 card faults in about 25,000 racing moves; 0% wrong tables after the gate; each acknowledged move survives a kill; 0 of 10,000 replays differ; 0 differences in 50,438 bot-table moves and 41,586 rows; 53 million belief cards, none fake.
 
 ## 3. Corrections to the research notes
@@ -140,17 +156,22 @@ This table gives each point that the repository contradicts or narrows.
 
 | # | the note says | the repository says | source | the film |
 |---|---|---|---|---|
-| R1 | Strength is "mean place against the doll above, paired same-deal" for each rung. | A paired same-deal number exists for the top rung only (fusion against octogen). The lower rungs have mean place against a table of `handwritten`, 1,000 games a cell. Octogen was measured against semtex, which is deleted. | `C/FUSION.md` 82-95; `C/BLACKPOWDER.md` 86-102; `C/CORDITE.md` 280-293; `C/OCTOGEN.md` 9-23 | B01 shows the field numbers for three rungs and the paired number for Moscow, each with its label. |
+| R1 | Strength is "mean place against the doll above, paired same-deal" for each rung. | A paired same-deal number exists for the top rung only (fusion against octogen). The lower rungs have mean place against a table of `handwritten`, 1,000 games a cell. Octogen was measured against semtex, which is deleted. | `C/FUSION.md` 82-95; `C/BLACKPOWDER.md` 86-102; `C/CORDITE.md` 280-293; `C/OCTOGEN.md` 9-23 | B01 shows the paired number for Moscow only (R16); the field numbers stay in B03 to B05. |
 | R2 | The bot kernel starts in 2026-09; `cordite_strategy.c` first commit 2026-09-26. | 2026-09-26 (`02c97c60`) is a folder move. The C bots start on 2026-05-10 (`eb903200`, folder `cnitro/`). Cordite is `439412a3`, 2026-06-10. | `git log --diff-filter=A` by file name | Dates in B03 to B06 and B19 use the first commits. |
-| R3 | "Fake consistency" is the seeded accounts and the stateless bot memory. | Those two are part of the real side. The fake side is the lock rows, the five separate saves, the unordered pushes, the tab-driven bots and the history-dependent bot draws. | section 6.5 | Act V. The seven accounts are one prop in B18. |
+| R3 | "Fake consistency" is the seeded accounts and the stateless bot memory. | Those two are part of the real side. Alex's meaning is the whole edge-function trick: a function that woke for each move and for each bot turn, with the game in database rows. | section 6.5 | Act V follows a bot's turn through the trick. The seven accounts are one small prop in B18. |
 | R4 | The seeded bots are rows in Supabase/Postgres in production. | The hosted store (Supabase) minted the ids and a migration carried them. On 2026-10-29 production was SQLite, and the seed runs at each store open. | `foolish/server/src/store/bot_seed.c` 6-13; `C/FUSION.md` 310-313 | B18 says "the database". |
 | R5 | `bots.wasm` static memory is 18 pages, pinned at 37 pages. | 18 pages was true on 2026-07-10. The module went to 36, 37, 38 and 34 pages and was retired on 2026-10-17 (`58b4f0f3`). The test pins `web.wasm` at 27 pages now. | `foolish/docs/BOTS_WASM_MEMORY_PLAN.md` 4, 18; `foolish/e2e/mem/wasm_memory.test.ts` 153-200 | B19 shows 64 to 18 pages with its date and stops there. |
 | R6 | "The 2,016-byte resident per game and the 1,024-byte memory proposal." | It is built: `d0680469`, 2026-11-09. A game whose seats read no memory holds 992 bytes. | `foolish/docs/BOT_MEMORY.md` 82-83, 172-176 | B19 ends on 2,016 to 992. |
-| R7 | The transformer is "LLM-style". | It was a small policy transformer: 2 layers, 2 heads, width 64, about 50,000 parameters, 79 kinds of token. It learned by imitation of the espresso bot. A separate bot that called a hosted language model (`gpt_strategy.ts`) also existed and was dropped. | `ff0ff3b8~1:cnitro/src/nn.h` 13-17; `ff0ff3b8~1:cnitro/HANDOFF.md` 8-17; `af390a25`; `6df96452` | B13 builds the small transformer. Open question Q2 asks about the hosted-model bot. |
+| R7 | The transformer is "LLM-style". | It was a small policy transformer: 2 layers, 2 heads, width 64, about 50,000 parameters, about 90 kinds of token. It learned by imitation of the espresso bot. A separate bot that called a hosted language model (`gpt_strategy.ts`) also existed and was dropped. | `ff0ff3b8~1:cnitro/src/nn.h` 13-17; `ff0ff3b8~1:cnitro/HANDOFF.md` 8-17; `af390a25`; `6df96452` | B13 builds the small transformer. B14f shows the hosted-model bot. |
 | R8 | The transformer plateaued "below the handwritten ceiling". | The README says so. The only measured numbers of the C transformer in git are 96.2% against random and 40.4% against espresso, heads-up. The numbers against handwritten (15%, 9%, 5.5%, 7.5%) belong to the later GRPO network. | `C/README.md` 131-136; `HANDOFF.md` 16-17; commit `a8354745` | B13 shows 40.4%. B14 shows the GRPO number under the GRPO toy. |
 | R9 | "Worlds per second" numbers exist. | The docs give seconds for N games, and ms or µs for a decision. The rigs differ from doc to doc. | section 6.6 | B19 shows each number with its own before and after from one commit. |
-| R10 | `cordite_max` is "half as strong" at 6 to 8 players. | Half is the world budget. The repository holds no strength number for it. | `C/src/bots.c` 122-129 | B14 says "half the worlds". |
+| R10 | `cordite_max` is "half as strong" at 6 to 8 players. | Half is the world budget. The repository holds no strength number for it. | `C/src/bots.c` 122-129 | B14m says "twice as many worlds" for Warsaw. |
 | R11 | New York flair: yellow-cab colours. | Alex: no cabs and no taxis in the film, as a colour, a prop or a pattern. | the dispatcher's message | The New York doll wears a verdigris crown; its palette has no yellow (sheet M2). Gate G7 refuses the words "cab" and "taxi". |
+| R12 | The transformer has 79 kinds of token. | The comment says 79; the define is 39 + 52 = 91. | `ff0ff3b8~1:cnitro/src/tokenize.h` | B13 says "about 90 kinds". |
+| R13 | The edge functions went straight to the one C server. | The C server ran on Lambda with DynamoDB from 14 to 18 October 2026, and on one machine with SQLite from 19 October. | `foolish/docs/bench-history/RESULTS.md` 54-58 | B17 shows one step; section 14 names the stop that the picture leaves out. |
+| R14 | The bots woke by database triggers with `pg_net`. | The writer found one clock job (`pg_cron`) that makes a web call with `pg_net` each 10 seconds. A trigger on the game row is UNVERIFIED. | BF192, BF206 | B15 and B17 show the clock post with a post horn. |
+| R15 | Hacker, champion, fulminate and distilled "left". | Their C files are still in the kernel as native-only research brains; they have no city and no seat. | `C/src/bots.c` 190-218 | Their scenes end on the research shelf, not in the crate. |
+| R16 | Each rung of the road has a measured number in B01. | Alex: no new measurement. | section 15.1 | B01 shows the paired number of the top rung only; the other rungs have plates with no number. |
 
 ## 4. Conventions
 
@@ -218,7 +239,7 @@ Section 5 gives the model sheet of each.
 | a play-out | a brass marble that runs a groove and drops into a numbered cup: the place of our seat | M12 | B03 to B10 |
 | a mean place | a place ruler: a vertical ruler from 1 to the seat count with a slider; high is better | M13 | B01, B03 to B06, B12 |
 | a race | a toy track with one lane and one wooden horse for each candidate; far is better | M14 | B03, B07 to B11, B19 |
-| card memory | a notebook with a page for each seat | M15 | B04, B16, B18 |
+| card memory | a notebook with a page for each seat | M15 | B04, B16 to B18 |
 | a tie | two horses joined by a gold bar; or a level on two sliders | M14 | B05, B08 |
 | rollout noise | a small top beside a seat of a toy table | M16 | B09, B10 |
 | the pin | a red drawing pin in a candidate stand | M17 | B10, B11 |
@@ -226,15 +247,23 @@ Section 5 gives the model sheet of each.
 | two standard errors | a brass measuring stick | M17 | B10, B11 |
 | an exact solve | a double clock and a wire tree | M18 | B06, B19 |
 | a neural network | the transformer model | M19 | B13 |
-| a fake lock | a paper padlock on a string | M21 | B15 |
+| a bot with no city | a plain trial doll with one painted mark and one toy | M20 | B14a to B14n |
+| the Oracle | a doll on a balcony with a lantern over the table | M26 | B12a |
+| a bot with no process | a dark bot shell at the table | M25 | B15 to B18 |
+| the steps of a bot's turn | the step rail: eight studs and a red bead | M25 | B15 to B17 |
+| a rented function | the green doll of the long cut; it rises with frost at a cold start | kit, M25 | B15 to B17 |
+| the token of a bot loop | a paper baton (the fake), then a brass token with a spring timer | M21 | B15 to B17 |
+| a CPU limit | a glass tube with red liquid on the function doll's back | M25 | B15 |
+| a wake-up | a wind-up key (the tail of a move), a tab bell, a post horn on the clock post | M25 | B15 to B17 |
+| a fake lock | a paper padlock on a string | M21 | B16 |
 | a table of the database | a brass drawer | M22 | B15 to B18 |
-| a version number | the dial of the long cut (`town.Dial`) | kit | B17 |
+| a version number | the dial of the long cut (`town.Dial`) | kit | B15 to B17 |
 | a push | a paper kite on a thread with a number flag | M23 | B16, B17 |
-| the C kernel | the gold doll of the long cut (`props.Seed`) | kit | B17, B18 |
-| the journal | the tape and punch of the long cut (`machine.Tape`, `machine.Punch`) | kit | B18 |
+| the C kernel | the gold doll of the long cut (`props.Seed`); it comes out of the crate "bots.wasm" | kit, M25 | B15 to B18 |
+| the journal | the tape and punch of the long cut (`machine.Tape`, `machine.Punch`) | kit | B17, B18 |
 | a size | a wooden block that shrinks | M24 | B19 |
 | a time | a clock with two arcs | M24 | B19 |
-| deleted code | paper sheets that fall into a crate | M20 | B13, B14, B19 |
+| deleted code | paper sheets that fall into a crate | M20 | B13, B14a to B14n, B17, B19 |
 
 ### 4.6 Light and air
 
@@ -245,13 +274,13 @@ Strengths are relative to the long cut's S02 (1.0).
 | air | world colour | key (azimuth, elevation, colour, strength) | rim | floor glow | scenes |
 |---|---|---|---|---|---|
 | amber | `#3A2412` | (-35, 52, `#FFD9A8`, 1.0) | `#FFB060`, 0.5 | none | B01 to B06 |
-| red-gold | `#2A0C0A` | (-30, 48, `#FFC890`, 1.0) | `#FF5A30`, 0.6 | a gold pool of radius 3 under the tracks | B07 to B12 |
-| grey-blue | `#161C26` | (-40, 55, `#DDE6F2`, 0.85) | `#8FA6C8`, 0.4 | none | B13, B14 |
+| red-gold | `#2A0C0A` | (-30, 48, `#FFC890`, 1.0) | `#FF5A30`, 0.6 | a gold pool of radius 3 under the tracks | B07 to B12, B12a (at 60%) |
+| grey-blue | `#161C26` | (-40, 55, `#DDE6F2`, 0.85) | `#8FA6C8`, 0.4 | none | B13, B14a to B14n |
 | town green | `#0E2418` | (-35, 50, `#E8F0D8`, 0.95) | `#58C890`, 0.5 | none | B15, B16 |
-| machine blue | `#0C1830` | (-30, 50, `#E6EEFF`, 1.0) | `#4A8CFF`, 0.6 | none | B17 to B19 |
+| machine blue | `#0C1830` | (-30, 50, `#E6EEFF`, 1.0) | `#4A8CFF`, 0.6 | none | B17 (from 20 s) to B19 |
 | violet | `#1E1030` | (-35, 46, `#FFE0C8`, 1.0) | `#B070FF`, 0.6 | none | B20 |
 
-In B15 and B16 the key light flickers by 6% at 3 Hz from 14 s of B15 to the end of B16 (a function of t: `0.94 + 0.06 * sin(2 * pi * 3 * t)`), so that the fake side looks unsure; in B17 the light is steady.
+In B16 the key light flickers by 6% at 3 Hz for the whole scene (a function of t: `0.94 + 0.06 * sin(2 * pi * 3 * t)`), so that the broken side looks unsure; in B15 and B17 the light is steady.
 Each lamp inside a glowing mesh has shadows off.
 Masses of small things (marbles, tiles, cards in toy tables) cast no shadow; each group has one stand-in shadow disc.
 
@@ -278,6 +307,10 @@ One caption is on screen at a time; a caption stays for `max(2.5, characters / 1
 | row | one record in the database |
 | version | the number on a game row that grows by 1 with each saved move |
 | push | a message from the server to a screen |
+| function | a small rented program that runs for one call and then stops |
+| kernel | the C program that holds the rules of the game and each bot's brain |
+| token | the one pass that lets a function play the bots of one game |
+| the Oracle | the mode that studies a finished game and gives each move a number |
 
 ### 4.8 What "stills" and "gate risks" mean in a scene
 
@@ -322,7 +355,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** a slow sway of ±3 degrees roll, period 2.4 s, as on a beach.
 - **Walk and sit:** `waddle` with long loose steps: step 0.22, 2.2 steps a second, extra yaw ±8; it sits with a bounce (two wobbles).
 - **Card style:** a flick: arc height 0.45, 0.55 s, the card spins one full turn about its normal.
-- **Song cue:** Kygo, "Stole the Show"; motif mood: tropical house, marimba and a soft off-beat.
+- **Song cue:** the plate names Kygo, "Stole the Show"; the film plays the original motif `MIA` (section 12.3): a music box and a soft four-beat kick.
 - **Front view:** a round aqua shirt under a wide straw hat; a pink ring at the middle; the hotel and the palm stand behind the left shoulder.
   **Three quarters:** the flamingo neck of the ring rises at the side, and the sunglasses catch one highlight.
 
@@ -343,7 +376,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** it stands still and turns its yaw by ±5 degrees each 3 s, as a person who watches the street; the pigeon preens (head pivot) each 4 s.
 - **Walk and sit:** `waddle` with fast short steps: step 0.12, 4 steps a second, almost no roll (±3); it sits at once, with one small wobble.
 - **Card style:** a slap: arc height 0.18, 0.35 s, no spin, a loud landing.
-- **Song cue:** Robin S, "Show Me Love"; motif mood: a house organ bass stab.
+- **Song cue:** the plate names Robin S, "Show Me Love"; the film plays the original motif `NYC`: short barrel-organ stabs over a four-beat kick.
 - **Front view:** a navy coat with a map sash under a green crown of seven rays; a pigeon at one shoulder.
   **Three quarters:** the rays fan out against the brownstone and the fire escape; the spire stands highest in the group.
 
@@ -361,7 +394,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** a small bounce of 0.015 on each second beat of a 120 bpm count; the tassel swings.
 - **Walk and sit:** `waddle` in exact time: step 0.15, 2 steps a second, each step ends in a full stop; it sits with a bow first.
 - **Card style:** two beats: the card rises on beat 1 and lands on beat 2; arc height 0.30, 0.50 s, no spin.
-- **Song cue:** LE SSERAFIM, "Eve, Psyche & The Bluebeard's wife"; motif mood: a tight synth bass and claps.
+- **Song cue:** the plate names LE SSERAFIM, "Eve, Psyche & The Bluebeard's wife"; the film plays the original motif `SEO`: a tight bass, claps and a short reed line.
 - **Front view:** a white jacket with a long pink ribbon over a wide pink skirt; calm and exact.
   **Three quarters:** the braid ribbon runs down the back, the tassel swings at the hip, and the tower stands thin behind.
 
@@ -379,7 +412,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** a proud still pose with the chin up (a constant `tilt` of -3 degrees); each 2.5 s the flounces ripple (the three rings yaw ±6 degrees in sequence).
 - **Walk and sit:** `waddle` with a strong yaw of ±10 and a stamp on each step: step 0.16, 2.5 steps a second in a 3-3-2 rhythm; it sits with the fan closed and the flounces spread 5% wider.
 - **Card style:** a flourish: the card makes a half turn about its long axis at the top of an arc of 0.40, 0.60 s; the fan snaps on the landing.
-- **Song cue:** Celia Cruz, "La Vida Es un Carnaval"; motif mood: brass and a clave pattern.
+- **Song cue:** the plate names Celia Cruz, "La Vida Es un Carnaval"; the film plays the original motif `MAD`: a reed line, strums and a clave on wood.
 - **Front view:** a red dotted top over three flounces, a black shawl with gold roses, a high comb.
   **Three quarters:** the veil falls behind the comb, and the open fan stands as tall as the waist.
 
@@ -397,7 +430,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** a slow swell: scale z 1.00 to 1.015 over 4 s (a breath), with the baton in soft time.
 - **Walk and sit:** `waddle` as a minuet: step 0.13, 1.5 steps a second, each third step is a small `bow`; it sits slowly (0.8 s) with one wobble.
 - **Card style:** legato: the baton taps, then the card glides on an arc of 0.25 in 0.90 s with `smer`, no spin, a soft landing.
-- **Song cue:** Mozart, Requiem, "Lacrimosa"; `score.py` plays the first bars (public domain).
+- **Song cue:** the plate names Mozart, Requiem, "Lacrimosa" (public domain); the film plays the motif `VIE`: sighing pairs in D minor with a choir.
 - **Front view:** black and gold with a white lace fall at the neck under a white wig.
   **Three quarters:** the queue and its bow show, the baton stands at the hand side, and the wheel turns behind.
 
@@ -418,7 +451,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** the wreath ribbons sway; each 3 s one key dips softly.
 - **Walk and sit:** `waddle` as a mazurka: step 0.14 with the accent on the second of three steps (a higher roll of 9 degrees), 2.6 steps a second; it sits with a half `spin`.
 - **Card style:** a key press: the card dips 0.03 first, then rises and flies on an arc of 0.28 in 0.45 s; one piano note at the landing.
-- **Song cue:** Chopin, Fantaisie-Impromptu (Op. 66); `score.py` plays the opening run (public domain).
+- **Song cue:** the plate names Chopin, Fantaisie-Impromptu, Op. 66 (public domain); the film plays the motif `WAW`: the opening run on the music box.
 - **Front view:** bright stripes under a black bodice with flowers, a wreath with ribbons.
   **Three quarters:** the ribbons fall down the back, and the toy piano stands at the knees with five stands on its keys.
 
@@ -438,7 +471,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** it stands very still; each 4 s it makes one slow quarter `turn` and back (a guard at a post); the tutu ring settles after it.
 - **Walk and sit:** `waddle` as a march: step 0.16, 2 steps a second, no yaw, a firm stop; it sits without a wobble.
 - **Card style:** a chess move: the card slides in a straight line 0.10 above the felt in 0.40 s (`sm`), lands with a click, and the double clock's button goes down.
-- **Song cue:** Prokofiev, "Dance of the Knights"; motif mood: low strings in a heavy two-step.
+- **Song cue:** the plate names Prokofiev, "Dance of the Knights"; the film plays the original motif `SPB`: low strings in a heavy two-step.
 - **Front view:** a steel cone helm over a calm face, a blue surcoat with a gold griffin, a white disc at the waist.
   **Three quarters:** the mail curtain and the tutu ring show their edges, and five striped domes rise behind the shoulder.
 
@@ -459,7 +492,7 @@ Bevel each edge by 0.004 to 0.01.
 - **Idle:** a slow, heavy sway of ±2 degrees, period 4 s; the star glows from 0.6 to 1.0 with each sway.
 - **Walk and sit:** `waddle` with slow heavy steps: step 0.14, 1.4 steps a second, a floor thud on each; it sits with one deep squash (0.90).
 - **Card style:** heavy: the card rises 0.60 straight up (0.4 s), holds 0.15 s, and comes straight down (0.3 s, `inc`) with a low thud.
-- **Song cue:** the National Anthem of the Soviet Union; motif mood: slow low brass, four notes.
+- **Song cue:** the plate names the National Anthem of the Soviet Union; the film plays the original motif `MOW`: a slow hymn on the organ voice with a choir.
 - **Front view:** the classic red and gold doll with a grey fur hat and a red star at the brow.
   **Three quarters:** the tied ear flaps and the braid show, and the clock tower with its star stands behind.
 
@@ -566,49 +599,85 @@ Bevel each edge by 0.004 to 0.01.
 ### M19 The transformer (`transformer.Model`)
 
 - **Silhouette:** a glass and wood cabinet 2.60 wide, 1.80 high, 0.60 deep on a workbench of height 0.70; an open front.
-- **Token row (bottom, z 0.00 to 0.14 of the model):** a brass rail with 24 tiles, 0.10 apart; a card token is a small card 0.085 x 0.116; a marker token is a cream tile of the same size with one black word in Oswald 0.022 ("HAND", "TABLE", "HISTORY", "ATTACK", "COVER", "SEAT 2"); tile 1 is gold with "CLS".
+- **Token row (bottom, z 0.00 to 0.14 of the model):** a brass rail with 24 tiles, 0.10 apart; a card token is a small card 0.085 x 0.116; a marker token is a cream tile of the same size with one black word in Oswald 0.022 ("ATTACK", "HAND", "TRUMP", "TABLE", "SIZES", "HISTORY", and event words such as "COVER" and "SEAT 2"); tile 1 is gold with "CLS".
+  Under each tile a brass number plate 0.03 x 0.015 gives its place in the row (1 to 24): the picture of the position table.
+  The trump tile has a gold corner.
 - **Layers:** two glass shelves (boxes 2.50 x 0.50 x 0.012, alpha 0.25, a brass edge) at z 0.70 and z 1.25; on each shelf 24 wooden beads (balls of radius 0.035, `#B87A3C`), one above each token.
 - **Attention threads:** from each of the 24 beads of a shelf, threads go down to the row below: tubes of radius 0.004 to 0.012; the radius is the weight.
   Head 1 is cream `#F3E2BD` and head 2 is red `#C8102E`, flat emissive paint of strength 1.5.
   The model draws only the 3 strongest threads of each bead and each head: 24 x 3 x 2 = 144 tubes a layer.
   `Model.attend(layer, u)`: the threads grow from the bead down in 0.5 s.
+  The threads follow `transformer.PATTERN`, a fixed table (scene B13 gives its rule); the pattern is a drawing of the mechanism and holds no trained weight.
 - **Feed-forward rings:** a brass ring (radius 0.05, tube 0.006) behind each bead; the bead moves 0.08 back through its ring and returns 10% larger (0.3 s).
 - **The answer fan:** from the gold CLS bead of layer 2 one thick gold thread (radius 0.014) rises to a fan of 54 slots at the top (an arc of radius 1.1, each slot a tile 0.04 x 0.055: 52 card faces, "PICK UP", "STOP"); one slot glows.
-- **Counter plate:** a brass plate 0.40 x 0.12 on the right side wall: "50,000 parameters".
+- **Counter plate:** a brass plate 0.40 x 0.12 on the right side wall: "about 50,000 parameters".
+- **Shape plate:** a brass plate 0.90 x 0.16 on the top rail: "The shape of the net. Not what it learned."
 - **The reader doll:** a plain doll of unpainted light wood (`#D9B88A`, roughness 0.6), 1.20 high (the kit lathe at scale 0.5), with round glasses as two brass rings of radius 0.06 on the face and a painted calm face; it has a card rack.
 - **Rig:** the token tiles slide on the rail; the threads have a bevel-end factor; the whole model can fall apart: each part has a paper twin (a flat cream quad of the part's screen size) for the delete.
 - **Origin:** the centre of the bench top front edge. **Poly budget:** 40,000 (the threads are the main cost; use 6-sided tubes).
 - **Front view:** a row of cards and word tiles at the bottom, two glass floors with wooden beads, and a web of cream and red threads between them that gathers on a few tiles; one gold thread rises to a fan of tiny cards.
   **Three quarters:** the depth of the two shelves shows, the rings stand behind the beads, and the small plain doll with glasses waits at the right.
 
-### M20 The crate, the shelf and the six retired toys (`shelf.py`)
+### M20 The crate, the trial doll and the toys of the bots with no city (`shelf.py`)
 
 - **Crate:** a wooden crate 0.90 x 0.60 x 0.50 of slats (`#8A5A34`) with a lid on a hinge and a stencil plate 0.50 x 0.14 on the front (black on cream).
 - **Paper sheets:** cream quads 0.21 x 0.30 with grey lines; a fall is a fixed set of 40 paths from `kit.rng("B13.paper")`.
-- **Shelf:** a board 6.40 x 0.40 x 0.04 at z 0.90 on four brackets; six cloths (felt squares 0.60, grey-blue `#4A5568`) that lift 0.5 and slide back.
-- **GRPO toy:** a wide wooden funnel (lathe: radius 0.26 to 0.06, 0.30 high) over three stacked discs (radii 0.20, 0.16, 0.12, each 0.05) in orange `#D2500C`; a brass whistle on a cord.
-- **Torpex toy:** a glass ball of radius 0.12 (alpha 0.3, coat 1) in a brass three-leg holder, beside one toy world table.
-- **Distilled toy:** a flat steel ruler 0.60 x 0.05 with 55 marks, and a two-arc clock (sheet M24) of radius 0.10.
-- **Novichok toy:** a plain grey doll 0.60 high with a hand mirror on a stand (a disc of radius 0.08 with a mirror material) that turns to each seat.
-- **Cordite Max toy:** a Warsaw doll at 0.60 high with a paper crown (a cream band with five points and the word "MAX").
-- **Belief knobs toy:** a board 0.60 x 0.20 with seven brass knobs (cylinders of radius 0.03) and a needle gauge (a half disc of radius 0.12 with a zero mark).
-- **Tiny bots toy:** a matchbox 0.12 x 0.08 x 0.04 with a slot and a paper label.
-- **Poly budget:** 1,500 for each toy.
+- **Trial doll (`shelf.trial(id)`):** the unpainted doll of M19 (light wood `#D9B88A`, 1.20 high, a calm painted face, no glasses) with one painted mark of 0.22 on the chest in ink black `#1C1A1F`; the scene gives the mark.
+  It follows the doll rules of 5.0: two lathe halves, flat paint, no limbs.
+- **Plain grey doll (`shelf.plain()`):** the kit lathe at 0.60 high, grey `#8C939C`, roughness 0.6, a face of two dots; it is an opponent seat.
+- **Name board:** a slate `#2B2F33` 0.90 x 0.30 x 0.02 in a wood frame on a three-leg easel 0.9 high; chalk-white text.
+- **Research shelf:** a board 1.20 x 0.30 x 0.04 at z 1.30 on two brackets, with a stencil plate.
+- **M20a The card chute (one-card):** a wooden ramp 0.30 long, 0.10 wide, tilted 20 degrees, with one slot 0.09 x 0.006 at its top and a desk bell (a brass dome of radius 0.03 with a push pin) at its side.
+  One card fits in the slot; the ramp ends at the table edge.
+- **M20b The periscope (hacker):** a brass tube of radius 0.025 and height 0.45 on a round base (radius 0.07), with three arms of 0.18 on a swivel collar; each arm ends in a mirror disc of radius 0.035 (metal 1, roughness 0.05).
+  `Periscope.aim(i, target, u)` turns arm i in 0.3 s.
+  A "glass card" is the kit card with its back material at alpha 0.25, so that the face shows through.
+- **M20c The switch board (champion):** a walnut panel 0.80 x 0.45 x 0.03 on a stand 0.80 high, tilted back 15 degrees; 10 toggle switches in a row at the top (a base 0.03 x 0.05 and a brass lever 0.04 that flips ±25 degrees) and 10 dials under them (white discs of radius 0.028 with one black pointer and a red sector of the dial's chance); a cream label 0.06 x 0.02 under each.
+  The tournament grid: 1,024 quads of 0.04 with a gap of 0.01 on the floor (1.6 x 1.6), one instanced mesh; a tile is lit `#F3E2BD` or dark `#3A3F47`.
+- **M20d The breeding rack (NEAT):** a shelf of light wood 1.00 x 0.20 with three levels (z 0.50, 0.85, 1.20) and four jars on each level; a jar is a glass cylinder of radius 0.07 and height 0.20 (alpha 0.25); in each jar a wire net: 3 columns of nodes (4, 3 and 1 balls of radius 0.01, brass) joined by wires of radius 0.002.
+  `Rack.child(i, j, change)` copies jar i to place j and adds one wire or moves one node (a fixed table of 18 changes in `shelf.NEAT_STEPS`).
+  A feature strip is 8 cream beads of radius 0.012 on a thread 0.16 long.
+- **M20e The speaking tube and the terminal (console):** a brass tube of radius 0.02 that runs from a funnel mouthpiece at (0.30, -1.05, 1.10) beside the doll, down to the floor, along the floor and up to the desk; a ball of radius 0.015 rolls inside (the tube has a slot of 0.01 along its top, so that the ball shows).
+  The desk is a box 0.60 x 0.40 x 0.70; on it a terminal: a dark box 0.30 x 0.24 x 0.22 with a green-on-black screen plane (text lines in a mono face, 0.018 high) and a keyboard block 0.28 x 0.10 x 0.02 with 12 key caps.
+  The person is shown by a chair (a turned stool with a back) and one wooden hand: a flat mitten shape 0.10 long on a jointed rod from the chair's back, in unpainted wood.
+  The film shows no face and no body for the person.
+- **M20f The telephone and the cloud oracle (GPT):** a candlestick telephone: a base disc of radius 0.05, a stem 0.22 high, a mouth cone, and a receiver (a rod 0.12 with two cups) on a hook; black lacquer with brass.
+  The wire is a curve of radius 0.004 from the base up to the cloud; a paper strip (0.10 x 0.035) travels on it.
+  The cloud is 7 white balls (radius 0.18 to 0.30, roughness 1, emission 0.15) in a flat group 0.9 wide.
+  The cloud doll is the kit lathe at 1.00 high, pale grey `#C9CED6`, alpha 0.8, with a painted closed-eye face and a scroll (a cream strip 0.12 wide that hangs 0.25).
+  The coin meter is a glass tube of radius 0.02 and height 0.18 with 6 brass coins (discs of radius 0.016); a coin drops out of the bottom.
+  The speech bubble is a cream rounded quad 0.20 x 0.12 with a tail.
+- **M20g The GRPO toy (dynamite):** a wide wooden funnel (lathe: radius 0.26 to 0.06, 0.30 high) over three stacked discs (radii 0.20, 0.16, 0.12, each 0.05) in orange `#D2500C`; four place tokens (discs of radius 0.03 with the digits 1, 2, 2, 4).
+  The move bars are cream boxes 0.03 x 0.03 with a height that the scene gives.
+- **M20h The four masks (fulminate):** paper masks 0.12 x 0.14 on sticks of 0.20, in a wooden stand with four holes: "dice" (a face with dice eyes), "rules" (a face with a tiny book), "greedy" (a wide mouth), "strong" (heavy brows); cream paper with ink lines and the word under each face (Oswald 0.02).
+  A mask on a grey doll sits 0.01 in front of the doll's face.
+- **M20j The glass ball (torpex):** a glass ball of radius 0.12 (alpha 0.3, coat 1) in a brass three-leg holder; a cloud inside is a white ball of radius 0.09 whose alpha goes from 0 to 0.7; the number is a text plane inside it.
+  A target board is a disc of radius 0.18 with three rings (cream, red `#C8102E`, cream) on a post 0.9 high; a dart is a brass needle 0.06 with a red flight; the two dart groups are fixed tables in `shelf.DARTS` (loose: spread 0.10; tight: spread 0.04, centre offset 0.03).
+- **M20k The hand mirror (novichok):** a disc of radius 0.08 with a mirror material in a brass rim, on a stand 0.30 high that turns; the painted mask on the doll is a black band 0.06 high over the eyes.
+- **M20l The steel ruler (distilled):** a flat steel bar 0.60 x 0.05 x 0.004 with 55 engraved marks; with the two-arc clock of M24 at radius 0.10.
+- **M20m The paper crown (cordite max):** a cream band with five points and the word "MAX", 0.50 round, on the Warsaw doll's wreath.
+- **M20n The knob board, the scroll and the matchbox:** a board 0.60 x 0.20 with seven brass knobs (cylinders of radius 0.03) and a needle gauge (a half disc of radius 0.12 with a zero mark); a cream scroll 0.20 wide with three red wax seals (discs of radius 0.015); a matchbox 0.12 x 0.08 x 0.04 with a slot and a paper label.
+- **Poly budget:** 2,000 for each toy; 6,000 for the breeding rack; 2,500 for the tournament grid (instanced).
 
-### M21 The paper padlock and the baton (`fake.py`)
+### M21 The paper padlock, the paper baton and the lease token (`fake.py`)
 
 - **Paper padlock:** a padlock shape cut from card: a body 0.30 x 0.26 x 0.004 and a shackle arc of radius 0.10, cream paper `#EFE3C2` with pencil lines and the row name in handwriting ("game_locks"); it hangs on a string (a curve of radius 0.003) from the drum rim.
   It tears in two along a zigzag (two halves that fall and flutter, 0.6 s).
   A paper lock casts a thin shadow and swings ±10 degrees: it must read as paper beside the brass of the drum.
-- **Baton:** a relay baton of card: a paper tube 0.22 x radius 0.02 with the label "bot_locks"; a sand timer (two glass cones of 0.05 and sand `#D9A441`) stands beside it and runs for the stale time.
+- **Paper baton:** a relay baton of card: a paper tube 0.22 x radius 0.02 with the label "bot_locks"; a sand timer (two glass cones of 0.05 and sand `#D9A441`) stands beside it and runs for the stale time.
+- **Lease token (`fake.Token()`):** a brass disc of radius 0.05 and thickness 0.012 with a hole and a short chain; on its face a spring timer: a small dial of radius 0.03 with one hand and the digits 25.
+  `Token.take(doll, u)`: it flies from its slot to the doll's neck in 0.5 s; `Token.home(u)`: it flies back to the slot.
+  When its hand reaches 25 it goes home by itself.
+- **Paper clock face:** a cream disc of radius 0.20 that covers the clock post's face in B16.
 - **Poly budget:** 300 each.
 
 ### M22 The drawer and the accounts rack (`rows.py`)
 
 - **Drawer (a table of the database):** a brass drawer 0.50 x 0.16 x 0.30 with a label frame on the front (0.30 x 0.07) and a pull knob; it slides 0.30 out of the drum wall in 0.35 s (`sm`).
-  Five drawers stand in one column on the Postgres drum for the game: "games", "game_decks", "player_hands", "bot_hands", "game_logs".
+  The game drawer has a slot of radius 0.055 at its right end for the lease token.
 - **Row card:** a cream card 0.26 x 0.12 that goes into a drawer; a write is a card that flies from the function doll to the drawer in 0.6 s.
-- **Accounts rack (one prop, B18):** a wooden rack 1.30 x 0.30 with seven small drawers in a row (each 0.16 x 0.14 x 0.20) and on each a seat for one small Moscow doll (the M8 doll at scale 0.16, height 0.35) that wears a brass luggage tag (0.07 x 0.035) on a ribbon; the front of drawer 1 shows four lines of text.
+  The game's row card unfolds to three parts: a mini board (a green disc of radius 0.05 with micro cards), a log strip (a cream tape 0.20 x 0.02 with punched marks) and a brass version tag (0.07 x 0.04).
+- **Accounts rack (one small prop, B18):** a wooden rack 1.30 x 0.30 with seven small drawers in a row (each 0.16 x 0.14 x 0.20) and on each a seat for one small Moscow doll (the M8 doll at scale 0.16, height 0.35) that wears a brass luggage tag (0.07 x 0.035) on a ribbon; the front of drawer 1 shows four lines of text.
   A scroll "bots.c" (a cream strip 0.30 wide that unrolls 0.80) lies over the rack.
 - **Poly budget:** 500 for a drawer; 9,000 for the rack with seven dolls (the small dolls use 32 segments).
 
@@ -630,6 +699,50 @@ Bevel each edge by 0.004 to 0.01.
 - **Functions:** `timeline.Rail()`, `timeline.Block(before, after, at)`, `timeline.Clock2(before, after, at)`.
 - **Poly budget:** 4,000 for the rail; 300 for a block; 800 for a clock.
 
+### M25 The parts of a bot's turn (`turn.py`)
+
+- **Bot shell (`turn.shell(i)`):** the city doll of sheet M3, M4 or M5 at 0.80 high, closed, with its material's light at 35% and its hat add-on only; a plate on its plinth says "no process".
+  `Shell.light(u)` brings the paint to full light for the time of one card flight; in B17 from 27 s and in B18 the shells stay lit.
+  A shell has a card rack; a card that is "half out" stands 0.05 above the rack.
+- **Step rail (`turn.rail(kit)`):** a brass strip 4.20 x 0.06 x 0.02 on the floor with 8 studs (domes of radius 0.05) 0.60 apart; over each stud a word plate 0.40 x 0.10 on a short post 0.25 high, tilted 30 degrees to the camera (Oswald 0.05); a red glass bead of radius 0.04 (emission 1.5) slides on the strip.
+  `Rail.at(k, u)`: the bead moves to stud k in 0.25 s (`sm`) and that stud's plate lights.
+  `Rail.broken(k)`: stud k and its plate turn red `#C8102E`.
+  `Rail.short(u)`: studs 1 to 4 fold into the floor and the plates of studs 5 to 8 change to "TIMER", "KERNEL", "JOURNAL", "PUSH".
+- **Kernel crate (`turn.Crate(stencil)`):** a small crate 0.40 x 0.30 x 0.30 of pale slats with a hinged lid and a black stencil; straw (cream strips) shows at the lid's edge.
+- **CPU meter (`turn.Meter()`):** a glass tube of radius 0.035 and height 0.30 in two brass clips, with red liquid `#E0182D` (emission 0.8) that fills from 0 to 1 and four marks; a plate under it: "CPU".
+  `Meter.fill(v)` sets the level.
+- **Wind-up key:** a brass butterfly key 0.16 wide on the function doll's back at z 1.2; it turns one round each second while the doll runs after its answer.
+- **Frost:** a second material on the function doll, white with roughness 0.9, with alpha from 0.8 to 0 as the cold start ends.
+- **Post horn (on the clock post):** a coiled brass horn of 0.20 on the clock post's side; it sends a letter (a cream envelope 0.08 x 0.05) along a wire to the function doll's place in 0.6 s.
+  This is the picture of the database clock that makes one web call each 10 seconds.
+- **Browser tab bell:** on phone B's screen a tab shape with a small bell (a brass dome of radius 0.02) at its corner; it rings with a thread to the function doll's place.
+- **Day counter:** three digit wheels (as M18's counter) on a post 0.8 high.
+- **Functions:** `turn.shell(i)`, `turn.rail(kit)`, `turn.Crate(stencil)`, `turn.Meter()`.
+- **Poly budget:** 1,200 for the rail; 300 for each small part; a shell is a city doll at 32 segments (4,000).
+- **Front view:** a low brass strip with eight word plates and one red bead in front of the town.
+  **Three quarters:** the function doll shows the key and the red tube on its back, and the small crate stands at its left.
+
+### M26 The Oracle (`oracle.py`)
+
+- **The Oracle doll (`oracle.Doll()`):** the two lathe halves of the kit at 1.40 high, painted midnight blue `#141B4A` with gold-leaf stars (the mask: 40 small five-point stars and one crescent on the chest) and a hem band of Kremlin red `#C8102E` with gold leaves, so that it reads as kin of Moscow.
+  The face is the common face of 5.0 with closed, calm eyes (two arcs) and blush `#E88A8A`.
+  Add-on: a soft hood of felt in the same blue (a ball shell of radius 0.37 cut at the face) with a gold rim.
+  Painted hands meet at the belly and hold the painted lower end of a pole.
+- **The pole and the lantern (`oracle.Lantern()`):** a wooden pole of radius 0.012 and length 1.10 that leans 55 degrees forward over the rail, fixed to the doll's bottom half; at its end, on a short chain, a brass lantern: a box cage 0.12 x 0.12 x 0.22 with four glass panes (`#FFE2A0`, alpha 0.4), a cone roof and a ring.
+  One pane is a door that opens 100 degrees; inside stands a tiny Moscow (the M8 doll at 0.12) with two tracks of 0.10 and a brass stick of 0.05.
+  The lantern is a spot light (a cone of 38 degrees) that points at the table; it swings ±4 degrees with a period of 3 s.
+  A chip "Converged" (a green glass disc of radius 0.03, emission 2) sits on the roof.
+- **The balcony (`oracle.Balcony()`):** a gallery floor 2.60 x 0.70 x 0.08 of dark wood `#3B2414` at z 1.90 on two turned posts (radius 0.07) at x ±1.30, with a rail 0.30 high on turned balusters (12 of them) and a red runner cloth (felt `#7A0E1E`) over the rail's middle.
+- **The result bar:** behind each candidate stand a cream bar 0.08 wide and 0.04 deep whose height is `0.10 + 0.50 * (worst - value) / (worst - best)`; on its top a whisker (a brass rod of radius 0.004 whose half length is 40 times the error, with two end caps); a chip (a disc of radius 0.045: gold "Best", green "Good", amber "Inaccuracy", red "Blunder") lands on the top.
+  `Bar.set(value, error, u)`.
+- **The helper (`oracle.Helper()`):** the Oracle doll at 0.40 high with no pole; it holds a small lantern (0.05) painted on its belly.
+- **The browser frame (`oracle.Frame()`):** a flat brass frame on the floor, 1.80 x 2.00, with a bar 0.12 deep at its top that carries three small discs (a window's buttons) and a plate.
+- **The memory lever (`oracle.Lever()`):** a brass lever 0.20 long on a base with two engraved places.
+- **Origin of the doll:** the centre of its base disc. **Poly budget:** 14,000 for the doll, 2,500 for the lantern, 6,000 for the balcony, 300 for a bar, 2,000 for a helper.
+- **Motion:** `waddle` with a step of 0.10; it never hops down from the balcony; idle: the lantern's swing and a slow `tilt` of 3 degrees toward the table.
+- **Front view:** a dark blue doll with gold stars and a hood behind a balcony rail, a lantern on a pole over a card table.
+  **Three quarters:** the pole and its chain show, the light cone falls on four cards and four bars, and the tiny Moscow shows through the lantern's open door.
+
 ## 6. Facts
 
 Each number and each claim on screen has an id here.
@@ -649,7 +762,7 @@ Each number and each claim on screen has an id here.
 | BF01 | cities and bot keys, in tier order | section 1.4 | `C/src/bots.c` 133-247 | V |
 | BF02 | km to Moscow | 9,600; 7,500; 6,600; 3,440; 1,660; 1,151; 635; 0 | `C/src/bots.c` 135, 212, 149, 159, 174, 184, 224, 247 | V |
 | BF03 | tiers | 1, 3, 5, 6, 8, 9, 10, 11 | same rows | V |
-| BF04 | the songs | section 5, sheets M1 to M8 | `C/src/bots.c` 134, 211, 148, 158, 173, 183, 223, 246; the rule "name the piece, never quote its lyrics": line 31 | V |
+| BF04 | the songs | section 5, sheets M1 to M8; section 12.2 | `C/src/bots.c` 134, 211, 148, 158, 173, 183, 223, 246; the rule "name the piece, never quote its lyrics": line 31 | V |
 | BF05 | players at a table | 2 to 8 | `C/FUSION.md` 7 | V |
 | BF06 | mean place of an equal player at 4 seats | 2.500 | `C/BLACKPOWDER.md` 86-91 (baseline = (N+1)/2) | V |
 | BF07 | Seoul (robusta) at a table of New York bots, 4 seats | 2.469 | `C/BLACKPOWDER.md` 91; 1,000 games, seeds 910001+ | V |
@@ -729,7 +842,7 @@ A positive difference in BF76 to BF78 means that the noisy pick placed better in
 | BF80 | first C transformer | 10 May 2026, 23 files, 3,714 lines | commit `eb903200` | V |
 | BF81 | shape at its end | 2 layers, 2 heads, width 64, feed-forward 128 | `ff0ff3b8~1:cnitro/src/nn.h` 13-17 | V |
 | BF82 | parameters | about 50,000 | `ff0ff3b8~1:cnitro/HANDOFF.md` 8 | V |
-| BF83 | tokens | 79 kinds; a sequence of up to 192 | `ff0ff3b8~1:cnitro/src/tokenize.h` | A |
+| BF83 | tokens | about 90 kinds (BF85b); a sequence of up to 192 | `ff0ff3b8~1:cnitro/src/tokenize.h`, `MAX_SEQ_LEN` | V |
 | BF84 | what a token is | one card (suits turned so that trump is fixed), or a marker: role, hand, table, history, seat | same file; commit `09df7cee` | A |
 | BF85 | the answer comes from the first position (CLS), one card at a time | 54 actions: 52 cards, pickup, stop | `nn.h` 112; `tokenize.h` | A |
 | BF86 | training | 80,000 espresso self-play games, 5 epochs, about 2.3 h | `HANDOFF.md` 8-10 | V |
@@ -747,48 +860,115 @@ A positive difference in BF76 to BF78 means that the noisy pick placed better in
 | BF98 | `cordite_max` | a flat world budget; about half the worlds at 6 to 8 seats | `C/src/bots.c` 122-129 | V |
 | BF99 | belief knobs tried on fusion | 7 knobs; 0 proven gains; PR #456 closed | `C/RETRO_BELIEF.md` 3-5, 194-198 | A |
 | BF100 | Tiny Durak Bots | "parked for later. Nothing here is built." | `foolish/docs/BOT_IDEAS.md` 3-6 | A |
-| BF101 | the bot that asked a hosted language model | removed from play 10 January 2026 ("slow issue"); file deleted 16 July 2026 | commits `af390a25`, `6df96452` | V |
+| BF101 | the bot that asked a hosted language model | removed from play 10 January 2026 ("slow issue"); file deleted 16 July 2026 | commits `af390a25`, `6df96452` | V (see BF215) |
+| BF85a | the net at its end, by the header `nn.h`: a pre-norm transformer; a learned position table of 192 places; a final norm; one output layer of 54 scores | - | `ff0ff3b8~1:cnitro/src/nn.h` 1-40 | V |
+| BF85b | token numbers | 39 marker numbers and 52 card numbers: `VOCAB_SIZE` is 39 + 52; the comment beside it says 79 | `ff0ff3b8~1:cnitro/src/tokenize.h`, `TOK_CARD_BASE`, `VOCAB_SIZE` | V |
+| BF85c | the sections of the token row: role, hand, flipped trump, discard length, table, progress, sizes of the other hands, history (up to 32 events) | - | `tokenize.h`, the `TOK_SEC_*` and `MAX_HISTORY_EVENTS` lines | V |
+| BF210 | `one_card`: it attacked with exactly one card and "done", chosen by a random draw | added 17 July 2025; removed 5 January 2026 | commits `20aacd01`, `c035239f`; `c035239f~1:supabase/functions/_shared/one_card_strategy.ts` 4-24 | V |
+| BF211 | `hacker`: "uses perfect information by seeing all players' cards"; it explores each cover branch; "an unfair advantage strategy for testing purposes" | added 17 July 2025; in the kernel as a native-only brain with no city | commit `20aacd01`; `bc7f31cf~1:offlinefun/localtest/frozen/hacker_strategy.ts` header; `C/src/bots.c` 201 | V |
+| BF212 | `champion` and `ultimate_champion`: fixed rules; the header says that 1,024 variants played 35,840 games, and that the second bot has 10 chance settings | added 17 July 2025; native-only brains with no city | commit `20aacd01`; the two file headers at `bc7f31cf~1`; `C/src/bots.c` 197-199 | V (the headers' own numbers; no measurement in the repository) |
+| BF213 | NEAT: a small network gave one score to a move from extracted features; the fitness was the win rates against `handwritten` at 2 to 8 seats | in the repository by 30 December 2025; deleted 7 July 2026: "plateaued below the cordite Monte-Carlo ceiling", "never live bots" | `3eb63b3c~1:offlinefun/neat/neatBotStrategy.ts`, `trainNEAT.ts` header; commits `64e571cb`, `3eb63b3c` | V |
+| BF213e | the three score flags of B14d | 0.31, 0.74, 0.52 (example values) | `facts.py` | D |
+| BF214 | `console`: it printed the hand and the sorted legal moves on a terminal and a person typed the choice | added 5 January 2026 ("console bot aka human"); moved to the offline tools 10 January; the strategy key dropped 16 July; the file deleted 6 September 2026 | commits `c035239f`, `af390a25`, `6df96452`, `9f82508c`; `9f82508c~1:offlinefun/localtest/console_strategy.ts` 8-12 | V |
+| BF215 | `gpt`: it sent the state, the legal moves and move statistics to a hosted model and read back a move, a chat line and a reason in a fixed JSON form | "gpt is ready on server" 8 January 2026; "gpt removed until we fix slow issue" 10 January 2026; dropped for good 16 July 2026; time limit 30 s; one account could add it, "to control API costs"; it was never seeded | commits `1ec83ade`, `ae485ff3`, `af390a25`, `6df96452`; `6df96452~1:.../strategies/gpt_strategy.ts` 128-175, 421 | V; seconds for one move: UNVERIFIED |
+| BF216 | `dynamite`: "the GRPO-trained policy at play time": it scores the legal moves and returns the top one | deleted 11 June 2026 | `ff0ff3b8~1:cnitro/src/dynamite_strategy.h` 1-7 | V |
+| BF217 | `fulminate`: cordite plus a profile of each opponent seat from the game's log; each play-out moves that seat with its guessed policy | 12 June 2026; win rate against cordite: +16.9 and +13.8 points in a weak field (4 and 6 seats), -2.5 and -5.0 in a strong field | commit `4ab86ce5`; `C/CORDITE_RESEARCH.md` 130-152; `C/src/bots.c` 202 | V |
+| BF218 | `semtex`: "a cordite clone" with exact end solves inside the play-outs; research only after octogen took the top | 1 July 2026 | commit `bc427406` subject; `eb46abc9~1:foolish/c/SEMTEX.md` 1-22 | V |
+| BF219 | torpex's second net guessed better (error 0.102 against 0.114) and played worse | +0.635 places at 4 seats (`.v2`) against +0.473; 3 July 2026 | `eb46abc9~1:foolish/c/TORPEX.md` 32-40; commit `81d54508` | V |
+| BF219e | the number in the glass ball of B14j | 2.3 (an example value) | `facts.py` | D |
+| BF220 | `novichok`: octogen that reads each hidden hand and the next refill; "at 3+ player MC tables, even the full cheat stays below honest octogen" | 6 July 2026 | commit `2ca0920d`; `eb46abc9~1:foolish/c/NOVICHOK.md` 1-27 | V |
+| BF221 | `astrolite`: cordite with three rules for the defender's cover decision; a native-only brain | - | `C/src/astrolite_strategy.c` 1-17; `C/src/bots.c` 190 | V; its result: UNVERIFIED |
 
-### 6.5 Fake consistency and real consistency
+### 6.5 The edge-function trick: fake consistency and real consistency
 
-Old Supabase paths are at the repository root (`supabase/...`).
+Old Supabase paths are at the repository root (`supabase/...`) to 15 July 2026 and under `foolish/server/impls/supabase/` after the refactor of 16 July 2026 (`616789ae`).
+Alex allows rough numbers in this act: a value with "about" is true to its commit and is not exact.
 
-**The fake side.**
+**The trick in one sentence.**
+The game had no program that stayed awake: each move woke a rented function that loaded the game from a database row, played, wrote the row back and sent a push, so each screen showed one live table.
+
+**How a move went through it (the build of September 2026, commit `6dca797e6`).**
+
+1. The player's phone sends the move to the `action` edge function through the gateway.
+2. The function checks the token and loads the game's row: the state, the roster and the version.
+3. The C kernel, compiled to wasm, applies the move and makes the new state, each seat's view and the pushes.
+4. One database call (`commit_table`) writes all of it in one transaction, and only if the version is the same; the version grows by 1.
+5. The function sends the pushes; each push carries the version, and a screen drops one that is no newer than its state.
+6. The function answers the phone, and it stays alive to play for the bots (the eight steps of the step rail, section 7).
+7. A clock in the database calls a second function each 10 seconds; that function finds games whose bots wait and starts one bot loop for each.
+
+**The trick and a bot's turn.**
 
 | id | fact | value | source | status |
 |---|---|---|---|---|
-| BF110 | the bot loop's lock: a row in `bot_locks` | 17 July 2025 | commit `952bee40` "better locking for the bot loop" | V (subject) |
-| BF111 | the game's lock: a row in `game_locks`; insert to take, delete to release | 19 July 2025; 9 tries, sleep 100 ms times the try | commit `a61b4207`; `956918be2:supabase/functions/_shared/utils.ts` 108-124 | V (subject); A (lines) |
-| BF112 | a game lock older than 10 s is deleted and taken by the next caller | 10 s | same file, about 47-60 | A |
-| BF113 | "The table-row locks were advisory and unfenced: a stale lock could be stolen while its holder was still writing" | quote | commit `5ebe11c8` body, lines 1-2 | V |
-| BF114 | the bot lock leaked when the runtime killed the function | stale for 150 s; the runtime killed at about 15 s | commit `093cb0bd`, 16 June 2026, "fix the ~5-min deadlock" | V (subject); A (body) |
-| BF115 | the game was saved as 5 tables in 5 separate transactions | 5 | commit `5ebe11c8` body, lines 2-3 | V |
-| BF116 | a reader saw a half-applied state and replayed a move | "two 4 of spades on the table" | commit `5ebe11c8` body, lines 3-4 | V |
-| BF117 | a browser tab's poll each 5 s drove the bots; a quiet tab stalled a bots-only game | about 7 min | commit `73b659b6` body, 16 June 2026 | A |
-| BF118 | stuck games before that | "fix for deadlock bot situation" (14 July 2025); "quick bot bump method to get stuck games out of a rut" (20 July 2025) | commits `3691f40d`, `1d05bb4c` | A |
-| BF119 | pushes had no order number; with reordered pushes a screen showed a phantom card | 80 of 80 runs; the table stayed wrong in 68 of 80 | `caaa41d5:tests/stress/FINDINGS_CLIENT.md` | A |
-| BF120 | pushes that arrived older than the screen's state, at 120 ms and 250 ms of network delay | 949 and 1,620 in 6 games | `caaa41d5:tests/stress/FINDINGS.md` 55-56 | V |
-| BF121 | the belief bots ran blind on the server: the loop gave them an empty log | 8 July 2026 | commit `3b6b6fd1` body, line 3 | V |
-| BF122 | a bot move depended on what the server instance did before | self-test red for 6 brains: random, robusta, firecracker, gunpowder, cordite, octogen | commit `31e7e59b`, 17 September 2026; `docs/ARCHITECTURE_AS_A_PATTERN.md` 355 | V (doc); A (names) |
-| BF123 | a table of random bots repeated one board for good | found at 4, 5, 6 and 7 seats in 40 seeds for each seat count | commit `4fef3fe1`; `ARCHITECTURE_AS_A_PATTERN.md` 356 | V |
-| BF124 | two rule sets (TypeScript and C) disagreed: the screen offered an attack that the kernel refused | - | `foolish/docs/RULES_DUPLICATION_FINDINGS.md` 28-44 | A (off screen) |
-| BF125 | the ids of the bot accounts, if derived from names | 49 duplicate rows | `foolish/server/src/store/bot_seed.c` 10-12 | V |
+| BF180 | from Express to Supabase: an edge function for each action, a game row in Postgres, lock tables, a push to each player's channel | 7 August 2025 build (`956918be2`) | `foolish/docs/bench-history/RESULTS.md` 47, 478-479 | V |
+| BF181 | the first edge function | 28 June 2025 | commit `559edd79` "first edge function deployed" | V (subject) |
+| BF182 | one function call made about 10 REST calls in sequence | about 10 | `RESULTS.md` 400, 479 | V |
+| BF183 | the bot loop started after each call that had a game id, with no wait for it | - | `956918be2:supabase/functions/_shared/utils.ts` 373; `RESULTS.md` 405 | V |
+| BF184 | the bot loop's pause before a bot move | 3.5 s with a person at the table, 0.8 s with bots only (2025); 4.5 s cut to 1.5 s (16 June 2026) | `956918be2:.../bot_actions.ts` 19-20; commit `093cb0bd` body | V |
+| BF185 | which bot moved first was an unseeded shuffle | `Math.random()` | `956918be2:.../bot_actions.ts`, the line `sort(() => Math.random() - 0.5)` | V |
+| BF186 | a browser asked for a "bot bump" after 20 s with no animation | 20 July 2025; 20 s | commit `1d05bb4c`; `30a38591b:src/contexts/AnimationContext.tsx` 14, 212-213 | V |
+| BF187 | each algorithmic bot brain moved into the C kernel, built as `bots.wasm` and loaded in the function | 3 July 2026 | commit `8e13da6de` subject | V (subject) |
+| BF188 | time of one edge function call | about 450 ms warm, over 1.3 s cold; a function instance was recycled about each 15 s | `CBASE_SPEEDUPS.md` 18 | V |
+| BF189 | CPU limit of one call | about 2 s; the loop stops when the next decision can pass 1.7 s | commit `8c1e973d` body; `6dca797e6:.../adapter/bot_actions.ts` 40-49 | V |
+| BF190 | one decision of Warsaw (cordite) in the function | under 0.5 s | commit `093cb0bd` body | V |
+| BF191 | the bot token (lease): 25 s, renewed each cycle; wall limit of a loop 120 s | 25 s; 120 s | `6dca797e6:.../adapter/bot_actions.ts` 50-56 | V |
+| BF192 | the database clock: `pg_cron` each 10 s makes one web call with `pg_net` to the function `bot-heartbeat`, which scans and then calls itself one time for each game | 16 June 2026 | commit `73b659b6`; migration `20260616040000_bot_heartbeat_cron.sql`; `6dca797e6:.../bot-heartbeat/index.ts` 1-30 | V |
+| BF193 | push limits of the free plan | 200 connections, 100 messages a second; a move cost 5 to 9 messages; about 40 games at human pace | `RESULTS.md` 107-109 | V |
+| BF194 | each player's hidden view is a row (`player_views`) written in the same transaction; the client reads it and gets changes by Realtime | 8 July 2026 | commit `b747303d` body | V |
+| BF200 | a write that lost the version check offers its chosen move again, so the search runs one time | - | `6dca797e6:.../adapter/bot_actions.ts`, `runCycle`, `prefs` | V |
+| BF201 | the game row is the kernel's state blob and roster blob | 17 to 18 September 2026 | commits `4a2d1550`, `2a2ec597` (subjects) | V (subject) |
+| BF205 | moves a second at 40 games when the kernel ran in the functions | 27.7 to 154.6 | `RESULTS.md` 35, 497 | V |
 
-**The real side.**
+**The breaks.**
+
+| id | step | fact | value | source | status |
+|---|---|---|---|---|---|
+| BF117 | 1 | a browser tab's poll each 5 s drove the bots; a quiet tab stalled a bots-only game | about 7 min | commit `73b659b6` body, 16 June 2026 | V |
+| BF118 | 1 | stuck games before that | "fix for deadlock bot situation" (14 July 2025); "quick bot bump method to get stuck games out of a rut" (20 July 2025) | commits `3691f40d`, `1d05bb4c` (subjects) | V (subject) |
+| BF110 | 2 | the bot loop's lock: a row in `bot_locks` | 17 July 2025 | commit `952bee40` "better locking for the bot loop" | V (subject) |
+| BF114 | 2 | the runtime removed the function about 15 s after its answer, in the middle of the loop; the lock row stayed for the full stale time | 150 s; "the ~5-min deadlock" | commit `093cb0bd` body, 16 June 2026 | V |
+| BF111 | 4, 6 | the game's lock: a row in `game_locks`; insert to take, delete to release | 19 July 2025; 9 tries, sleep 100 ms times the try | commit `a61b4207`; `956918be2:.../utils.ts` 31-126 | V |
+| BF112 | 4, 6 | a game lock older than 10 s is deleted and taken by the next caller | 10 s | same file, 58-66 | V |
+| BF113 | 4, 6 | "The table-row locks were advisory and unfenced: a stale lock could be stolen while its holder was still writing" | quote | commit `5ebe11c8` body, lines 1-2 | V |
+| BF115 | 6 | the game was saved as 5 tables in 5 separate transactions | 5 | commit `5ebe11c8` body, lines 2-3 | V |
+| BF116 | 4, 6 | a reader saw a half-applied state and replayed a move | "two 4 of spades on the table" | commit `5ebe11c8` body, lines 3-4 | V |
+| BF195 | 7 | a write that was done again sent its events two times: a bot move was animated two times | 16 June 2026 | commit `73b659b6` body, "Duplicate bot-move animation" | V |
+| BF196 | 7 | one list of events served each request of a worker; the bot loop of one request emptied it and another game's start push was lost | the 2025 build stalls at 96 games | `RESULTS.md` 404-406; `SUPABASE_HANDOFF.md` 71 | V |
+| BF119 | 7 | pushes had no order number; with reordered pushes a screen showed a phantom card | 80 of 80 runs; the table stayed wrong in 68 of 80 | `caaa41d5:tests/stress/FINDINGS_CLIENT.md` | A |
+| BF120 | 7 | pushes that arrived older than the screen's state, at 120 ms and 250 ms of network delay | 949 and 1,620 in 6 games | `caaa41d5:tests/stress/FINDINGS.md` 55-56 | V |
+| BF121 | 5 | the belief bots ran blind on the server: the loop gave them an empty log | 8 July 2026 | commit `3b6b6fd1` body | V |
+| BF197 | 5 | with the log and without it, St. Petersburg (octogen) chose another move | about 31% of positions; 258 of 668 | commit `3b6b6fd1` body | V |
+| BF122 | 5 | a bot move depended on what the function instance did before: a fresh one and a warm one could differ | a self-test red for 6 brains | commit `cfc48115` body; `docs/ARCHITECTURE_AS_A_PATTERN.md` 355 | V |
+| BF123 | 8 | a table of random bots repeated one board for good | found at 4, 5, 6 and 7 seats in 40 seeds for each seat count | commit `4fef3fe1` body | V |
+| BF198 | 8 | the database clock drove one dead table for 67 days: each wake-up moved the timestamp that its own stop rule read | game `24a407`; 8,622 clock runs in 24 h; 93% of the month's free calls; 2 active users | commit `ae2f7d603` body, 18 September 2026 | V |
+| BF124 | - | two rule sets (TypeScript and C) disagreed: the screen offered an attack that the kernel refused | - | `foolish/docs/RULES_DUPLICATION_FINDINGS.md` 28-44 | A (off screen) |
+| BF125 | - | the ids of the bot accounts, if derived from names | 49 duplicate rows | `foolish/server/src/store/bot_seed.c` 10-12 | V |
+
+**The fixes inside the trick.**
+
+| id | closes | fact | value | source | status |
+|---|---|---|---|---|---|
+| BF130 | breaks 2, 3 | a version number on the game row; one transaction for all tables; `WHERE version = expected` | 16 June 2026 | commit `5ebe11c8` "replace game_locks/bot_locks with optimistic version CAS + bot lease"; migration `20260616030000_cas_concurrency.sql` | V |
+| BF131 | break 3 | the stress test on real Postgres | 0 card faults in about 25,000 committed moves; about 6,000 conflicts, each one done again | `caaa41d5:tests/stress/FINDINGS.md` 12 | V (25k); A (6k) |
+| BF135 | breaks 1, 2 | a clock in the database wakes the bots; a lease with a token and a time limit replaces the bot lock | each 10 s; lease 25 s | commits `73b659b6`, `8c1e973d`; BF191, BF192 | V |
+| BF132 | break 4 | each push carries the version; a screen drops a push that is no newer than its state | 18 June 2026 | commit `caaa41d5` subject and body | V |
+| BF133 | break 4 | wrong tables after that fix | 0% in each test cell (before: up to 98%) | commit `caaa41d5` body | V |
+| BF134 | break 5 | the logs go into the same transaction | 2 July 2026 | commit `9a341551` subject | V |
+| BF138 | break 5 | a bot decision is a function of the stored row and the deal seed | 17 September 2026 | commit `cfc48115` subject | V |
+| BF139 | breaks 5, 6 | the seed also takes the length of the game's log, so a board cannot repeat; the log travels with the row's read | 3,520 test positions | commit `4fef3fe1`; `ARCHITECTURE_AS_A_PATTERN.md` 357-358 | V |
+| BF199 | break 6 | a clock that only a move can set (`last_commit_at`), and a clock call that is sent only when a game needs it | 18 September 2026 | commit `ae2f7d603` body | V |
+| BF137 | - | the kernel refuses a move that was made for an earlier round | `TABLE_STALE_ROUND` | commit `58d27b2e`, 13 July 2026; `C/src/table.h` 44, 60-64 | A (off screen) |
+
+**The end of the trick, and the proof.**
 
 | id | fact | value | source | status |
 |---|---|---|---|---|
-| BF130 | a version number on the game row; one transaction for all tables; `WHERE version = expected` | 16 June 2026 | commit `5ebe11c8` "replace game_locks/bot_locks with optimistic version CAS + bot lease"; migration `20260616030000_cas_concurrency.sql` | V |
-| BF131 | the stress test on real Postgres | 0 card faults in about 25,000 committed moves; about 6,000 conflicts, each one done again | `caaa41d5:tests/stress/FINDINGS.md` 12 | V (25k); A (6k) |
-| BF132 | each push carries the version; a screen drops a push that is no newer than its state | 18 June 2026 | commit `caaa41d5` subject | V |
-| BF133 | wrong tables after that fix | 0% in each test cell (before: up to 98%) | `caaa41d5:tests/stress/FINDINGS_FIX.md` 47, 50 | V (0%); A (98%) |
-| BF134 | the logs go into the same transaction | 2 July 2026 | commit `9a341551` subject | V |
-| BF135 | a clock in the database wakes the bots; a lease with a token and a time limit replaces the bot lock | each 10 s; lease 25 s | commit `73b659b6`; `8ca788b16:supabase/functions/_shared/bot_actions.ts` 39; migration `20260616040000_bot_heartbeat_cron.sql` 26-31 | V |
 | BF136 | the whole table in the C kernel: load, act, commit, bot drive | 17 September 2026 | commits `b42c6df7`, `5b665ade`; TypeScript game deleted in `bc7f31cf` | A; V (`bc7f31cf`) |
-| BF137 | the kernel refuses a move that was made for an earlier round | `TABLE_STALE_ROUND` | commit `58d27b2e`, 13 July 2026; `C/src/table.h` 44, 60-64 | A |
-| BF138 | a bot decision is a function of the stored row and the deal seed | 17 September 2026 | commit `cfc48115` subject | V |
-| BF139 | the seed also takes the length of the game's log, so a board cannot repeat | 3,520 test positions | commit `4fef3fe1` subject; `ARCHITECTURE_AS_A_PATTERN.md` 357-358 | V |
-| BF140 | a game's pushes go out in its commit order | 15 October 2026 | commit `0c73c837` subject | V |
+| BF202 | the functions are written again in C (13 October 2026); the C server runs on Lambda with DynamoDB (14 October); "no client talks to Supabase" (14 October); the TypeScript Supabase server is deleted (17 October); one server on one small machine with SQLite (19 October) | 13 to 19 October 2026 | commits `99e29840`, `bea9d197`, `99e20ecd`, `bb7b0143`, `cef6bcb3`; `RESULTS.md` 54-58 | V |
+| BF203 | in the one server the bot token is a set in memory, and a lost start of a bot loop starts again from a timer | 19 October 2026 | commit `c3e6efbf` subject | V (subject) |
+| BF204 | server time of a move | about 450 ms warm on Supabase (BF188); 0.21 ms at the p50 on the one server | `CBASE_SPEEDUPS.md` 18; `RESULTS.md` 28 | V |
+| BF140 | a game's pushes go out in its commit order | 15 October 2026 | commit `0c73c837` subject and body | V |
 | BF141 | the journal: a move is a few coded bytes appended to a segment | 19 October 2026; 26 bytes for a one-card move | commit `a2412588` subject; `L/facts.py` F98 | V |
 | BF142 | each acknowledged move survives a kill of the server | 6 rounds of kill -9; the recovered game equals the acknowledged game | test `every_acknowledged_move_survives_a_sigkill`, `foolish/server/test/unit_journal.c` 465 | A |
 | BF143 | a replay rebuilds the board that the engine finished on | 0 of 10,000 games differ; before the fix 196 of 9,988 | commit `cca6c8b1`, 17 October 2026, subject and body | V |
@@ -802,6 +982,15 @@ Old Supabase paths are at the repository root (`supabase/...`).
 | BF151 | the id of "%Moscow 1"; the start rating | `2c58c4a2-a254-4a75-a465-db25fce8de79`; 1,000 | `C/src/bots.c` 248; `C/src/table.h` 682 | V |
 | BF152 | the seed adds only the ids that the database lacks, at each start | 29 October 2026: 14 accounts renamed, 7 added, 49 rows kept | `C/FUSION.md` 308-313 | V |
 | BF153 | honest limit: the journal makes no disk sync for each move by default | "a process crash keeps the page cache, an OS crash may not" | `foolish/server/src/store/journal.h` 7-10; `L/facts.py` F99 | A |
+
+**Not confirmed in git.**
+
+| id | claim | state |
+|---|---|---|
+| BF206 | a database trigger on the game row that called an edge function with `pg_net` | UNVERIFIED: the writer found `pg_net` only in the clock job (BF192); the triggers of the last schema stamp times and guard names |
+| BF207 | the names `ensureBotsAsync` and "the async bot loop" | UNVERIFIED: the writer did not search for these names; the loop's name in the code is `lockedBotLoop` |
+| BF208 | game `24a407` was a table that looped (BF123) | UNVERIFIED: commit `ae2f7d603` gives its version (323,658) and its 67 days, and no cause for the count |
+| BF209 | `SECURITY DEFINER` on the state functions | V for the last schema: `commit_table`, `create_table` and the three lease functions (`6dca797e6:.../seed.sql` 611-886); off screen |
 
 ### 6.6 Size and speed
 
@@ -824,6 +1013,25 @@ The machines and builds differ between rows; the film shows each stop alone.
 | BF171 | 9 November 2026 | `d0680469` | the resident of a game whose seats read no memory | 2,016 to 992 bytes; RSS at 4,096 games down 3.0 MiB | `BOT_MEMORY.md` 82-83, 127, 172-176 | V |
 | BF172 | 19 December 2026 | `422d8265` | a game with only bots plays at bot speed | animations at 2/5 of their time; the server had waited 300 ms for each bot move | commit subject; body | V (subject); A (numbers) |
 | BF173 | 31 October 2026 | `852aef9f` | `web.wasm` | 102,188 bytes raw, the same with and without fusion | `C/FUSION.md` 246 | V (off screen) |
+
+### 6.7 The Oracle
+
+`D` is `foolish/docs/INFINITE_ORACLE_DESIGN.md`.
+
+| id | fact | value | source | status |
+|---|---|---|---|---|
+| BF230 | the Oracle: move-strength analysis on the replay screen, in the browser | 13 July 2026 (#84) | commit `45801cec` subject; `D` 181-200 | V |
+| BF231 | its brain is fusion, in both engines; the numbers on the panel are fusion's noisy race | 31 October 2026; 1 November 2026 | commits `398f0b97`, `3a725390`; `D` 36-47 | V |
+| BF232 | "Converged": each row has 65,536 noisy worlds and an error of 0.005 or less | 65,536; 0.005 | `D` 119 | V |
+| BF233 | one real position (step 51 of a 4-seat replay): fusion's pick, the next row, the played move, octogen's pick | 3.17 (`.best`), 3.23 (`.b`, good), 3.31 (`.played`, good), 3.48 (`.og`, inaccuracy) | `D` 106 | V |
+| BF234 | the classes follow chess.com's bands of expected-points loss | excellent under 0.02; good to 0.05; inaccuracy to 0.10; mistake to 0.20; blunder from 0.20 | `D` 86-93 | V |
+| BF235 | two engines: a fleet of web workers, each with its own `oracle.wasm` (the default); shared-memory threads in `oracle-mt.wasm` (built 5 September 2026, off: it needs a cross-origin isolated page) | - | `D` 158-176; `foolish/docs/INFINITE_ORACLE_MODE_B.md` 1-10; commit `81a73979` | V |
+| BF236 | time to "Converged" | about 5 to 6 s at step 51; at a position with 23 candidates about 36 s on one instance and about 13 s on 3 threads | `D` 132-141 | V |
+| BF237 | the memory switch: belief from the full history of the game, or from no history | - | `D` 190-194 | V |
+| BF238 | the panel that explains a number in template sentences is built and is off | - | `D` 16-34 | V |
+| BF239 | `octogen_oracle`: a native-only research variant of octogen | "6 times the worlds" is the dispatcher's note | `C/src/bots.c` 230-232 | V (the row); UNVERIFIED (the 6 times) |
+| BF240 | the Oracle build spends memory: a solver table of 8 MiB, where the server build has 32 KiB | 8 MiB; 32 KiB | `D` 196-204, 726-727 | V |
+| BF241 | the Oracle's modules compile fusion's noise in and link fusion; `web.wasm` links no bot brain | `FOOLISH_ORACLE_BUILD`, `ORACLE_LINKED` | `C/src/bots.c` 69-90; `C/FUSION.md` 202-206 | V |
 
 ## 7. Scenes
 
@@ -858,7 +1066,7 @@ Each scene lists: what the viewer must know, the stage, the light, the beats, th
 | 0.0 to 1.5 | From black. The mother doll stands closed; the card fan on the table opens (0.6 s, `sm`). | hold (0, 22, 11.5, (0, 0.2, 0.7), 30) | CENTRE 0.6: "Durak: a card game for 2 to 8 players." | folk tune of the long cut, bar 1 |
 | 1.5 to 6.0 | The mother doll opens (`open`, 0.7 s). The eight dolls `hop` out one after the other, 0.45 s apart, each from (0, 0.2, 1.0) to its plinth in one arc (h 1.2, 0.9 s in the air), in road order from Miami to Moscow. Each plinth and landmark rises from the floor 0.3 s before its doll lands (scale z 0 to 1, `outb`). The mother doll closes at 5.2 and sinks into the floor (scale to 0 by 6.0, `sm`). | push in 8%: to (0, 22, 10.6, (0, 0.2, 0.7), 30) by 6.0, `smer` | CENTRE2 2.2: "On foolish.cards you can play against eight bots." | one wooden knock for each landing, pitches rising |
 | 6.0 to 16.0 | The camera rides the road. As the camera passes doll i (at 6.6 + 1.2 * i), its km post turns to the camera (0.3 s), its song plate shows for 2 s, and the doll does its signature gesture (model sheets). | a glide: (-28, 18, 6.0, doll 0, 34) at 6.6 to (24, 18, 6.0, doll 7, 34) at 15.4, `inc` in the middle, `smer` at both ends; rest to 16.0 | TITLE 6.2: "The road to Moscow"; CAP 6.4: "Each bot has a city. The post gives the distance to Moscow."; posts: "{BF02} km" for each; plates: the city names; song plates as in BF04 | each city motif for 1.2 s, cross-faded |
-| 16.0 to 26.0 | The camera goes to the strength table. At 17.0 the ruler's slider rests at 2.500. Seoul's small copy (0.35) hops to the fourth seat at 18.0; the slider goes to 2.469 (0.6 s). At 20.2 Vienna's copy replaces it (the first hops off to the left); slider to 2.199. At 22.4 Warsaw's copy; slider to 2.039. Each time the toy table deals and one marble runs (1.0 s). | (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36) by 17.0; hold | CAP 16.2: "Strength is the mean place over many games. Lower is better."; NUM1 18: "{BF06}", label "an equal player, 4 seats"; slider plate: "Seoul {BF07}", then "Vienna {BF08}", then "Warsaw {BF09}"; NOTE 18: "1,000 games each, against three New York bots" | a bead click for each number |
+| 16.0 to 26.0 | The camera goes to the strength table. At 17.0 the ruler's slider rests at 2.500, the line of equal play. Seoul's small copy (0.35) hops to the fourth seat at 18.0; the slider rises one short step (0.6 s). At 20.2 Vienna's copy replaces it (the first hops off to the left); the slider rises a longer step. At 22.4 Warsaw's copy; the slider rises again. Each time the toy table deals and one marble runs (1.0 s). The slider has a name plate and no number. | (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36) by 17.0; hold | CAP 16.2: "Strength is the mean place over many games. Lower is better."; NUM1 18: "{BF06}", label "an equal player, 4 seats"; slider plate: "Seoul", then "Vienna", then "Warsaw"; NOTE 18: "Each bot's own scene gives its number." | a bead click for each step |
 | 26.0 to 34.0 | The camera goes to the Moscow plaza. Small copies of St. Petersburg and Moscow (0.35) stand at one toy table (M12, scale 3.0, at (4.40, -1.30)). St. Petersburg plays a deal (1.2 s); the cards slide back into the deck (rewind, 0.5 s); Moscow plays the same deal from the same seat (1.2 s). On the pair rail 12 tiles drop, one each 0.2 s from 29.0: 5 gold, 3 black, 4 blank (a fixed pattern in `story.py`). | (20, 24, 5.0, (4.7, -1.4, 0.4), 36) by 27.0, `smer`; hold to 34.0 | CAP 26.2: "The top two play the same deals in the same seat."; NUM2 28: "{BF10}", label "places, Moscow against St. Petersburg, 4 seats"; NOTE 28: "2,016 pairs of games"; tile legend on the rail: "better", "the same", "worse" | two soft chords; tile clicks |
 
 **Stills:** 3.5 (do all eight plinths read as different cities?), 9.0 (is the km post readable beside the doll?), 20.5 (does the ruler read "higher is better"?), 30.0 (are the two dolls and the tile rail in one frame?).
@@ -1221,9 +1429,79 @@ Each braced value is a T fact; G5 keeps B11 out of a render until the tool has r
 **Sources:** BF65, BF66, BF69, BF70, BF71, BF72, BF73.
 **Border out:** dip to black.
 
-### B13 The transformer (5:34, 28 s) - Opus, BP-G
+### B12a The Oracle (5:34, 24 s) - Opus, BP-O
 
-**The viewer must know at the end:** one early bot was a small neural network of the transformer kind; it read the game as a row of tokens and copied a teacher; it stayed below the teacher; its code was deleted.
+**The viewer must know at the end:** the Oracle is a mode that studies one position of a finished game; its brain is Moscow's; it plays no seat; it runs in the player's browser on several workers; it shows a number and a class for each possible move.
+
+**How it differs from a seated bot.**
+
+| | Moscow at a seat | the Oracle |
+|---|---|---|
+| where it runs | on the server, in the kernel | in the player's browser, in `oracle.wasm` |
+| when | at its turn in a live game | when a player pauses a replay and asks |
+| time | about 9 ms for a move at 4 seats (BF70) | seconds: it samples until each number is steady (BF232, BF236) |
+| what comes out | one move | a row for each legal move: the expected place, the error, a class, and "Best" |
+| memory use | a solver table of 32 KiB | a solver table of 8 MiB (BF240) |
+
+**Stage.**
+
+| object | make | place | size | note |
+|---|---|---|---|---|
+| the replay table | `props.Board`, 4 seats, with four plain grey dolls (0.60) | (0, -0.60) | radius 0.60, top at z 0.55 | a finished game; a tape reel (`kit.machine("tape")` at 40%) beside it feeds the moves |
+| the balcony | `oracle.Balcony()` (M26) | centre (0, 1.30), floor at z 1.90 | 2.60 wide, 0.70 deep | a wooden gallery on two posts, with a rail |
+| the Oracle doll | `oracle.Doll()` (M26) | on the balcony at (0, 1.30, 1.90) | 1.40 | it holds the lantern over the rail |
+| the lantern | `oracle.Lantern()` (M26) | at the end of the doll's pole, (0, 0.20, 2.50) | 0.22 high | its cone lights the table |
+| the candidate stands | 4 `worlds.Stand` (M11) | on the table's near edge, x -0.45, -0.15, 0.15, 0.45 | as M11 | each with a result bar behind it (M26) |
+| the browser frame | `oracle.Frame()` (M26) | around the floor area x -2.9 to -1.1, y -1.9 to 0.1 | 1.8 x 2.0 | a brass window frame flat on the floor with the plate "your browser" |
+| the three helpers | 3 `oracle.Helper()` (M26) | inside the frame at (-2.5, -1.4), (-2.0, -0.6), (-1.5, -1.4) | 0.40 high | each with a stack of 3 toy world tables (M12 at scale 1.0) |
+| the module crate | `turn.Crate()` (M25) with the stencil "oracle.wasm" | (-2.0, -1.75) | 0.40 x 0.30 x 0.30 | - |
+| the memory lever | `oracle.Lever()` (M26) | on the balcony rail at (0.95, 0.95, 2.25) | 0.20 | two places: "memory on", "memory off" |
+| Moscow | `citydolls.make(7)` at 0.80 | at a second small table at (3.10, -0.80) | 0.80 | with a two-arc clock (M24) |
+
+**Light:** red-gold (the air of the fusion act) at 60% strength; the lantern is the key light of the table (`#FFE2A0`, strength 2.5, a cone of 38 degrees).
+
+**Beats.**
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 5.0 | From black. The tape reel turns and the finished game plays on the table at speed (6 cards, 0.25 s apart). At 1.8 it stops: the card that seat 2 played (the 9 of clubs) stays lifted 0.05 and glows. The Oracle doll waddles to the rail (3 steps) and swings the lantern over the table (0.6 s, `smer`). The four grey dolls do not move. | (-8, 26, 7.2, (0, 0.2, 1.2), 32) | TAG: "the Oracle"; DATE: "13 July 2026"; TITLE: "The Oracle"; CAP 0.6: "The Oracle plays no seat. It studies one moment of a finished game."; plates: "a replay", "paused" | a tape run; a stop click; a lantern creak |
+| 5.0 to 12.0 | In the lantern's cone the paused hand opens: four candidate cards rise on their stands. A bar grows behind each (the M26 result bar) with a whisker on its top. The whiskers are long at first and shrink in four steps (0.8 s apart). A counter plate over the table runs to 65,536. At 9.6 the numbers settle: 3.17, 3.23, 3.31, 3.48; a chip drops on each bar: "Best" (gold), "Good", "Good", "Inaccuracy". The played card's stand has a small flag "played". A green chip "Converged" lights on the lantern. | to (0, 30, 4.4, (0, -0.5, 0.9), 38) by 5.6 | CAP 5.2: "It gives each possible move a number: the expected place. Lower is better."; CAP 8.4: "It samples worlds until each number is steady."; NUM1 9.0: "65,536", label "worlds for each move"; bar plates: "{BF233.best}", "{BF233.b}", "{BF233.played}", "{BF233.og}" | a soft roll of marbles that thins out; four chips |
+| 12.0 to 18.0 | The lantern's side door opens: inside stands a tiny Moscow (0.12) with two tiny tracks and a brass stick. Then the camera goes to the browser frame: the crate "oracle.wasm" opens and the three helpers each run marbles on their tables at the same time; a thin gold thread from each helper rises to the bars on the table. No thread goes to a server: a small blue server doll (0.5) at (-4.2, 1.6) stands dark with the plate "the server: no work". | to (0, 28, 3.2, (0, 0.2, 2.5), 40) by 12.4; to (-18, 30, 5.6, (-1.9, -0.9, 0.5), 34) by 14.4 | DATE 12: "31 October 2026"; CAP 12.2: "Its brain is Moscow's: two races and the measuring stick."; CAP 14.6: "It runs in your browser, on several workers at once."; plates: "your browser", "worker 1", "worker 2", "worker 3", "oracle.wasm" | a small door; three marble runs in a round |
+| 18.0 to 24.0 | Two clocks. At Moscow's small table Moscow plays a card: its two-arc clock shows a gold sliver. Over the balcony a second two-arc clock shows a long gold arc. The Oracle doll pulls the memory lever to "memory off": the four bars drop to zero and grow again to other heights (0.8 s); then back to "memory on". The lantern's light settles on the gold "Best" bar. | to (4, 26, 8.0, (1.0, 0.0, 1.2), 30) by 18.6 | CAP 18.2: "A bot at a seat must answer in milliseconds."; CAP 20.6: "The Oracle thinks for seconds, and it shows its work."; clock plates: "Moscow: about 9 ms", "the Oracle: about 6 s"; lever plates: "memory on", "memory off"; NOTE 21.4: "memory off: what a player with no memory of the cards can know" | a quick tick; a slow tick; a lever; a last soft chord |
+
+The four numbers are one real position: step 51 of a 4-seat replay in `foolish/docs/INFINITE_ORACLE_DESIGN.md`, section "Ties, Best and the classes" (BF233).
+The picture shows the default engine (one module instance for each worker).
+A second engine with shared-memory threads (`oracle-mt.wasm`) is built and stays off, because the site does not send the headers that it needs (BF235).
+A panel that explains each number in sentences is built and stays off (BF238).
+**Stills:** 3.0 (the doll on the balcony, the lantern cone, the lifted card), 7.0 (long whiskers on four bars), 10.5 (four numbers, four chips and "Converged"), 13.5 (the tiny Moscow inside the lantern), 16.0 (three helpers in the frame and the dark server doll), 22.0 (two clocks and the lever).
+**Gate risks:** G3: the balcony's posts stand at x -1.3 and 1.3, clear of the table; the rail is 0.30 high so that the doll's face shows at elevation 26. G4: four bar plates and four chips: the bars stand 0.30 apart and the chips sit on the bar tops, above the CAP zone. G1: the whisker steps and the counter are functions of t. G9: the Oracle doll follows the doll rules (two lathe halves, add-ons from its sheet).
+**Music:** cue `ORACLE` (section 12.4).
+**Sources:** BF230 to BF240, BF50, BF61, BF70.
+**Border out:** dip to black.
+
+### B13 The transformer (5:58, 28 s) - Opus, BP-G
+
+**The viewer must know at the end:** one early bot was a small neural network of the transformer kind; the picture shows how such a net is built; the net copied a teacher and stayed below it; its code was deleted.
+
+This scene explains the architecture only.
+The model shows the shape of the net: the token row, two layers, two heads in each layer, and one answer.
+The thread pattern is a fixed drawing; it is not data from a trained net, and nobody trains the net again.
+A plate on the cabinet says so for the whole scene.
+
+**The real shape (BF81 to BF85c).**
+
+| part | value | in the model |
+|---|---|---|
+| input | the game as a row of tokens, up to 192 | the token rail; the model shows 24 tiles |
+| token kinds | about 90: 39 marker numbers and 52 cards | a card tile or a word tile |
+| the order of the row | CLS; the role; HAND and its cards; TRUMP; TABLE and its cards; SIZES of the other hands; HISTORY, up to 32 events | the order in which the tiles arrive |
+| suits | turned so that the trump suit has one fixed place | the trump tile has a gold corner |
+| width | 64 numbers for each position | each bead has 64 fine grooves |
+| position | a learned table of 192 places is added to each token | a small brass number under each tile |
+| layers | 2; each layer is attention, then a small feed-forward net of width 128 | two glass shelves; a ring behind each bead |
+| heads | 2 in each layer, 32 numbers each | cream threads and red threads |
+| output | the CLS position gives a score for each of 54 actions: 52 cards, "pick up", "stop" | the gold thread and the answer fan |
+| size | about 50,000 parameters (the project's own note) | the counter plate |
 
 **Stage.**
 
@@ -1231,6 +1509,7 @@ Each braced value is a T fact; G5 keeps B11 out of a render until the tool has r
 |---|---|---|---|---|
 | the workbench | a box 3.2 x 0.9 x 0.70 of light wood on four legs | (0, 0.60, 0) | top at z 0.70 | - |
 | the transformer | `transformer.Model()` (M19) | (0, 0.60, 0.70) | 2.60 x 1.80 x 0.60 | open front to the camera |
+| the shape plate | `kit.plate`, brass, 0.90 x 0.16 | on the cabinet's top rail, centre | Oswald 0.045 | "The shape of the net. Not what it learned." It stays for the whole scene. |
 | the reader doll | `transformer.reader()` | (2.30, -0.40) | 1.20 | yaw -20; with a card rack of 5 cards |
 | the game table | `props.Board`, 2 seats | (-2.40, -0.90) | radius 0.60 | 8 cards and a short row of event chips (attack, cover) around it |
 | the teacher | a doll at 1.20 with a coffee cup painted on it (cream and brown `#6B3A17`), alpha 0.45 | (3.40, 0.50) | 1.20 | "espresso" |
@@ -1243,148 +1522,378 @@ Each braced value is a T fact; G5 keeps B11 out of a render until the tool has r
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 7.0 | From black. From the game table, each card and each event chip slides along the floor and up into the token rail (0.25 s apart, 24 tiles, in the order: CLS, role, HAND and its cards, TABLE and its cards, HISTORY and its events). The gold CLS tile arrives first. | (-12, 22, 5.6, (-0.4, 0.4, 0.9), 36) | TAG: "nitro"; DATE: "10 May 2026"; TITLE: "The transformer"; CAP 0.6: "An early bot was a neural network: a small transformer."; CAP 3.8: "It read the game as a row of tokens: cards and markers."; plate: "tokens"; sign: "up to 192 tokens of 79 kinds" | a soft row of ticks |
-| 7.0 to 11.0 | `Model.attend(1, u)`: the threads of both heads grow from the layer 1 beads down to the tokens (0.5 s): thick to the trump tile and to the card to cover, thin to the rest. Each bead passes its ring (0.3 s, a wave from left to right). | to (0, 26, 5.2, (0, 0.6, 1.5), 36) by 8.0; a slow orbit from azimuth -7 to +7 until 15.0 | CAP 7.2: "Each position looks at each other position. That is attention."; plates: "attention", "layer 1" | a glass tone |
-| 11.0 to 15.0 | `Model.attend(2, u)` from the layer 2 beads to the layer 1 beads. The thick gold thread rises from the CLS bead to the fan; one slot glows: the 9 of hearts. The reader doll's rack lifts the 9 of hearts and plays it (a plain arc of 0.3, 0.5 s). | the orbit goes on | CAP 11.0: "Two layers, two heads. One card comes out."; NUM1 11.6: "50,000", label "parameters"; plates: "layer 2", "the answer" | a second glass tone; a card |
+| 0.0 to 7.0 | From black. From the game table, each card and each event chip slides along the floor and up into the token rail (0.25 s apart, 24 tiles). The order is: CLS, ATTACK (the role), HAND and five cards, TRUMP and one card, TABLE and two cards, SIZES and two size tiles, HISTORY and seven event tiles. The gold CLS tile arrives first. A brass number (1 to 24) lights under each tile as it lands. | (-12, 22, 5.6, (-0.4, 0.4, 0.9), 36) | TAG: "nitro"; DATE: "10 May 2026"; TITLE: "The transformer"; CAP 0.6: "An early bot was a neural network: a small transformer."; CAP 3.8: "Input: the game as a row of tokens. A token is a card or a marker."; plate: "tokens"; sign: "up to 192 tokens, about 90 kinds" | a soft row of ticks |
+| 7.0 to 11.0 | `Model.attend(1, u)`: the threads of both heads grow from the layer 1 beads down to the tokens (0.5 s). The pattern is fixed (below): each bead has 3 threads for each head. Then each bead passes its ring (0.3 s, a wave from left to right). | to (0, 26, 5.2, (0, 0.6, 1.5), 36) by 8.0; a slow orbit from azimuth -7 to +7 until 15.0 | CAP 7.2: "Attention: each position looks at each other position."; plates: "layer 1", "head 1" (cream), "head 2" (red), "feed-forward" at one ring | a glass tone |
+| 11.0 to 15.0 | `Model.attend(2, u)` from the layer 2 beads to the layer 1 beads. The thick gold thread rises from the CLS bead to the fan; the 54 slots light in a sweep (0.4 s), then one slot stays lit: the 9 of hearts. The reader doll's rack lifts the 9 of hearts and plays it (a plain arc of 0.3, 0.5 s). | the orbit goes on | CAP 11.0: "Two layers, two heads. Output: one of 54 actions."; NUM1 11.6: "about 50,000", label "parameters"; plates: "layer 2", "52 cards, pick up, stop" | a second glass tone; a card |
 | 15.0 to 21.0 | The teacher's light comes up. The teacher plays a card; 0.4 s later the reader plays the same kind of card; three times. The win ruler's slider goes to 40.4%, left of the 50% line. | to (12, 24, 6.0, (2.6, -0.2, 0.7), 34) by 16.0 | CAP 15.2: "It learned by copying another bot over 80,000 games."; NUM2 17: "{BF87.espresso}", label "wins against its teacher, heads-up"; NOTE 17: "96.2% against the dice bot"; plate at the teacher: "the teacher: espresso" | a low held note |
-| 21.0 to 28.0 | The threads go slack (their top ends drop, 0.6 s). Each part of the model turns into its paper twin (0.3 s, a wave from top to bottom) and the sheets fall along 40 fixed paths into the crate (2.5 s). The bench is empty. The reader doll waddles to the crate, hops in; the lid closes (0.5 s, `outb`). | to (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34) by 22.0 | DATE 21: "11 June 2026"; CAP 21.2: "It stayed below the handwritten rules. Search did better."; CAP 24.4: "11 June 2026: the code is deleted. 12,574 lines."; crate stencil: "ff0ff3b8" | paper falls; a lid closes |
+| 21.0 to 28.0 | The threads go slack (their top ends drop, 0.6 s). Each part of the model turns into its paper twin (0.3 s, a wave from top to bottom) and the sheets fall along 40 fixed paths into the crate (2.5 s). The bench is empty. The reader doll waddles to the crate and hops in; the lid closes (0.5 s, `outb`). | to (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34) by 22.0 | DATE 21: "11 June 2026"; CAP 21.2: "It stayed below the handwritten rules. Search did better."; CAP 24.4: "11 June 2026: the code is deleted. 12,574 lines."; crate stencil: "ff0ff3b8" | paper falls; a lid closes |
 
-The thread pattern is a fixed pattern from `kit.nrng("B13.attention")`, shaped so that the two named tiles get the thick threads; the plate "attention" names the mechanism (open question Q3).
+**The fixed thread pattern (`transformer.PATTERN`, a table in `kit/transformer.py`).**
+The pattern has no random draw.
+For bead i of layer 1 (i from 1 to 24):
+
+- Head 1 (cream) goes to tile i (radius 0.012), to tile i - 1 (0.007) and to the section word of tile i (0.005).
+- Head 2 (red) goes to the trump tile (0.010), to the first TABLE card (0.008) and to the CLS tile (0.004).
+- The CLS bead is the exception: its 6 threads go to the six word tiles (0.008 each).
+
+For bead i of layer 2: head 1 goes to beads i, i - 1 and i + 1 of layer 1; head 2 goes to the CLS bead, the trump bead and the first TABLE bead.
+The pattern shows the rule "each position can read each other position, and two heads read in two ways".
+It is a drawing of the mechanism.
+
 The caption "It stayed below the handwritten rules" quotes BF90; the measured numbers on screen are BF87.
-**Stills:** 5.0 (the token row with word tiles and cards), 10.0 (thick and thin threads in two colours), 13.5 (the gold thread and the lit slot), 25.0 (paper sheets in the air over the crate).
-**Gate risks:** G4: the token words are small; the first key frames the rail at 36 mm from 5.6 m, so a tile is about 24 px wide: the critic must be able to read "HAND" at full size, or the camera goes to 4.6 m. G3: the threads hide the layer plates; the plates stand at the cabinet's left wall.
-**Sources:** BF80 to BF90.
-**Border out:** continuous to B14: the crate stays; rest key (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34).
+**Stills:** 5.0 (the token row with word tiles, cards and the shape plate), 10.0 (thick and thin threads in two colours), 13.5 (the gold thread, the fan and the lit slot), 25.0 (paper sheets in the air over the crate).
+**Gate risks:** G4: the token words are small; the first key frames the rail at 36 mm from 5.6 m, so a tile is about 24 px wide: the critic must be able to read "HAND" at full size, or the camera goes to 4.6 m. G3: the threads hide the layer plates; the plates stand at the cabinet's left wall. G3: the shape plate is a MUST_SEE object in each still.
+**Music:** cue `SHELF` with the voice `box` (section 12.4).
+**Sources:** BF80 to BF90, BF85a to BF85c.
+**Border out:** continuous to B14a: the crate stays; rest key (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34).
 
-### B14 Six more that left (6:02, 28 s) - Sonnet, BP-G
+### The trial stage (B14a to B14n)
 
-**The viewer must know at the end:** more ideas were measured and dropped, each for a stated reason.
-
-**Stage.**
+Each of the fourteen scenes shows one bot that has no city.
+Each scene states the bot's strategy in a picture: what the bot looked at, how it chose, and why it left.
+Each scene renders alone and uses one stage, `shelf.stage(kit, id) -> TrialStage` in `kit/shelf.py`.
 
 | object | make | place | size | note |
 |---|---|---|---|---|
-| the shelf | `shelf.Shelf()` (M20) | x from -2.6 to 3.8, y 0.60, z 0.90 | 6.40 long | six toys under cloths at x -2.2, -1.0, 0.2, 1.4, 2.6 and the matchbox at 3.5 |
-| the crate | from B13 | (-3.40, -1.10) | - | the lid opens for each toy |
-| the side shelf | a small board 0.6 x 0.3 at z 1.3 with the stencil "parked" | (4.30, 0.60) | - | - |
-| a four-seat toy table | `worlds.World(4, "B14")` scaled 2.0 | on the shelf where a beat names it | - | - |
+| the trial table | `props.Board` with the seat count that the scene gives | (0, 0) | radius 0.60, top at z 0.55 | opponent seats hold plain grey dolls 0.60 high (`shelf.plain()`) |
+| the trial doll | `shelf.trial(id)` (M20): the unpainted doll of M19 with one painted mark | at the south seat (0, -1.05), yaw 0 | 1.20 | with a card rack (M10) of 5 cards in front of it |
+| the toy | the prop of the scene (M20) | (1.60, -0.40) unless the scene gives a place | - | - |
+| the place ruler | `worlds.Ruler(n)` (M13) | (-1.70, -0.30) | 1.00 high | used where the scene gives a mean place |
+| the name board | a slate 0.90 x 0.30 on an easel | (-1.90, 0.90, 0.9) | Oswald 0.10 | the bot's key in chalk white; the date under it at 0.05 |
+| the crate | `shelf.crate()` (M20) | (-3.40, -1.10) | 0.90 x 0.60 x 0.50 | the lid opens for a deleted bot |
+| the research shelf | a board 1.2 x 0.3 at z 1.3 with the stencil "research only" | (3.30, 0.90) | - | for a bot whose code is still in the kernel |
 
-For each beat: the cloth lifts 0.5 and slides back (0.4 s, `sm`); the toy does its motion; the plate rises; then the toy flies to the crate on an arc (h 0.8, 0.7 s) and the lid claps; or it slides to the side shelf.
-**Light:** grey-blue; a spot follows the active toy.
-**Camera:** one track along the shelf: (-14, 20, 5.2, toy 1, 36) at 0.0 to (16, 20, 5.2, the matchbox, 36) at 26.0, `inc`, with the target on the active toy; hold to 28.0.
+**Camera keys (each scene uses them unless its table gives another).**
+KW = (-10, 24, 6.4, (0, -0.2, 0.7), 34), the whole stage.
+KT = (14, 22, 4.0, the toy, 40), the toy.
+KH = (0, 30, 3.6, (0, -0.9, 0.8), 40), the doll's hand and the table.
+KV = (-16, 24, 5.4, (-1.9, -0.4, 0.7), 34), the verdict: the ruler, the name board and the crate.
 
-| t | toy | motion | text | sound |
+**The end of each scene.**
+A deleted bot: the trial doll and its toy hop into the crate on one arc (h 0.8, 0.7 s) and the lid claps (`outb`, 0.3 s).
+A bot that is still in the kernel as a research brain: the doll and the toy slide to the research shelf (0.7 s, `sm`).
+**Light:** grey-blue; a spot (`#FFF1D6`, 0.6) follows the toy.
+**Border:** each scene starts and ends on key KW with the trial doll's seat empty, so the cut between two scenes is a cut on a matched frame.
+**Music:** cue `SHELF` (section 12.4); the lead voice changes with each scene.
+**Text rule:** each scene has the TITLE (the bot's name in plain words), the name board, two captions and one verdict plate.
+
+### B14a The one-card bot (6:26, 8 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** it attacked with exactly one card, said "done" at once, and chose that card by a random draw (BF210).
+**Stage:** trial table with 3 seats; the toy is a wooden card chute with one slot (M20a) at (0.55, -0.75) on the table edge; mark on the doll: a painted "1".
+
+| t | motion | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 5.0 | GRPO ("dynamite") | Tokens marked 1 to 4 (the places) drop into the funnel; it leans 5 degrees toward the "1" side. The whistle swings. | TITLE: "More that left"; CAP 0.4: "A larger network that learned from its own results."; plate: "GRPO, May 2026: {BF92.2} wins against New York, heads-up" | a whistle; tokens |
-| 5.0 to 10.0 | Torpex | A marble stops halfway in the groove of the toy table; the glass ball shows a cloudy "2". | CAP 5.2: "A network that guessed how a play-out would end."; plate: "torpex, July 2026: {BF93.worse} places worse at 4 seats" | a glass hum |
-| 10.0 to 15.0 | Distilled | The clock's gold arc is a thin sliver; a place ruler (2.5 at the line) shows 3.23 below the line. | CAP 10.2: "A straight-line copy of Warsaw: 255 times faster, and much weaker."; plate: "distilled, July 2026: mean place 3.23 where 2.5 is level" | a fast tick |
-| 15.0 to 20.0 | Novichok | The mirror turns to each of three seats and shows their cards; a ruler beside it keeps the grey doll's slider under St. Petersburg's. At 18.0 the crate gets a second stencil. | CAP 15.2: "A test bot that sees each hand. At 3 or more seats it still lost to St. Petersburg."; plate: "novichok: research only"; crate: "11 October 2026: 4,573 lines" | a mirror glint |
-| 20.0 to 23.5 | Cordite Max | Two piles of toy tables at a six-seat mark: the crowned doll's pile has 4, the plain Warsaw's has 8. The crown falls off. | CAP 20.2: "A bot named Max had half the worlds at 6 to 8 seats."; plate: "cordite_max: removed from the roster" | a paper rustle |
-| 23.5 to 26.0 | Belief knobs | Seven knobs turn one after the other (0.15 s apart); the needle stays on zero. | CAP 23.6: "Seven changes to the notebook. The needle stayed at zero."; plate: "belief knobs, November 2026: 0 proven gains" | seven clicks |
-| 26.0 to 28.0 | Tiny Durak Bots | The matchbox slides to the side shelf. | CAP 26.1: "A contest for very small bots waits on a shelf."; plate: "parked" | a slide |
+| 0.0 to 3.0 | The doll's rack shows 5 cards; three of them are sixes. The chute takes one six (a draw from `kit.rng("B14a.card")`) and slides it to the table (0.4 s). A small bell on the chute rings: "done". The two other sixes tilt forward and fall back. | KW to KH by 0.8 | TITLE: "One card"; board: "one_card", "July 2025"; CAP 0.4: "It played one card for each attack. Then it stopped." | a chute click; a desk bell |
+| 3.0 to 6.0 | The defender (a grey doll) covers the six with one card (0.4 s). The round ends: the grey dolls each drop a card and hop; the trial doll's rack is still full (5 cards, then 6 after the refill). | KH | CAP 3.2: "One card is easy to cover. Its hand stayed full." | a card; a soft hop |
+| 6.0 to 8.0 | The doll and the chute hop into the crate. | to KV by 6.4 | plate: "removed, 5 January 2026" | a lid claps |
 
-The semtex bot left in the same commit as torpex and novichok (BF97); the crate stencil covers it.
-**Stills:** one at the middle of each beat (2.5, 7.5, 12.5, 17.5, 22.0, 25.0, 27.2): "Does the plate name the toy and give its number?"
-**Gate risks:** G4: the plates are long; a plate is 2 lines of 34 characters and stands over its toy, above the CAP zone. The last two captions are short on purpose (2.5 s each).
-**Sources:** BF91 to BF100.
+**Stills:** 2.0 (the chute, one six on the table, two sixes left in the rack). **Sources:** BF210.
+
+### B14b Hacker (6:34, 10 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** it read each player's hand and searched each way to cover, so it was a test opponent with an unfair view (BF211).
+**Stage:** trial table with 3 seats; the toy is a brass periscope with three mirror arms (M20b) on the table centre; mark on the doll: a painted pair of dark glasses.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 4.0 | The periscope rises 0.30 (0.4 s). Its three arms turn to the two grey dolls' racks and to the deck. The backs of the grey dolls' cards turn to glass: the faces show on the trial doll's side (0.5 s, a wave). | KW to KT by 1.0 (the toy is the periscope) | TITLE: "Hacker"; board: "hacker", "July 2025"; CAP 0.4: "It looked at each player's cards." | three mirror glints |
+| 4.0 to 7.5 | An attack of two cards lands. From the trial doll's rack a small wire tree grows (M18 at 30%, 2 levels, 4 leaves): each leaf is one way to cover. Three leaves turn dark; one stays gold; the doll plays that pair of covers. | to KH by 4.4 | CAP 4.2: "With no hidden cards it tried each way to cover and took the best." | wire ticks; two cards |
+| 7.5 to 10.0 | A red card "unfair" (a referee card 0.10 x 0.14) drops on the table in front of the doll. The doll and the periscope slide to the research shelf. | to KV by 8.0 | plate: "a test opponent only: it has no city" | a whistle; a slide |
+
+**Stills:** 3.0 (glass cards and the periscope arms), 6.5 (the small tree with one gold leaf). **Sources:** BF211.
+
+### B14c Champion and Ultimate Champion (6:44, 10 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** each was a fixed set of rules whose switches and chances came from a large tournament of rule variants (BF212).
+**Stage:** trial table with 4 seats; the toy is a switch board (M20c): a wooden panel 0.80 x 0.45 with 10 toggle switches and 10 small dials, at (1.60, -0.40) on a stand of height 0.80; two trial dolls, one behind the other: the front one has a painted medal, the back one a painted crown.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 4.0 | On the floor behind the board a grid of 32 x 32 tiny grey panels (flat quads 0.04, 1,024 in all) plays a tournament: the tiles go dark in waves (4 waves, 0.6 s each) until one stays lit. The lit tile flies to the switch board; the 10 switches snap to its pattern (0.05 s apart). | KW, then to KT by 2.6 | TITLE: "Champion"; board: "champion", "July 2025"; CAP 0.4: "1,024 sets of rules played a tournament. The winner became a bot." | a rattle of tiles; ten switch clicks |
+| 4.0 to 7.5 | An attack lands. A marker runs down the switch board (0.8 s): switch 3 "save trumps" lights, then dial 7 "stop the attack: 30%" spins a pointer that stops in its red part. The front doll plays a low card and then waits. The back doll steps forward; the 10 dials turn to new angles (0.6 s). | to (10, 24, 4.6, (1.2, -0.5, 0.8), 38) by 4.4 | CAP 4.2: "Its play was a list of switches and chances. It read no hidden cards and it never searched."; dial plate: "30%" | a ratchet; a pointer spin |
+| 7.5 to 10.0 | The place ruler shows the two dolls' sliders under a line "search". Both dolls and the board slide to the research shelf. | to KV by 8.0 | plate: "fixed rules. Search passed them." | a slide |
+
+The header of each file gives its own numbers (1,024 variants, 35,840 games, 10 chance settings); the film shows the 1,024 and the 30% only.
+The ruler in the last beat shows an order and no number.
+**Stills:** 2.0 (the grid with one lit tile), 6.0 (the lit switch and the dial). **Sources:** BF212.
+
+### B14d NEAT (6:54, 10 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** a small network gave one score to each legal move from a list of hand-made features, and evolution bred the networks by their win rates (BF213).
+**Stage:** trial table with 4 seats; the toy is a breeding rack (M20d): a shelf of 12 small wire nets in jars, at (1.60, -0.40); mark on the doll: a painted DNA twist.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | The doll's rack lifts three candidate cards. For each card a strip of 8 feature beads (cream) slides into the wire net in the doll's jar; the net's nodes light from left to right (0.4 s) and one number flag rises over the card: 0.31, 0.74, 0.52. The doll plays the 0.74 card. | KW to KH by 0.8 | TITLE: "NEAT"; board: "neat", "December 2025"; CAP 0.4: "A small net gave each legal move one score. The best score played." | bead clicks; a soft chime |
+| 3.5 to 7.5 | The camera goes to the rack. The 12 jars each play a tiny game (a marble drops in each, 0.1 s apart). The 6 jars with the worst marbles go dark and sink. The 6 others split: a copy of each rises in an empty place with one wire added or one node moved (0.5 s). The wave runs three times (1.0 s each). | to KT by 3.9 | CAP 3.7: "Evolution bred the nets: the winners had children with small changes."; rack plate: "fitness: wins against New York bots, 2 to 8 seats" | marbles; three soft swells |
+| 7.5 to 10.0 | The best jar's slider on the place ruler rises a little in each wave and then stops under the line "search". The doll and the rack hop into the crate. | to KV by 8.0 | plate: "it stopped below the search bots. Deleted 7 July 2026." | a lid claps |
+
+The three score flags are example values (BF213e, status D).
+**Stills:** 2.5 (three score flags over three cards), 6.0 (dark jars and new copies). **Sources:** BF213.
+
+### B14e The console bot (7:04, 10 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** it had no strategy: it printed the hand and the legal moves on a terminal, and a person typed the choice (BF214).
+**Stage:** trial table with 3 seats; the toy is a speaking tube with a small terminal (M20e): a brass tube from the trial doll's mouth height to a desk at (2.30, -0.60), where a human chair stands with a painted wooden hand on a keyboard; mark on the doll: a painted round hole at the mouth.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | It is the doll's turn. The doll opens at the waist (`open`, 0.5 s): it is empty inside. Its rack shows 5 cards. The same 5 cards appear as text lines on the terminal, one each 0.15 s, with numbers 1 to 5 in the order "best first". | KW, to (12, 24, 5.2, (1.2, -0.5, 0.8), 36) by 1.0 | TITLE: "The console bot"; board: "console", "5 January 2026"; CAP 0.4: "This bot was empty. It showed its cards on a terminal." | a hollow wooden knock; terminal ticks |
+| 3.5 to 7.5 | The wooden hand presses the key "2" (0.3 s). A brass ball rolls through the tube from the desk to the doll (0.8 s). The doll closes; card 2 of its rack rises and flies to the table. The grey dolls at the table turn toward the desk. | hold; push 6% to the tube by 6.0 | CAP 3.7: "A person typed a number. The doll played that card."; terminal plate: "your turn: 1 to 5"; tube plate: "a person" | a key; a rolling ball; a card |
+| 7.5 to 10.0 | The chair turns away. The doll and the tube hop into the crate. | to KV by 8.0 | plate: "a test tool for the developer. Dropped 16 July 2026." | a lid claps |
+
+**Stills:** 2.5 (the open empty doll and the terminal lines), 5.5 (the ball in the tube). **Sources:** BF214.
+
+### B14f The GPT bot (7:14, 10 s) - Sonnet, BP-G1
+
+**Strategy in one sentence:** it sent the table, its hand and the legal moves to a hosted language model and played the move that the answer named, with a short joke for the chat (BF215).
+**Stage:** trial table with 3 seats; the toy is a telephone and a cloud oracle (M20f): a candlestick telephone at the doll's right (0.55, -1.05), a wire that rises to a white cloud at (1.90, 0.60, 2.60), and inside the cloud a large plain doll (1.00 high, pale grey, alpha 0.8) with a scroll; a wall clock (`props.clock`, radius 0.22) on a post at (1.20, -1.30); a coin meter (a glass tube with brass coins) beside the telephone; mark on the doll: a painted telephone receiver.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.0 | It is the doll's turn. The doll lifts the receiver (it tilts 14 degrees to the telephone). A paper strip leaves the doll and climbs the wire to the cloud (0.8 s): it carries micro cards and the words "legal moves". One coin drops out of the coin meter. | KW, to (8, 20, 7.4, (0.9, -0.2, 1.4), 32) by 0.8 (the doll, the wire and the cloud in one frame) | TITLE: "The GPT bot"; board: "gpt", "8 January 2026"; CAP 0.4: "It sent the table and its moves to a language model in the cloud." | a receiver click; a coin |
+| 3.0 to 7.0 | The wait. The clock's second hand runs fast: 30 s in 2.4 s. The grey dolls at the table tilt left and right (they wait). The cloud doll reads its scroll. At 5.4 a paper strip comes back down the wire with one card face and a speech bubble. The doll plays that card (0.5 s); the bubble pops over the table. | hold; push 5% to the clock from 3.2 to 5.0 | CAP 3.2: "The answer could take many seconds. The table waited."; clock plate: "time limit: 30 s"; bubble: "..." | a line hum; a fast tick; a card |
+| 7.0 to 10.0 | The telephone wire goes slack and falls. The cloud drifts off stage (+x, 1.0 s). The doll and the telephone hop into the crate. | to KV by 7.6 | DATE 7: "10 January 2026"; plate: "too slow for a live table. Removed after two days." | a dial tone that stops; a lid claps |
+
+The 30 s is the time limit in the code (BF215); the repository holds no measured seconds for one move.
+The bubble shows three dots only (the house rule: the film quotes no model text).
+**Stills:** 2.0 (the strip on the wire and the coin), 4.5 (the fast clock, the waiting dolls and the cloud doll). **Sources:** BF215, BF101.
+
+### B14g Dynamite (7:24, 10 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** a larger network gave a score to each legal move and played the top one, and it learned from the places of its own games (BF91, BF92, BF216).
+**Stage:** trial table with 2 seats; the toy is the GRPO toy (M20g): a funnel over three stacked discs, with four place tokens; mark on the doll: a painted fuse.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | The doll's rack lifts four candidate cards. A bar rises behind each card (heights 0.05 to 0.20); the highest bar's card plays. Four small copies of the doll (0.30) play four toy games on the floor in front (M12 at scale 1.5): their marbles drop into cups 1, 2, 2 and 4. | KW to KH by 0.8 | TITLE: "Dynamite"; board: "dynamite (GRPO)", "11 May 2026"; CAP 0.4: "A net scored each legal move. It played a group of games with itself." | a rising tone; marbles |
+| 3.5 to 7.0 | Four place tokens (1, 2, 2, 4) fly into the funnel. The funnel leans to the "1" token; the bar of the move that the winning copy played grows 0.04; the bar of the last copy's move shrinks 0.04. | to KT by 3.9 | CAP 3.7: "Moves from the better games got more weight."; funnel plate: "learn from your own places" | tokens; a ratchet |
+| 7.0 to 10.0 | A New York doll (0.60) sits at the table. The win ruler (a bar gauge, 0 to 100%) shows {BF92.2}. The doll and the funnel hop into the crate. | to KV by 7.6 | NUM1 7.4: "{BF92.2}", label "wins against New York, heads-up"; plate: "deleted 11 June 2026" | a low note; a lid claps |
+
+**Stills:** 2.0 (four bars and four toy games), 8.5 (the gauge far left of 50%). **Sources:** BF91, BF92, BF216, BF88.
+
+### B14h Fulminate (7:34, 10 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it was Warsaw's search plus a guess, from the game's log, of what kind of player sat at each seat, and each play-out moved that seat in the guessed style (BF217).
+**Stage:** trial table with 4 seats; the three opponents are grey dolls; the toy is a set of four paper masks on sticks (M20h): "dice", "rules", "greedy", "strong", in a stand at (1.60, -0.40); a toy world table (M12, scale 2.5) at (1.10, -1.30); mark on the doll: a painted magnifying glass.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | The grey doll at seat 2 plays a trump on a low card. A log strip (M15's page, 0.20 x 0.08) flies from the table to the trial doll. The doll picks the mask "dice" and the mask flies to seat 2's grey doll (0.5 s); the mask "strong" flies to seat 3. | KW | TITLE: "Fulminate"; board: "fulminate", "12 June 2026"; CAP 0.4: "It watched how each player played and gave each one a label." | a page; two paper flaps |
+| 3.5 to 7.0 | On the toy world table the same masks stand at the same seats. A marble runs: at the masked "dice" seat a small die rolls and the marble takes a wide curve; at the "strong" seat the marble keeps the groove. | to (12, 24, 4.2, (1.1, -1.2, 0.5), 38) by 3.9 | CAP 3.7: "In its play-outs each seat then played in that style." | a die; a marble |
+| 7.0 to 10.0 | Two result plates rise by the ruler: a green one "+17 points against weak players", a grey one "-3 to -5 against strong players". The doll and the masks slide to the research shelf. | to KV by 7.6 | plate: "it gained against weak tables only"; NOTE: "win rate against Warsaw, 4 seats" | a slide |
+
+**Stills:** 2.5 (two masks on two grey dolls), 5.5 (the die at the masked seat of the toy table). **Sources:** BF217.
+
+### B14i Semtex (7:44, 8 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it was a copy of Warsaw that solved the end of a play-out exactly in place of playing it out (BF218).
+**Stage:** trial table with 4 seats; the toy is one toy world table (M12, scale 3.0) at (1.40, -0.50) with a small double clock (M18 at 50%) at the end of its groove; a St. Petersburg doll at 0.80 stands at (3.00, 0.20), dim; mark on the doll: a painted Warsaw wreath in grey.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 4.0 | A marble runs the groove of the toy table. Two thirds of the way, the groove ends at the small double clock: its button goes down, a tiny wire tree (2 levels) flashes, and the marble drops straight into cup 2. | KW to KT by 0.8 | TITLE: "Semtex"; board: "semtex", "1 July 2026"; CAP 0.4: "Warsaw's copy. It solved the last part of each play-out exactly." | a marble; a clock button |
+| 4.0 to 8.0 | The St. Petersburg doll lights up and opens: the trial doll hops inside it (0.7 s) and it closes. The toy table and the small clock fly to St. Petersburg's plinth place. | to (6, 24, 5.6, (2.2, -0.1, 0.7), 34) by 4.4 | CAP 4.2: "Its ideas went into St. Petersburg."; plate: "research only, then deleted 11 October 2026" | a wooden pop |
+
+**Stills:** 2.5 (the groove that ends at the clock). **Sources:** BF218, BF97.
+
+### B14j Torpex (7:52, 10 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it kept the search and replaced each play-out with one look by a small network that guessed the finishing place (BF93, BF94, BF219).
+**Stage:** trial table with 4 seats; the toy is the glass ball (M20j) at the centre of a toy world table (M12, scale 3.0) at (1.40, -0.50); two target boards (discs of radius 0.18 with rings) on posts at (2.60, 0.30) and (3.10, 0.30); mark on the doll: a painted eye.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | A marble starts on the toy table's groove and stops after 0.10 of the way. The glass ball over the table clouds and shows a number: "2.3". The marble jumps to cup 2 without a run. Three more tables do the same in 0.3 s each (stacked copies behind). | KW to KT by 0.8 | TITLE: "Torpex"; board: "torpex", "3 July 2026"; CAP 0.4: "It did not play a world out. A net looked once and guessed the place." | a glass hum; four short clicks |
+| 3.5 to 7.0 | The two target boards: darts of net 1 land in a loose group on board 1; darts of net 2 land in a tight group nearer the centre on board 2 (5 darts each, 0.1 s apart). Under the boards two place sliders: net 1 at +0.47, net 2 at +0.64 (lower on the ruler). | to (16, 22, 4.6, (2.8, 0.2, 0.9), 38) by 3.9 | CAP 3.7: "The net that guessed better played worse."; board plates: "net 1", "net 2: better guesses"; slider plates: "{BF93.worse}", "{BF219.v2}" places worse | darts; a low note |
+| 7.0 to 10.0 | The glass ball goes clear. The doll and the ball hop into the crate. | to KV by 7.6 | plate: "learning lost to simulation here. Deleted 11 October 2026." | a lid claps |
+
+The "2.3" in the ball is an example value (BF219e, status D).
+**Stills:** 2.0 (the marble that stopped, the cloudy ball with "2.3"), 6.0 (a tight dart group over a lower slider). **Sources:** BF93, BF94, BF219, BF97.
+
+### B14k Novichok (8:02, 10 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it was St. Petersburg with the honesty removed: it read each hidden hand and the next cards of the deck, to measure how much a cheat can win (BF96, BF220).
+**Stage:** trial table with 3 seats; the toy is the hand mirror on a stand (M20k) and a glass deck (the table's deck with glass backs for its top 3 cards); the place ruler has a second slider for an honest St. Petersburg; mark on the doll: the St. Petersburg blue with a painted black mask over the eyes.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.5 | The mirror turns to each grey doll's rack; the card faces show in the mirror (0.4 s each). The top 3 cards of the deck turn to glass. The trial doll's toy world tables (three, M12 at scale 1.5, in a row at y -1.6) all show the same true hands: three equal tables. | KW to KT by 0.8 | TITLE: "Novichok"; board: "novichok", "6 July 2026"; CAP 0.4: "A test: St. Petersburg, but it sees each hand and the next cards." | mirror glints |
+| 3.5 to 7.5 | Beside it an honest St. Petersburg (0.60) has three toy tables that all differ. In all three equal tables the same grey doll makes the same wrong move (a red cross on each). In the three different tables the wrong move shows on one table only. The honest slider on the ruler stands above the cheat's slider. | to (8, 26, 5.0, (0.6, -1.3, 0.5), 36) by 3.9 | CAP 3.7: "With three or more players the honest bot still placed better."; NOTE 5.6: "Each true world repeats the same wrong guess of the others' moves."; plates: "sees all", "honest" | three equal clicks; a soft chord |
+| 7.5 to 10.0 | The mask on the doll fades. The doll and the mirror hop into the crate. | to KV by 8.0 | plate: "research only. Deleted 11 October 2026." | a lid claps |
+
+**Stills:** 2.5 (the mirror with card faces, the glass deck), 6.0 (three equal tables with three crosses beside three different tables). **Sources:** BF96, BF220, BF97.
+
+### B14l Distilled (8:12, 8 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it was a straight-line formula of 55 weights that copied Warsaw's choices with no search (BF95).
+**Stage:** trial table with 4 seats; the toy is the steel ruler with 55 marks and a two-arc clock (M20l); a Warsaw doll at 0.60 stands at (2.60, 0.40); mark on the doll: a painted straight line.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 4.0 | The Warsaw doll's toy tables (a stack of 8) run marbles for 1.2 s and then it plays a card. The trial doll lays the steel ruler over its three candidate cards: the ruler's 55 marks glint in one sweep (0.2 s) and one card rises at once. The two-arc clock's gold arc is a thin sliver. | KW to KH by 0.8 | TITLE: "Distilled"; board: "distilled", "4 July 2026"; CAP 0.4: "A formula of 55 weights copied Warsaw. It searched nothing."; clock plate: "255 times faster" | a fast tick |
+| 4.0 to 8.0 | The place ruler: Warsaw's slider at 2.04, the trial doll's at 3.23, below the line of equal play (2.5). The doll and the ruler slide to the research shelf. | to KV by 4.4 | CAP 4.2: "Fast, and much weaker: place 3.23 where 2.5 is level." | a slide |
+
+**Stills:** 2.5 (the ruler over three cards and the thin gold arc), 6.0 (two sliders, one below the line). **Sources:** BF95, BF09.
+
+### B14m Cordite Max (8:20, 8 s) - Sonnet, BP-G2
+
+**Strategy in one sentence:** it was Warsaw with one flat world budget for each table size, which gave it about half of Warsaw's worlds at 6 to 8 seats (BF98).
+**Stage:** trial table with 6 seats; the toy is two stacks of toy world tables (M12 at scale 1.5) at (1.30, -0.40) and (2.10, -0.40); the trial doll is the Warsaw doll at 1.20 with a paper crown "MAX" (M20m); a plain Warsaw doll at 0.80 at (2.60, 0.40).
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 4.0 | A seat dial on the table turns from 2 to 6 (0.8 s). The plain Warsaw's stack grows from 4 to 8 tables as the dial turns. The crowned doll's stack stays at 4. | KW to KT by 0.8 | TITLE: "Cordite Max"; board: "cordite_max", "July 2026"; CAP 0.4: "Max had one fixed number of worlds. At a large table Warsaw had twice as many."; stack plates: "Max", "Warsaw" | table clicks |
+| 4.0 to 8.0 | The paper crown slips and falls. The doll hops into the crate; the crown flutters after it. | to KV by 4.4 | plate: "removed from the roster. The repository holds no strength number for it." | a paper rustle; a lid claps |
+
+**Stills:** 3.0 (a stack of 4 beside a stack of 8). **Sources:** BF98.
+
+### B14n The last three (8:28, 8 s) - Sonnet, BP-G2
+
+**The viewer must know at the end:** three more ideas have one plate each, because the repository gives no full strategy result for them.
+**Stage:** the trial stage with no trial doll; three small toys on the table: the knob board (M20n), a small cream scroll "astrolite" with three wax seals, and the matchbox.
+
+| t | motion | camera | text | sound |
+|---|---|---|---|---|
+| 0.0 to 3.0 | The knob board: seven knobs turn one after the other (0.15 s apart); the needle stays on zero. | KW to KH by 0.6 | TITLE: "The last three"; CAP 0.3: "Seven changes to Moscow's notebook. The needle stayed at zero."; plate: "belief knobs, November 2026: 0 proven gains" | seven clicks |
+| 3.0 to 5.5 | The scroll unrolls 0.30: three lines with three wax seals. | KH | CAP 3.1: "Astrolite: Warsaw with three rules for the defender."; plate: "a research brain. No result in the repository." | a paper roll |
+| 5.5 to 8.0 | The matchbox slides to the research shelf, which now has the stencil "parked". | to KV by 5.9 | CAP 5.6: "A contest for very small bots waits on a shelf."; plate: "parked" | a slide |
+
+**Stills:** 2.0 (the needle on zero), 4.5 (the scroll and its plate). **Sources:** BF99, BF100, BF221.
 **Border out:** dip to black.
+
+Three brains are off this list because they are still on the ladder with no city: `simple_heuristic` (tier 2), `espresso` (tier 4) and `gunpowder` (tier 7).
 
 ### The town stage (B15 to B17)
 
 The three scenes use layout T2 of the long cut (`../STORYBOARD.md` 6.3), with the green function doll.
-`fake.stage(kit) -> TownStage` in `kit/fake.py` places the parts.
+`fake.stage(kit) -> TownStage` in `kit/fake.py` places the parts, and `turn.rail(kit)` in `kit/turn.py` places the step rail.
 
 | object | make | place | size | note |
 |---|---|---|---|---|
-| the function doll | `kit.doll(3)` (green, the edge function) | (0, 0) | 2.40 | plate "the server function" |
+| the function doll | `kit.doll(3)` (green, the edge function) | (0, 0) | 2.40 | plate "a rented function"; hidden when no call runs |
 | Kong | `kit.town("kong")` | (0, -1.70) | as the kit | each flight passes under it |
 | Postgres | `kit.town("postgres")` | (3.50, 2.00) | as the kit | plate "the database" |
-| the five drawers | 5 `rows.Drawer` (M22) | on the drum's front, a column from z 0.35 to 1.15 | 0.50 x 0.16 | labels: "games", "game_decks", "player_hands", "bot_hands", "game_logs" |
+| the game drawer | `rows.Drawer("games")` (M22) | on the drum's front at z 0.95 | 0.50 x 0.16 | it holds the row card (the board and the log strip) |
+| the four old drawers | 4 `rows.Drawer` | under the game drawer, z 0.35 to 0.80 | 0.50 x 0.16 | "game_decks", "player_hands", "bot_hands", "game_logs"; B16 only |
+| the dial | `kit.town("dial")` | on the drum front, as in S07 | as the kit | the version; plain paper face in B16 beat 3, brass from B17 |
 | the bell tower | `kit.town("realtime")`, `kit.town("bells")` | (2.70, -1.20) | as the kit | plate "pushes" |
-| the clock post | `kit.town("cron")` | (-3.30, 2.80) | as the kit | hidden until B17 |
-| phone A, phone B | `kit.phone("A")`, `kit.phone("B")` | (-3.90, -2.60), (3.90, -2.60) | as the kit | live screens |
-| the bots' table | `props.Board`, 4 seats | (-2.20, 1.40) | radius 0.60 | Seoul, Madrid and Vienna at 0.80 high sit at three seats; the fourth seat belongs to phone A's player |
-| the paper padlock | `fake.PaperLock("game_locks")` (M21) | on a string from the drum rim at (3.05, 1.45, 1.35) | 0.30 x 0.36 | B15 only |
-| the baton and the sand timer | `fake.Baton()` (M21) | (2.40, 2.30, 0.9) on a small peg; timer beside it | - | B15 only |
-| the dial | `kit.town("dial")` | on the drum front, as in S07 | as the kit | hidden until B17 |
+| the clock post | `kit.town("cron")` | (-3.30, 2.80) | as the kit | with the post horn (M25) |
+| phone A, phone B | `kit.phone("A")`, `kit.phone("B")` | (-3.90, -2.60), (3.90, -2.60) | as the kit | live screens; A is a player, B is a second player |
+| the bots' table | `props.Board`, 4 seats | (-2.20, 1.40) | radius 0.60 | three bot shells (M25) of Seoul, Madrid and Vienna at 0.80 high; the fourth seat is phone A's player |
+| the kernel crate | `turn.Crate()` (M25) | (-0.95, -0.55) | 0.40 x 0.30 x 0.30 | stencil "bots.wasm"; the gold kernel doll (`kit.seed()`, 0.5 high) is inside |
+| the step rail | `turn.rail(kit)` (M25) | from (-2.10, -2.35) to (2.10, -2.35) | 4.2 long | 8 studs, 0.60 apart; a red bead marks the active step |
+| the CPU meter | `turn.Meter()` (M25) | on the function doll's back, at z 1.9 | 0.30 high | fills as the kernel doll thinks |
+| the paper baton, the paper padlock | `fake.Baton()`, `fake.PaperLock()` (M21) | on a peg at (2.40, 2.30, 0.9); on a string at (3.05, 1.45, 1.35) | - | B16 only |
+| the lease token | `fake.Token()` (M21) | in a slot on the game drawer | radius 0.05 | B15 and B17 |
+
+**The step rail: the eight steps of a bot's turn.**
+
+| step | word on the stud | what the function doll does | source |
+|---|---|---|---|
+| 1 | WAKE | a call starts the function: the doll snaps in, or it stays after its answer | BF183, BF186, BF192 |
+| 2 | TOKEN | it takes the one token of this game, so that one loop drives the game | BF110, BF135, BF191 |
+| 3 | KERNEL | it opens the crate "bots.wasm" and sets the gold kernel doll on its stage | BF187 |
+| 4 | ROW | it takes the row card from the drawer "games": the board, the log, the version | BF201, BF139 |
+| 5 | THINK | the kernel doll picks the move for the bot whose turn it is | BF138, BF190 |
+| 6 | WRITE | the new row goes back, and only if the version is the same | BF130 |
+| 7 | PUSH | the bell rings; one kite flies to each human seat's phone | BF132, BF193 |
+| 8 | WAIT | it waits for the screens' animations, then starts at step 4 again, until its CPU budget ends | BF184, BF189 |
 
 The town key is TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30) (`story.WIDE`).
 The drum key is TD = (26, 28, 5.6, (3.3, 1.6, 0.9), 36).
 The table key is TT = (-20, 28, 5.4, (-2.2, 1.2, 0.6), 36).
+The doll key is TF = (-6, 30, 5.0, (-0.2, -0.3, 1.0), 36): the function doll, the crate and the step rail.
+The phone key is TP = (22, 28, 6.0, (3.3, -1.9, 0.9), 36).
 
-### B15 It looked consistent (6:30, 34 s) - Opus, BP-H
+### B15 A table with nobody at it (8:36, 38 s) - Opus, BP-H
 
-**The viewer must know at the end:** in 2025 a row in a table was the lock, the game was saved in five separate writes, and a browser tab woke the bots; each of the three broke.
+**The trick in one sentence:** the game had no program that stayed awake; each move woke a rented function that loaded the game from a database row, played, wrote the row back and sent a push, so each screen showed one live table.
 
-**Light:** town green; from 14.0 the key light flickers (section 4.6).
+**The viewer must know at the end:** a bot had no process of its own; a function did the bot's turn in eight steps; three things could wake that function; each screen saw a live table.
+
+**Light:** town green, steady.
+**The form in the picture:** the system of July to September 2026 (the kernel in the function, the version on the row, the clock in the database).
 
 **Beats.**
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 3.0 | From black. The town at rest; the three bots idle at their table. | TW | TITLE: "It looked consistent"; DATE: "July 2025"; CAP 0.6: "2025. The game runs on rented services. A bot has no process of its own." | the folk tune, in a minor key, 2 bars |
-| 3.0 to 9.0 | A move card leaves the function doll (`kit.trip`, under Kong, to the drum, 1.2 s). At the drum it pins the paper padlock to the string (the lock swings in, 0.3 s). The card writes (a drawer blinks), tears the lock off (0.2 s) and flies back. A second move card arrives while the lock hangs: it bounces at the drum (0.3 s) and tries again after 0.5 s. | to TD by 4.0 | CAP 3.2: "The lock on a game was a row in a table. Insert the row: the game is yours."; plate on the paper lock: "game_locks"; sign: "a row, with no guard" | paper on wood; a soft bounce |
-| 9.0 to 16.0 | The function doll takes the baton (it flies to the doll, 0.6 s) and starts a bot move: Madrid's card rises at the bots' table. At 11.0 the function doll fades to an outline (0.5 s): the service killed it. The baton hangs in the air where the doll's hand was, then drops onto its peg; the sand timer turns and runs (shown fast: 150 s in 3 s; its plate counts 0 to 150). Madrid's card hangs half out of the rack. Nothing at the table moves. | to TW by 10.0, `smer`; push 6% to the doll | CAP 9.2: "The bots had a second lock: a baton, also a row."; CAP 11.6: "The service killed the function after about 15 seconds. The baton stayed locked for 150."; plate: "bot_locks"; timer plate: "150 s" | a held breath of strings; sand |
-| 16.0 to 25.0 | A new function doll snaps in (`outb`, 0.4 s). It saves a game: five row cards leave one after the other (0.7 s apart) to the five drawers; each drawer shuts after its card. After card 2, a pale second function doll (alpha 0.5) at (-0.9, 0.5) reads all five drawers at once (five thin threads, 0.4 s): drawers 1 and 2 are new (gold edge), 3 to 5 are old (grey edge). It plays a move on that mixed game. At the bots' table a second 4 of spades lands beside the first; both glow red. | to TD at 17.0; to TT at 22.0 | CAP 16.2: "A game was saved in five separate writes."; CAP 19.6: "A reader came between two writes and played on a half-saved game."; CAP 22.6: "Two fours of spades lay on one table."; plates: "write 1 of 5" to "write 5 of 5"; sign at the cards: "the same card, two times" | five drawer clicks; a wrong chord |
-| 25.0 to 34.0 | Phone A's screen shows a browser tab with a ring that pulses each 5 s (shown each 0.8 s); at each pulse a thin thread goes to the function doll and one bot at the table plays a card. At 28.0 the phone's screen dims (the tab sleeps); the pulses stop; the bots freeze with a card half out. A wall clock on the bell tower runs 7 minutes in 3 s. | to (-16, 30, 7.6, (-2.6, -0.4, 0.6), 32) by 26.0 | CAP 25.2: "A browser tab woke the bots each 5 seconds."; CAP 28.4: "With the tab asleep, a table of bots stood still for about 7 minutes."; plates: "a browser tab", "7 min" | a soft ping, four times; then silence and a clock |
+| 0.0 to 5.0 | From black. The town at rest. At the bots' table the three bot shells stand dark (paint at 35% light, lids shut); the function doll is absent; the step rail is dark. Both phones show the same table. | TW | TITLE: "A table with nobody at it"; DATE: "2025 to 2026"; CAP 0.6: "The game ran on rented services. No program stayed awake for a game."; CAP 3.4: "A bot had no process. It was a name in a row."; plate at a shell: "a bot: no process" | the folk tune on the barrel organ, slow, 2 bars |
+| 5.0 to 10.0 | Phone A's player plays a card: a move card flies under Kong (0.6 s). The function doll rises from the floor with frost on it, slowly (1.3 s shown as 1.3 s, `sm`); the frost melts. It takes the row card from the drawer (a trip of 0.5 s), plays the move on the kernel doll's small table, puts the row back (the dial goes from 41 to 42), and the bell rings: kites fly to both phones. The answer card returns to phone A. | to TF by 5.4, with the drum at the frame's right edge | CAP 5.2: "A player's move woke a function. It loaded the row, played and wrote the row back."; plates: "cold start: about 1.3 s", "a warm call: about 0.45 s" | a wind rise; a drawer; a ratchet; a bell |
+| 10.0 to 14.4 | The bot's turn starts. Step 1 WAKE: the function doll stays after its answer; a wind-up key on its back turns (plate "still running after the answer"); the bead goes to stud 1. Step 2 TOKEN (from 12.2): the brass token leaves the drawer's slot and hangs at the doll's neck; a small spring timer on it shows 25. | TF | CAP 10.2: "Then the same function played for the bots. Step 1: it stays awake."; CAP 12.4: "Step 2: it takes the game's one token."; stud words: "WAKE", "TOKEN"; token plate: "one loop for each game, 25 s" | a key ratchet; a coin ring |
+| 14.4 to 18.6 | Step 3 KERNEL: the doll opens the crate (lid 0.3 s); the gold kernel doll hops to the doll's open stage (0.5 s); eight tiny city marks glow on its base. Step 4 ROW (from 16.5): the row card flies from the drawer (0.5 s) and unfolds in front of the kernel doll: a mini board, a log strip of 9 punched marks, a tag "42". | TF; push 6% to the crate | CAP 14.6: "Step 3: it loads the kernel, with each bot's brain inside."; CAP 16.7: "Step 4: it loads the game's row: the board, the log, the version."; stud words: "KERNEL", "ROW"; crate stencil: "bots.wasm" | a crate lid; a paper unfold |
+| 18.6 to 22.0 | Step 5 THINK: the kernel doll turns Madrid's hand to the camera (a mini rack of 5 cards). Four toy world tables (M12 at scale 1.0) rise around it and marbles run (1.0 s); one card rises. The CPU meter on the function doll's back fills by one quarter (red liquid in a glass tube). | to (-2, 34, 3.8, (-0.1, -0.4, 1.3), 40) by 19.0 | CAP 18.8: "Step 5: the kernel thinks for Madrid. Its seed comes from the row."; plates: "about 0.5 s of thought", "CPU budget: 2 s for each call" | marbles; a rising hum |
+| 22.0 to 27.0 | Step 6 WRITE (22.0): the new row card with the tag "42" flies to the drum; the dial compares (a glint) and turns to 43; the drawer shuts. Step 7 PUSH (23.6): the bell rings; two kites with the flag "43" fly to the phones (0.8 s). On both phones and at the bots' table, Madrid's shell lights for 1.2 s and its card flies to the table. Step 8 WAIT (25.4): a sand timer beside the doll runs 1.5 s; the bead returns to stud 4. | to TW by 22.4, `smer` | CAP 22.2: "Step 6: it writes the row back, if the version is still 42."; CAP 23.8: "Step 7: a push. Now each screen sees Madrid play."; CAP 25.6: "Step 8: it waits, then plays the next bot."; stud words: "WRITE", "PUSH", "WAIT" | a ratchet; a bell; a card; sand |
+| 27.0 to 34.0 | The loop runs again fast for Vienna (steps 4 to 8 in 1.6 s; the meter fills to the top). At 28.8 the meter is full: the function doll returns the token (it flies back to its slot), puts the kernel doll in the crate and sinks into the floor (0.5 s). The shells go dark. Then three wake-ups, one each 1.4 s: (a) phone A's player plays a card (a thread to the doll's place); (b) phone B's screen shows a browser tab that rings a small bell (a thread); (c) the clock post ticks and its post horn sends a letter along a wire to the doll's place. At each one the function doll snaps in for 0.6 s. | TW; push 5% to the clock post at 32.0 | CAP 27.2: "At 2 seconds of CPU the function must stop."; CAP 29.4: "Three things could wake it again: a player's move, a browser tab, a clock in the database."; plates: "a move", "a browser tab", "each 10 s" | a fast run of the six sounds; a wind fall; a ping; a tick; a post horn |
+| 34.0 to 38.0 | Both phones in one frame: the same table, Madrid's card on it. Behind them the town is dark and the shells are dark. | to (0, 30, 8.4, (0, -1.6, 0.7), 30) by 34.6 | CAP 34.2: "On each screen it looked like one live table."; CAP 36.2: "Each step of that turn could break." | the organ's last bar, with no final chord |
 
-The paper lock, the baton and the outline doll are the picture of "fake": paper and string in a town of brass and stone.
-**Stills:** 5.0 (does the lock read as paper?), 12.5 (the outline doll, the baton, the frozen card), 20.5 (two gold drawers, three grey, and the pale reader), 23.5 (two fours of spades), 30.0 (the dark phone and the frozen bots).
-**Gate risks:** G3: the drawers behind the paper lock in key TD; the lock hangs left of the drawer column. G4: five "write n of 5" plates; they show one at a time, at the active drawer. G1: the flicker is a function of t.
-**Sources:** BF110 to BF118.
+The eight steps are the bot loop of the last Supabase build (`6dca797e6`, `adapter/bot_actions.ts`): lease, load, kernel drive, commit with the version, broadcast, wait.
+**Stills:** 2.5 (dark shells, no function doll), 7.0 (the frosted function doll and its plate), 13.0 (the token at the doll's neck, bead on stud 2), 20.0 (the kernel doll, Madrid's mini rack, four toy tables, the meter), 24.5 (two kites and the lit Madrid shell), 31.5 (the three wake-up threads), 36.0 (two equal phone screens).
+**Gate risks:** G4: eight stud words and eight captions: one caption at a time; a stud word is a plate on an object and stands under the CAP zone. G3: the kernel doll inside the open function doll: the top half goes up 1.6 and back 0.9, and key TF uses elevation 30 with the close key at 34. G3: the CPU meter is on the doll's back: the doll yaws 25 degrees from step 5 so that the tube faces the camera.
+**Music:** cue `TOWN_A` (section 12.4).
+**Sources:** BF180 to BF194, BF130, BF135, BF138.
 **Border out:** continuous to B16; rest key TW.
 
-### B16 What each screen saw (7:04, 30 s) - Opus, BP-H
+### B16 Where the turn broke (9:14, 34 s) - Opus, BP-H
 
-**The viewer must know at the end:** pushes had no order, so a screen showed a wrong table; the belief bots got an empty log; and one stored row could give two different bot moves.
+**The viewer must know at the end:** six parts of the bot's turn broke between July 2025 and September 2026; each break has a date; the screens showed something that was not true.
 
-**Stage changes:** the paper lock and the baton are gone.
-Three kites (M23, fake state) wait at the bell tower.
-Vienna's notebook (M15, at 0.5 scale) stands beside Vienna at the bots' table.
-Two small function dolls (green, 1.0 high) stand at (0.9, 2.6) and (1.9, 3.0) from 19 s: the left one has a trail of six used dice on the floor behind it ("warm"), the right one is clean ("fresh"); each holds a small Seoul (0.5).
-**Light:** town green with the flicker.
+**Stage changes:** the bead of the step rail jumps to the step that breaks, and that stud turns red.
+The token is gone: in beats 1 to 3 the paper baton (M21) and the paper padlock hang in its place, and the four old drawers show.
+Vienna's notebook (M15, at 0.5 scale) stands beside Vienna's shell.
+**Light:** town green; the key light flickers (section 4.6) for the whole scene.
+**Camera rule:** each beat starts with a 0.3 s move to its key and holds.
+
+**Beats.**
+
+| t | break (the step) | motion | camera | text | sound |
+|---|---|---|---|---|---|
+| 0.0 to 5.5 | 1. Nobody woke the bots (step 1) | No player moves. Phone B's browser tab dims (the tab sleeps); its bell is still. The clock post is absent (it rises in B17). The shells stand dark with Madrid's card half out of the rack. A wall clock on the bell tower runs 7 minutes in 2.5 s. At 4.0 phone A's player shakes the phone: a paper note "bump" flies to the function doll's place and the doll snaps in. | TW | TITLE: "Where the turn broke"; DATE: "July 2025 to June 2026"; CAP 0.5: "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still."; plates: "about 7 min", "a browser tab", "bump" | silence; a clock; a paper flap |
+| 5.5 to 11.0 | 2. The function died with the baton (step 2) | The function doll holds the paper baton and starts Madrid's turn. At 6.6 the doll fades to an outline (0.4 s): the service removed it. The baton hangs in the air, then drops on its peg; a sand timer beside it runs (150 s in 2.5 s; its plate counts to 150). A new function doll snaps in, reaches for the baton and bounces back two times. | to (10, 30, 6.2, (1.0, 0.8, 1.0), 34) by 5.8: the doll and the peg | DATE 5.5: "fixed 16 June 2026"; CAP 5.7: "Break 2: the service stopped the function after about 15 seconds."; CAP 8.4: "Its baton was a row. The row stayed for 150 seconds, and no bot played."; plates: "bot_locks", "150 s" | a breath of strings; sand; two soft bounces |
+| 11.0 to 17.0 | 3. An old row (steps 4 and 6) | Two function dolls: a small one (1.4 high) at (-0.9, 0.5) for a player's move and the large one for the bot. The large one saves a game: five row cards leave one after the other (0.5 s apart) to the five drawers. After card 2 the small doll reads all five drawers (five thin threads): drawers 1 and 2 have a gold edge (new), 3 to 5 a grey edge (old). Both dolls play. At the bots' table a second 4 of spades lands beside the first; both glow red. The paper padlock on its string tears in two. | to TD at 11.3; to TT at 14.8 | DATE 11: "July 2025 to 16 June 2026"; CAP 11.2: "Break 3: a game was saved in five separate writes."; CAP 13.8: "A second function read a half-saved game and played the move again."; sign at the cards: "the 4 of spades, two times"; plates: "write 2 of 5", "game_locks" | five drawer clicks; a paper tear; a wrong chord |
+| 17.0 to 23.0 | 4. What the seats saw (step 7) | Phone B close. Madrid's card flies to the screen's table; the write was done two times, so a second kite with the same picture arrives and the card flies again (a pale twin, 0.5 s later). Then three kites for three moves leave the tower; kite 2 sags; they land in the order 1, 3, 2. After kite 2 a card that left the table (the 8 of hearts) lies on the screen's table again, with a pale glow. | TP | DATE 17: "June 2026"; CAP 17.2: "Break 4: a push carried no number. One bot move showed two times."; CAP 20.0: "Pushes that arrived in another order left a card that was gone."; NUM1 20.6: "80 of 80", label "test runs with a phantom card"; sign: "a phantom card" | a bell two times; three bells; a wrong chord |
+| 23.0 to 29.0 | 5. The decision (step 5) | Left half (23.0 to 26.0): the function doll hands Vienna's notebook a log sheet; the sheet is blank and each page is empty. Vienna's shell plays the king of spades (a trump) on a six of hearts. Right half (26.0 to 29.0): two small function dolls (1.0 high) at (0.9, 2.6) and (1.9, 3.0). The left one has six used dice on the floor behind it ("warm"); the right one is clean ("fresh"). One row card splits to both. Each kernel doll shows the same mini rack; one plays the 7 of clubs, the other the jack of clubs. A red "≠" sign stands between the two cards. | to TT by 23.3; to (10, 30, 5.2, (1.4, 2.6, 0.7), 36) by 26.2 | DATE 23: "8 July 2026"; CAP 23.2: "Break 5: the bots got an empty log. They played blind."; NOTE 23.6: "St. Petersburg's move differed in about 3 of 10 positions"; DATE 26: "17 September 2026"; CAP 26.2: "One row, a warm function and a fresh one: two different moves."; plates: "the notebook: blank", "warm", "fresh", "the same row" | a page flutter; a dry card; two notes a tritone apart |
+| 29.0 to 34.0 | 6. A wake-up that never stopped (step 8) | The clock post rises in a paper form (a cream clock face) and ticks fast. At each tick its letter wakes a small function doll at a far table of four Miami shells at (-4.6, 3.6) (a toy table at scale 2.0); the doll looks at the row, finds no move, and its own touch moves the row's small "last touched" hand to now. A day counter over the table runs from 1 to 67 (2.5 s). A coin meter beside the clock post empties. | to (-18, 30, 6.4, (-3.6, 3.0, 0.7), 34) by 29.3 | DATE 29: "18 September 2026"; CAP 29.2: "Break 6: the clock woke one dead table of bots for 67 days."; CAP 31.6: "Each wake-up reset the timer that must stop it."; NUM2 31.0: "about 8,600", label "wake-ups a day"; plate: "93% of the month's free calls" | fast ticks; coins |
+
+"Fake" in this scene is what a screen showed against what was true: a frozen table that looked live, one move two times, a card that was gone, and a bot that looked like it reasoned.
+The dice trail of the warm doll is the picture of history in the instance; the 2025 code also chose which bot moved with an unseeded shuffle (BF185).
+**Stills:** 3.0 (dark shells, the sleeping tab, the 7 min plate), 8.5 (the outline doll, the baton on its peg, the timer), 15.5 (two gold drawers, three grey, two fours of spades), 21.5 (the phantom card and its sign), 24.5 (the blank notebook and the trump on a six), 28.0 (two different cards and the "≠"), 32.0 (the day counter at 67 and the empty coin meter).
+**Gate risks:** G4: six DATE changes; each DATE swap has a 0.3 s gap and the beat number is the first word of each caption. G3: phone B's screen is small: key TP frames the phone at 30% of the frame width. G1: the flicker and the fast clocks are functions of t.
+**Music:** cue `TOWN_B` (section 12.4): the tune loses its melody at each break.
+**Sources:** BF110 to BF123, BF185, BF186, BF195 to BF198.
+**Border out:** continuous to B17; rest key TW; the flicker stops at 34.0.
+
+### B17 Each break closed, then one server (9:48, 34 s) - Opus, BP-I
+
+**The viewer must know at the end:** each of the six breaks got a fix with a date; then one server program replaced the functions and the database service, and the kernel became the one thing that changes a game.
+
+**Stage changes:** the dial is brass; the token is back in its slot; the clock post is brass; the kites carry number flags.
+From 20.0 the town folds away and the machine stage of B18 rises (below).
+**Light:** town green, steady; from 20.0 to 22.0 the air goes to machine blue (the world colour and the rim light go from one entry to the other with `smer`).
 
 **Beats.**
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 10.0 | Three moves happen at the bots' table (three cards, 0.6 s apart). For each, a bell rings and a kite leaves the tower for phone B: kite 1, kite 2, kite 3. Kite 2's thread sags and it flies slow; the kites reach the phone in the order 1, 3, 2. The phone's screen applies each as it lands: after kite 2, a card that left the table (the 8 of hearts) lies on the screen's table again, with a pale glow. | to (22, 28, 6.0, (3.3, -1.9, 0.9), 36) by 1.0 | TITLE: "What each screen saw"; DATE: "June 2026"; CAP 0.6: "A push told each screen the new table. A push carried no number."; CAP 5.4: "Pushes can arrive in another order. The screen then shows a card that is gone."; NUM1 6.6: "80 of 80", label "test runs with a phantom card"; sign at the card: "a phantom card" | three bells; a wrong chord |
-| 10.0 to 19.0 | At the bots' table it is Vienna's turn. The function doll takes a sheet from the "game_logs" drawer: the sheet is blank. It gives the blank sheet to Vienna's notebook; the notebook's pages turn: each is empty. Vienna plays the king of spades (a trump) on a six of hearts. Madrid picks the cards up and its trump pile grows. | to TT by 11.0 | DATE 10: "8 July 2026"; CAP 10.2: "The belief bots need the game's log. The server gave them an empty one."; CAP 14.2: "They played blind, and gave their trumps away."; plates: "an empty log", "the notebook: blank" | a page flutter; a dry card |
-| 19.0 to 30.0 | The two small function dolls rise. One row card leaves the "games" drawer and splits into two equal copies (a gold thread to each doll, 0.6 s). Each doll's small Seoul shows its rack: the same five cards. The warm doll's Seoul plays the 7 of clubs; the fresh doll's Seoul plays the jack of clubs. The two played cards rise side by side and a red "≠" sign stands between them. At 26.0 a board with ten small lamps rises at (1.4, 2.0, 1.9): six red, four green. | to (10, 30, 5.2, (1.4, 2.6, 0.7), 36) by 20.0 | DATE 19: "17 September 2026"; CAP 19.2: "One stored row, two server instances."; CAP 22.6: "The same bot, the same cards, two different moves."; CAP 26.2: "A self-test was red for six of ten bots."; plates: "warm", "fresh", "the same row" | two notes a tritone apart |
+| 0.0 to 7.0 | Step 6 first. The five row cards of a save come out of the function doll tied in one bundle by a gold ribbon with the tag "41"; the bundle flies to the drum in one trip; the dial compares, all drawers shut at once, the dial turns to 42. A second bundle with the tag "41" arrives from the small function doll: a red flash; it goes back, loads the row again, and comes with "42"; the dial turns to 43. At 5.0 the paper baton burns to a brass token with a spring timer: the function doll fades to an outline and the token flies back to its slot by itself when the timer reaches 25. | TW to TD by 1.0 | TITLE: "Each break closed"; DATE: "16 June 2026"; CAP 0.6: "Fix for breaks 2 and 3: one version number, one write."; CAP 3.4: "A write with an old version is refused. That function loads the row and plays again."; CAP 5.2: "The baton becomes a token that returns by itself."; NUM1 3.8: "0", label "card faults in about 25,000 racing moves"; plates: "version", "25 s" | a ratchet for each turn; a low buzz; a spring |
+| 7.0 to 13.0 | Step 1 and step 7. The brass clock post ticks; at each tick its post horn sends a letter to the function doll's place and a bot plays (two ticks). A small brass hand "last move" on the clock's face moves only when the dial turns. Then three kites with flags 42, 43, 44 reach phone B in the order 42, 44, 43: the phone takes 42 and 44; kite 43 stops at the phone's edge, turns grey and drops. | to (-14, 30, 7.0, (-1.6, 1.4, 0.8), 32) by 7.4; to TP by 10.0 | DATE 7: "16 to 18 June 2026"; CAP 7.2: "Fix for break 1: a clock in the database wakes the bots each 10 seconds."; CAP 10.2: "Fix for break 4: each push carries the version. A screen drops an older one."; NUM2 11.4: "0%", label "wrong tables in the same test"; NOTE 8.6: "fix for break 6, 18 September: the clock reads the time of the last move" | ticks; a post horn; three bells; a paper drop |
+| 13.0 to 20.0 | Step 5. The log strip is now tied to the row card (one card, one trip); Vienna's notebook fills from it and Vienna's shell keeps its trump. Then the two small function dolls, warm and fresh, each with a kernel doll: one row card splits to both; both play the 7 of clubs; a gold "=" sign stands between the cards. A lamp board over them shows ten green lamps. | to TT by 13.3; to (10, 30, 5.2, (1.4, 2.6, 0.7), 36) by 16.2 | DATE 13: "8 July to 17 September 2026"; CAP 13.2: "Fix for break 5: the log travels with the row."; CAP 16.2: "The move's random numbers come from the row. Same row, same move."; NUM1 17.6: "3,520", label "test positions for each build"; plates: "warm", "fresh" | a page; a clean unison |
+| 20.0 to 27.0 | The whole trick goes. The air turns blue. Kong, the drum, the bell tower and the clock post fold flat into the floor one after the other (0.4 s apart, `sm`). The green function doll opens; the gold kernel doll hops out; the green doll turns into its paper twin and falls into a crate with the stencil "17 October 2026". One blue server doll (`kit.doll(13)`) rises at (-1.20, 0.80) and the kernel doll takes its place in front of it at (0.30, -0.20). The step rail shortens: studs 1 to 4 fold away and four studs stay: "TIMER", "KERNEL", "JOURNAL", "PUSH". | TW, then to (6, 28, 7.4, (0.4, -0.2, 0.7), 32) by 22.0 | DATE 20: "13 to 19 October 2026"; CAP 20.2: "October 2026: one server program replaces the functions and the database service."; CAP 23.6: "It stays awake. The game lives in its memory."; plates: "one small server", "the C kernel"; crate stencil: "bb7b0143" | a deep bell; four folds; a paper fall |
+| 27.0 to 34.0 | The bot's turn in the new server: the bead runs the four studs in 0.9 s, five times, faster each time. For each run: a small timer wheel on the server doll clicks, the kernel doll plays a card for a bot shell (the three shells stand at a brass table at (-3.20, -0.80), now lit and steady), the punch makes one hole in the tape, and one kite leaves. Two clocks stand side by side: a two-arc clock (M24) with a long grey arc "about 450 ms" and a gold sliver "about 0.2 ms". | to (8, 28, 6.4, (0.2, -0.4, 0.7), 34) by 27.4 | CAP 27.2: "A bot's turn is now four steps inside one program."; CAP 30.2: "The kernel is the one thing that changes a game. Each server, browser and phone runs the same kernel."; clock plate: "a move's server time: about 450 ms, then about 0.2 ms" | a fast, even run of clicks; a held chord |
 
-"Six of ten" is BF122 with the count of brains in that self-test (10; `ded8090b`, status A): WP0 confirms the 10 or the caption says "for six bots".
-The cards of the two Seouls are fixed in `story.py`.
-**Stills:** 7.5 (the phone's screen with the phantom card and its sign), 16.0 (the blank notebook and the trump on a six), 24.5 (two different cards with the sign between them).
-**Gate risks:** G3: phone B's screen is small; the key at 1.0 s frames the phone at 30% of the frame width. G4: the "≠" sign against the DATE zone; it stands at z 1.2, low in the frame.
-**Sources:** BF119 to BF123.
-**Border out:** continuous to B17; rest key TW; the flicker stops at 30.0.
+The first three beats are fixes inside the trick; the last two beats replace the trick.
+The picture leaves out one stop: from 14 to 18 October 2026 the C server ran on Lambda with DynamoDB (BF202).
+**Stills:** 4.0 (the bundle, its tag and the dial), 12.0 (the grey kite at the phone's edge), 18.0 (two equal cards and the "="), 24.5 (the folded town, the paper function doll over the crate, the blue server doll), 31.0 (four studs, the kernel doll, the tape and the two-arc clock).
+**Gate risks:** G3: the fold of the town must leave the phones in frame as the fixed points of the picture. G4: NUM1 changes its text at 17.6; NUM2 leaves at 13.0. G2: the air change is a function of t.
+**Music:** cue `TOWN_C` to 20.0, then cue `MACHINE` (section 12.4).
+**Sources:** BF130 to BF140, BF199 to BF205.
+**Border out:** continuous to B18; rest key (6, 28, 7.4, (0.4, -0.2, 0.7), 32).
 
-### B17 One number, one kernel (7:34, 34 s) - Opus, BP-I
+### B18 The proof (10:22, 26 s) - Opus, BP-I
 
-**The viewer must know at the end:** a version number with one write made the game row safe; each push carries the version; the whole table moved into one C kernel that each device runs; a bot move is a function of the stored row.
-
-**Stage changes:** the dial shows on the drum; the clock post rises at 9 s; the kites are in the real state (number flags).
-The gold kernel doll (`kit.seed()`, 0.5 high) is inside the function doll; two more stand inside the phones (as in I01).
-**Light:** town green, steady; from 17.0 to 19.0 the air goes to machine blue (the world colour and the rim light go from one entry to the other with `smer`).
-
-**Beats.**
-
-| t | motion | camera | text | sound |
-|---|---|---|---|---|
-| 0.0 to 9.0 | The dial rises on the drum and shows 41 (0.5 s, `outb`). The five row cards of a save come out of the function doll tied in one bundle by a gold ribbon with a tag "41"; the bundle flies to the drum in one trip; the dial compares (a glint), all five drawers shut at once, the dial turns to 42. A second bundle with the tag "41" arrives: the dial shows 42, a red flash, the bundle goes back, takes the tag "42", comes again; the dial turns to 43. | TW to TD by 1.0 | TITLE: "One number, one kernel"; DATE: "16 June 2026"; CAP 0.6: "The game row gets a version number."; CAP 3.6: "All tables go in one write, and only if the version is still 41."; NUM1 6.2: "0", label "card faults in about 25,000 racing moves"; plates: "version", "one write" | a ratchet for each turn; a low buzz for the refusal |
-| 9.0 to 17.0 | The clock post rises and ticks; at each tick a bot at the table plays (two ticks). Three kites leave with flags 42, 43, 44 and reach phone B in the order 42, 44, 43. The phone takes 42 and 44; kite 43 stops at the phone's edge, turns grey and drops. The screen's table is right. | to (22, 28, 6.0, (3.3, -1.9, 0.9), 36) by 10.0 | DATE 9: "18 June 2026"; CAP 9.2: "A clock in the database now wakes the bots."; CAP 11.8: "Each push carries the version. A screen drops a push that is older than its state."; NUM2 13.4: "0%", label "wrong tables in the same test" | ticks; three bells; a paper drop |
-| 17.0 to 26.0 | The air turns blue. The function doll opens: the gold kernel doll stands on its stage. The town's paper rule sheets (a stack beside the function doll, "rules in TypeScript") fall into a crate. Both phones open their backs for 1.5 s: the same gold doll in each. A late move card arrives from phone A with a tag "round 6" while the table's sign says "round 7": the kernel doll does not take it; the card bounces back to the phone and the phone's own table puts the card back in the hand. | to TW by 18.0; push 8% to the function doll | DATE 17: "17 September 2026"; CAP 17.2: "The whole table moves into one C kernel."; CAP 20.4: "The server, the browser and the phone run the same kernel."; CAP 23.4: "A move that was made for an earlier round is refused."; plates: "the C kernel" at each gold doll | a deep bell; a soft bounce |
-| 26.0 to 34.0 | The two small function dolls of B16 rise again, each now with a gold kernel doll. One row card splits to both. Both small Seouls play the same card, the 7 of clubs; the two cards rise side by side with a gold "=" sign. The lamp board shows ten green lamps. | to (10, 30, 5.2, (1.4, 2.6, 0.7), 36) by 27.0 | CAP 26.2: "A bot move is now a function of the stored row. Same row, same move."; NUM1 29: "3,520", label "test positions for each build"; plates: "warm", "fresh" | a clean unison |
-
-**Stills:** 4.5 (the bundle, the tag and the dial), 14.0 (the grey kite at the phone's edge), 21.0 (three gold dolls: server, phone A, phone B), 30.0 (two equal cards and the "=" sign).
-**Gate risks:** G3: the gold doll inside the open function doll is hidden by the doll's lower rim at elevation 36; the top half goes up 1.6 and back 0.9 (rule 5 of section 4.3 of `../STORYBOARD.md`) and the push-in key uses elevation 38. G4: NUM1 changes its text at 29; NUM2 leaves at 17.
-**Sources:** BF130 to BF140.
-The kernel refuses the late move with `TABLE_STALE_ROUND` (BF137); "puts the card back" is the optimistic revert of `docs/ARCHITECTURE_AS_A_PATTERN.md` 283-289.
-**Border out:** dip to black.
-
-### B18 The proof (8:08, 30 s) - Opus, BP-I
-
-**The viewer must know at the end:** the server writes each move on a tape and survives a kill; a replay gives the same board; the bot's notebook lives in the game's row; the seven accounts of each city have fixed ids; each claim has a test with a number.
+**The viewer must know at the end:** the server writes each move on a tape and survives a kill; a replay gives the same board; the bot's notebook lives in the game's row; each claim has a test with a number.
 
 **Stage.**
 
@@ -1393,13 +1902,12 @@ The kernel refuses the late move with `TABLE_STALE_ROUND` (BF137); "puts the car
 | the server doll | `kit.doll(13)` (blue), closed | (-1.20, 0.80) | 2.40 | plate "one small server" |
 | the kernel doll | `kit.seed()` scaled 1.6 | (0.30, -0.20) | 0.80 | in front, in the open |
 | the tape and the punch | `kit.machine("tape")`, `kit.machine("punch")` | the punch at (1.20, -0.60, 0.5); the tape runs to +x and winds on a reel at (4.2, -0.6) | as the kit, at stage scale 2.2 | plate "the journal" |
-| the game table | `kit.machine("shelf")` with one brass table | (-3.20, -0.80) | at stage scale 2.2 | plate "a game in RAM" |
+| the game table | `kit.machine("shelf")` with one brass table and three lit bot shells | (-3.20, -0.80) | at stage scale 2.2 | plate "a game in RAM" |
 | the game drawer | `rows.Drawer("games")` with two sections | (3.00, 1.60, 0.9) in a small drum (`town.Drum` at 60%) | - | section plates "the board", "bot memory" |
 | the notebook | `notebook.Notebook(4)` with the cover plate "1,024 bytes" | (0.40, 1.20, 0.75) | - | Vienna's, at full size |
-| the twin notebook | a second `Notebook` | (1.30, 1.20, 0.75) | - | hidden until 16 s |
+| the twin notebook | a second `Notebook` | (1.30, 1.20, 0.75) | - | hidden until 13 s |
 | the comb | a brass comb 0.70 wide with 20 teeth | above the two notebooks | - | - |
-| the accounts rack | `rows.Accounts()` (M22) | (-3.60, 1.60, 0.5) | 1.30 wide | hidden until 22 s; with the scroll "bots.c" |
-| a second small drum | `town.Drum` at 40% | (-2.20, 2.40) | - | "a new database"; hidden until 25 s |
+| the accounts rack | `rows.Accounts()` (M22) | (-3.60, 1.60, 0.5) | 1.30 wide | hidden until 20 s; with the scroll "bots.c" |
 | the hammer | a wooden mallet 0.5 long | above the server doll | - | "kill" |
 
 **Light:** machine blue, steady.
@@ -1408,19 +1916,20 @@ The kernel refuses the late move with `TABLE_STALE_ROUND` (BF137); "puts the car
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
-| 0.0 to 8.0 | From black. Moves arrive (cards from stage left, one each 0.5 s); for each, the punch makes one hole and the server doll's stud blinks ("acknowledged"). At 3.0 the mallet strikes the server doll: it fades to an outline (0.3 s) and the brass game table fades with it. At 4.2 a new server doll snaps in. The tape runs back through the kernel doll's hands at speed (1.5 s); the game table comes back, card for card. | (6, 28, 7.4, (0.4, -0.2, 0.7), 32) | TITLE: "The proof"; DATE: "19 October 2026"; CAP 0.6: "The server writes each move on a tape: the journal."; CAP 3.4: "The test kills the server. The tape runs again through the kernel."; CAP 6.0: "Each move that got an answer is there."; NOTE 6.2: "By default the tape is not forced to disk at each move." | punch clicks; a mallet; a fast tape run |
-| 8.0 to 14.0 | A finished game's tape winds into a small reel (a replay code); the reel rolls to a second kernel doll (a copy at (2.2, -1.4)), which sets up a second brass table. The two tables stand side by side; a gold thread joins each pair of equal cards (8 threads, a wave). | to (14, 28, 6.0, (1.6, -0.9, 0.6), 34) | DATE 8: "17 October 2026"; CAP 8.2: "A replay code rebuilds the board that the game ended on."; NUM1 9.6: "0 of 10,000", label "games differ"; NOTE 9.8: "before the fix: 196 of 9,988" | a reel; a chime |
-| 14.0 to 22.0 | The notebook: three records are added (three pins, 0.3 s apart) while three holes are punched. It closes and slides into the drawer's section "bot memory"; the drawer shuts. The game table fades to an outline ("dropped from RAM"). A move arrives: the drawer opens, the table and the notebook come back. At the same time the twin notebook is rebuilt from the whole tape (pages fill in a blur, 1.0 s). The comb passes over both notebooks (0.8 s); each tooth glints. | to (2, 30, 5.4, (0.9, 1.0, 0.8), 36) | DATE 14: "31 October 2026"; CAP 14.2: "A bot's notebook is 1,024 bytes. It is built from the log, record by record."; CAP 17.4: "It is stored in the game's row. After a reload the bot knows the same things."; NUM2 19.2: "0", label "differences in 50,438 moves and 41,586 rows"; NOTE 19.4: "with a reload at each 7th step"; sign at the comb: "byte for byte" | pins; a drawer; a comb glide |
-| 22.0 to 30.0 | The accounts rack rises. Seven small Moscow dolls stand on its drawers, each with a brass tag. The scroll "bots.c" unrolls over the rack. The second small drum rises; seven copies of the tagged dolls hop from the scroll into it (0.15 s apart). A plain doll with a phone brings a name card "%Moscow 8" to the rack; the card bounces back. | to (-14, 28, 5.6, (-3.2, 1.7, 0.7), 36) | DATE 22: "29 October 2026"; CAP 22.2: "Each city has seven accounts. Their ids are data in the code."; CAP 25.2: "So each database holds the same seven. A name with % belongs to a bot."; drawer 1 front: "id 2c58c4a2-a254-...", "name %Moscow 1", "bot fusion", "rating 1,000"; CAP 27.8: "Consistent by construction: each answer is a function of the stored row." | seven small knocks; a soft bounce; a final chord |
+| 0.0 to 7.0 | Bot moves arrive (the kernel doll plays a card for a shell each 0.5 s); for each, the punch makes one hole and the server doll's stud blinks ("acknowledged"). At 2.6 the mallet strikes the server doll: it fades to an outline (0.3 s) and the brass game table fades with it. At 3.8 a new server doll snaps in. The tape runs back through the kernel doll's hands at speed (1.5 s); the game table comes back, card for card. | (6, 28, 7.4, (0.4, -0.2, 0.7), 32) | TITLE: "The proof"; DATE: "19 October 2026"; CAP 0.6: "The server writes each move on a tape: the journal."; CAP 3.0: "The test kills the server. The tape runs again through the kernel."; CAP 5.4: "Each move that got an answer is there."; NOTE 5.6: "By default the tape is not forced to disk at each move." | punch clicks; a mallet; a fast tape run |
+| 7.0 to 12.0 | A finished game's tape winds into a small reel (a replay code); the reel rolls to a second kernel doll (a copy at (2.2, -1.4)), which sets up a second brass table. The two tables stand side by side; a gold thread joins each pair of equal cards (8 threads, a wave). | to (14, 28, 6.0, (1.6, -0.9, 0.6), 34) | DATE 7: "17 October 2026"; CAP 7.2: "A replay code rebuilds the board that the game ended on."; NUM1 8.4: "0 of 10,000", label "games differ"; NOTE 8.6: "before the fix: 196 of 9,988" | a reel; a chime |
+| 12.0 to 20.0 | The notebook: three records are added (three pins, 0.3 s apart) while three holes are punched. It closes and slides into the drawer's section "bot memory"; the drawer shuts. The game table fades to an outline ("dropped from RAM"). A bot's turn arrives: the drawer opens, the table and the notebook come back. At the same time the twin notebook is rebuilt from the whole tape (pages fill in a blur, 1.0 s). The comb passes over both notebooks (0.8 s); each tooth glints. | to (2, 30, 5.4, (0.9, 1.0, 0.8), 36) | DATE 12: "31 October 2026"; CAP 12.2: "A bot's notebook is 1,024 bytes. It is built from the log, record by record."; CAP 15.4: "It is stored in the game's row. After a reload the bot knows the same things."; NUM2 17.2: "0", label "differences in 50,438 moves and 41,586 rows"; NOTE 17.4: "with a reload at each 7th step"; sign at the comb: "byte for byte" | pins; a drawer; a comb glide |
+| 20.0 to 26.0 | The accounts rack rises. Seven small Moscow dolls stand on its drawers, each with a brass tag. The scroll "bots.c" unrolls over the rack. A plain doll with a phone brings a name card "%Moscow 8" to the rack; the card bounces back. | to (-14, 28, 5.6, (-3.2, 1.7, 0.7), 36) | DATE 20: "29 October 2026"; CAP 20.2: "Each city has seven accounts. Their ids are data in the code."; drawer 1 front: "id 2c58c4a2-a254-...", "name %Moscow 1", "bot fusion", "rating 1,000"; CAP 23.2: "Consistent by construction: each answer comes from the stored row." | seven small knocks; a soft bounce; a final chord |
 
-The accounts are one prop in this act, as the dispatcher asked.
-The claim in plain words: the bots and the game agree across servers, reloads and databases because the ids are fixed data and each result is computed from the row and the log; a test proves each part.
-**Stills:** 3.6 (the outline server and the tape), 11.0 (two equal tables with threads), 18.5 (two notebooks under the comb), 24.5 (seven tagged dolls and the scroll), 28.5 (the last caption with the whole stage calm).
-**Gate risks:** G4: three DATE changes and two NOTE lines; each DATE swap has a 0.3 s gap. The drawer 1 text is small: the key at 22 s frames the rack at 35% of the frame width. G3: the kernel doll hides the punch at azimuth 6; the punch stands 0.9 to its right.
+The seven accounts are one small prop in this act.
+The claim in plain words: the bots and the game agree across servers and reloads because the ids are fixed data and each result is computed from the row and the log; a test proves each part.
+**Stills:** 3.2 (the outline server and the tape), 9.5 (two equal tables with threads), 16.5 (two notebooks under the comb), 22.5 (seven tagged dolls and the scroll), 25.0 (the last caption with the whole stage calm).
+**Gate risks:** G4: three DATE changes and two NOTE lines; each DATE swap has a 0.3 s gap. The drawer 1 text is small: the key at 20 s frames the rack at 35% of the frame width. G3: the kernel doll hides the punch at azimuth 6; the punch stands 0.9 to its right.
+**Music:** cue `MACHINE` (section 12.4), with the full ending chord at 24.0.
 **Sources:** BF141 to BF153.
 **Border out:** dip to black.
 
-### B19 Smaller and faster (8:38, 44 s) - Opus, BP-J
+### B19 Smaller and faster (10:48, 44 s) - Opus, BP-J
 
 **The viewer must know at the end:** from June to December 2026 the bots lost memory, bytes and time, and each step has a commit and a number.
 
@@ -1458,7 +1967,7 @@ Warning: the µs and ms numbers come from different machines and builds; each on
 **Sources:** BF160 to BF172.
 **Border out:** dip to black.
 
-### B20 The ladder again (9:22, 18 s) - Sonnet, BP-B
+### B20 The ladder again (11:32, 18 s) - Sonnet, BP-B
 
 **The viewer must know at the end:** the eight dolls are the ladder of the start, and now each prop has a meaning.
 
@@ -1483,6 +1992,8 @@ Seoul and Madrid stay closed: blackpowder is a new design and no copy of robusta
 
 ### 8.1 `B/tools/fusion_facts/` (the replayed decision of B11)
 
+This is the one tool of the film; Alex decided that B01 gets no new measurement (section 15.1).
+
 The model is `L/tools/imsg_facts/` (`run.sh`, one C file, the kernel linked at a named commit).
 
 1. Build the native kernel of `foolish/c` at commit `9883e25e` with the flags of `make build/cnitro_eval`.
@@ -1499,12 +2010,6 @@ The model is `L/tools/imsg_facts/` (`run.sh`, one C file, the kernel linked at a
 The existing test hook `FU_TRACE=1` prints counts only (68 races, 23 overrules at bar 0; `C/FUSION.md` 228), so the tool needs step 3.
 The tool writes its output in `B/` only.
 
-### 8.2 `B/tools/ladder_facts/` (optional, open question Q1)
-
-Run `cnitro_eval` for each rung against the rung below it, same deal, 4 seats, 2,016 pairs, seeds from 9000001.
-This gives B01 one paired number for each step of the road.
-It is a local job of about one hour on one core for the top rungs.
-
 ## 9. Kit plan
 
 ### 9.1 Code layout
@@ -1512,7 +2017,7 @@ It is a local job of about one hour on one core for the top rungs.
 ```
 movie3d/bots/                  a copy of movie3d/long/ (step 1 of the quick start in ../README.md)
     story.py                   times, text, plates, camera keys, MUST_SEE, the fixed tables (TABLE_B07 ...)
-    facts.py                   BF01 to BF173
+    facts.py                   BF01 to BF241
     game_b11.py                the real decision (from tools/fusion_facts)
     kit/                       the long cut's kit, plus:
         citydolls.py           M1 to M8, M10; CityDoll, make(i), handover(i), the motions of section 4.3
@@ -1522,15 +2027,19 @@ movie3d/bots/                  a copy of movie3d/long/ (step 1 of the quick star
         solver.py              M18
         fusion.py              M14, M16, M17; stage(kit), FusionStage.race
         transformer.py         M19
-        shelf.py               M20
+        shelf.py               M20; stage(kit, id) for the trial stage
+        oracle.py              M26
+        turn.py                M25
         fake.py                M21, M23; stage(kit) for the town stage
         rows.py                M22
         timeline.py            M24
     scenes/
         b01_road.py  b02_dice.py  b03_worlds.py  b04_notebook.py  b05_cheap.py  b06_exact.py
         b07_races.py  b08_twins.py  b09_coin.py  b10_stick.py  b11_real.py  b12_measured.py
-        b13_transformer.py  b14_left.py
-        b15_looked.py  b16_screens.py  b17_number.py  b18_proof.py
+        b12a_oracle.py  b13_transformer.py
+        b14a_onecard.py  b14b_hacker.py  b14c_champion.py  b14d_neat.py  b14e_console.py  b14f_gpt.py  b14g_dynamite.py
+        b14h_fulminate.py  b14i_semtex.py  b14j_torpex.py  b14k_novichok.py  b14l_distilled.py  b14m_max.py  b14n_last.py
+        b15_nobody.py  b16_broke.py  b17_closed.py  b18_proof.py
         b19_smaller.py  b20_ladder.py
     tools/fusion_facts/        section 8.1
 ```
@@ -1553,7 +2062,7 @@ movie3d/bots/                  a copy of movie3d/long/ (step 1 of the quick star
 | `kit/cam.py`, `ease.py`, `state.py`, `actor.py`, `mesh.py`, `zones.py`, `rng.py`, `boot.py`, `paths.py`, `join.py` | as they are | none |
 | `kit/cloud.py`, `organ.py`, `facade.py`, `finale.py`, `room.py` | unused | none |
 | `hud.py`, `hudplan.py` | lettering | add the plate kinds "board plate", "drawer text", "km post", "stencil" |
-| `score.py`, `check_sound.py` | music | section 12 |
+| `score.py`, `score_inst.py`, `score_loud.py`, `check_sound.py` | music | section 12: the eight city phrases, the cues, the new event sounds |
 | `fast/`, `render.sh`, `grade.sh` | as they are | the dips to black of this film's borders |
 | `../make_textures.sh`, `../textures.html` | doll paint | 8 city pairs, the reader doll, the teacher, the small plain dolls |
 
@@ -1561,9 +2070,9 @@ movie3d/bots/                  a copy of movie3d/long/ (step 1 of the quick star
 
 | size | props |
 |---|---|
-| large | the eight city dolls with plinths and landmarks (`citydolls.py`); the fusion stage (`fusion.py`); the transformer (`transformer.py`) |
-| medium | the toy world table with marbles (`worlds.py`); the notebook; the wire tree; the difference rail and the stick; the town stage's fake parts; the accounts rack; the time rail; the six retired toys |
-| small | the road and posts; the card rack; the stands; the place ruler; the dice cup; the rulebook; the noise top; the pin; the coin and the scale; the double clock; the crate; the paper lock; the kite; the size block; the two-arc clock; the result board |
+| large | the eight city dolls with plinths and landmarks (`citydolls.py`); the fusion stage (`fusion.py`); the transformer (`transformer.py`); the Oracle with its balcony (`oracle.py`) |
+| medium | the toy world table with marbles (`worlds.py`); the notebook; the wire tree; the difference rail and the stick; the town stage's fake parts; the accounts rack; the time rail; the toys of the bots with no city; the step rail and the bot shells (`turn.py`) |
+| small | the road and posts; the card rack; the stands; the place ruler; the dice cup; the rulebook; the noise top; the pin; the coin and the scale; the double clock; the crate; the paper lock; the paper baton; the lease token; the kernel crate; the CPU meter; the post horn; the result bars; the kite; the size block; the two-arc clock; the result board |
 
 ## 10. Work packages
 
@@ -1574,45 +2083,204 @@ Each package commits only its own files.
 
 | order | package | model | files to create | work | needs |
 |---|---|---|---|---|---|
-| 1 | WP0 | Opus | `B/story.py` (the rows of B01 to B20, the fixed tables), `B/facts.py` (BF01 to BF173), `B/tools/fusion_facts/`, `B/game_b11.py` | Copy `L` to `B`. Read each "A" fact again at its source and set it to "V" or correct it. Check each caption against the timing rule. Run the tool of 8.1. | the Mac, the kernel build |
+| 1 | WP0 | Opus | `B/story.py` (the rows of the 34 scenes, the fixed tables), `B/facts.py` (BF01 to BF241), `B/tools/fusion_facts/`, `B/game_b11.py` | Copy `L` to `B`. Read each "A" fact again at its source and set it to "V" or correct it. Check each caption against the timing rule. Run the tool of 8.1. | the Mac, the kernel build |
 | 2 | BP-A | Opus | `kit/citydolls.py`, `kit/road.py`, `kit/worlds.py`, the textures, gate G9, the `AIRS` of `kit/world.py` | Build M1 to M13. Give Alex one still of each doll from the front and from three quarters before any scene starts. | WP0's rows |
 | 3 | BP-B | Opus | `scenes/b01_road.py`, `scenes/b20_ladder.py` | The road, the two rides, the strength table. | BP-A |
 | 3 | BP-C | Sonnet, Opus | `scenes/b02_dice.py`, `scenes/b03_worlds.py` | Dice, rulebook, many worlds, the stall. | BP-A |
 | 3 | BP-D | Opus | `kit/notebook.py`, `kit/solver.py`, `scenes/b04_notebook.py`, `scenes/b05_cheap.py`, `scenes/b06_exact.py` | M15, M18 and three scenes. | BP-A |
 | 3 | BP-E | Opus | `kit/fusion.py` (stage, tracks, tops, coin, scale), `scenes/b07_races.py`, `scenes/b08_twins.py`, `scenes/b09_coin.py` | M14, M16 and the first half of the fusion act. | BP-A |
 | 4 | BP-F | Opus | `kit/fusion.py` (pin, rail, stick: sent to BP-E as a patch), `scenes/b10_stick.py`, `scenes/b11_real.py`, `scenes/b12_measured.py` | M17 and the second half of the fusion act. | BP-E's stage; WP0's tool for B11 |
-| 3 | BP-G | Opus, Sonnet | `kit/transformer.py`, `kit/shelf.py`, `scenes/b13_transformer.py`, `scenes/b14_left.py` | M19, M20 and two scenes. | BP-A (the plain doll textures) |
-| 3 | BP-H | Opus | `kit/fake.py`, `scenes/b15_looked.py`, `scenes/b16_screens.py` | M21, M23, the town stage and the two "fake" scenes. | BP-A; `kit/notebook.py` from BP-D |
-| 4 | BP-I | Opus | `kit/rows.py`, `scenes/b17_number.py`, `scenes/b18_proof.py` | M22 and the two "real" scenes. | BP-H's stage |
+| 3 | BP-G | Opus | `kit/transformer.py`, `kit/shelf.py` (the crate, the trial doll, the trial stage), `scenes/b13_transformer.py` | M19, the base of M20, the trial stage and B13. | BP-A (the plain doll textures) |
+| 4 | BP-G1 | Sonnet | `kit/shelf.py` (M20a to M20f: sent to BP-G as patches), `scenes/b14a_*.py` to `scenes/b14f_*.py` | Six trial scenes: one-card, hacker, champion, NEAT, console, GPT. | BP-G's stage |
+| 4 | BP-G2 | Sonnet | `kit/shelf.py` (M20g to M20n: patches), `scenes/b14g_*.py` to `scenes/b14n_*.py` | Eight trial scenes: dynamite, fulminate, semtex, torpex, novichok, distilled, Cordite Max, the last three. | BP-G's stage; `kit/solver.py` from BP-D |
+| 4 | BP-O | Opus | `kit/oracle.py`, `scenes/b12a_oracle.py` | M26 and the Oracle scene. | BP-A; `kit/fusion.py` from BP-E (the tiny tracks); `kit/turn.py` from BP-H (the crate) |
+| 3 | BP-H | Opus | `kit/fake.py`, `kit/turn.py`, `scenes/b15_nobody.py`, `scenes/b16_broke.py` | M21, M23, M25, the town stage, the step rail, the bot's turn and its six breaks. | BP-A; `kit/notebook.py` from BP-D |
+| 4 | BP-I | Opus | `kit/rows.py`, `scenes/b17_closed.py`, `scenes/b18_proof.py` | M22, the fixes, the fold of the town and the proof. | BP-H's stage and `kit/turn.py` |
 | 3 | BP-J | Opus | `kit/timeline.py`, `scenes/b19_smaller.py` | M24 and the time rail. | BP-A; `kit/solver.py` from BP-D |
-| 3 | BP-S | Sonnet | `score.py` rows for B01 to B20 | Motifs and mechanism sounds; `check_sound.py` green. | `story.py` |
+| 3 | BP-S | Sonnet | `score.py` (the phrases of 12.3, the cues of 12.4, the `LEV` rows), `score_inst.py` (the new event sounds) | The music and the sounds; `check_sound.py` passes. Check bar 1 of `WAW` against a public-domain score. | `story.py` |
 | 5 | BP-X | Opus | no new files | Integrator: each gate on each scene, each border, the audit "nothing unexplained on screen", the rough cut with `fast/race.sh`. | all |
 | 6 | BP-R | Haiku | no new files | Render runner: `./render.sh WORKDIR --preset fast`, then `./grade.sh`. | Alex's yes after the rough cut |
 
-BP-E owns `kit/fusion.py`, and BP-H owns `kit/fake.py`; a later package sends a patch to the owner.
+BP-E owns `kit/fusion.py`, BP-G owns `kit/shelf.py`, and BP-H owns `kit/fake.py` and `kit/turn.py`; a later package sends a patch to the owner.
 
 ## 11. Gates
 
 | gate | extension |
 |---|---|
 | G1 | as it is; each marble, top, tile, kite and paper sheet has a closed-form path of t |
-| G2 | add the `citydolls.handover` border (B04 to B07) and the continuous borders B07 to B11, B13 to B14, B15 to B17 |
+| G2 | add the `citydolls.handover` border (B04 to B07), the continuous borders B07 to B11, B13 to B14a and B15 to B18, and the matched-frame cuts between the trial scenes (each starts and ends on key KW) |
 | G3 | the stills and risks of each scene give the MUST_SEE list of `story.py` |
 | G4 | add the new plate kinds to the text boxes |
 | G5 | read `B/facts.py`; refuse a T fact without a tool value; refuse a fact with status "A" in the final render; a table printed with "example" needs a D fact |
-| G6 | as it is; the named draws are `B02.die`, `B03.setA`, `B03.setB`, `B04.world.N`, `B07.world.N`, `B08.world.N`, `B09.runA`, `B09.runB`, `B10.world.N`, `B13.attention`, `B13.paper`, `B14` |
-| G7 | house style: add the word list of section 4.7; refuse "robot", "cab" and "taxi" in each text and each object name |
-| G9 (new) | a `CityDoll` root has the two lathe halves, add-ons from its model sheet and nothing else: the gate reads the allowed child names from `citydolls.SHEETS` and refuses any other mesh, each light and each armature under a doll |
+| G6 | as it is; the named draws are `B02.die`, `B03.setA`, `B03.setB`, `B04.world.N`, `B07.world.N`, `B08.world.N`, `B09.runA`, `B09.runB`, `B10.world.N`, `B13.paper`, `B14a.card`; the thread pattern of B13, the NEAT steps and the dart groups are fixed tables with no draw |
+| G7 | house style: add the word list of section 4.7; refuse "robot", "cab" and "taxi" in each text and each object name; refuse quoted model text and song lyrics |
+| G9 (new) | a `CityDoll` root has the two lathe halves, add-ons from its model sheet and nothing else: the gate reads the allowed child names from `citydolls.SHEETS` and refuses any other mesh, each light and each armature under a doll; the same rule holds for the Oracle doll, the trial dolls and the bot shells |
 
-## 12. Sound
+## 12. Music and sound
 
-- The base is the folk tune of the long cut in B01 and B20; B15 plays it in a minor key.
-- Each doll has a motif of 3 to 4 s that `score.py` makes; the model sheets give the mood.
-- Mozart (died 1791) and Chopin (died 1849) are in the public domain: `score.py` plays the named bars.
-- For the other six cities the film shows the song's name on a plate and plays an original motif in the mood of the model sheet.
-  Warning: a recording or a melody of Kygo, Robin S, LE SSERAFIM or Celia Cruz needs a licence; Prokofiev (died 1953) and the Soviet anthem (Alexandrov, died 1946) are still protected in some countries. See open question Q4.
-- One sound for each mechanism: dice, pencil tick, marble roll, horse gallop, bead click, stamp, rail click, top spin, coin, pin tap, tile click, sliding rule, paper tear, drawer, kite flutter, ratchet (the dial), punch, mallet, comb, paper fall.
-- The fake scenes (B15, B16) use paper and wind sounds; the real scenes (B17, B18) use brass and wood.
+The film uses the score tool of the long cut: `L/score.py`, `L/score_inst.py`, `L/score_loud.py` and `L/check_sound.py`.
+The tool makes each sound from numbers; it plays no recording.
+The copy in `B` gets the cues of this section.
+
+### 12.1 How the tool works
+
+- A phrase is a list of `(midi, beats)` pairs; `None` is a rest; a bar has 4 beats; a phrase of 8 bars has 32 beats.
+- A chord list has one chord name for each bar; `CH` gives the three notes of a chord and `ROOT` gives its bass note.
+  The chords of this film are in the tool: "Am", "E", "Dm", "C", "G", "F".
+- `PHRASES[name] = (melody, chords)` holds a phrase; `group(cv, a, b, knots, key, plan, scenes, cadence)` plays a plan of phrases from film time a to b at the tempo of `knots`, moved up by `key` half steps.
+- `LEV[scene]` gives the gain of each voice in a scene.
+  The voices are: `box` (a music box), `str` (a plucked string), `trem` and `third` (string colours), `oct` (a high string), `lead` (an accordion reed), `organ` (a barrel organ), `chord` and `strum` (the off-beat), `bass`, `kick`, `clap`, `tamb`, `four` (a kick on each beat), `choir` (a wordless choir).
+- A sound for an event is a row in the scene's `sounds` list of `story.py`; `fx()` in `score.py` makes it.
+- The melody rests under a dense run of event sounds (`lull_of`).
+- `python3 check_sound.py OUT.wav` checks the loudness of each scene and the true peak; it must pass.
+
+### 12.2 Rights
+
+| piece | status | what the film does | how sure |
+|---|---|---|---|
+| Korobeiniki (the folk tune of the long cut) | public domain | plays it as the long cut does | sure |
+| Mozart, Requiem, "Lacrimosa" (1791) | public domain | an original motif in its spirit now; BP-S may replace it with the written bars 1 to 8 from a public-domain score | sure of the status |
+| Chopin, Fantaisie-Impromptu, Op. 66 (published 1855) | public domain | bar 1 of the motif is the written opening run, from the writer's memory; the other bars are original | sure of the status; about 70% sure of the notes of bar 1: BP-S checks them against a public-domain score |
+| Prokofiev, "Dance of the Knights" (1935; he died in 1953) | protected in the United States until about 2031, and in some other countries | an original motif; the plate names the piece | about 80% sure |
+| the National Anthem of the Soviet Union (Alexandrov, 1944) | Alex treats it as protected | an original motif; the plate names the piece | the status differs by country; the writer is not sure |
+| Kygo, "Stole the Show"; Robin S, "Show Me Love"; LE SSERAFIM, "Eve, Psyche & The Bluebeard's wife"; Celia Cruz, "La Vida Es un Carnaval" | protected | an original motif for each; the plate names the song | sure |
+
+Each original motif is new: it uses the mood, the tempo and the kind of voices of the named song, and it copies no melody, no bass line and no words.
+The plate text is "Miami's song: Kygo, Stole the Show" and so on (the names are in `C/src/bots.c`); the film quotes no lyrics.
+
+### 12.3 The eight city motifs
+
+Paste each block into `B/score.py` after the line `PHRASES = {...}`.
+`T = 1 / 3` is one third of a beat.
+Each melody sums to 32 beats; add `assert sum(d for _, d in X) == 32` for each (use `abs(... - 32) < 1e-9` for `VIE`).
+
+```python
+T = 1 / 3
+
+# Miami (random). Inspired by: Kygo, "Stole the Show". C major, 100 bpm, key 0.
+MIA = [(None, .5), (76, .5), (79, .5), (81, 1), (79, .5), (76, 1),
+       (None, .5), (74, .5), (79, .5), (83, 1), (79, .5), (74, 1),
+       (None, .5), (76, .5), (81, .5), (84, 1), (81, .5), (79, 1),
+       (79, 1.5), (76, .5), (72, 2),
+       (None, .5), (76, .5), (79, .5), (81, 1), (79, .5), (76, 1),
+       (None, .5), (74, .5), (79, .5), (83, 1), (86, .5), (83, 1),
+       (84, 1), (81, .5), (79, .5), (76, 1), (81, 1),
+       (81, 3), (None, 1)]
+C_MIA = ["F", "G", "Am", "C", "F", "G", "Am", "Am"]
+LEV_MIA = dict(box=.9, oct=.3, bass=.6, kick=.45, four=1, clap=.3, strum=.2)
+
+# New York (handwritten). Inspired by: Robin S, "Show Me Love". Written in A minor, key -2 (G minor), 124 bpm.
+NYC = [(69, .5), (None, .25), (69, .25), (None, .5), (72, .5), (None, .5), (69, .5), (None, .5), (67, .5),
+       (69, .5), (None, .5), (72, .5), (None, .5), (74, .75), (72, .25), (None, 1),
+       (65, .5), (None, .25), (65, .25), (None, .5), (69, .5), (None, .5), (72, .5), (None, .5), (69, .5),
+       (67, .5), (None, .5), (71, .5), (None, .5), (74, 1), (None, 1),
+       (69, .5), (None, .25), (69, .25), (None, .5), (72, .5), (None, .5), (69, .5), (None, .5), (67, .5),
+       (69, .5), (None, .5), (72, .5), (None, .5), (74, .75), (72, .25), (None, 1),
+       (65, .5), (None, .5), (69, .5), (None, .5), (72, .5), (74, .5), (76, 1),
+       (76, 1), (71, 1), (68, 2)]
+C_NYC = ["Am", "Am", "F", "G", "Am", "Am", "F", "E"]
+LEV_NYC = dict(organ=.8, bass=.9, kick=.7, four=1, clap=.5, tamb=.4)
+
+# Seoul (robusta). Inspired by: LE SSERAFIM, "Eve, Psyche & The Bluebeard's wife". Written in A minor, key 2 (B minor), 128 bpm.
+SEO = [(81, .5), (81, .5), (None, .5), (79, .5), (76, 1), (None, 1),
+       (77, .5), (77, .5), (None, .5), (76, .5), (72, 1), (None, 1),
+       (76, .5), (79, .5), (84, 1), (83, .5), (79, .5), (76, 1),
+       (74, 1), (79, 1), (83, 1.5), (None, .5),
+       (81, .5), (81, .5), (None, .5), (79, .5), (76, 1), (None, 1),
+       (77, .5), (77, .5), (None, .5), (81, .5), (84, 1), (None, 1),
+       (83, .5), (80, .5), (76, 1), (80, .5), (83, .5), (88, 1),
+       (81, 2), (None, 2)]
+C_SEO = ["Am", "F", "C", "G", "Am", "F", "E", "Am"]
+LEV_SEO = dict(lead=.7, oct=.25, bass=.95, kick=.75, four=1, clap=.7)
+
+# Madrid (firecracker). Inspired by: Celia Cruz, "La Vida Es un Carnaval". A minor, key 0, 96 bpm.
+MAD = [(None, .5), (69, .5), (72, .5), (76, 1), (74, .5), (72, 1),
+       (74, 1.5), (77, .5), (74, 1), (None, 1),
+       (None, .5), (68, .5), (71, .5), (74, 1), (76, .5), (74, 1),
+       (72, 1.5), (69, .5), (69, 1), (None, 1),
+       (None, .5), (76, .5), (81, .5), (84, 1), (83, .5), (81, 1),
+       (81, 1), (77, .5), (74, .5), (77, 1), (None, 1),
+       (None, .5), (76, .5), (80, .5), (83, 1), (80, .5), (76, 1),
+       (81, 1), (76, 1), (69, 1), (None, 1)]
+C_MAD = ["Am", "Dm", "E", "Am", "Am", "Dm", "E", "Am"]
+LEV_MAD = dict(lead=.8, third=.3, strum=.35, bass=.8, tamb=.6, clap=.25)
+# Add the clave as event sounds: the sound "wood" at beats 0, 1.5 and 3 of each odd bar and at beats 1 and 2 of each even bar.
+
+# Vienna (blackpowder). In the spirit of: Mozart, Requiem, "Lacrimosa". Written in A minor, key 5 (D minor); one beat is a dotted quarter of 12/8; 46 bpm.
+VIE = [(None, T), (76, T), (72, T), (None, T), (76, T), (69, T), (None, T), (77, T), (76, T), (None, T), (74, T), (72, T),
+       (None, T), (74, T), (71, T), (None, T), (74, T), (68, T), (None, T), (76, T), (74, T), (None, T), (72, T), (71, T),
+       (69, 1), (72, 2 * T), (76, T), (76, 1), (74, 2 * T), (72, T),
+       (77, 1), (76, 2 * T), (74, T), (74, 2),
+       (69, T), (71, T), (72, T), (72, T), (74, T), (76, T), (76, T), (77, T), (79, T), (79, T), (80, T), (81, T),
+       (81, 1), (77, 2 * T), (74, T), (77, 1), (76, 1),
+       (76, 1), (74, 2 * T), (71, T), (68, 2),
+       (69, 3), (None, 1)]
+C_VIE = ["Am", "E", "Am", "Dm", "Am", "Dm", "E", "Am"]
+LEV_VIE = dict(str=.45, choir=.3, bass=.5, oct=.15)
+
+# Warsaw (cordite). Chopin, Fantaisie-Impromptu, Op. 66: bar 1 is the written run (check it); bars 2 to 8 are original. Written in A minor, key 4 (C sharp minor), 84 bpm.
+WAW = [(None, .25), (64, .25), (65, .25), (64, .25), (63, .25), (64, .25), (69, .25), (72, .25), (71, .25), (69, .25), (71, .25), (69, .25), (68, .25), (69, .25), (72, .25), (76, .25),
+       (81, .25), (76, .25), (72, .25), (69, .25), (77, .25), (74, .25), (71, .25), (68, .25), (76, .25), (72, .25), (69, .25), (64, .25), (65, .25), (68, .25), (71, .25), (74, .25),
+       (None, .25), (76, .25), (77, .25), (76, .25), (75, .25), (76, .25), (81, .25), (84, .25), (83, .25), (81, .25), (83, .25), (81, .25), (80, .25), (81, .25), (84, .25), (88, .25),
+       (88, .5), (84, .5), (81, .5), (76, .5), (72, 1), (69, 1),
+       (None, .25), (64, .25), (65, .25), (64, .25), (63, .25), (64, .25), (69, .25), (72, .25), (71, .25), (69, .25), (71, .25), (69, .25), (68, .25), (69, .25), (72, .25), (76, .25),
+       (81, .25), (76, .25), (72, .25), (69, .25), (77, .25), (74, .25), (71, .25), (68, .25), (76, .25), (72, .25), (69, .25), (64, .25), (65, .25), (68, .25), (71, .25), (74, .25),
+       (72, .5), (71, .5), (69, .5), (68, .5), (69, 1), (64, 1),
+       (69, 3), (None, 1)]
+C_WAW = ["Am", "E", "Am", "Am", "Am", "E", "E", "Am"]
+LEV_WAW = dict(box=.85, str=.3, bass=.45)
+
+# St. Petersburg (octogen). Inspired by: Prokofiev, "Dance of the Knights". Written in A minor, key -5 (E minor), 100 bpm. A heavy two-step by step, not an arpeggio.
+SPB = [(57, 1), (57, .75), (59, .25), (60, 1), (59, .75), (57, .25),
+       (56, 1), (52, 1), (57, 2),
+       (62, 1), (62, .75), (64, .25), (65, 1), (64, .75), (62, .25),
+       (64, 1), (59, 1), (56, 2),
+       (69, 1), (69, .75), (71, .25), (72, 1), (74, .75), (76, .25),
+       (77, 1), (76, 1), (74, 1), (72, 1),
+       (71, 1), (71, .75), (72, .25), (74, 1), (71, .75), (68, .25),
+       (69, 2), (57, 1), (None, 1)]
+C_SPB = ["Am", "Am", "Dm", "E", "Am", "Am", "F", "E"]
+LEV_SPB = dict(str=.8, trem=.3, organ=.35, bass=1.0, kick=.6)
+
+# Moscow (fusion). Inspired by: the National Anthem of the Soviet Union. C major, key 0, 72 bpm. A slow hymn of four-note calls.
+MOW = [(60, 2), (64, 1), (67, 1),
+       (67, 1.5), (65, .5), (62, 2),
+       (64, 2), (69, 1), (72, 1),
+       (71, 3), (None, 1),
+       (72, 2), (69, 1), (65, 1),
+       (67, 1.5), (64, .5), (60, 2),
+       (62, 1), (65, 1), (67, 1), (71, 1),
+       (72, 3), (None, 1)]
+C_MOW = ["C", "G", "Am", "E", "F", "C", "G", "C"]
+LEV_MOW = dict(organ=.8, choir=.35, bass=.9, kick=.3, chord=.4)
+
+for name, mel, ch in (("MIA", MIA, C_MIA), ("NYC", NYC, C_NYC), ("SEO", SEO, C_SEO), ("MAD", MAD, C_MAD),
+                      ("VIE", VIE, C_VIE), ("WAW", WAW, C_WAW), ("SPB", SPB, C_SPB), ("MOW", MOW, C_MOW)):
+    PHRASES[name] = (mel, ch)
+CITY = dict(MIA=(0, 100), NYC=(-2, 124), SEO=(2, 128), MAD=(0, 96), VIE=(5, 46), WAW=(4, 84), SPB=(-5, 100), MOW=(0, 72))   # (key, bpm)
+```
+
+The city tag of a motif is its first bar; B01 and B20 play the tag of each city as the camera passes its doll.
+
+### 12.4 The cues
+
+| cue | scenes | what plays |
+|---|---|---|
+| `ROAD` | B01, B20 | Korobeiniki, phrase A then B, voices `box` and `str`, 96 bpm; from 6.6 s of B01 the eight city tags, one each 1.2 s, each with its own `LEV`; B20 ends on `chord_hit(size 3)` |
+| city beds | B02 (MIA, then NYC from 12 s), B03 (SEO, then MAD from 20 s), B04 (VIE), B05 (WAW), B06 (SPB) | `group()` with the city's phrase, key and tempo, and its `LEV`; the cadence is size 1 |
+| `FUSION` | B07 to B12 | phrase MOW; B07 `organ` and `bass` only; B08 adds `choir`; B09 moves to key -3 (a minor colour) and drops the melody at the lost race; B10 adds `kick` and `chord` step by step with the five steps; B11 and B12 play it full, with `chord_hit(size 2)` at the end of B12 |
+| `ORACLE` | B12a | phrase MOW at 54 bpm, key 5, voices `box` and `choir` only: Moscow's tune as a music box; the melody rests while the counter runs (5 s to 10 s) |
+| `SHELF` | B13, B14a to B14n | a two-bar vamp: `VAMP = [(69, 1), (72, .5), (76, .5), (74, 1), (72, 1), (69, 1), (67, .5), (71, .5), (72, 2)]` on the chords "Am", "G", 92 bpm, `bass` .5 and one lead voice; the lead voice is `box` for B13, B14d, B14j and B14l; `str` for B14a, B14b and B14c; `organ` for B14e and B14f; `lead` for B14g, B14h, B14i, B14k, B14m and B14n; each scene ends on the lid clap or the slide, and the vamp stops one beat before it |
+| `TOWN_A` | B15 | Korobeiniki phrase B on `organ` with `bass`, 84 bpm; the melody rests during the eight steps (10 s to 27 s) so that the step sounds carry the scene; the last bar has no ending chord |
+| `TOWN_B` | B16 | the same phrase; at the start of each break the melody stops for 1.5 s and the `bass` plays the bar's root one half step low (`ROOT - 1`); a "wrong chord" is `chord_hit` with the name "E" over the bass of "F" |
+| `TOWN_C` | B17, 0 s to 20 s | Korobeiniki phrase A on `str` and `lead`, 100 bpm, with `tamb`; clean |
+| `MACHINE` | B17 from 20 s, B18, B19 | Korobeiniki phrases A and B, voices `str`, `trem`, `third`, `bass`, `kick`, `clap`, as `LEV["S14"]` of the long cut; the tempo rises from 104 to 132 bpm over B19 (`knots`); `chord_hit(size 2)` at 24 s of B18 |
+
+**Event sounds.**
+One sound for each mechanism: dice, pencil tick, marble roll, horse gallop, bead click, stamp, rail click, top spin, coin, pin tap, tile click, sliding rule, paper tear, drawer, kite flutter, ratchet (the dial), punch, mallet, comb, paper fall.
+New sounds for this revision: lantern creak, chip drop, desk bell, mirror glint, switch click, rolling ball, receiver click, dial tone, dart, crate lid, key ratchet, post horn, wind rise (the cold start), spring.
+The tool has `wood`, `bell`, `swish`, `boom`, `stamp`, `buzz`, `pop`, `pen`, `wheel`, `reel`, `punch`, `bellows`, `rush` and `clatter`; BP-S builds each new sound from these and names it in `fx()`.
+The fake scenes (B15, B16) use paper and wind sounds; the real scenes (B17, B18) use brass and wood.
 
 ## 13. Risks
 
@@ -1626,10 +2294,57 @@ BP-E owns `kit/fusion.py`, and BP-H owns `kit/fake.py`; a later package sends a 
 | City costumes can read as caricature. | Offence. | The sheets use dress, pattern and landmarks; the faces differ only in hair and blush; Alex sees the eight stills first. |
 | The transformer threads are thin bright lines. | Noise at 1 or 2 samples. | Tubes of radius 0.004 or more with flat emissive paint; 6 sides. |
 | "A" facts come from commit bodies. | A wrong number on screen. | WP0 reads each one again; G5 refuses status "A" in the final render. |
-| The ladder numbers of B01 are of two kinds. | A viewer compares them as one scale. | Two places on stage with two labels, or the tool of 8.2 (Q1). |
+| B01 shows a slider that rises with no number. | A viewer asks "how much stronger?" | The NOTE of B01 points to the method scenes; B03 to B05 and B12 give the numbers. |
 | Act V names bugs of 2025 and 2026 with dates. | A viewer thinks that the site is broken now. | Each fake beat has a DATE; B17 and B18 give the fix date and the test. |
-| The paper lock can read as a real padlock. | The "fake" does not show. | It swings, flutters and tears; the still at B15 5.0 asks the critic this question. |
-| The film is 9:40, above the 9 minutes of the brief. | Length. | Act V is new (34 + 30 + 34 + 30 s). To cut 40 s: remove B14's last two beats (5 s), shorten B19 to seven stops (9 s), shorten B03 and B04 by 5 s each, and B01's ride by 6 s, B12 by 4 s, B20 by 6 s. |
+| The paper lock can read as a real padlock. | The "fake" does not show. | It swings, flutters and tears; the still at B16 15.5 asks the critic this question. |
+| Fourteen trial scenes of 8 to 10 s each. | The row reads as a list, and the viewer tires. | One stage, one cut pattern, one strategy picture for each; the critic judges each scene with the question "what did this bot look at, and how did it choose?". |
+| B15 has eight steps in 17 s. | The viewer loses the thread. | The step rail holds the place; each step has one caption of 12 words or fewer; B16 and B17 use the same rail. |
+| The trial scenes name real products (GPT). | A viewer reads it as a verdict on the product. | The captions say what this bot did and why it was slow at this table; the bubble shows three dots. |
+| The Oracle doll can read as a ninth city. | Confusion with the road. | It has no plinth, no km post and no seat; it stands on a balcony in each of its frames. |
+| The film is 11:50, above the 9 minutes of the brief. | Length. | The cut list below. |
+
+### 13.1 The length and the cut lists
+
+The film is 11:50 (710 s).
+Revision 1 was 9:40 (580 s).
+The Oracle scene adds 24 s, the fourteen trial scenes add 102 s to the old 28 s, and Act V adds 12 s; the transformer keeps 28 s.
+
+Cut list A brings the film to 9:40 (a cut of 130 s).
+Each scene keeps its id.
+
+| scenes | change | seconds cut |
+|---|---|---|
+| B14c, B14i, B14l, B14m, B14n | merge into one plate scene of 12 s with the id B14n: five dolls in a row, one line of strategy each | 30 |
+| B14a, B14b | 8 to 6 s and 10 to 7 s | 5 |
+| B14d, B14e, B14f, B14g, B14h, B14j, B14k | 10 to 8 s each: shorten the hold at the end | 14 |
+| B12a | 24 to 18 s: cut the Mode B beat (the memory lever) | 6 |
+| B13 | 28 to 24 s: cut the second layer's sweep | 4 |
+| B15 | 38 to 33 s: the clock post moves to B17 only | 5 |
+| B16 | 34 to 29 s: show the doubled move and the phantom card as one beat | 5 |
+| B17 | 34 to 30 s | 4 |
+| B18 | 26 to 22 s | 4 |
+| B19 | 44 to 35 s: seven stops in place of nine | 9 |
+| B01 | cut 8 s of the ride | 8 |
+| B03, B04 | cut 5 s each | 10 |
+| B09, B10, B12 | cut 4 s, 6 s and 4 s | 14 |
+| B20 | 18 to 12 s | 6 |
+| B02, B05, B06 | cut 2 s each | 6 |
+| total | | 130 |
+
+Cut list B brings the film to about 9:00 (a further 40 s).
+
+| scenes | change | seconds cut |
+|---|---|---|
+| B14g, B14h, B14j, B14k | merge into two scenes of 10 s: "learned by self-play" (dynamite, fulminate) and "search with a new idea" (torpex, novichok) | 12 |
+| B14b | move the hacker doll into the plate scene B14n | 7 |
+| B12a | 18 to 12 s: one question, one bar chart, one plate | 6 |
+| B16 | 29 to 24 s: cut the dead table of 67 days to one plate | 5 |
+| B19 | 35 to 29 s | 6 |
+| B11 | cut 4 s | 4 |
+| total | | 40 |
+
+The writer recommends that the rough cut keeps 11:50; cut list A is the first choice after a watch.
+The trial scenes of the console bot, the GPT bot and NEAT stay whole in both lists.
 
 ## 14. What the picture makes simple
 
@@ -1640,26 +2355,46 @@ BP-E owns `kit/fusion.py`, and BP-H owns `kit/fake.py`; a later package sends a 
 - Fusion also uses the exact solver and the book of solved ends as octogen does; B10 leaves them out.
 - "St. Petersburg inside Moscow" is true of the code: fusion is octogen with one parameter block.
 - The noise top has two red faces of six; the real share is 30% (BF52), and the caption gives it.
-- In B15 the three faults are shown one after the other in one town; they belong to July 2025 to June 2026.
-- In B16 the phantom card comes from a test model with reordered pushes; the film shows one clear case.
-- In B17 the version is shown as 41 to 43; a real game counts from 0.
+- B15 shows the build of July to September 2026 (the wasm kernel, the token, the clock post); the breaks of B16 are from July 2025 to September 2026, and each has its own DATE.
+- In B15 and B16 the bots are dark shells; the real seats had names and avatars on each screen.
+- The step rail has eight steps; the real loop also renews its token and reads the row again between steps.
+- In B16 the phantom card comes from a test model with reordered pushes (80 of 80 runs); the film shows one clear case.
+- In B16 "two moves from one row" is the fresh-instance fault of September 2026; the film shows two function dolls side by side.
+- In B15 to B17 the version is shown as 41 to 43; a real game counts from 0.
 - In B17 the screen still keeps its own newest-version mark in host code (`docs/ARCHITECTURE_AS_A_PATTERN.md` 760); the film says "a screen drops", which is true.
+- B17 folds the town into one machine in one move; the real path had a stop on Lambda with DynamoDB (14 to 18 October 2026) before the one machine with SQLite (19 October 2026).
 - In B18 the journal belongs to the C server of October 2026; the account rows live in SQLite there.
 - In B18 "dropped from RAM" is the eviction of a game from the journal's overlay.
+- B12a shows the Oracle with its default brain and the worker fleet; the threaded build is one prop (the lever) because it is dormant.
+- Each trial scene shows one idea of a bot; most of these bots had more parts than one picture can hold.
+- The numbers of Act V are rough on purpose (Alex's decision): "about 7 minutes", "150 s", "67 days".
 
-## 15. Open questions for Alex
+## 15. Decisions and open questions
 
-1. **The strength numbers of B01.** The repository has a paired number for the top rung only.
-   Recommended: run the tool of 8.2 (each rung against the rung below, 4 seats, 2,016 pairs) and show one number for each step of the road.
-2. **Which "transformer"?** The repository has the small policy transformer `nitro` (May to June 2026) and a bot that asked a hosted language model (`gpt_strategy.ts`, removed from play in January 2026 for speed).
-   Recommended: the 3D model is `nitro`; add the hosted-model bot as one more toy in B14 (a plain doll that holds a telephone and waits) if you want it named.
-3. **Real attention weights.** The weights were in `/tmp` and are gone.
-   Recommended: draw a fixed pattern and name the mechanism; a retrain from `ff0ff3b8~1` costs about 2.3 h and changes nothing for the viewer.
-4. **The songs.** Recommended: name each song on a plate, play Mozart and Chopin as written, and play original motifs for the other six.
-5. **The length.** The film is 9:40 with the consistency act.
-   Recommended: keep it; the cut list in section 13 brings it to 9:00 if you want that.
-6. **St. Petersburg's headwear.** The sheet uses the knight's helm as the lead idea and a tutu ring as a small one.
-   Recommended: keep the helm (it ties "Dance of the Knights" to the chess clock of the exact solver); say so if you want the ballet as the lead.
+### 15.1 Decided by Alex (21 December 2026)
+
+| topic | decision | where |
+|---|---|---|
+| the strength numbers of B01 | no new measurement; the paired number of the top rung is the one number on the road; the other rungs have plates with no number | B01; section 8 has one tool |
+| the transformer | explain the architecture; a fixed thread pattern; no training and no real weights; a plate says so | B13, M19 |
+| the consistency act | the whole edge-function trick, with the bot's turn as the thread; rough numbers are allowed | B15 to B18, section 6.5 |
+| the songs | the score tool of the long cut; original motifs for protected songs; the song's name on a plate | section 12 |
+| St. Petersburg | the knight's helm | M7 |
+| New York | the verdigris crown; no cab and no taxi in any text, prop or colour | M2, gate G7 |
+| the bots with no city | one short scene for each, with its strategy in a picture; the GPT bot and the console bot are among them | B14a to B14n |
+| the Oracle | a scene after the fusion act | B12a, M26 |
+| the place of the file | `movie3d/bots/`, with a `README.md` | - |
+
+### 15.2 Still open for Alex
+
+1. **The length.** The film is now 11:50, with the Oracle scene (24 s), fourteen scenes for the bots with no city (130 s where the first version had 28 s) and 4 more seconds in the consistency act.
+   Recommended: keep 11:50 for the rough cut and decide after you watch it; section 13 gives a cut list to 9:40 and to 9:00.
+2. **The parameter count of the transformer.** The project's note says about 50,000; the sizes in `nn.h` at its last commit give about 88,000 (BF82, section 16).
+   Recommended: the plate says "about 50,000", as you said; say so if you want "under 100,000".
+3. **The person at the console bot.** The sheet shows a chair and one wooden hand, with no face.
+   Recommended: keep it; say so if you want a small doll in the chair.
+4. **Lacrimosa and the Fantaisie-Impromptu as written.** The motifs in section 12.3 are safe to use now.
+   Recommended: let BP-S replace them with the written bars only after a check against a public-domain score.
 
 ## 16. Claims that are open
 
@@ -1668,11 +2403,33 @@ These claims stay off the screen until someone reads the source.
 - UNVERIFIED: a mean place for Madrid (firecracker) against any field (BF12).
 - UNVERIFIED: a measured strength number for `cordite_max`; the code comment gives the world budget only.
 - UNVERIFIED: a win rate of the transformer against `handwritten`; the README sentence is the only source.
+- UNVERIFIED: the parameter count of the transformer. `HANDOFF.md` says 50,000; the struct sizes of `nn.h` at `ff0ff3b8~1` sum to about 88,000 (embedding 91 x 64, positions 192 x 64, two layers of about 33,000, the output layer 54 x 64).
+- UNVERIFIED: the seconds that the GPT bot needed for one move; the code gives a time limit of 30 s and the commit says "slow issue".
+- UNVERIFIED: the numbers in the headers of `champion` and `ultimate_champion` (1821 Elo, 61.1%, 46.1%); the film shows the count of variants and one switch value only.
+- UNVERIFIED: a result for `astrolite`.
+- UNVERIFIED: "6 times the worlds" for `octogen_oracle` (BF239).
+- UNVERIFIED: a database trigger that called an edge function with `pg_net` (BF206); the names `ensureBotsAsync` and "async bot loop" (BF207); the cause of the version count of game `24a407` (BF208).
 - UNVERIFIED: the text of `c_base` `auth/names.c` for the "%" rule (the claim comes from the comment in `bot_seed.c`).
 - UNVERIFIED: a commit that ties one live incident to a stolen 10 s game lock; the sentence in `5ebe11c8` about two fours of spades is the evidence for the torn save.
-- UNVERIFIED: the count "ten bots" in the self-test of B16 and B17 (BF122 gives six red; the total comes from `ded8090b`, read by an agent).
+- UNVERIFIED: the count "ten" of the lamp board in B17 (BF122 gives six red; the total comes from `ded8090b`, read by an agent); WP0 confirms the 10 or the board shows green lamps with no count.
 - UNVERIFIED: the words "fake consistency" in the repository; no file and no commit uses them, so Act V is this storyboard's reading of Alex's phrase.
-- Read by a research agent and not by the writer (status "A"): BF21, BF22, BF28, BF41, BF83 to BF85, BF90 to BF96, BF99, BF100, BF111 (lines), BF112, BF114 (body), BF117 to BF119, BF122 (names), BF124, BF131 (6,000), BF133 (98%), BF136, BF137, BF142, BF147, BF153, BF161, BF163 to BF168, BF172 (numbers).
+- UNVERIFIED: the notes of bar 1 of the Warsaw motif and the copyright status of the Prokofiev piece and of the Soviet anthem in each country (section 12.2).
+- Read by a research agent and not by the writer (status "A"): BF21, BF22, BF28, BF41, BF83, BF84, BF90 to BF96, BF99, BF100, BF119, BF124, BF131 (6,000), BF136, BF137, BF142, BF147, BF153, BF161, BF163 to BF168, BF172 (numbers).
 - NOT FOUND: a "worlds per second" number in any file.
 - NOT FOUND: the commit that added the bitboard exact solver (`C/CORDITE.md` 142-195 gives its numbers with no date).
 - NOT FOUND: the test file `e2e/race_conditions.test.ts` that two docs name; the kernel tests of BF137 hold the guard now.
+
+## 17. Revision 2: what changed
+
+| scene id | change |
+|---|---|
+| B01 | the ladder beat (16.0 to 26.0) shows plates with no number; the paired Moscow number stays |
+| B12a | new: the Oracle (24 s) |
+| B13 | rewritten: the real shape of the net, a fixed thread pattern, the shape plate (28 s) |
+| B14 | replaced by B14a to B14n: one short scene for each bot with no city |
+| B15, B16, B17, B18 | rewritten: the edge-function trick with the bot's turn as the thread |
+| B19, B20 | start times only (10:48 and 11:32); B20 gets the cue `ROAD` |
+| B02 to B12 | the song cue of each city sheet points to section 12.3; the scene specs are the same |
+
+Other changes: section 6.5 (the trick), 6.7 (the Oracle), the new facts of 6.4, sheets M19 to M23, M25 and M26, section 10 (17 packages), section 12 (music), section 13.1 (cut lists), section 15 (decisions).
+
