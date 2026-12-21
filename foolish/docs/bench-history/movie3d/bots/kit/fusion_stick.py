@@ -32,7 +32,8 @@ R = fusion.RAIL17                       # y -1.30, z .20 (the top of the rail), 
 S = fusion.STRIP17                      # y -1.85, z .12 (the top of the strip), zero at x -1.50, 4.00 long
 SLOTS = fusion.WORLDS
 TILE, TILE_H = .26, .09                 # a tile is 0.26 x 0.26, 0.09 high for each place of difference (sheet: 0.12; too small in FW and FF)
-RAIL_D, STRIP_D = .34, .40              # the depth of the difference rail and of the scale strip
+RAIL_D, STRIP_D = .34, .40
+SLEN = 2.40                             # the strip: 0.8 places (STRIP17 says 4.00; the longest bar is 0.67 places, and FF sees x -2.6 to 2.6)              # the depth of the difference rail and of the scale strip
 ROW_DY, ROW_DZ = .14, .02               # B11: row k of tiles sits 0.14 behind and 0.02 over row k - 1
 ROWS = 6                                # B11 shows six rows of 12 worlds; the sign gives the real count
 BAR_Y, STICK_Y = S["y"] + .09, S["y"] - .09
@@ -135,25 +136,33 @@ class M17:
         self.shelves = []                                                     # B11: one thin shelf for each row of tiles behind the rail
         for k in range(1, ROWS):
             self.shelves.append(state.hidden(box(f"diff shelf {k}", 6.0, ROW_DY, .02, RIG, WOOD, (0, R["y"] + RAIL_D / 2 + ROW_DY * (k - .5), z + ROW_DZ * k - .02), .004)))
-        # The legend at the right end and the sign at the left end of the rail.
-        self.legend = state.hidden(empty("diff legend", RIG)); self.legend.location = (3.42, R["y"], z); state.name("legend", self.legend)
-        gm = mat("tile gold", hexc(GOLD_HEX), 1, .22, emit=hexc(GOLD_HEX), es=.25); bm = mat("tile black", hexc(BLACK_HEX), 0, .3, 1)
+        # The legend: a small ink lectern left of the scale strip (the rail's ends are out of the frame of FF), its top as high as the strip.
+        LEG = .66
+        self.legend = state.hidden(empty("diff legend", RIG)); self.legend.location = (S["zero"] + SLEN + .25 + LEG / 2, S["y"], 0); state.name("legend", self.legend)
+        gm = mat("tile gold", hexc(GOLD_HEX), .6, .38, emit=hexc(GOLD_HEX), es=.25); bm = mat("tile black", hexc(BLACK_HEX), 0, .3, 1)
         cm = mat("tile cream", hexc(CREAM_HEX), 0, .45, .3)
+        box("legend board", LEG, .44, .03, self.legend, INK, (0, 0, S["z"] - .03), .01)
+        for sx in (-1, 1):
+            for sy in (-1, 1): rod(f"legend leg{sx}{sy}", .015, S["z"] - .03, self.legend, BRASS, (sx * (LEG / 2 - .05), sy * .17, 0))
+        self.legend_text = {}
         for j, (m, key) in enumerate(((gm, "better"), (cm, "same"), (bm, "worse"))):
-            box(f"legend chip {key}", .09, .09, .03, self.legend, m, (-.16, -.13 * (j - 1), 0), .006)
-            text(w[key], .075, self.legend, LABEL, (-.09, -.13 * (j - 1), FLAT), rot=(0, 0, 0), depth=.003, align="LEFT")
-        box("legend board", .62, .44, .03, self.legend, INK, (.08, 0, -.03 - FLAT), .01)
-        self.sign = state.hidden(empty("diff sign", RIG)); self.sign.location = (-3.38, R["y"] - .02, z)
-        box("diff sign board", .62, .03, .20, self.sign, INK, (0, .015, -.02), .008)
-        box("diff sign rim", .66, .02, .24, self.sign, GOLD, (0, .035, -.04), .008)
-        self.sign_text = text(w["example"], .044, self.sign, LABEL, (0, -FLAT, .08), depth=.003)
+            box(f"legend chip {key}", .09, .09, .03, self.legend, m, (-LEG / 2 + .1, -.13 * (j - 1), S["z"] + FLAT), .006)
+            self.legend_text[key] = text(w[key], .075, self.legend, LABEL, (-LEG / 2 + .18, -.13 * (j - 1), S["z"] + FLAT), rot=(0, 0, 0), depth=.003, align="LEFT")
+        # The sign "an example with 12 worlds": upright, at the left end of the rail, inside the frame of FF.
+        self.sign = state.hidden(empty("diff sign", RIG)); self.sign.location = (fusion.RAIL_X0 - .02, R["y"] - RAIL_D / 2 - .05, 0)
+        rod("diff sign post", .015, z + .12, self.sign, BRASS, (0, .03, 0))
+        box("diff sign rim", 1.04, .02, .22, self.sign, GOLD, (0, .02, z + .12), .006)
+        box("diff sign board", 1.00, .03, .18, self.sign, INK, (0, 0, z + .14), .008)
+        self.sign_text = text(w["example"], .07, self.sign, LABEL, (0, -.015 - FLAT, z + .23), depth=.003)
         # The verdict sign at the right end of the strip: "kept" or "changed: ...". say(key) picks its words.
-        self.verdict = state.hidden(empty("verdict sign", RIG)); self.verdict.location = (S["zero"] + S["length"] - .75, S["y"] + STRIP_D / 2 + .06, S["z"] - .025)
+        self.verdict = state.hidden(empty("verdict sign", RIG)); self.verdict.location = (S["zero"] + 1.6, S["y"] - STRIP_D / 2 - .32, 0)
         state.name("verdict", self.verdict)
-        self.verdict_text = text(w["kept"], .10, self.verdict, LABEL, (0, -.015 - FLAT, .24), depth=.004)
-        box("verdict board", 1.40, .03, .18, self.verdict, INK, (0, 0, .15), .008)
-        box("verdict rim", 1.44, .02, .22, self.verdict, GOLD, (0, .02, .13), .006)
-        rod("verdict post", .015, .15, self.verdict, BRASS, (0, .03, 0))
+        # It stands low in front of the strip, its board tilted back 40 degrees, so that it hides nothing of the strip or the rail.
+        pan = empty("verdict panel", self.verdict); pan.location = (0, 0, .05); pan.rotation_euler = (math.radians(-40), 0, 0)
+        self.verdict_text = text(w["kept"], .15, pan, LABEL, (0, -.015 - FLAT, .13), depth=.004)
+        box("verdict board", 2.00, .03, .26, pan, INK, (0, 0, .0), .008)
+        box("verdict rim", 2.04, .02, .30, pan, GOLD, (0, .02, -.02), .006)
+        for sx in (-1, 1): rod(f"verdict post{sx}", .015, .05, self.verdict, BRASS, (sx * .9, .0, 0))
         self.count = state.hidden(text("", .06, RIG, LABEL, (0, R["y"] - .30, z + .02), depth=.004))    # B11: the real number of worlds
         # The tiles: 12 x 3 for B10, 12 x ROWS for B11, one pool.
         gmesh, bmesh = _tile_mesh("tile g", TILE, TILE_H), _tile_mesh("tile b", TILE, TILE_H)
@@ -163,9 +172,11 @@ class M17:
         self.tiles = [Tile(f"tile {j}", (gmesh, bmesh, dmesh, plus, minus)) for j in range(SLOTS * ROWS)]
         # The scale strip: cream lacquer 4.00 x 0.20 x 0.02, ticks each 0.1 place, the zero mark taller.
         self.strip = state.hidden(empty("scale strip", RIG)); state.name("scale strip", self.strip)
-        x0, x1 = S["zero"], S["zero"] + S["length"]
-        box("strip board", S["length"] + .1, STRIP_D, .025, self.strip, mats.mat("strip cream", hexc(CREAM_HEX), 0, .45, .5), ((x0 + x1) / 2, S["y"], S["z"] - .025), .006)
-        for j in range(int(S["length"] / (PER_PLACE * .1)) + 1):
+        x0, x1 = S["zero"], S["zero"] + SLEN
+        box("strip board", SLEN + .1, STRIP_D, .025, self.strip, mats.mat("strip cream", hexc(CREAM_HEX), 0, .45, .5), ((x0 + x1) / 2, S["y"], S["z"] - .025), .006)
+        for sx in (-1, 0, 1):
+            for sy in (-1, 1): rod(f"strip leg{sx}{sy}", .015, S["z"] - .025, self.strip, BRASS, ((x0 + x1) / 2 + sx * (SLEN / 2 - .05), S["y"] + sy * (STRIP_D / 2 - .05), 0))
+        for j in range(int(SLEN / (PER_PLACE * .1)) + 1):
             x = x0 + j * PER_PLACE * .1
             box(f"strip tick {j}", .01 if j else .02, .05 if j else STRIP_D - .02, .002, self.strip, INK, (x, S["y"] + (STRIP_D / 2 - .035 if j else 0), S["z"] + FLAT), 0)
         # The gold bar: unit length along +x, a red-glow tip and a gold arrow over its end.
@@ -213,9 +224,8 @@ class M17:
         """The rail, the strip and the signs come up out of the floor (0.5 s, outb)."""
         if u <= 0: return
         dz = -.4 * (1 - outb(u))
-        for o in (self.rail, self.strip, self.legend, self.sign):
-            state.vis(o, True)
-        self.rail.location.z = dz; self.strip.location.z = dz; self.legend.location.z = R["z"] + dz; self.sign.location.z = R["z"] + dz
+        for o in (self.rail, self.strip, self.legend):
+            state.vis(o, True); o.location.z = dz
 
     def drop(self, j, i, d, t, t0, row=0, dur=.2):
         """Tile j falls 0.30 into slot i of `row` from t0 (dur s, outb). Returns True when it is in sight."""
@@ -235,13 +245,13 @@ class M17:
 
     def stick_on_strip(self, length, u=1.0, frm=None, glow=0.0):
         """The stick flies from `frm` (or 0.6 over its place) and lies on the strip from zero (outb). frm is the start of its left end."""
-        dst = Vector((S["zero"], STICK_Y, S["z"] + FLAT))
+        dst = Vector((S["zero"], STICK_Y, S["z"] + FLAT)); turn = frm is not None
         if frm is None: frm = dst + Vector((0, 0, .6))
         frm = Vector(frm); x = cl(u)
         p = frm.lerp(dst, sm(x)) + Vector((0, 0, .45 * math.sin(math.pi * x) * (frm - dst).length / 6))
         if u >= 1: p = dst
         self.lay_stick(length, p, glow=glow)
-        rz = self.rest_start()[1] if frm is not None else 0.0
+        rz = self.rest_start()[1] if turn else 0.0
         self.stick.rotation_euler = (0, 0, rz * (1 - sm(x)))
 
     def show_bar(self, length, glow=0.0, u=1.0):
@@ -253,9 +263,16 @@ class M17:
 
 
     def say(self, key, u):
-        """The verdict sign with the words of `key` ("kept" or "changed"); u grows it."""
+        """The verdict sign with the words of `key` ("kept" or "changed"), or with the words themselves; u grows it."""
         if u <= 0: return
-        self.verdict_text.data.body = self.words[key]; state.grow(self.verdict, outb(u))
+        self.verdict_text.data.body = self.words.get(key, key); state.grow(self.verdict, outb(u))
+
+    def words_from(self, plates):
+        """The words of the rail sign and the legend from the scene's plates (story.py): example_sign, legend_gold, legend_cream, legend_black."""
+        for p in plates:
+            if p.obj == "example_sign": self.sign_text.data.body = p.text
+            for k, key in (("legend_gold", "better"), ("legend_cream", "same"), ("legend_black", "worse")):
+                if p.obj == k: self.legend_text[key].data.body = p.text
 
 
 def _add(st):
