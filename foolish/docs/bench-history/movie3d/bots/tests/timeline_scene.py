@@ -6,7 +6,10 @@ import os
 import sys
 from types import SimpleNamespace as NS
 
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "long"))     # facts.py of the copy still imports game_i01
+import types
+# The props need no row of story.py, and story.py changes while WP0 writes it: this test brings two empty modules in their place.
+for _m in ("story", "facts"): sys.modules[_m] = types.ModuleType(_m)
+sys.modules["story"].SCENES = []
 
 ID = "TIMELINE"
 ROW = NS(id=ID, title="Timeline", k=None, t0=0, len=9.0, start=("black",), end=("black",), keys=[(0, 0, 30, 12, (0, .4, .4), 30)], texts=[], plates=[],

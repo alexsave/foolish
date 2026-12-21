@@ -34,6 +34,7 @@ EDGE = .60                                  # the edge of a size block before it
 SHRINK = .8                                 # the time of one step of a size block, s
 SWEEP, BACK, ARC = 1.2, .3, 300.0           # the hand: the grey arc in SWEEP s, then back to the top in BACK s; the grey arc is ARC degrees
 DIM = .40                                   # the brightness of the words of a stop that the camera left
+LIFT = .003                                 # a part that stands on a surface stands this much over it, so that no two faces are in one plane (no z-fighting)
 
 
 def stop_x(i):
@@ -115,7 +116,7 @@ def _sign(root, words, size, at, tilt, name):
 def post(i, date, hashes, parent=None):
     """The stop post i: a brass post POST_H high on a foot, and a black plate with the date and the short commit hash (or hashes, joined by ", ").
     The plate leans back 20 degrees for a camera 24 degrees up. Returns the root, at the stop on the rail."""
-    e = empty(f"tl_post{i}", parent or RIG); e.location = (stop_x(i), RAIL_Y, 0)
+    e = empty(f"tl_post{i}", parent or RIG); e.location = (stop_x(i), RAIL_Y, LIFT)
     lathe(f"tl_post{i}_foot", [(.07, 0), (.07, .02), (.05, .035), (1e-4, .035)], e, [BRASS], n=24, smooth=False)
     _quiet(lathe(f"tl_post{i}_rod", [(.018, .03), (.018, POST_H - .02)], e, [BRASS], n=12, smooth=False))
     head = empty(f"tl_post{i}_head", e); head.location = (0, -.02, POST_H); head.rotation_euler = (-math.radians(20), 0, 0)
@@ -133,9 +134,9 @@ class Rail:
     stops = [(date, hashes)] in date order; months = [(name, first stop, last stop)]. The distance between two stops shows no length of time."""
     def __init__(self, stops, months, key="rail", spot=True):
         self.e = state.name(key, empty("tl_rail", RIG))
-        box("tl_bar", 2 * RAIL_X, .07, .05, self.e, BRASS, (0, RAIL_Y, RAIL_Z - .025), .012)
+        box("tl_bar", 2 * RAIL_X, .07, RAIL_Z + .025 - LIFT, self.e, BRASS, (0, RAIL_Y, LIFT), .012)
         box("tl_groove", 2 * RAIL_X - .04, .026, .006, self.e, INK, (0, RAIL_Y, RAIL_Z + .022), 0)
-        for s in (-1, 1): lathe(f"tl_end{s}", [(.045, 0), (.045, .09), (.03, .11), (1e-4, .11)], self.e, [BRASS], (s * RAIL_X, RAIL_Y, 0), n=24, smooth=False)
+        for s in (-1, 1): lathe(f"tl_end{s}", [(.045, 0), (.045, .09), (.03, .11), (1e-4, .11)], self.e, [BRASS], (s * RAIL_X, RAIL_Y, LIFT), n=24, smooth=False)
         c = D.curves.new("tl_run", "CURVE"); c.dimensions = "3D"; c.bevel_depth = .011; c.use_fill_caps = True; c.bevel_factor_mapping_end = "SPLINE"
         sp = c.splines.new("POLY"); sp.points.add(26)
         for j in range(27): sp.points[j].co = (lerp(-RAIL_X + .02, RAIL_X - .02, j / 26), RAIL_Y, RAIL_Z + .03, 1)
@@ -146,8 +147,8 @@ class Rail:
         for j, (name, a, b) in enumerate(months):
             x0, x1 = stop_x(a) - STEP * .44, stop_x(b) + STEP * .44
             hinge = empty(f"tl_band{j}", self.e); hinge.location = ((x0 + x1) / 2, BAND_Y - BAND_D / 2, 0)      # the hinge is the front edge
-            box(f"tl_band{j}_s", x1 - x0, BAND_D, .018, hinge, _mat("band"), (0, BAND_D / 2, 0), .006)
-            t = text(name, .16, hinge, _mat("bandink"), (0, BAND_D / 2, .019), rot=(0, 0, 0), depth=.004)
+            box(f"tl_band{j}_s", x1 - x0, BAND_D, .018, hinge, _mat("band"), (0, BAND_D / 2, LIFT), .006)
+            t = text(name, .16, hinge, _mat("bandink"), (0, BAND_D / 2, .018 + 2 * LIFT + .004), rot=(0, 0, 0), depth=.004)
             state.LABELS.append((t, name, hinge)); self.bands.append(hinge)
         self.spot = None
         if spot:
@@ -161,7 +162,7 @@ class Rail:
         self.run.data.bevel_factor_end = cl(run); state.vis(self.run, run > 1e-3)
         for p, a in zip(self.posts, self.at):
             s = outb(cl((run - a) * 2 * RAIL_X / .7))                  # it rises in the 0.7 m of light after its place
-            p.location.z = -.25 * (1 - s); state.grow(p, max(s, 0.0))
+            state.grow(p, max(s, 0.0))                                  # it grows from its foot, so it never goes through the floor
         n = len(self.bands)
         for j, h in enumerate(self.bands):
             u = cl(bands * (n + 1) - j) if n else 0.0
@@ -178,30 +179,30 @@ class Block:
     dims: the size before (x, y, z), EDGE^3 by default. A ghost of 12 brass edge rods keeps the size before.
     look: None (plain wood), "book" (pages between two covers), or ("drawers", columns, rows) for a cabinet of small drawers.
     sign: the words of the plate in front of the block (from story.py), sign_size its letter height."""
-    def __init__(self, values, at, dims=None, mode="cube", look=None, sign=None, sign_size=.10, key=None, yaw=0.0, z=0.0):
+    def __init__(self, values, at, dims=None, mode="cube", look=None, sign=None, sign_size=.10, key=None, yaw=0.0, z=LIFT):
         self.values, self.mode = list(values), mode
         sx, sy, sz = dims or (EDGE, EDGE, EDGE)
         self.e = empty(key or _auto("tl_block"), RIG); self.e.location = (at[0], at[1], z); self.e.rotation_euler = (0, 0, yaw)
         if key: state.name(key, self.e)
         self.body = empty(self.e.name + "_body", self.e)
         if look == "book":
-            box(self.e.name + "_pages", sx - .02, sy - .03, sz, self.body, _mat("pages"), (.01, 0, 0), .008)
+            box(self.e.name + "_pages", sx - .02, sy - .03, sz - .054, self.body, _mat("pages"), (.01, 0, .027), .008)
             for k, zz in enumerate((0, sz - .025)): box(f"{self.e.name}_cover{k}", sx, sy, .025, self.body, LEATHER, (0, 0, zz), .006)
-            box(self.e.name + "_spine", .03, sy, sz, self.body, LEATHER, (-sx / 2 + .015, 0, 0), .008)
+            box(self.e.name + "_spine", .03, sy - .004, sz - .052, self.body, LEATHER, (-sx / 2 + .015, 0, .026), .008)
         else:
             box(self.e.name + "_wood", sx, sy, sz, self.body, _mat("wood"), (0, 0, 0), min(.025, sz * .08))
         if isinstance(look, tuple) and look[0] == "drawers":
-            _, nc, nr = look; fy = -sy / 2 - .002
+            _, nc, nr = look; fy = -sy / 2 - .004
             for i in range(1, nc): _quiet(box(f"{self.e.name}_gv{i}", .008, .004, sz - .03, self.body, _mat("groove"), (-sx / 2 + sx * i / nc, fy, .015), 0))
-            for j in range(1, nr): _quiet(box(f"{self.e.name}_gh{j}", sx - .03, .004, .008, self.body, _mat("groove"), (0, fy, sz * j / nr), 0))
+            for j in range(1, nr): _quiet(box(f"{self.e.name}_gh{j}", sx - .03, .004, .008, self.body, _mat("groove"), (0, fy - .002, sz * j / nr), 0))      # 2 mm out of the uprights
             for i in range(nc):
                 for j in range(nr):
                     k = lathe(f"{self.e.name}_k{i}_{j}", [(.011, 0), (.011, .012), (1e-4, .014)], self.body, [BRASS], (-sx / 2 + sx * (i + .5) / nc, fy, sz * (j + .5) / nr), n=8, smooth=False)
                     k.rotation_euler = (math.pi / 2, 0, 0); _quiet(k)
         g = empty(self.e.name + "_ghost", self.e); q, r = .004, .004             # the ghost stands 4 mm out of the block, so that the two do not fight
-        X, Y, Z = sx / 2 + q, sy / 2 + q, sz + q
-        for n, (a, b) in enumerate([((-X, s * Y, h), (X, s * Y, h)) for s in (-1, 1) for h in (0, Z)] + [((s * X, -Y, h), (s * X, Y, h)) for s in (-1, 1) for h in (0, Z)]
-                                   + [((sx_, sy_, 0), (sx_, sy_, Z)) for sx_ in (-X, X) for sy_ in (-Y, Y)]):
+        X, Y, Z = sx / 2 + q, sy / 2 + q, sz + q; B = r                  # the lowest rods lie on the floor
+        for n, (a, b) in enumerate([((-X, s * Y, h), (X, s * Y, h)) for s in (-1, 1) for h in (B, Z)] + [((s * X, -Y, h), (s * X, Y, h)) for s in (-1, 1) for h in (B, Z)]
+                                   + [((sx_, sy_, B), (sx_, sy_, Z)) for sx_ in (-X, X) for sy_ in (-Y, Y)]):
             _rod(f"{self.e.name}_g{n}", a, b, r, g, BRASS, n=6)
         self.ghost = g
         self.sign = _sign(self.e, sign, sign_size, (0, -sy / 2 - .16, 0), .45, self.e.name + "_sign") if sign else None
@@ -236,7 +237,7 @@ class Clock2:
     its edge, as the small clock of the distilled toy in B14)."""
     def __init__(self, before, after, at, r=.26, post=.60, sign=None, sign_size=.10, key=None, yaw=0.0):
         self.f = after / before
-        self.e = empty(key or _auto("tl_clock"), RIG); self.e.location = (at[0], at[1], 0); self.e.rotation_euler = (0, 0, yaw)
+        self.e = empty(key or _auto("tl_clock"), RIG); self.e.location = (at[0], at[1], LIFT); self.e.rotation_euler = (0, 0, yaw)
         if key: state.name(key, self.e)
         if post > 0:
             lathe(self.e.name + "_foot", [(.10, 0), (.10, .025), (.07, .045), (1e-4, .045)], self.e, [BRASS], n=24, smooth=False)
@@ -246,11 +247,11 @@ class Clock2:
         ring(self.e.name + "_rim", r, .02 * r / .26, face, INK, n=64)
         for i in range(12):
             a = i / 12 * math.tau; L = r * (.13 if i % 3 == 0 else .07)
-            _quiet(box(f"{self.e.name}_tick{i}", r * .025, L, .004, face, INK, (math.sin(a) * (r * .9 - L / 2), math.cos(a) * (r * .9 - L / 2), .001), 0)).rotation_euler = (0, 0, -a)
+            _quiet(box(f"{self.e.name}_tick{i}", r * .025, L, .004, face, INK, (math.sin(a) * (r * .9 - L / 2), math.cos(a) * (r * .9 - L / 2), LIFT), 0)).rotation_euler = (0, 0, -a)
         w = .028 * r / .26
-        self.grey = _arc(self.e.name + "_grey", r * .72, ARC, w, face, _mat("grey"), .006)
-        self.gold = _arc(self.e.name + "_gold", r * .50, ARC * self.f, w, face, _mat("gold"), .006)
-        self.hand = empty(self.e.name + "_hand", face); self.hand.location = (0, 0, .03 * r / .26)
+        self.grey = _arc(self.e.name + "_grey", r * .72, ARC, w, face, _mat("grey"), w * .5)        # half sunk in the face
+        self.gold = _arc(self.e.name + "_gold", r * .50, ARC * self.f, w, face, _mat("gold"), w * .5)
+        self.hand = empty(self.e.name + "_hand", face); self.hand.location = (0, 0, w * 1.5 + LIFT)        # the hand goes over the arcs, never through them
         box(self.e.name + "_needle", r * .045, r * .84, .006, self.hand, INK, (0, r * .36, 0), .002)
         lathe(self.e.name + "_cap", [(r * .07, 0), (r * .07, .01), (1e-4, .016)], self.hand, [GOLD], n=24, smooth=False)
         self.sign = _sign(self.e, sign, sign_size, (0, -.20, 0), .45, self.e.name + "_sign") if sign else None
