@@ -1407,11 +1407,11 @@ s = trial("B14m", "cordite_max", "")
 s.row("dial", 0.0, 4.0)
 s.row("crate", 4.0, 8.0)
 s.key(0.8, (-4, 20, 6.6, (1.1, -0.6, 1.1), 34))
-s.key(4.0, (-4, 20, 6.6, (1.1, -0.6, 1.1), 34))
+s.key(3.6, (-4, 20, 6.6, (1.1, -0.6, 1.1), 34))
 KV_M = (-16, 24, 5.4, (-1.9, -0.4, 0.3), 34)          # B14m only: the crate is lower in the picture, so the whole crate shows
-s.key(4.4, KV_M)
+s.key(4.6, KV_M)
 s.key(7.0, KV_M)
-s.key(7.4, KW)
+s.key(7.8, KW)
 s.key(s.len, KW)
 s.tables.update(seats=6, dial=(2, 6), max_tables=4, warsaw_tables=(4, 8))
 s.marks = {"dial": 0.8, "dial_len": 0.8, "crown": 4.2, "hop": 4.8, "flutter": 5.0}
@@ -1435,11 +1435,12 @@ s.row("scroll", 3.0, 5.5)
 s.row("parked", 5.5, 8.0)
 KB = (0, 34, 3.4, (0, 0.05, 0.85), 40)               # B14n: close on the table, so the 2.5 times toys read
 KS = (-8, 20, 5.0, (1.8, 0.5, 1.2), 34)             # B14n: the table and the research shelf in one picture
-s.key(0.6, KB)
+s.key(0.4, KW)
+s.key(1.0, KB)
 s.key(5.2, KB)
 s.key(5.7, KS)
 s.key(7.0, KS)
-s.key(7.4, KW)
+s.key(7.8, KW)
 s.key(s.len, KW)
 s.tables.update(stencil="parked", doll=False, knobs=facts.F["BF99.knobs"].value, seals=3)
 s.marks = {"knobs": 0.4, "knob_gap": 0.15, "unroll": 3.1, "slide": 5.6}
@@ -1537,7 +1538,7 @@ for _n, (_a, _b) in enumerate(((0.0, 5.5), (5.5, 11.0), (11.0, 17.0), (17.0, 23.
     s.row(f"break{_n}", _a, _b)
 # The keys of the builder (scenes/b16_broke.py): each beat moves to its key in about 1 s and holds.
 _B16 = dict(TAB=(8, 28, 6.0, (3.3, -2.0, 0.2), 34), PEG=(-10, 30, 5.0, (1.6, 1.6, 0.8), 36), DRUM=(10, 30, 7.4, (2.2, 0.9, 0.9), 34),
-            TABLE=(-20, 52, 5.0, (-2.2, 1.3, 0.5), 36), PHONE=(14, 28, 6.0, (3.0, -1.9, -1.3), 36), TWINS=(10, 30, 5.2, (1.0, 2.6, 0.7), 36),
+            TABLE=(-20, 52, 5.0, (-2.2, 1.3, 0.5), 36), PHONE=(14, 28, 6.0, (3.0, -1.9, -0.7), 36), TWINS=(10, 30, 5.2, (1.0, 2.6, 0.7), 36),
             DEAD=(-18, 32, 6.4, (-3.8, 3.0, 1.2), 34), TBPG=(-10, 48, 9.5, (0.6, 1.6, 0.4), 36))
 for _t, _k in ((0.0, TW), (1.4, TW), (2.6, _B16["TAB"]), (5.2, _B16["TAB"]), (6.2, _B16["PEG"]), (10.8, _B16["PEG"]), (11.8, _B16["DRUM"]),
                (14.4, _B16["DRUM"]), (15.4, _B16["TBPG"]), (16.2, _B16["TBPG"]), (17.2, _B16["PHONE"]), (22.6, _B16["PHONE"]),

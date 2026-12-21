@@ -14,7 +14,7 @@ class Tall(Tower):
 
 
 ID = "B14m"; LEN = 8.0
-KT2 = (14, 22, 5.0, (2.4, -.5, .8), 40)
+KT2 = (-4, 20, 6.6, (1.1, -.6, 1.1), 34)
 
 
 def _row():
@@ -31,32 +31,35 @@ def build(k):
     global kit, R, S, dial, tmax, twar, wmax, wwar, plain, crown
     kit = k
     city = citydolls.make(5, scale=1.2 / 2.2, plinth=False)
-    R = Run(kit, ID, seats=6, word="cordite_max", date="July 2026", city=city); S = R.S
-    dial = Dial("seat_dial", (0, .2, S.table.top_z + .003))
+    R = Run(kit, ID, seats=4, word="cordite_max", date="July 2026", city=city); S = R.S
+    dial = Dial("seat_dial", (1.15, -1.25, .004)); dial.plate_at = (0, .14, .07); dial.lsize = .022
     tmax = Tall("tower_max", (2.0, -.5, 0), n=8); twar = Tall("tower_warsaw", (2.95, -.5, 0), n=8)
     wmax = [worlds.World(4, f"max table {i}") for i in range(4)]; wwar = [worlds.World(4, f"warsaw table {i}") for i in range(8)]
     stacks = empty("stacks"); stacks.location = (1.45, -.4, 1.0); kit.name("stacks", stacks)
     plain = citydolls.make(5, scale=.8 / 2.2, plinth=False)
-    crown = shelf.Crown("MAX", key="crown", r=.17)
+    crown = shelf.Crown("MAX", key="crown", r=.30)
 
 
 def pose(t):
     R.begin(t)
-    top = S.table.top_z
-    dial.put(); dial.seats(seg(t, .8, 1.6))
-    tmax.put(); twar.put()
+    # The toys grow in from 0.2 s (after the empty border) and sink at 7.0 s, so that both borders show the plain stage (G2).
+    g = max(sm(seg(t, .2, .7)) * (1 - sm(seg(t, 7.0, 7.4))), 1e-3); on_ = g > 1e-3
+    dial.put(Vector((1.15, -1.25, .004)), s=5.0 * g if t < 5.0 else 1e-3, show=on_ and t < 5.0); dial.seats(seg(t, .8, 1.6))
+    for tw in (tmax, twar):
+        tw.put(s=g, show=on_)
+    def at(tw, k):
+        p = tw.plank(k); return Vector((p.x, p.y, tw.loc.z + (p.z - tw.loc.z) * g))
     n = 4 + round(4 * sm(seg(t, .8, 1.6)))
-    for i, w in enumerate(wmax): w.put(tmax.plank(i), 0.0, s=.85); w.deal(1.0)
+    for i, w in enumerate(wmax): w.put(at(tmax, i), 0.0, s=.85 * g, show=on_); w.deal(1.0)
     for i, w in enumerate(wwar):
-        on = i < n
-        w.put(twar.plank(i), 0.0, s=.85 * max(outb(seg(t, .9 + .15 * (i - 4), 1.3 + .15 * (i - 4))) if i >= 4 else 1, 1e-3), show=on); w.deal(1.0)
-    plain.set(Vector((2.5, .7, 0)), 0.0)
+        grow = max(outb(seg(t, .9 + .15 * (i - 4), 1.3 + .15 * (i - 4))) if i >= 4 else 1, 1e-3)
+        w.put(at(twar, i), 0.0, s=.85 * g * grow, show=on_ and i < n); w.deal(1.0)
+    plain.set(Vector((2.5, .7, 0)), 0.0, s=g, show=on_)
     head = Vector((0, -1.05, b14looks.CROWN_Z * 1.2 / 2.2))
     fall = seg(t, 4.4, 5.2); fly = seg(t, 5.9, 6.6)
-    if fall < 1: crown.fall(head, Vector((.35, -1.5, .02)), fall) if fall > 0 else crown.put(head)
+    if t < .8: crown.put(show=False)
+    elif fall <= 0: crown.put(head, rot=(0, 0, 0))
+    elif fall < 1: crown.fall(head, Vector((.35, -1.5, .02)), fall)
     elif fly < 1: crown.fall(Vector((.35, -1.5, .02)), Vector((-3.4, -1.1, .55)), fly)
     else: crown.put(show=False)
-    crown.put(head, rot=(0, 0, 0)) if fall <= 0 else None
     R.finish(t, 5.4, "crate", None)
-    for g in (dial, ):
-        g.put(show=t < 5.0)
