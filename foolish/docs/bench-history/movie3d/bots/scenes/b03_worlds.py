@@ -250,8 +250,8 @@ def _flag(key, place):
     pin = kit.empty(key + " pin", e)
     S.W.cylinder(key + " rod", .005, .197, pin, m.BRASS, (0, 0, 0), 8)
     plate = kit.empty(key + " plate", e); plate.location = (0, 0, .20)
-    kit.box(key + " board", .22, .014, .11, plate, S.flag_m[place == 1], (0, 0, 0), .006)
-    kit.text(ORD[place], .085, plate, m.INK, (0, -.012, .055), depth=.002)
+    kit.box(key + " board", .40, .014, .20, plate, S.flag_m[place == 1], (0, 0, 0), .006)
+    kit.text(ORD[place], .15, plate, m.INK, (0, -.012, .10), depth=.002)          # 1.8 times the first size: the place reads in the wide shot
     return NS(e=e, pin=pin, plate=plate)
 
 
