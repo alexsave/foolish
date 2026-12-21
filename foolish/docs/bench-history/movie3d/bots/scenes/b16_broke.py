@@ -27,6 +27,8 @@ def build(k):
     kit.k = 3           # the row of story.py has no doll number (change for the story owner: s.k = 3)
     from kit import fake, turn, worlds as W
     T = fake.stage(kit, old=True)
+    for a_ in (*T.phones.values(), T.cron): a_.lsize = a_.lsize * 1.8       # as in B15, so that the border to B15 holds
+    for a_, ls in ((T.token, .085), (T.crate, .09), (T.meter, .075)): a_.lsize = ls
     # B15 ends with the plain names "Realtime" and "Postgres" on their towers; the row of B16 gives each its first text later (1.0 s and 12.2 s).
     # The plain name stays until then, so that the border to B15 holds. The plates of the row for these two are made here, in the row's order.
     kit.own_plates("realtime", "postgres")
@@ -56,7 +58,7 @@ def build(k):
     box("notebook post", .04, .04, .80, notebook.e, mats.WOOD, (0, 0, .004), .006)
     box("notebook cover", .30, .03, .22, notebook.e, mats.INK, (0, 0, .93), .008)
     box("notebook pages", .266, .040, .186, notebook.e, mats.CREAM, (0, 0, .931), .002)
-    meter = Actor("coin meter", (-4.2, 2.2, 0), (0, 0, 1.0), plate_at=(0, -.3, 1.5))
+    meter = Actor("coin meter", (-3.2, 1.7, 0), (0, 0, 1.0), plate_at=(0, -.3, 1.5))
     box("coin post", .04, .04, .70, meter.e, mats.WOOD, (0, 0, .004), .006)
     for i in range(10):
         c = lathe("coin", [(1e-4, 0), (.08, 0), (.08, .05), (1e-4, .05)], meter.e, [mats.GOLD if i < 9 else mats.INK], (0, 0, .70 + .055 * i), 20)
@@ -79,12 +81,21 @@ def _from_b15(t):
 def pose(t):
     from kit import fake, world
     seg, sm = kit.seg, kit.sm
+    if not getattr(T.token, "_gone", 0):       # plates of B15 objects that are not named here go from 0 s (an empty text takes a plate away)
+        T.token._gone = 1
+        for a_ in (T.token, T.crate, T.meter): a_.plates.append((1.4, None)); a_.plates.sort(key=lambda x: x[0])
+    from kit import state
+    for n_, f_ in (("bots table", .5), ("notebook", .5), ("coin meter", .7), ("row card", .4), ("paper lock", .55)):     # the generic plate is as wide as a doll: shrink it about its centre
+        for a_ in (state.ACTORS.get(n_ + " plates"), state.ACTORS.get(n_)):
+            for _, root in (a_.plates if a_ else ()):
+                for c_ in (root.children if root else ()): f_ = 1 + (f_ - 1) * (t >= 1.4); c_.scale = (f_,) * 3; c_.location = c_.location * f_
     snap = 4.6 <= t < 6.6 or 10.0 <= t < 17.0 or 23.0 <= t < 26.0
     fade = seg(t, 6.6, 7.0) if t < 10 else 0.0
     kit.stage(t, past=False, beads=False, show=snap, s=max(1 - fade, .01) * kit.outb(seg(t, 10.0, 10.2) if t >= 10 else seg(t, 4.6, 4.8)),
               **world.air_kw("town green", t, unsure=t >= .6))
     T.rest(t, cron=True)
     _from_b15(t)
+    T.bells2.ring(0, 0.0)
     T.dial.put(show=t < 1.4)    # B15's dial reads 43 at 0 s; it goes with the two cards, so no digit stays unnamed
     T.rail.pose(t, [(-1.0, 4)] + BEATS, broken=[k for t0, k in BEATS if t >= t0 + .3])
 
@@ -124,16 +135,19 @@ def pose(t):
         if on and t >= 27.0: kit.face(cards_[c], kit.Vector((p[0], p[1] - .4, 1.3)), s=.3)
         else: kit.vis(cards_[c].e, False)
     if t >= 14.0:    # row 4 of break 3 is done; the same card shows the one row of break 5
-        rows[4].put(kit.Vector((1.0, 3.0, 1.75)), s=2.2, show=26.4 <= t < 29.0); rows[4].show(None, 1.0 if 26.4 <= t < 29.0 else 0)
+        rows[4].put(kit.Vector((1.0, 3.0, 2.0)), s=2.2, show=26.4 <= t < 29.0); rows[4].show(None, 1.0 if 26.4 <= t < 29.0 else 0)
     ne = [o for o in kit.RIG.children if o.type == "FONT" and o.data.body == "≠"]
     for o in ne: kit.vis(o, False)
-    if 27.3 <= t < 29.0 and ne: kit.face(ne[0], kit.Vector((1.0, 2.4, 1.3)))
+    if 27.3 <= t < 29.0 and ne: kit.face(ne[0], kit.Vector((1.0, 2.4, 1.0)))
     # 6: the paper clock wakes a dead table for 67 days
     notebook_show = 23.0 <= t < 29.0
     notebook.put(show=notebook_show)
     meter.put(show=t >= 29.0)
     paper_face.put(show=t >= 29.0)
-    T.cron.hand.rotation_euler = (0, 0, -math.tau * 4 * seg(t, 29.3, 34.0))
+    T.cron.hand.rotation_euler = (0, 0, -math.tau * 4 * seg(t, 29.3, 34.0) - math.tau * (1 / 12 + 38 / 60) * (1 - sm(seg(t, 1.0, 1.4))))      # the hand of B15's last frame, then it turns to rest
     world6.put((-4.6, 3.6, 0), 0, 2.0, t >= 29.0)
     d = small[3]; on = t >= 29.0; d.put((-4.0, 3.0, 0), s=d.h * (.85 + .15 * abs(math.sin(t * 9))) if on else 0, show=on)
     counter.put(s=2.2, show=t >= 29.0); counter.show(1 + 66 * sm(seg(t, 29.5, 32.0)))
+    # The generic plate is as wide as a doll: each object gets a size that suits it (kit/actor.py lsize, read when the plate is made).
+    for a_, ls in ((T.baton, .06), (T.peg, .06), (T.lock, .06), (notebook, .05), (small[1], .06), (small[2], .06),
+                   (rows[4], .03), (meter, .05)): a_.lsize = ls

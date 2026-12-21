@@ -30,6 +30,7 @@ def build(k):
     T = fake.stage(kit)
     kit.own_plates("stud")
     for a_ in (*T.phones.values(), T.cron): a_.lsize = a_.lsize * 1.8       # the wake-up labels are read from the town camera
+    for a_, ls in ((T.token, .085), (T.crate, .09), (T.meter, .075), (T.seed, .09)): a_.lsize = ls       # the plates were as wide as the doll and hid it
     for n, o in (("lease token", T.token), ("kernel crate", T.crate), ("step rail", T.rail), ("bots table", T.table)): kit.name(n, o)
     cards_ = {c: kit.card(c) for c in (MOVE, ANSWER, MADRID, VIENNA, "6C", "JH")}
     trips = dict(move=[kit.trip("phone A", "doll", "kong", t0=5.0, t1=5.6, back=False)],
@@ -77,9 +78,12 @@ def _doll(t):
 def pose(t):
     from kit import fake, world
     kw, hover = _doll(t)
+    if not getattr(T.meter, "_gone", 0):       # the budget plate goes at 29.5 s: an empty text takes a plate away (kit/actor.py make_plate)
+        T.meter._gone = 1
+        for a_, t_ in ((T.meter, 29.5), (T.token, 18.6)): a_.plates.append((t_, None)); a_.plates.sort(key=lambda x: x[0])
     kit.stage(t, past=False, beads=False, **kw, **world.air_kw("town green", t))
     T.rest(t)
-    T.meter.e.location = (1.0, -.45, -.2); T.meter.e.scale = (1.5, 1.5, 1.5)         # beside the doll, in front of the camera (it was on the back)
+    T.meter.e.location = (.1, -.8, -.2); T.meter.e.scale = (1.4, 1.4, 1.4)         # beside the doll, in front of the camera (it was on the back)
 
     # 0 to 5: the town at rest, the shells dark
     hatch.put(show=-2.45 < hover < -.01)
