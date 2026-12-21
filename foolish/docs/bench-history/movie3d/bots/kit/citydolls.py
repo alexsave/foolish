@@ -695,49 +695,87 @@ def _normal(z):
     return 1.0 / n, -dr / n
 
 
-def _wig(name, parent, m, NP=96, NV=26):
-    """The periwig shell: the head outline pushed out along its normal, soft lumps on it, open over the face.
-    Its lower edge is a hairline from z 1.97 at the front to 1.77 at the sides and 1.56 at the back. A solidify of .024 gives it a body."""
-    zt = _PROF[-1][0]; V, F = [], []
-    for j in range(NV):
-        v = j / NV * .97
-        for i in range(NP):
-            a = i / NP * math.tau; zl = 1.56 + .41 * ((1 + math.cos(a)) / 2) ** .8; z = lerp(zl, zt, v); nr, nz = _normal(z)
-            o = .026 + .085 * sm(min(1.0, v / .40)) + .035 * v     # a tall soft dome
-            o += math.sin(math.pi * v) * (.032 * math.sin(3 * a + 1.5 * v) + .010 * math.sin(7 * a - 4.0 * v))      # three low wide lumps
-            V.append(pol(radius(z) + o * nr, a, z + o * nz))
-    top = len(V); V.append(Vector((0, 0, zt + .145)))
-    for j in range(NV - 1):
-        for i in range(NP):
-            k = (i + 1) % NP; F.append((j * NP + i, j * NP + k, (j + 1) * NP + k, (j + 1) * NP + i))
-    for i in range(NP): F.append(((NV - 1) * NP + i, (NV - 1) * NP + (i + 1) % NP, top))
+def _hairline(a):
+    """The lower edge of the periwig at angle a: z 1.91 over the face (the face ball meets the head within 30 degrees of the front),
+    down to 1.68 at 58 degrees and 1.62 at 120 degrees (the hair sits on the upper roll), and 1.40 at the nape."""
+    d = math.degrees(abs(math.atan2(math.sin(a), math.cos(a))))
+    if d < 58: return 1.91 - .23 * sm((d - 32) / 26)
+    if d < 120: return lerp(1.68, 1.62, (d - 58) / 62)
+    return 1.62 - .22 * sm((d - 120) / 60)
+
+
+def _head_t(c, d):
+    """The distance from the point c along the unit ray d to the doll outline (bisection; c is inside the head)."""
+    lo, hi = 0.0, 1.0
+    for _ in range(30):
+        t = (lo + hi) / 2; p = c + d * t
+        if math.hypot(p.x, p.y) < radius(p.z) and p.z < _PROF[-1][0]: lo = t
+        else: hi = t
+    return lo
+
+
+def _wig(name, parent, m, NP=120, NV=36):
+    """The periwig shell, made along rays from a centre in the head. Its outer face is a tall dome (.44 wide at ear height, a little wider
+    than the head, and narrower at the top: a bell, not a cap), and it comes down to the head at the hairline: over a long band at the front (the hair rises from the brow, it does not
+    hang over the face), over a short band at the sides and the back (the hair mass sits on the rolls). Low combed-back ridges and soft
+    lumps are on it. A solidify of .03 inward gives it a body that stays inside the head at the edge."""
+    C = Vector((0, .03, 1.62)); RX, RZ = .44, .62
+    V, F = [], []
+    for i in range(NP):
+        a = i / NP * math.tau; zl = _hairline(a)
+        e = pol(radius(zl), a, zl) - C; th_e = math.atan2(math.hypot(e.x, e.y), e.z)
+        aa = a if a < math.pi else a - math.tau; front = math.exp(-aa * aa / .45); band = .12 + .26 * front
+        for j in range(NV):
+            v = j / (NV - 1); th = th_e * (1 - v) + .02 * v
+            # the ray direction at polar angle th about C, at the azimuth of the hairline point
+            phi = math.atan2(e.x, -e.y); d = Vector((math.sin(th) * math.sin(phi), -math.sin(th) * math.cos(phi), math.cos(th)))
+            th_ = _head_t(C, d); te = 1.0 / math.sqrt(((d.x * d.x + d.y * d.y) / (RX * RX)) + (d.z * d.z) / (RZ * RZ))
+            o = lerp(.012, max(.012, te - th_), sm(min(1.0, v / band)))
+            o += .035 * front * math.sin(math.pi * cl(v / .7)) ** 2                                 # the raised puff over the brow
+            p = C + d * th_; psi = math.atan2(p.x, p.z - 1.55)                                         # grooves run from the brow to the nape
+            o += math.sin(math.pi * min(1.0, v / .85)) * (.009 * math.sin(22 * psi) + .012 * math.sin(4 * phi + 7 * v))    # combed-back grooves, lumps
+            V.append(C + d * (th_ + o))
+    top = len(V); V.append(C + Vector((0, 0, RZ)))
+    for i in range(NP):
+        k = (i + 1) % NP
+        for j in range(NV - 1): F.append((i * NV + j, k * NV + j, k * NV + j + 1, i * NV + j + 1))
+        F.append((i * NV + NV - 1, k * NV + NV - 1, top))
     me = D.meshes.new(name); me.from_pydata([tuple(p) for p in V], [], F); me.polygons.foreach_set("use_smooth", [True] * len(F))
-    o = obj(name, me, parent, [m]); sd = o.modifiers.new("body", "SOLIDIFY"); sd.thickness = .024; sd.offset = 0.0
+    _outward(me)
+    o = obj(name, me, parent, [m]); sd = o.modifiers.new("body", "SOLIDIFY"); sd.thickness = .03; sd.offset = -1.0
     return o
+
 
 def _vienna(d):
     c = d.city; tz = d.tz
     # the powdered periwig of a Mozart portrait (Alex, 2026-12-21): a soft lumpy white top a little wider than the head, down to just
     # above the face; two rolls at each side at ear height that follow the head and touch it; a short queue with a black bow at the back
     from .transformer import tube_mesh
-    pw = lac("#D2D2CF", .95, 0); black = lac("#1C1A1F", .4, .5)          # matte cool grey-white, clearly whiter than the cream lacquer
+    pw = lac("#E6E1D8", .95, 0); black = lac("#1A181D", .18, .3)          # matte warm grey-white, clearly whiter than the cream lacquer
     wig = _wig(c + " wig", tz, pw); d.hat = wig; d.part("wig", wig)
-    for k in range(4):                                  # four merged lumps on the top
-        a = math.radians(45 + 90 * k); z = 2.10; ball(c + " wig puff", .17, tz, pw, pol(radius(z) * .6 + .03, a, z + .06))
     for s_ in (-1, 1):
-        for z, rr in ((1.725, .05), (1.635, .05), (1.545, .046)):      # two sausage rolls at each side at ear height, sunk into the head, round ends
-            pts = []
-            for k in range(15):
-                a = math.radians(s_ * (68 + 62 * k / 14)); nr, nz = _normal(z)
-                pts.append(pol(radius(z) + .35 * rr * nr, a, z + .35 * rr * nz))
-            me = tube_mesh(c + " wig roll", pts, rr, 16, cap=True); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); obj(c + " wig roll", me, tz, [pw])
+        for z, rr in ((1.600, .068), (1.470, .066)):     # two rolls at each side at ear height, half sunk into the head, round ends
+            nr, nz = _normal(z); pts = []
+            for k in range(17):
+                a = s_ * math.radians(62 + 58 * k / 16)
+                pts.append(pol(radius(z) + .70 * rr * nr, a, z + .70 * rr * nz))
+            me = tube_mesh(c + " wig roll", pts, rr, 20, cap=True); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); obj(c + " wig roll", me, tz, [pw])
             for q_ in (pts[0], pts[-1]): ball(c + " wig roll end", rr, tz, pw, q_)
-    q = empty(c + " queue", tz); q.location = pol(radius(1.56) + .05, math.pi, 1.56); q.rotation_euler = (math.radians(-42), 0, 0); d.part("queue", q)
-    cyl(c + " queue hair", .085, .52, q, pw, (0, 0, -.50), 16, .05); ball(c + " queue tip", .085, q, pw, (0, 0, -.50))
-    ball(c + " bow knot", .07, q, black, (0, .08, 0)).scale = (1, .7, 1)
-    for s_ in (-1, 1):                                  # the bow: two flat black loops out past the sides of the head, two tails
-        ball(c + " bow loop", .16, q, black, (s_ * .22, .07, .02)).scale = (1.25, .4, .75)
-        slab(c + " bow tail", [(-.04, 0), (.04, 0), (.08 * s_ + .04, -.32), (.08 * s_ - .04, -.32)], -.003, .003, q, black, (s_ * .05, .10, 0), bev=0)
+            # the curl on the front end: a grey groove turns in the round end, so that the roll reads as rolled hair
+            tg = (pts[1] - pts[0]).normalized(); cu = empty(c + " wig curl", tz); cu.location = pts[0] - tg * rr * .80
+            cu.rotation_euler = tg.to_track_quat("Z", "Y").to_euler()
+            torus(c + " wig curl", rr * .52, rr * .13, cu, lac("#BDB6AA", .95, 0), n=24)
+    # the short queue: a tail of hair down the nape from under the bow, with a round tip
+    q = empty(c + " queue", tz); d.part("queue", q)
+    qp = [pol(radius(z) + .05, math.pi, z) for z in (1.44, 1.37, 1.30, 1.24, 1.19)]
+    me = tube_mesh(c + " queue hair", qp, .052, 16, cap=True); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); obj(c + " queue hair", me, q, [pw])
+    ball(c + " queue tip", .052, q, pw, qp[-1])
+    # the black bow at the top of the queue: a knot, two loops out to the sides and two short tails; seen from three quarters
+    bw = empty(c + " bow", q); bw.location = pol(radius(1.44) + .095, math.pi, 1.44); bw.rotation_euler = (0, 0, math.pi)
+    ball(c + " bow knot", .045, bw, black).scale = (1, .8, 1)
+    for s_ in (-1, 1):
+        lp = ball(c + " bow loop", .13, bw, black, (s_ * .17, -.045, .02)); lp.scale = (1.2, .36, .72); lp.rotation_euler = (0, s_ * math.radians(-15), s_ * math.radians(-28))
+        tl = ball(c + " bow tail", .08, bw, black, (s_ * .05, .0, -.11)); tl.scale = (.45, .25, 1.2); tl.rotation_euler = (0, s_ * math.radians(-15), 0)
     # the baton on its small stand at the doll's right
     P = d.prop; d.place(P, *PROP[d.i])
     stand = lac("#3A2A22", .4, .6)
