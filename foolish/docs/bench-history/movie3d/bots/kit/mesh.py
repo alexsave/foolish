@@ -102,7 +102,7 @@ def plate(e, label, size=.2, loc=(0, -.62, 0), tilt=0.0, name=None):
     if sub:
         u = text(sub, size * .62, p, CREAM, (0, -.09 * k, size * .50), depth=d * .7); w = max(w, width(u) + size); state.LABELS.append((u, label, p))
     box(p.name + "_i", w, .16 * k, h, p, INK, (0, 0, 0), .025 * k)
-    box(p.name + "_g", w + .05 * k, .13 * k, h + .05 * k, p, GOLD, (0, .02 * k, 0), .02 * k)
+    box(p.name + "_g", w + .05 * k, .13 * k, h + .05 * k, p, GOLD, (0, .02 * k, -.025 * k), .02 * k)    # the gold edge reaches .025 k below the black: the two bottoms share no plane
     return p
 
 

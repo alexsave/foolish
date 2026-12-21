@@ -57,13 +57,13 @@ class Die:
         self.key = key; a = self.SIZE; self.e = empty(key, parent)
         self.white = white or mat("die white", hexc("#FFF7EC"), 0, .22, 1)
         box(key + " cube", a, a, a, self.e, self.white, (0, 0, -a / 2), .007)
-        pip = lathe_mesh(key + " pip", [(1e-4, .0012), (.0058, .0012), (.0062, 0), (.0062, -.001)], 16)
+        pip = lathe_mesh(key + " pip", [(1e-4, .0016), (.0058, .0016), (.0062, .0008), (.0062, 0)], 16)
         for (nx, ny, nz), k in FACES.items():
             n = Vector((nx, ny, nz)); q = n.to_track_quat("Z", "Y")
             for j, (u, v) in enumerate(PIPS[k]):
                 p = obj(f"{key} pip{nx}{ny}{nz}{j}", pip, self.e, [INK])
                 p.rotation_mode = "QUATERNION"; p.rotation_quaternion = q
-                p.location = q @ Vector((u * a, v * a, 0)) + n * (a / 2 - .0006)
+                p.location = q @ Vector((u * a, v * a, 0)) + n * (a / 2 + .0012)
 
     def put(self, p, rot=(0, 0, 0)):
         self.e.location = p; self.e.rotation_euler = rot
@@ -117,13 +117,13 @@ class Book(Actor):
         for i, y in enumerate(self.line_y):
             for side in (-1, 1):
                 for j, w in enumerate((.11, .07) if side < 0 else (.12, .05)):
-                    box(f"{key} ink{i}{side}{j}", w, .004, .001, pg, ink, (side * (.014 + w / 2), y - .028 - j * .016, .0125), 0)
+                    box(f"{key} ink{i}{side}{j}", w, .004, .001, pg, ink, (side * (.014 + w / 2), y - .028 - j * .016, .0160), 0)
         # The rule lines: a dark ink line, and over it an emissive strip with its own material, so that each line has one dial.
         self.glow = []
         for i, y in enumerate(self.line_y):
-            box(f"{key} rule{i}", .26, .006, .001, pg, INK, (0, y, .0125), 0)
+            box(f"{key} rule{i}", .26, .006, .001, pg, INK, (0, y, .0160), 0)
             m = mat(f"{key} lit{i}", hexc("#F7EEDC"), 0, .5, emit=hexc("#FFC890"), es=0.0)
-            box(f"{key} strip{i}", .26, .018, .001, pg, m, (0, y, .0128), 0)
+            box(f"{key} strip{i}", .26, .018, .001, pg, m, (0, y, .0180), 0)
             self.glow.append(mats.dial(m))
         # The pencil: a hexagon 0.15 long, radius 0.008, navy, with a cream cone and a dark point. Its origin is the point.
         self.pencil = empty(key + " pencil", pg)
@@ -136,8 +136,8 @@ class Book(Actor):
         # The marquee: a brick-red frame with 14 bulbs, each with its own material, so that the chase lights them one at a time.
         frame = mat(key + " frame", hexc("#B4533C"), 0, .4, .6)
         fx, top, bot = self.fw / 2, H + .045, -.045
-        for nm, sx, sy, x, y in (("top", self.fw + .03, .03, 0, top), ("bot", self.fw + .03, .03, 0, bot), ("l", .03, top - bot, -fx, (top + bot) / 2), ("r", .03, top - bot, fx, (top + bot) / 2)):
-            box(f"{key} frame {nm}", sx, sy, .02, pg, frame, (x, y, -.012), .006)
+        for nm, sx, sy, x, y in (("top", self.fw + .026, .03, 0, top), ("bot", self.fw + .026, .03, 0, bot), ("l", .03, top - bot + .004, -fx, (top + bot) / 2), ("r", .03, top - bot + .004, fx, (top + bot) / 2)):
+            box(f"{key} frame {nm}", sx, sy, .02, pg, frame, (x, y, -.012 if nm in ("top", "bot") else -.017), .006)   # the sides stand .005 lower: the corners share no plane
         self.bglow = []
         for j, (x, y) in enumerate(self._bulb_spots(fx, top, bot)):
             m = mat(f"{key} bulb{j}", hexc("#FFF1D0"), 0, .3, emit=hexc("#FFF1D0"), es=.6)

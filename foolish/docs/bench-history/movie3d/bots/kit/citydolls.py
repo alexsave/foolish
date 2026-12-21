@@ -199,7 +199,7 @@ class Rack:
         arc_box(key + " rack rail in", RACK_R - (g + (s - g) / 2) / 2, (s - g) / 2, s, -half, half, self.e, m)
         arc_box(key + " rack rail out", RACK_R + (g + (s - g) / 2) / 2, (s - g) / 2, s, -half, half, self.e, m)
         arc_box(key + " rack floor", RACK_R, g + .002, .012, -half, half, self.e, m)
-        for a in (-half, half): cyl(key + " rack cap", .03, s + .01, self.e, m, pol(RACK_R, a), 16)
+        for a in (-half, half): cyl(key + " rack cap", .03, s + .01, self.e, m, pol(RACK_R, a) + Vector((0, 0, .002)), 16)   # .002 up: the foot shares no plane with the rails and the floor
         self.slots, self.cards, self.lift = [], [], []
         for i in range(self.N):
             a = (i - (self.N - 1) / 2) * self.GAP / RACK_R
@@ -474,8 +474,8 @@ def _miami(d):
     for x, w, h in ((-.17, .16, .60), (0, .18, .80), (.17, .16, .60)):
         box(c + " hotel bay", w, .12, h, L, white, (x, 0, 0), .006)
         for z in (h * .45, h * .62):
-            box(c + " hotel stripe", w * .96, .004, .03, L, aqua if z < h * .5 else pink, (x, -.06 - LIFT - .002, z), 0)
-    for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT - .002, .18 + k * .10), 0)
+            box(c + " hotel stripe", w * .96, .004, .03, L, aqua if z < h * .5 else pink, (x, -.06 - LIFT - .002 - .001, z), 0)
+    for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT - .002 - .002, .18 + k * .10), 0)
     neon = glow("#FF5FA2", 8); d.lamp(neon, 8)
     wire(c + " neon", [(-.07 + .14 * k / 16, -.072, .70 + .025 * math.sin(k / 16 * math.tau * 1.5)) for k in range(17)], .013, L, neon)
     palm = empty(c + " palm", L); palm.location = (-.36, .04, 0)
@@ -518,7 +518,7 @@ def _newyork(d):
     for row in range(3):
         for x in (-.12, .12): box(c + " window", .09, .004, .13, L, lac("#F3D79A", .3, .2, es=.6), (x, -.065 - LIFT - .002, .18 + row * .22), 0)
     for zz in (.30, .52):
-        box(c + " fire landing", .30, .10, .012, L, dark, (0, -.065 - .05 - .004, zz), 0)
+        box(c + " fire landing", .30, .10, .012, L, dark, (0, -.065 - .05 - .004 - .012, zz), 0)
     for x in (-.08, .08): rod(c + " ladder rail", (x, -.14, .30), (x, -.14, .52), .008, L, dark)
     for k in range(7): rod(c + " ladder rung", (-.08, -.14, .31 + k * .03), (.08, -.14, .31 + k * .03), .006, L, dark)
     tw = lac("#8A5A34", .7, .1)

@@ -143,7 +143,7 @@ def pose(t):
 
     # ---- the dice cup and the die
     S.cup.put(); S.cup.tip(sm(seg(t, T_TIP, T_TIP + .3)))
-    a = S.cup.e.matrix_basis @ Vector((.22, 0, .12)); b = S.cup.e.matrix_basis @ Vector((.22 + .33, 0, 0)); b.z = PH + LIFT + .025 * DIE_S + .002
+    a = S.cup.e.matrix_basis @ Vector((.22, 0, .12)); b = S.cup.e.matrix_basis @ Vector((.22 + .33, 0, 0)); b.z = PH + LIFT + .025 * DIE_S + .0045
     S.die.roll(a, b, seg(t, T_DIE - .7, T_DIE), DIE_FACE, hop=.04); S.die.e.scale = (DIE_S, DIE_S, DIE_S)
     kit.vis(S.die.e, t >= T_DIE - .7)
     _anchor("die", b + Vector((.30, -.02, .16)), T_DIE <= t < T_REWIND)
