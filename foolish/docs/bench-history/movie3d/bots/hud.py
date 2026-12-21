@@ -85,7 +85,7 @@ def band_shape(sp, lines, objs, slots, font):
     for slot in slots:
         o = objs[slot]; o.data.body = lines[slot[2]]; bpy.context.view_layer.update(); wide = max(wide, o.dimensions.x)
     px, py = P.BAND_PAD; fx, fy = P.BAND_FEATHER
-    hx = wide / 2 + px + fx; hy = (len(lines) - 1) * P.zones.CAP_STEP / 2 + sp.size * .42 + py + fy
+    hx = wide / 2 + px + fx; hy = (len(lines) - 1) * P.zones.step(sp.size) / 2 + sp.size * .42 + py + fy
     if sp.align == 0: x0, x1 = -hx, hx
     elif sp.align > 0: x0, x1 = -(wide + px + fx), px + fx
     else: x0, x1 = -(px + fx), wide + px + fx

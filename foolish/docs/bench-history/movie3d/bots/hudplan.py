@@ -32,8 +32,8 @@ PX = 1 / 240                    # positions are rounded to half a pixel at full 
 RAD = math.radians(.25)
 
 CARD_X, CARD_JOB, CARD_TEXT = 2.55, 2.55, 3.95          # the left edges in the card
-CARD_NAME_Y, CARD_TOP, CARD_PITCH, CARD_GAP = 2.28, 1.70, .41, .06
-CARD_SIZE, CARD_NAME_SIZE, CARD_ROW_AT, CARD_ROW_STEP = .40, .60, .2, .45        # the rows light with the five notes of the sound
+CARD_NAME_Y, CARD_TOP, CARD_PITCH, CARD_GAP = 2.28, 1.62, .58, .06
+CARD_SIZE, CARD_NAME_SIZE, CARD_ROW_AT, CARD_ROW_STEP = .45, .68, .2, .45      # zones.GLYPH: body and title        # the rows light with the five notes of the sound
 
 DATE_ZONES = ("DATE",)
 
@@ -82,7 +82,7 @@ def specs(s):
         if x.zone in BAND_ZONES: out[("b", i)] = Spec("band", z["size"], z["align"], "band", 0)
         for j, (_, _, _, size, align) in enumerate(zones.lines(x, tag)):
             out[("t", i, j)] = Spec("text", size, align, "era" if x.colour == "era" else "gold" if x.colour == "gold" else "cream", .06)
-    if s.card:
+    if getattr(s, "card", None):
         out[("c", "panel")] = Spec("panel", 0, 0, "panel", 0)
         out[("c", "name")] = Spec("text", CARD_NAME_SIZE, -1, "era", .06)
         for r, (job, lines) in enumerate(s.card.lines):
@@ -97,7 +97,7 @@ def specs(s):
     return out
 
 
-def has_rail(s): return bool(s.rail) and s.k is not None
+def has_rail(s): return bool(getattr(s, "rail", None)) and getattr(s, "k", None) is not None
 
 
 def bead_seats(s):
@@ -128,8 +128,9 @@ def items(s, t):
             u, v = window(x.t0, x.t1, t, zi, zo); fade = round(min(1.0, u) * (1 - v) * BAND_STEPS) / BAND_STEPS
             ls = zones.lines(x, tag)
             if fade > 0: put(out, ("b", i), f"{fade:.4f}", (0.0, 0.0, 0.0), (0, 0, 0), 1.0, ls[0][1], (ls[0][2] + ls[-1][2]) / 2)
-        for j, (str_, px, py, size, align) in enumerate(zones.lines(x, tag)):
-            late = (LABEL_LATE if x.label and j == len(x.text.split("\n")) else LINE_LATE * j)
+        ls = zones.lines(x, tag)
+        for j, (str_, px, py, size, align) in enumerate(ls):
+            late = (LABEL_LATE if x.label and j == len(ls) - 1 else LINE_LATE * j)
             a = x.t0 + late
             if t < a: continue
             u, v = window(a, x.t1, t, zi, zo)
@@ -171,7 +172,7 @@ def items(s, t):
 def extra_slots(s):
     """The second lines of a card row are slots of their own: ("c", row, "text", k)."""
     out = {}
-    if s.card:
+    if getattr(s, "card", None):
         for r, (job, lines) in enumerate(s.card.lines):
             for k in range(1, len(lines)): out[("c", r, "text", k)] = Spec("text", CARD_SIZE, -1, "cream", .06)
     return out
@@ -179,6 +180,24 @@ def extra_slots(s):
 
 def all_specs(s):
     d = specs(s); d.update(extra_slots(s)); return d
+
+
+def roles(s):
+    """slot -> (what, role) for each line of lettering of the scene: the role of its zone (zones.GLYPH); the label of a number is body."""
+    out = {}; tag = tag_of(s)
+    for i, x in enumerate(s.texts):
+        ls = zones.lines(x, tag)
+        for j, ln in enumerate(ls): out[("t", i, j)] = (f"{x.zone} \"{ln[0]}\"", "body" if x.label and j == len(ls) - 1 else zones.role(x.zone))
+    for slot, sp in all_specs(s).items():
+        if slot[0] == "c" and sp.kind == "text": out[slot] = ("CARD " + "/".join(map(str, slot[1:])), "title" if slot == ("c", "name") else "body")
+        if slot == ("r", "count"): out[slot] = ("COUNT", "body")
+    return out
+
+
+def small(s):
+    """The lines of the HUD whose capitals are under the size rule: [(what, capital height, least)] in units (1 unit is 120 px at 1080)."""
+    sp = all_specs(s)
+    return [(what, zones.cap(sp[slot].size), zones.GLYPH[r]) for slot, (what, r) in roles(s).items() if zones.cap(sp[slot].size) < zones.GLYPH[r] - 1e-9]
 
 
 def salt(*files):

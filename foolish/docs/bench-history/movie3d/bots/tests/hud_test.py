@@ -36,6 +36,22 @@ for s in story.SCENES:        # one caption at a time, and each at rest is where
             if k is None or abs(k[2] - px) > .01 or abs(k[3] - py) > .01 or k[4] != 0: f.append(f"{s.id} {x.zone} line {j} is not at rest in its zone at {mid:.1f} s")
 check("one caption at a time; text rests in its zone", f)
 
+f = [f"{s.id} {what}: capital {c * 120:.0f} px at 1080, {need * 120:.0f} needed" for s in story.SCENES for what, c, need in P.small(s)]
+for z, d in zones.ZONES.items():        # each zone, and the label, card and count sizes, also when no scene uses them yet
+    if zones.cap(d["size"]) < zones.GLYPH[d["role"]] - 1e-9: f.append(f"zone {z} size {d['size']}")
+for what, size, r in (("LABEL_SIZE", zones.LABEL_SIZE, "body"), ("COUNT", zones.COUNT["size"], "body"), ("CARD_SIZE", P.CARD_SIZE, "body"), ("CARD_NAME_SIZE", P.CARD_NAME_SIZE, "title")):
+    if zones.cap(size) < zones.GLYPH[r] - 1e-9: f.append(f"{what} {size}")
+check("every HUD line keeps the size rule (zones.GLYPH: a capital of 4% of the frame height, 6% for a title)", f)
+
+f = []
+for s in story.SCENES:        # a wrapped line stays inside its width, and the lines of a text stay inside the margin
+    for x in s.texts:
+        z = zones.ZONES[x.zone]
+        for ln, px, py, size, align in zones.lines(x, P.tag_of(s)):
+            if z["wide"] and " " in ln and zones.width(ln, size) > z["wide"] + 1e-9: f.append(f"{s.id} {x.zone} \"{ln}\" is wider than {z['wide']}")
+            if abs(py) + size * .42 > zones.MARGIN[1] + 1e-9: f.append(f"{s.id} {x.zone} \"{ln}\" leaves the margin at y {py:.2f}")
+check("wrapped lines keep their width and the margin", f)
+
 f = []
 for s in story.SCENES:        # the rail: seats, order and time
     seats = P.bead_seats(s)

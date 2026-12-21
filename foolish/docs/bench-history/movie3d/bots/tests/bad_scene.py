@@ -1,4 +1,4 @@
-"""Layouts that a gate must reject, for gates.sh. BAD=town, hud, jump, border, blocks, trip, leak, draw; BAD=none must pass every gate.
+"""Layouts that a gate must reject, for gates.sh. BAD=town, hud, jump, border, blocks, trip, leak, draw, small; BAD=none must pass every gate.
 town and hud are the faults of the short cut: its places, its camera keys, its text."""
 import math
 import os
@@ -17,6 +17,7 @@ ROW = NS(id=ID, title="", k=3, t0=0, len=6.0, start=("rest", "x"), end=("rest", 
          hops=[] if BAD in ("town", "hud") else [hop(1, "red", 2, 4, "doll", "postgres", ("kong", "postgrest"))],
          rail=(4, 5) if BAD == "hud" else None,
          see=[] if BAD == "hud" else [NS(t=float(t), obj=o) for t in ((1, 3, 5) if BAD == "town" else (3,)) for o in ("postgrest", "postgres", "gotrue", "kong", "realtime")])
+WAIVE = [("G4", f"plate \"{n}\"", 0, 99, "the town of the short cut is the stage of these tests, not a shot of the film") for n in ("Kong", "GoTrue", "PostgREST", "Postgres", "Realtime")]
 before = [0]
 
 
@@ -28,6 +29,7 @@ def build(k):
     parts = [kit.town(n) for n in ("kong", "gotrue", "postgrest", "postgres", "realtime")]; trips = kit.trips(); kit.hero(); kit.phone("B"); ghost = kit.card("9D")
     if BAD == "hud": kit.phone("C").loc = kit.Vector((3.75, .4, 0)); kit.phone("B").loc = kit.Vector((2.95, -1.35, 0))
     if BAD == "blocks": blocks = kit.blocks("request"); blocks.groups = [("format", 1), ("game", 8), ("version", 4), ("move", 3)]
+    if BAD == "small": from kit import mesh; mesh.letter("board plate", "a small sign", .04, None, loc=(0, -1.0, .4))      # under the size rule of zones.GLYPH
     if BAD == "draw": kit.lerp(0, 1, __import__("random").random())
 
 
