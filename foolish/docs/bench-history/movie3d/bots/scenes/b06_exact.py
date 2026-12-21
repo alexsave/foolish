@@ -94,6 +94,7 @@ T_SINK = 16.0                       # the tree folds into the table (0.6 s)
 T_SIGN = 16.6
 DARK = (.42, .36, .46)             # a folded branch
 COUNT_END = 438217                  # a picture of work (decor); the caption gives the real budget BF38.a
+T_OUT = 20.6                        # story.py marks handover: the stage sinks and St. Petersburg waddles left (Moscow comes in B07)
 SLIDE_Z = .10                       # the slide runs this far over the felt
 
 
@@ -172,9 +173,10 @@ def pose(t):
     # ---- St. Petersburg: a slow breath; a salute at 7.0 (a bow back and a lift of the leaf)
     breath = 1 + .012 * (.5 - .5 * math.cos(t / 4 * math.tau))
     salute = bump(seg(t, 7.0, 8.2))
-    S.peter.set((lerp(-5.4, PETER[0], sm(seg(t, 0, 1.8))), PETER[1], 0), math.radians(PETER_YAW), 1.0, breath, True)
-    wx = sm(seg(t, 0, 1.8)); S.warsaw.set((4.8 * wx, 1.0, 0), math.radians(-12), 1.0, 1.0, wx < .999)
-    up = 1 - outb(seg(t, .1, 1.1)); sink = Vector((0, 0, -1.4 * up)); on = up < 1
+    S.peter.set((lerp(-5.4, PETER[0], sm(seg(t, 0, 1.8))) - 3.6 * sm(seg(t, T_OUT, T_OUT + 1.4)), PETER[1], 0), math.radians(PETER_YAW), 1.0, breath, True)
+    wx = sm(seg(t, 0, 1.8)); S.warsaw.set((4.8 * wx, 1.0, 0), 0.0, 1.0, 1.0, wx < .999)
+    up = 1 - outb(seg(t, .1, 1.1)); out = sm(seg(t, T_OUT, T_OUT + .6))
+    sink = Vector((0, 0, -1.4 * max(up, out))); on = max(up, out) < 1
     S.peter.e.rotation_euler.x = -math.radians(10) * salute
 
     # ---- the table and the dolls
