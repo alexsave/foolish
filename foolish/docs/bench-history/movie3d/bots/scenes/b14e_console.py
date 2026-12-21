@@ -34,9 +34,10 @@ class HumanConsole(G.Console):
     keyboard side, back to the camera. The hand (0.18 long: palm 0.09, finger 0.09) rests on the chair arm, rises over key 2, presses it with the
     index finger and returns. A cloth sleeve runs from behind the chair back to the wrist; there is no other body. .touch(t) is a pure function of t."""
     CH = Vector((G.Console.DESK.x, -1.12, 0))              # the chair centre; the chair faces +y (rotation pi)
+    HS = 1.3                                                # the hand is 0.23 long on screen so the fingers read
     ARM_Z = .62                                             # the top of the chair arm
     ROOT = Vector((-.24, .22, .80))                         # the sleeve root, behind the chair back, in the chair frame
-    REST = Vector((-.24, .05, .645))                        # the wrist at rest, in the chair frame
+    REST = Vector((-.24, .05, .652))                        # the wrist at rest, in the chair frame
     IDX = Vector((.03, -.18, -.008))                        # the bottom of the index finger tip, from the wrist, in the hand frame
 
     def __init__(self, lines, key="terminal"):
@@ -109,10 +110,10 @@ class HumanConsole(G.Console):
         tip_z = self.key_top - .008 * press + .004 + .055 * hov * near
         tip = Vector((kp.x, kp.y, tip_z))
         # the wrist for the yaw that points the index at the key
-        w_key = tip - self._rz(yaw, self.IDX * 1.0)
-        w_key.z = tip_z + .008
+        w_key = tip - self._rz(yaw, self.IDX * self.HS)
+        w_key.z = tip_z + .008 * self.HS
         w = self.REST.lerp(w_key, near); w.z += .07 * bump(a) * (1 - c) + .06 * bump(c)
-        self.hand.location = w; self.hand.rotation_euler = (0, 0, yaw)
+        self.hand.location = w; self.hand.rotation_euler = (0, 0, yaw); self.hand.scale = (self.HS,) * 3
         for i, (k, j) in enumerate(self.fing):
             curl = -.30 - .06 * i if i else .0 + .10 * press        # the index points; the other fingers lift a little
             k.rotation_euler = (curl * near + .12 * (1 - near) * (i > 0), 0, 0); j.rotation_euler = (curl * .8 * near + .1 * (1 - near), 0, 0)
@@ -179,6 +180,7 @@ def pose(t):
     for i in range(5):
         toy.line(i, t >= T_LINES + T_GAP * i)
     toy.touch(t)
+    toy.bl.scale = (1.8, 1.8, 1.8)
     toy.ball(seg(t, T_BALL, T_CLOSE))
     toy.turn_away(seg(t, T_CHAIR, T_CHAIR + .6))
     if k > 1e-3 and not gone:
