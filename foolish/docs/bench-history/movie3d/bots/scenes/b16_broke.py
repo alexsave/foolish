@@ -1,56 +1,13 @@
 """B16 Where the turn broke (STORYBOARD_BOTS "B16", BP-H). ROUGH CUT.
 
 Six parts of the bot's turn broke between July 2025 and September 2026. Each beat jumps the rail's bead to the step that broke and turns
-that stud red. story.py has only a skeleton row for B16: ROW below copies it and adds the doll, the keys and the words of the storyboard."""
-import copy
+that stud red. The row, the keys, the captions and the plates come from story.py."""
 import math
-
-import story
 
 
 ID = "B16"
 LEN = 34.0
-TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)
-TD = (10, 30, 7.4, (2.2, 0.9, 0.9), 34)           # the rows from the doll to the drum, and the small doll
-TT = (-20, 52, 5.0, (-2.2, 1.3, 0.5), 36)          # high, over Kong, who stands on the line to the table
-TP = (22, 26, 8.4, (3.0, -1.9, -0.2), 36)          # phone B stays clear of the CAP (G4)
-K2 = (-10, 30, 5.0, (1.6, 1.6, 0.8), 36)          # the baton, the peg and the sand timer
-PH = (8, 28, 6.0, (3.3, -2.0, 0.2), 34)            # the sleeping tab of phone B
-K5 = (10, 30, 5.2, (1.4, 2.6, 0.7), 36)
-K6 = (-18, 32, 5.4, (-3.8, 3.0, 0.7), 34)
-KEYS = [(0, TW), (1.4, TW), (2.6, PH), (5.2, PH), (6.2, K2), (10.8, K2), (11.8, TD), (14.4, TD), (15.4, TT), (16.6, TT), (17.6, TP), (22.6, TP), (23.6, TT), (25.8, TT),
-        (26.8, K5), (28.6, K5), (29.6, K6), (LEN, K6)]
 BEATS = [(0.6, 1), (5.5, 2), (11.0, 4), (14.0, 6), (17.0, 7), (23.0, 5), (29.0, 8)]
-TEXTS = [("TITLE", 0.0, 5.2, "Where the turn broke"), ("DATE", 0.0, 5.2, "July 2025 to June 2026"),
-         ("CAP", 2.6, 5.4, "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still."),
-         ("DATE", 5.5, 10.7, "fixed 16 June 2026"), ("CAP", 5.7, 8.3, "Break 2: the service stopped the function after about 15 seconds."),
-         ("CAP", 8.4, 10.9, "Its baton was a row. The row stayed for 150 seconds, and no bot played."),
-         ("DATE", 11.0, 16.7, "July 2025 to 16 June 2026"), ("CAP", 11.2, 13.7, "Break 3: a game was saved in five separate writes."),
-         ("CAP", 13.8, 16.9, "A second function read a half-saved game and played the move again."),
-         ("DATE", 17.0, 22.7, "June 2026"), ("CAP", 17.7, 19.9, "Break 4: a push carried no number. One bot move showed two times."),
-         ("CAP", 20.0, 22.9, "Pushes that arrived in another order left a card that was gone."),
-         ("DATE", 23.0, 25.7, "8 July 2026"), ("CAP", 23.2, 26.1, "Break 5: the bots got an empty log. They played blind."),
-         ("DATE", 26.0, 28.7, "17 September 2026"), ("CAP", 26.2, 28.9, "One row, a warm function and a fresh one: two different moves."),
-         ("DATE", 29.0, LEN, "18 September 2026"), ("CAP", 29.2, 31.5, "Break 6: the clock woke one dead table of bots for 67 days."),
-         ("CAP", 31.6, LEN, "Each wake-up reset the timer that must stop it.")]
-LABELS = [("about 7 min", (2.7, -1.2, 2.3), 2.6, 5.5), ("a browser tab", (3.9, -2.2, 2.0), 2.6, 4.0), ("bump", (-2.2, -2.0, 2.0), 4.0, 5.5),
-          ("150 s", (2.05, 2.30, .75), 7.6, 11.0), ("write 2 of 5", (2.4, 1.0, 1.6), 12.2, 14.0), ("game_locks", (3.3, .9, 1.9), 14.0, 15.4),
-          ("the 10 of spades, two times", (-2.2, 1.4, 1.5), 15.0, 17.0), ("a phantom card", (3.0, -2.0, 1.5), 21.0, 22.6),
-          ("the notebook: blank", (-1.3, 1.0, 1.1), 23.4, 26.0), ("warm", (.9, 2.6, 1.6), 26.4, 29.0), ("fresh", (1.9, 3.0, 1.6), 26.4, 29.0),
-          ("93% of the month's free calls", (-4.4, 2.3, 1.7), 31.0, LEN)]
-
-
-def _row():
-    s = copy.copy(story.scene(ID))
-    s.k, s.keys, s.texts, s.plates, s.sounds, s.hops, s.demo, s.see, s.marks = 3, [], [], [], [], [], [], [], {}
-    s.rows, s.tables = {"all": (0.0, LEN)}, {}      # the stand-in keeps the old row; story.py's break rows and tables are for the switch to the real row
-    for t, k in KEYS: s.key(t, k)
-    for z, t0, t1, c in TEXTS: s.text(z, t0, t1, c)
-    s.text("NUM1", 20.6, 23.0, "80 of 80", "test runs with a phantom card"); s.text("NUM2", 31.0, LEN, "about 8,600", "wake-ups a day")
-    return s
-
-
-ROW = _row()
 
 
 def _small(key, h):
@@ -65,11 +22,19 @@ def _small(key, h):
 
 
 def build(k):
-    global kit, T, labs, cards_, kites, rows, small, world6, counter, note, paper_face
+    global kit, T, notebook, meter, cards_, kites, rows, small, world6, counter, note, paper_face
     kit = k
+    kit.k = 3           # the row of story.py has no doll number (change for the story owner: s.k = 3)
     from kit import fake, turn, worlds as W
     T = fake.stage(kit, old=True)
-    labs = {s: kit.label(s, .18) for s, *_ in LABELS}
+    # B15 ends with the plain names "Realtime" and "Postgres" on their towers; the row of B16 gives each its first text later (1.0 s and 12.2 s).
+    # The plain name stays until then, so that the border to B15 holds. The plates of the row for these two are made here, in the row's order.
+    kit.own_plates("realtime", "postgres")
+    for n in ("realtime", "postgres"):
+        a = kit.obj(n); name, a.label = a.label, None
+        a.make_plate(-1e9, name)
+        for p in kit.s.plates:
+            if p.obj == n: a.make_plate(p.t, p.text)
     cards_ = {n: kit.card(c, n, kit.mats.RED if n.startswith("twin") else None) for n, c in
               (("twin 1", "TS"), ("twin 2", "TS"), ("madrid", "7S"), ("phantom", "8H"), ("trump", "KS"), ("six", "6H"), ("c7", "7C"), ("cj", "JC"))}
     kites = [fake.Kite(f"b16 kite {i}") for i in range(5)]
@@ -80,7 +45,21 @@ def build(k):
     note = turn.Letter("bump note")
     paper_face = kit.actor("paper clock face", (T.cron.loc.x, T.cron.loc.y - .13, 1.42))
     kit.lathe("paper face", [(1e-4, 0), (.20, 0), (.20, .004), (1e-4, .004)], paper_face.e, [fake.PAPER], n=40).rotation_euler = (math.pi / 2, 0, 0)
-    kit.label("≠", .30)
+    kit.label("≠", .70)
+    # The objects that the plates of story.py name.
+    for n, o in (("baton", T.baton), ("paper lock", T.lock), ("warm doll", small[1]), ("fresh doll", small[2]), ("dead table", world6), ("row card", rows[4])):
+        kit.name(n, o)
+    from kit import mats
+    from kit.actor import Actor
+    from kit.mesh import box, lathe
+    notebook = Actor("notebook", (-1.25, .75, 0), (0, 0, 1.0), plate_at=(0, -.62, 0))
+    box("notebook post", .04, .04, .80, notebook.e, mats.WOOD, (0, 0, .004), .006)
+    box("notebook cover", .30, .03, .22, notebook.e, mats.INK, (0, 0, .93), .008)
+    box("notebook pages", .27, .034, .19, notebook.e, mats.CREAM, (0, 0, .93), .002)
+    meter = Actor("coin meter", (-4.2, 2.2, 0), (0, 0, 1.0), plate_at=(0, -.62, 0))
+    box("coin post", .04, .04, .70, meter.e, mats.WOOD, (0, 0, .004), .006)
+    for i in range(10):
+        c = lathe("coin", [(1e-4, 0), (.08, 0), (.08, .05), (1e-4, .05)], meter.e, [mats.GOLD if i < 9 else mats.INK], (0, 0, .70 + .055 * i), 20)
 
 
 def _from_b15(t):
@@ -106,9 +85,6 @@ def pose(t):
               **world.air_kw("town green", t, unsure=t >= .6))
     T.rest(t, cron=True)
     _from_b15(t)
-    for s in labs.values(): kit.vis(s, False)
-    for s, p, t0, t1 in LABELS:
-        if t0 <= t < t1: kit.face(labs[s], kit.Vector(p))
     T.rail.pose(t, [(-1.0, 4)] + BEATS, broken=[k for t0, k in BEATS if t >= t0 + .3])
 
     # 1: a sleeping tab, a bump note at 4.0
@@ -124,13 +100,13 @@ def pose(t):
     ends = [T.drawer_at(i, 1.0) for i in range(4)] + [T.logs.port]
     for i, r in enumerate(rows):
         t0 = 11.5 + .5 * i
-        r.put(fake.fly(sm(seg(t, t0, t0 + .5)), kit.Vector((0, -.6, 1.5)), ends[i], .4), show=t0 <= t < t0 + .5); r.show(None, 0)
+        r.put(fake.fly(sm(seg(t, t0, t0 + .5)), kit.Vector((0, -.6, 1.5)), ends[i], .4), s=1.8, show=t0 <= t < 14.0); r.show(None, 0)    # each row stays at its drawer until 14.0 s
     for i in range(4): T.drawer(i, sm(seg(t, 11.3 + .5 * i, 11.6 + .5 * i)) * (1 - sm(seg(t, 16.5, 16.8))))
     sa = small[0]; sa.put((1.25, .85, 0), s=sa.h * sm(seg(t, 12.4, 12.8)) if 12.4 <= t < 17.0 else 0, show=12.4 <= t < 17.0)
     for j, (n, t0) in enumerate((("twin 1", 14.2), ("twin 2", 14.9))):
         if t >= t0 and t < 23.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(3) + kit.Vector((0, 0, .75)), T.table.seat(1, .22 + .18 * j) + kit.Vector((.1 * j, 0, .11)), .3), s=.3)
         else: kit.vis(cards_[n].e, False)
-    T.lock.put(s=sm(seg(t, 13.6, 14.0)), show=t >= 13.6); T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
+    T.lock.put(s=1.8 * sm(seg(t, 13.6, 14.0)), show=t >= 13.6); T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
     # 4: a push two times, then three pushes out of order and a phantom card
     top = T.bells.port + kit.Vector((0, 0, 1.0)); scr = T.phones["B"].port + kit.Vector((0, 0, .5))
     for i, (t0, d) in enumerate(((17.3, .8), (17.8, .8), (19.6, .7), (19.8, 1.5), (20.0, .7))):
@@ -150,8 +126,11 @@ def pose(t):
     for o in ne: kit.vis(o, False)
     if 27.3 <= t < 29.0 and ne: kit.face(ne[0], kit.Vector((1.4, 2.4, 1.3)))
     # 6: the paper clock wakes a dead table for 67 days
+    notebook_show = 23.0 <= t < 29.0
+    notebook.put(show=notebook_show)
+    meter.put(show=t >= 29.0)
     paper_face.put(show=t >= 29.0)
     T.cron.hand.rotation_euler = (0, 0, -math.tau * 4 * seg(t, 29.3, 34.0))
     world6.put((-4.6, 3.6, 0), 0, 2.0, t >= 29.0)
     d = small[3]; on = t >= 29.0; d.put((-4.0, 3.0, 0), s=d.h * (.85 + .15 * abs(math.sin(t * 9))) if on else 0, show=on)
-    counter.put(show=t >= 29.0); counter.show(1 + 66 * sm(seg(t, 29.5, 32.0)))
+    counter.put(s=2.2, show=t >= 29.0); counter.show(1 + 66 * sm(seg(t, 29.5, 32.0)))
