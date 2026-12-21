@@ -27,6 +27,12 @@ B=/Applications/Blender.app/Contents/MacOS/Blender; TEX=${BH_TEX:-/Users/alex/De
 "$B" -b --factory-startup -P "$L/film.py" -- "$TEX" "$BH_WORK" S00 0 0 --gates G3,G4 2>&1 | grep -q "^G4 PASS" && echo "passes      G4 after G3 on the example" || { echo "G4 IS RED AFTER G3"; bad=1; }
 # G7: an em dash in a scene file
 printf 'A = "a \xe2\x80\x94 b"\n' > "$L/tests/zz_dash.py"; must zz_dash G7 "an em dash" run BAD=none G7 bad_scene.py; rm -f "$L/tests/zz_dash.py"
+# G7, the words (kit/words.py): whole words pass; an object name, a sign and a string literal with a banned word are red
+run7() { env "$1" BH_SCENES="$T" GATES="$2" "$L/check.sh" "$H/$3"; }      # an empty scenes folder: the words of the real scenes are not this test's
+run7 BAD=none G7 g7_scene.py > "$BH_WORK/good7" 2>&1 && echo "passes      $(grep -m1 '^G7 PASS G7' "$BH_WORK/good7")" || { echo "THE GOOD G7 SCENE IS RED"; cat "$BH_WORK/good7"; bad=1; }
+must "taxi rank" G7 "an object named for a taxi" run7 BAD=name G7 g7_scene.py
+must "says 'Robots'" G7 "a sign with a banned word" run7 BAD=font G7 g7_scene.py
+{ cat "$L/tests/g7_scene.py"; printf 'W = "two ta%sis"\n' x; } > "$L/tests/zz_words.py"; must "zz_words.py:" G7 "a banned word in a string literal" run7 BAD=none G7 zz_words.py; rm -f "$L/tests/zz_words.py"
 # G2 between two scenes: the same handover on both sides, then one thing moved on one side
 two() { for s in S05 S06; do k=1; printf 'ID = "%s"\ndef build(k):\n    global kit; kit = k\ndef pose(t):\n    kit.handover(t, 1)\n    if %s: kit.town("gotrue").e.location.x += .25\n' $s "$([ $s = S06 ] && echo "$1" || echo False)" > "$T/$(echo $s | tr S s)_x.py"; done; BH_SCENES=$T GATES=G2 "$L/check.sh" S05; }
 two False > "$BH_WORK/good" 2>&1; grep -q "^G2 PASS S05 to S06" "$BH_WORK/good" && echo "passes      $(grep "S05 to S06" "$BH_WORK/good")" || { echo "THE GOOD BORDER IS RED"; cat "$BH_WORK/good"; bad=1; }

@@ -399,9 +399,23 @@ def g10(f):
     return r.close(f"{len(frames)} frames, {pairs} pairs of boxes")
 
 
+def g7(f):
+    """No robot, cab or taxi on the stage: in the object names and in the bodies of the text objects (kit/words.py), at frame 0 and at the end."""
+    from . import words
+    r = Report("G7", f); n = 0
+    for k in sorted({0, max(0, f.frames - 1)}):
+        f.pose(k); t = k / boot.FPS
+        for o in bpy.data.objects:
+            n += 1
+            for w in words.bad(o.name): r.fault(t, f"{o.name!r} has {w!r}", "(object name)")
+            if o.type == "FONT":
+                for w in words.bad(o.data.body): r.fault(t, f"{o.name!r} says {w!r}", f"({o.data.body[:40]!r})")
+    return r.close(f"{n} objects, no banned word")
+
+
 def run(f, names):
     """True when every gate passes."""
-    every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G8=g8, G10=g10)
+    every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G7=g7, G8=g8, G10=g10)
     ok = True
     for n in names:
         ok &= every[n](f)

@@ -19,11 +19,16 @@ if want G7; then
     L=$(grep -rnI $'\xe2\x80\x94' "$H" --include='*.py' --include='*.sh' --include='*.md')
     [ -z "$L" ] && say G7 PASS "no em dash" || { say G7 FAIL; echo "$L" | cut -c1-160 | sed 's/^/    /'; }
 fi
+if want G7; then    # no robot, cab or taxi in the string literals of the story, the facts and the scenes (kit/words.py); the stage part is in kit/gates.py
+    F=(); for f in "$H/story.py" "$H/facts.py" "$SC"/*.py "$@"; do [ -f "$f" ] && F+=("$f"); done
+    L=$(python3 "$H/kit/words.py" "${F[@]}" 2>&1)
+    [ -z "$L" ] && say G7 PASS "no banned word in ${#F[@]} files" || { say G7 FAIL words; echo "$L" | head -20 | cut -c1-160 | sed 's/^/    /'; }
+fi
 if want G5 || want G7 || want G8; then python3 "$H/story.py" > "$W/story.txt" 2>&1 && say G5,G7,G8 PASS "story.py: $(tail -1 "$W/story.txt")" || { say G5,G7,G8 FAIL story.py; grep -v '^ok' "$W/story.txt" | head -20 | sed 's/^/    /'; }; fi
 
 [ $# = 0 ] && for f in "$SC"/[si][0-9]*.py; do n=$(basename "$f"); set -- "$@" "$(echo "${n%%_*}" | tr a-z A-Z)"; done
 for s in "$@"; do
-    L=; for g in G2 G3 G4 G5 G8 G10; do want $g && L+=",$g"; done
+    L=; for g in G2 G3 G4 G5 G7 G8 G10; do want $g && L+=",$g"; done
     if [ -n "$L" ]; then
         film "$W" "$s" 0 0 --gates "${L#,}" > "$W/log" 2>&1 || bad=1
         grep -E '^(G[0-9]|    )' "$W/log" | grep -v '^    main\|^    \^' || { say "$s" FAIL; tail -8 "$W/log"; }
