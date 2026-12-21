@@ -33,6 +33,11 @@ run7 BAD=none G7 g7_scene.py > "$BH_WORK/good7" 2>&1 && echo "passes      $(grep
 must "taxi rank" G7 "an object named for a taxi" run7 BAD=name G7 g7_scene.py
 must "says 'Robots'" G7 "a sign with a banned word" run7 BAD=font G7 g7_scene.py
 { cat "$L/tests/g7_scene.py"; printf 'W = "two ta%sis"\n' x; } > "$L/tests/zz_words.py"; must "zz_words.py:" G7 "a banned word in a string literal" run7 BAD=none G7 zz_words.py; rm -f "$L/tests/zz_words.py"
+# G9, the model sheets: a stand-in doll with its sheet parts passes; a part, a light and a text off the sheet are red
+run BAD=none G9 g9_scene.py > "$BH_WORK/good9" 2>&1 && echo "passes      $(grep -m1 '^G9 PASS' "$BH_WORK/good9")" || { echo "THE GOOD G9 SCENE IS RED"; cat "$BH_WORK/good9"; bad=1; }
+must "spare arm' is not on the sheet" G9 "a part off the sheet" run BAD=part G9 g9_scene.py
+must "is a light under" G9 "a light under a doll" run BAD=light G9 g9_scene.py
+must "sign' is not on the sheet" G9 "a text off the sheet" run BAD=word G9 g9_scene.py
 # G2 between two scenes: the same handover on both sides, then one thing moved on one side
 two() { for s in S05 S06; do k=1; printf 'ID = "%s"\ndef build(k):\n    global kit; kit = k\ndef pose(t):\n    kit.handover(t, 1)\n    if %s: kit.town("gotrue").e.location.x += .25\n' $s "$([ $s = S06 ] && echo "$1" || echo False)" > "$T/$(echo $s | tr S s)_x.py"; done; BH_SCENES=$T GATES=G2 "$L/check.sh" S05; }
 two False > "$BH_WORK/good" 2>&1; grep -q "^G2 PASS S05 to S06" "$BH_WORK/good" && echo "passes      $(grep "S05 to S06" "$BH_WORK/good")" || { echo "THE GOOD BORDER IS RED"; cat "$BH_WORK/good"; bad=1; }

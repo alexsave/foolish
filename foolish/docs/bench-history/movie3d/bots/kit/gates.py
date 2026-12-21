@@ -4,6 +4,8 @@ Screen boxes are (x0, y0, x1, y1) in lettering units: 16 x 9, centre origin.
 
 A scene may hold WAIVE = [("G4", "phoneB", 12.0, 14.0, "the reason")]. A waived fault is printed and does not fail."""
 import math
+import re
+import sys
 
 import bpy
 import numpy as np
@@ -413,9 +415,32 @@ def g7(f):
     return r.close(f"{n} objects, no banned word")
 
 
+SUFFIX = re.compile(r"\.\d{3}$")
+
+
+def plain(n):
+    """A Blender name without its .NNN suffix: "Miami tier.002" is "Miami tier"."""
+    return SUFFIX.sub("", n)
+
+
+def g9(f):
+    """A city doll root (f"{CITY[i]} doll") holds its two lathe halves and the add-ons of its model sheet (citydolls.SHEETS[i]) and nothing else:
+    any other mesh, text or curve under it, and each light and armature, is a fault. A scene without kit.citydolls passes."""
+    r = Report("G9", f); cd = sys.modules.get("kit.citydolls")
+    if cd is None: return r.close("no city dolls in this scene")
+    f.pose(0); city = {f"{c} doll": i for i, c in enumerate(cd.CITY)}; roots = [o for o in bpy.data.objects if plain(o.name) in city]; n = 0
+    for o in roots:
+        i = city[plain(o.name)]; c = cd.CITY[i]; ok = set(cd.SHEETS[i]) | {f"{c} bot", f"{c} top"}
+        for x in o.children_recursive:
+            n += 1
+            if x.type in ("LIGHT", "ARMATURE"): r.fault(0.0, f"{x.name!r} is a {x.type.lower()} under {o.name!r}")
+            elif x.type in ("MESH", "FONT", "CURVE") and plain(x.name) not in ok: r.fault(0.0, f"{x.name!r} is not on the sheet of {c}")
+    return r.close(f"{len(roots)} dolls, {n} objects under them")
+
+
 def run(f, names):
     """True when every gate passes."""
-    every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G7=g7, G8=g8, G10=g10)
+    every = dict(G2=g2, G3=g3, G4=g4, G5=g5, G7=g7, G8=g8, G9=g9, G10=g10)
     ok = True
     for n in names:
         ok &= every[n](f)

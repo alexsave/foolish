@@ -17,6 +17,7 @@ Changes against the sheets, because the sheet values collide (RULES: no collisio
     the landmark stands at radius 1.08 behind the left shoulder (1.13 for St. Petersburg), turned along the rim; the prop at the right front.
 A flat part on a surface sits LIFT (0.003) above it."""
 import math
+import re
 
 import bpy
 from mathutils import Euler, Matrix, Vector
@@ -247,7 +248,7 @@ class CityDoll:
         self.glows = []                 # (Principled input, base strength) of the lamps that a pose may dim
         BUILD[i](self)
         if not plinth: self._drop_base()
-        SHEETS[i] |= {o.name for o in self.e.children_recursive}
+        SHEETS[i] |= {re.sub(r"\.\d{3}$", "", o.name) for o in self.e.children_recursive}      # plain names: gate G9 drops the .NNN suffix too
         state.name(c.lower(), self.unit); state.name(f"doll {BOTNAME[i]}", self.e)
         self._acc = None
 
