@@ -1635,7 +1635,7 @@ The three score flags are example values (BF213e, status D).
 ### B14e The console bot (7:04, 10 s) - Sonnet, BP-G1
 
 **Strategy in one sentence:** it had no strategy: it printed the hand and the legal moves on a terminal, and a person typed the choice (BF214).
-**Stage:** trial table with 3 seats; the toy is a speaking tube with a small terminal (M20e): a brass tube from the trial doll's mouth height to a desk at (2.30, -0.60), where a human chair stands with a painted wooden hand on a keyboard; mark on the doll: a painted round hole at the mouth.
+**Stage:** trial table with 3 seats; the toy is a speaking tube with a small terminal (M20e): a brass tube from the trial doll's mouth height to a desk at (2.30, -0.60), where a human chair stands with a human hand on a keyboard; mark on the doll: a painted round hole at the mouth.
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
