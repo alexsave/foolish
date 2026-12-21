@@ -610,7 +610,7 @@ Bevel each edge by 0.004 to 0.01.
   The threads follow `transformer.PATTERN`, a fixed table (scene B13 gives its rule); the pattern is a drawing of the mechanism and holds no trained weight.
 - **Feed-forward rings:** a brass ring (radius 0.05, tube 0.006) behind each bead; the bead moves 0.08 back through its ring and returns 10% larger (0.3 s).
 - **The answer fan:** from the gold CLS bead of layer 2 one thick gold thread (radius 0.014) rises to a fan of 54 slots at the top (an arc of radius 1.1, each slot a tile 0.04 x 0.055: 52 card faces, "PICK UP", "STOP"); one slot glows.
-- **Counter plate:** a brass plate 0.40 x 0.12 on the right side wall: "about 50,000 parameters".
+- **Counter plate:** a brass plate 0.40 x 0.12 on the right side wall: "under 100,000 parameters".
 - **Shape plate:** a brass plate 0.90 x 0.16 on the top rail: "The shape of the net. Not what it learned."
 - **The reader doll:** a plain doll of unpainted light wood (`#D9B88A`, roughness 0.6), 1.20 high (the kit lathe at scale 0.5), with round glasses as two brass rings of radius 0.06 on the face and a painted calm face; it has a card rack.
 - **Rig:** the token tiles slide on the rail; the threads have a bevel-end factor; the whole model can fall apart: each part has a paper twin (a flat cream quad of the part's screen size) for the delete.
@@ -639,7 +639,7 @@ Bevel each edge by 0.004 to 0.01.
   A feature strip is 8 cream beads of radius 0.012 on a thread 0.16 long.
 - **M20e The speaking tube and the terminal (console):** a brass tube of radius 0.02 that runs from a funnel mouthpiece at (0.30, -1.05, 1.10) beside the doll, down to the floor, along the floor and up to the desk; a ball of radius 0.015 rolls inside (the tube has a slot of 0.01 along its top, so that the ball shows).
   The desk is a box 0.60 x 0.40 x 0.70; on it a terminal: a dark box 0.30 x 0.24 x 0.22 with a green-on-black screen plane (text lines in a mono face, 0.018 high) and a keyboard block 0.28 x 0.10 x 0.02 with 12 key caps.
-  The person is shown by a chair (a turned stool with a back) and one wooden hand: a flat mitten shape 0.10 long on a jointed rod from the chair's back, in unpainted wood.
+  The person is shown by a chair (a turned stool with a back) and one human hand: a modelled hand with five fingers, about 0.18 long, in a plain skin tone, that rests on the chair arm and presses the keys.
   The film shows no face and no body for the person.
 - **M20f The telephone and the cloud oracle (GPT):** a candlestick telephone: a base disc of radius 0.05, a stem 0.22 high, a mouth cone, and a receiver (a rod 0.12 with two cups) on a hook; black lacquer with brass.
   The wire is a curve of radius 0.004 from the base up to the cloud; a paper strip (0.10 x 0.035) travels on it.
@@ -1501,7 +1501,7 @@ A plate on the cabinet says so for the whole scene.
 | layers | 2; each layer is attention, then a small feed-forward net of width 128 | two glass shelves; a ring behind each bead |
 | heads | 2 in each layer, 32 numbers each | cream threads and red threads |
 | output | the CLS position gives a score for each of 54 actions: 52 cards, "pick up", "stop" | the gold thread and the answer fan |
-| size | about 50,000 parameters (the project's own note) | the counter plate |
+| size | under 100,000 parameters (the project's note says about 50,000; nn.h sizes sum to about 88,000) | the counter plate |
 
 **Stage.**
 
@@ -2385,16 +2385,16 @@ The trial scenes of the console bot, the GPT bot and NEAT stay whole in both lis
 | the Oracle | a scene after the fusion act | B12a, M26 |
 | the place of the file | `movie3d/bots/`, with a `README.md` | - |
 
-### 15.2 Still open for Alex
+### 15.2 Decided by Alex after revision 2 (21 December 2026)
 
-1. **The length.** The film is now 11:50, with the Oracle scene (24 s), fourteen scenes for the bots with no city (130 s where the first version had 28 s) and 4 more seconds in the consistency act.
-   Recommended: keep 11:50 for the rough cut and decide after you watch it; section 13 gives a cut list to 9:40 and to 9:00.
-2. **The parameter count of the transformer.** The project's note says about 50,000; the sizes in `nn.h` at its last commit give about 88,000 (BF82, section 16).
-   Recommended: the plate says "about 50,000", as you said; say so if you want "under 100,000".
-3. **The person at the console bot.** The sheet shows a chair and one wooden hand, with no face.
-   Recommended: keep it; say so if you want a small doll in the chair.
-4. **Lacrimosa and the Fantaisie-Impromptu as written.** The motifs in section 12.3 are safe to use now.
-   Recommended: let BP-S replace them with the written bars only after a check against a public-domain score.
+1. **The length.** 11:50 stays.
+2. **The parameter plate.** Alex left it to the dispatcher. The plate says "under 100,000 parameters". The text is true for both counts (about 50,000 in the project note, about 88,000 in `nn.h`).
+3. **The person at the console bot.** A human hand (modelled, with fingers), on the chair arm. No face and no body.
+4. **The songs.** The motifs of section 12.3 stay. BP-S makes no score check.
+
+### 15.3 Still open for Alex
+
+Nothing is open.
 
 ## 16. Claims that are open
 
