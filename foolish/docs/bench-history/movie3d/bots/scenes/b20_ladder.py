@@ -83,7 +83,7 @@ class Stage:
 def _spot(i, dx=0.0, dy=0.0, z=.08):
     """A point on the plinth of doll i in the frame of the doll's yaw: (dx, dy) from PROP_AT."""
     x, y = XY[i]; a = YAW[i]; px, py = PROP_AT[0] + dx, PROP_AT[1] + dy
-    return Vector((x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), z + (R.PLAZA_H if i == 7 else 0)))
+    return Vector((x + px * math.cos(a) - py * math.sin(a), y + px * math.sin(a) + py * math.cos(a), z + R.S.road.top(i)))
 
 
 def build(k):
@@ -139,27 +139,27 @@ def build(k):
     S.tracks = []
     for j, y in enumerate((-.92, -1.20)):
         h = .60; tr = fusion.Track(("quiet", "noisy")[j], 2, (0, 0, h), fusion.WORDS); tr.e.scale = (.30,) * 3
-        tr.e.location = (R.PLAZA[0], y, R.PLAZA_H + .30 * h); S.tracks.append(tr)
+        tr.e.location = (XY[7][0], y, R.S.road.top(7) + .30 * h); S.tracks.append(tr)
 
     # The nest: small copies of St. Petersburg, Warsaw and Vienna inside Moscow.
-    S.nest = [R._city(i, "nest " + NAMES[i], 1.40 * s) for i, s in NEST]
+    S.nest = [R._city(i, "small " + NAMES[i], 1.40 * s, False) for i, s in NEST]
 
     # The card table with four stools; three small dolls sit at it, the front stool is free.
     g = S.table = kit.actor("card table", (TABLE.x, TABLE.y, 0), port=(0, 0, R.TABLE_Z + .02))
     R.card_table(g.e)
     S.stools = []
     for j in range(4):
-        a = j / 4 * math.tau; st = kit.actor("free stool" if j == 0 else f"stool {j}", (math.sin(a) * STOOL_R, TABLE.y - math.cos(a) * STOOL_R, 0))
+        a = j / 4 * math.tau; st = kit.actor("free_stool" if j == 0 else f"stool {j}", (math.sin(a) * STOOL_R, TABLE.y - math.cos(a) * STOOL_R, 0))
         kit.lathe(f"stool {j} body", [(1e-4, 0), (.10, 0), (.10, .015), (.04, .04), (.03, .18), (.05, STOOL_H - .03), (.13, STOOL_H - .02), (.13, STOOL_H), (1e-4, STOOL_H)], st.e, [m.WOOD], n=32)
         S.stools.append(st)
-    S.seated = [R._city(i, "seated " + NAMES[i], .55) for i in SEATED]
+    S.seated = [R._city(i, "seated " + NAMES[i], .55, False) for i in SEATED]
 
 
 # ------------------------------------------------------------------ pose
 def _open(d, u, t, up, back):
     """Opens a city doll by u (0 to 1): the top half goes up and back."""
     from kit import dolls
-    tp, tr = dolls.opened(u, t, up, back); d.top.location = tp; d.top.rotation_euler = tr
+    v, r = dolls.opened(u, t, up, back); d._acc["top"] += v; d._acc["top_rot"] = r; d._apply()      # needs a CityDoll.open(u) in citydolls
 
 
 def pose(t):
@@ -170,10 +170,9 @@ def pose(t):
     # The road: every doll on its plinth; a doll turns to the card table at the end.
     turn = sm(seg(t, *T_TURN))
     for i, d in enumerate(ROAD.dolls):
-        x, y = XY[i]; p = Vector((x, y, (R.PLAZA_H if i == 7 else 0) + .08))
-        R._set(d, p, _lerp(YAW[i], R.face_yaw(p, TABLE), turn))
-        if ROAD.plinths[i] is not None: ROAD.plinths[i].put()
-        ROAD.posts[i].put(rot=(0, 0, math.radians(az)))
+        p = R.land(i)
+        R._set(d, p, _lerp(YAW[i], R.face_yaw(p, TABLE), turn)); d.idle(t)
+        R.post_pose(i, az, 1.0, 1.0)
     for i, a in enumerate(S.tags): a.put()
 
     props(t)
@@ -225,7 +224,7 @@ def props(t):
 def nest(t):
     """9 to 14 s: Moscow opens; inside, St. Petersburg opens; inside, Warsaw opens; inside stands Vienna. They close in reverse order."""
     sm, seg = kit.sm, kit.seg
-    mo = ROAD.dolls[7]; base = Vector((XY[7][0], XY[7][1], R.PLAZA_H + .08))
+    mo = ROAD.dolls[7]; base = R.land_top(7)
     ops = [sm(seg(t, T_OPEN[j], T_OPEN[j] + OPEN_DUR)) * (1 - sm(seg(t, T_CLOSE[j], T_CLOSE[j] + OPEN_DUR))) for j in range(3)] + [0.0]
     _open(mo, ops[0], t, *OPEN_UP[0])
     for j, d in enumerate(S.nest):
