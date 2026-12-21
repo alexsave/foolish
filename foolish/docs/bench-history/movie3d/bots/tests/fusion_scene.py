@@ -26,6 +26,8 @@ SHOTS = [
     (17.1, 1.0, .4, (-14, 26, 3.6, (-2.0, .5, .6), 38)),
     (27.2, 1.0, 1.0, fusion.FW),
     (27.4, .7, 1.0, fusion.FN),
+    (3.0, .5, 1.0, (16, 30, 2.6, (fusion.RAIL_X0 + 6 * fusion.RAIL_DX, fusion.RAIL_Y, fusion.RAIL_Z), 42)),     # B09: world 7 and its tops
+    (20.8, .5, 1.0, (0, 30, 4.2, (.3, -1.45, .6), 36)),                                                        # B09: the scale
 ]
 
 
@@ -43,4 +45,14 @@ def pose(t):
     st.show_stands("B07")
     st.race(st.quiet, TABLE_Q, 14.0, .5, tt)
     if tt > 21: st.race(st.noisy, TABLE_N, 22.0, .5, tt)
+    if n == 4:
+        st.noise(6)
+        for j, top in enumerate(st.tops[6]): top.spin(tt, .5 + j * .6, 0 if j == 2 else 1)
+        st.trays[6][2].slide(1.0)
+        st.coin.toss(tt, 12.8, (.10, .20, fusion.COIN_Z), (.10, .20, .52))
+    if n == 5:
+        st.scale.tip(-8); vis = st.scale.e; kit.vis(vis, True)
+        st.scale.put_weight("gain", 0, tt, 16.0); st.scale.put_weight("w6", 1, tt, 20.0)
+        st.coin.toss(tt, 12.8, (.10, .20, fusion.COIN_Z), (.10, .20, .52))
+        kit.vis(getattr(st.pale, "e", st.pale), True); st.pale.put((*fusion.PALE_AT, 0), 0, tt)
     kit.look(*key)

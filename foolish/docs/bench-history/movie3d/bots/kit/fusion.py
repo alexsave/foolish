@@ -52,6 +52,8 @@ STEP = .22                              # M14: one first place moves a horse thi
 # The words that the props carry (model sheets M14, M16 and B09). story.FUSION_WORDS wins over each of them.
 WORDS = {"better": "better", "gain": "the gain", "w4": "4 seats", "w6": "6 seats", "coin1": "1", "coin2": "2"}
 
+TRAY_CARDS = (("6S", "8D", "QC"), ("7H", "9S", "JD"), ("6D", "TC", "KH"), ("8S", "9H", "QD"))     # a fixed pattern: other sensible moves
+
 PARTS = []                              # functions f(stage) that add parts after the base: BP-F adds M17 here
 
 
@@ -229,7 +231,7 @@ class Top:
     RED = (0, 3)
     def __init__(self, key, parent, loc, meshes):
         self.e = empty(key, parent); self.e.location = loc; self.loc = Vector(loc)
-        obj(key + " t", meshes, self.e)
+        for j, me in enumerate(meshes): obj(f"{key} t{j}", me, self.e)
 
     @staticmethod
     def mesh():
@@ -369,6 +371,21 @@ class FusionStage:
             for j in range(2 * tr.n):
                 tr.marbles.append(state.hidden(ball(f"{tr.kind} marble{j}", .02, RIG, mat(f"{tr.kind} marble{j}", hexc(LANE_HEX[j % tr.n]), .2, .2, 1, emit=hexc(LANE_HEX[j % tr.n]), es=.6))))
         # The game table of the stage, at the left; only close shots and B11 see it.
+        # M16: a noise top and a tray beside each seat of each world, on a wooden collar around the table. Hidden until B09.
+        tm = Top.mesh(); self.collars, self.tops, self.trays = [], [], []
+        for i, sl in enumerate(self.slots):
+            self.collars.append(state.hidden(lathe(f"noise collar {i + 1}", [(.19, .095), (.30, .095), (.30, .105), (.19, .105)], sl, [WOOD], n=48)))
+            tops, trays = [], []
+            for j in range(SEATS):
+                a = -math.pi / 2 + j * math.tau / SEATS
+                tops.append(Top(f"top {i + 1}.{j}", sl, (.235 * math.cos(a - .32), .235 * math.sin(a - .32), .105), tm))
+                trays.append(Tray(f"tray {i + 1}.{j}", sl, (.25 * math.cos(a + .30), .25 * math.sin(a + .30), .105), a + .30 + math.pi / 2, TRAY_CARDS[(i + j) % len(TRAY_CARDS)]))
+            for x in tops + trays: state.hidden(x.e)
+            self.tops.append(tops); self.trays.append(trays)
+        # B09: the coin over the noisy stands, the scale, and the pale first-version Moscow.
+        self.coin, self.scale = Coin(RIG, fw), Scale(SCALE_AT, fw)
+        self.pale = citydolls.make(7, scale=PALE_H / 2.2)
+        if hasattr(self.pale, "ghost"): self.pale.ghost(.4)
         self.board = kit.board("fusion", table=("9C",), own=("7C", "7D", "7H", "TC"), other=4)
         # The gold pool under the tracks: a wide warm light from above.
         l = D.lights.new("pool", "AREA"); l.shape = "DISK"; l.size = 6.0; l.color = (1, .62, .25); l.energy = 260; l.use_shadow = False
@@ -415,6 +432,12 @@ class FusionStage:
         """The gold glow of the rim ring of world i, 0 to 1."""
         self.blinkv[i].default_value = 4.0 * x
 
+    def noise(self, i, on=True):
+        """Shows the collar, the tops and the trays of world i (all worlds with i None), at rest and upright."""
+        for k in range(WORLDS) if i is None else (i,):
+            state.vis(self.collars[k], on)
+            for x in self.tops[k] + self.trays[k]: state.vis(x.e, on)
+
     # -------------------------------------------------- chutes
     def _path(self, i, tr, lane):
         a = self.world_at(i) + Vector((0, -.12, -.06)); b = tr.inlet(lane) + Vector((0, 0, .05))
@@ -432,6 +455,7 @@ class FusionStage:
         self.board.put((*BOARD_AT, .02), (0, 0, 0))
         self.moscow.put((*MOSCOW_AT, 0), MOSCOW_YAW, t)
         if small: self.small.put((*SMALL_AT, 0), 0, t)
+        state.vis(getattr(self.pale, "e", self.pale), False)          # B09 shows it
 
     def race(self, tr, table, t0, dt, t, seats=SEATS, shown=WORLDS, plates=True, rest=False):
         """One race at time t (storyboard 1067-1070). For world i at t0 + i dt: its chutes show, three marbles run down in 0.25 s,
