@@ -66,7 +66,7 @@ if not _has_row(): ROW = _row()
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
 VIENNA, VIENNA_YAW = (-3.00, 0.80), 20
 NOTEBOOK = (-1.60, -0.30, 0.75)
-GHOST, WARSAW_IN = (-4.20, 1.20), (2.40, 1.00)        # the handover ends where B05 starts: Vienna's ghost place, Warsaw on its way in
+GHOST, WARSAW_IN = (-3.40, 0.60), (2.40, 1.00)        # the handover ends where B05 starts: Vienna's ghost place, Warsaw on its way in
 TABLE = (0.20, -1.50); TABLE_R = .75
 RAIL = Vector((1.85, 0.90, 0.90)); RAIL_TILT = math.radians(30); PITCH = .50
 WS = 1.2                                         # the toy worlds at 120%, so that a marble reads at the camera of 16 s
