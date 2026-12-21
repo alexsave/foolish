@@ -231,6 +231,7 @@ add("BF81", "2 layers, 2 heads, width 64, feed-forward 128", "", NITRO + "src/nn
 add("BF81.layers", 2, "layers", NITRO + "src/nn.h 13-17")
 add("BF81.heads", 2, "heads", NITRO + "src/nn.h 13-17")
 add("BF82", 50000, "parameters", NITRO + "HANDOFF.md 8", note="about")
+add("BF82.cap", 100000, "", NITRO + "HANDOFF.md 8 (about 50,000); nn.h sizes sum to about 88,000", "V", num="under 100,000", note="both counts are under 100,000 (Alex, storyboard c5ed28627)")
 add("BF83.kinds", 91, "kinds", NITRO + "src/tokenize.h 13, 63-64 (VOCAB_SIZE = TOK_CARD_BASE 39 + NUM_CARDS 52)", num="90",
     note="about 90 (BF85b); the comment beside VOCAB_SIZE says 79, which is wrong")
 add("BF83.length", 192, "tokens", NITRO + "src/tokenize.h 73 (MAX_SEQ_LEN)")
