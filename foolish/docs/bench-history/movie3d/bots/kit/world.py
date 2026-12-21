@@ -21,11 +21,43 @@ ERA = [((.034, .0075, .0035), (1, .50, .22)), ((.0022, .0150, .0125), (.30, 1, .
 def era_of(k): return 0 if k == 0 else 1 if k < 8 else 2 if k < 10 else 3
 
 
+# The airs of the city bots film (STORYBOARD_BOTS 4.6): world colour, key (azimuth, elevation, colour, strength), rim (colour, strength),
+# and the radius of a gold floor pool (0: none). Strengths are against the long cut's S02 (1.0).
+AIRS = {
+    "amber":        dict(world="#3A2412", key=(-35, 52, "#FFD9A8", 1.0), rim=("#FFB060", .5), pool=0.0),
+    "red-gold":     dict(world="#2A0C0A", key=(-30, 48, "#FFC890", 1.0), rim=("#FF5A30", .6), pool=3.0),
+    "grey-blue":    dict(world="#161C26", key=(-40, 55, "#DDE6F2", .85), rim=("#8FA6C8", .4), pool=0.0),
+    "town green":   dict(world="#0E2418", key=(-35, 50, "#E8F0D8", .95), rim=("#58C890", .5), pool=0.0),
+    "machine blue": dict(world="#0C1830", key=(-30, 50, "#E6EEFF", 1.0), rim=("#4A8CFF", .6), pool=0.0),
+    "violet":       dict(world="#1E1030", key=(-35, 46, "#FFE0C8", 1.0), rim=("#B070FF", .6), pool=0.0),
+}
+
+
+def _era(a):
+    """(air colour, rim colour) of an era number of the long cut or an air name of AIRS."""
+    if isinstance(a, str):
+        x = AIRS[a]; c = np.array(hexc(x["rim"][0])); return np.array(hexc(x["world"])), c / max(c.max(), 1e-6)
+    return np.array(ERA[a][0]), np.array(ERA[a][1])
+
+
 def era(a, b=None, x=0.0):
-    """The air and the rim light of era a, blended to era b by x."""
-    p = np.array(ERA[a][0] + ERA[a][1]); q = np.array(ERA[a if b is None else b][0] + ERA[a if b is None else b][1])
+    """The air and the rim light of era a, blended to era b by x. a and b are era numbers or names of AIRS."""
+    p, q = np.concatenate(_era(a)), np.concatenate(_era(a if b is None else b))
     c = p + (q - p) * x
     return c[:3], c[3:]
+
+
+def flicker(t):
+    """The key light of a scene that looks unsure (B16): 6% at 3 Hz, a pure function of t."""
+    return .94 + .06 * math.sin(math.tau * 3 * t)
+
+
+def air_kw(name, t=0.0, level=1.0, unsure=False):
+    """The keywords of kit.stage for an air of AIRS: kit.stage(t, **world.air_kw("amber", t)).
+    level dims the key and the rim (B12a: red-gold at 0.6); unsure adds the flicker of the key."""
+    x = AIRS[name]; az, el, kc, ks = x["key"]; rc, rs = x["rim"]
+    k = ks * level * (flicker(t) if unsure else 1.0)
+    return dict(air=name, light=dict(key=k, rim=rs * level, keyc=hexc(kc), keyae=(az, el), color=hexc(rc)))
 
 
 def floor():
@@ -123,12 +155,23 @@ LIGHTS.append(area("sheen", (3.0, 9.0, 7.0), 13.0, 150, (1, .5, .22), (0, 0, 0))
 _f = D.collections.new("floor only"); _f.objects.link(FLOOR); D.objects["sheen"].light_linking.receiver_collection = _f
 
 
-def light(s, a, lk=None, lift=0.0, key=1.0, rim=1.0, cool=1.0, fill=1.0, sheen=1.0, color=None):
-    """Sets the light rig: s and a are the scale and the turn of the stage. The last numbers dim one light each."""
+KEY0 = (Vector(D.objects["key"].location), Vector((0, 0, 1.1)), tuple(LIGHTS[0][0].color))      # the key of the long cut: place, target, colour
+
+
+def light(s, a, lk=None, lift=0.0, key=1.0, rim=1.0, cool=1.0, fill=1.0, sheen=1.0, color=None, keyc=None, keyae=None):
+    """Sets the light rig: s and a are the scale and the turn of the stage. The last numbers dim one light each.
+    color is the rim colour, keyc the key colour, keyae (azimuth, elevation) in degrees puts the key on its sphere around the stage."""
     lk = lk or s
     LR.scale = (lk,) * 3; LR.rotation_euler = (0, 0, a); LR.location = (0, 0, lift)
     for (l, e), g in zip(LIGHTS, (key, rim, cool, fill, sheen)): l.energy = e * lk * lk * 1.18 * g
     if color is not None: LIGHTS[1][0].color = color; LIGHTS[4][0].color = color
+    LIGHTS[0][0].color = KEY0[2] if keyc is None else keyc
+    k = D.objects["key"]; p0, tg = KEY0[0], KEY0[1]
+    if keyae is None: k.location = p0
+    else:
+        r = (p0 - tg).length; az, el = map(math.radians, keyae)
+        k.location = tg + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * r
+    k.rotation_euler = (tg - k.location).to_track_quat("-Z", "Y").to_euler()
 
 
 def air(c, gain=1.0):

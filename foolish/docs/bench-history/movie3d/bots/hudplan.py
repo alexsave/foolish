@@ -19,6 +19,7 @@ import story  # noqa: E402
 from kit import zones  # noqa: E402
 from kit.ease import cl, inc, outb, outc, seg  # noqa: E402
 
+PLATE_KINDS = zones.PLATE_KINDS          # stage lettering on props (mesh.letter); the HUD does not draw it, G4 measures it
 Spec = namedtuple("Spec", "kind size align mat depth")      # kind: text, wire or bead. mat: gold, cream, era, red or amber
 
 IN, OUT = .6, .35               # the swing in and the swing out, seconds; both are inside the window of the text

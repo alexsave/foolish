@@ -84,6 +84,14 @@ def text(s, size, parent, m, loc=(0, 0, 0), rot=(math.pi / 2, 0, 0), font=None, 
     o = link(D.objects.new("t_" + s, c), parent); c.materials.append(m); o.location = loc; o.rotation_euler = rot
     return o
 
+def letter(kind, s, size, parent, loc=(0, 0, 0), rot=(math.pi / 2, 0, 0), align="CENTER"):
+    """Stage lettering of a kind of zones.PLATE_KINDS ("km post", "stencil", ...): the text object, listed in state.LABELS under its root, so G4 sees it."""
+    from . import mats, zones
+    k = zones.PLATE_KINDS[kind]; t = text(s, size, parent, getattr(mats, k["ink"]), loc, rot, depth=k["depth"], align=align)
+    state.LABELS.append((t, s, parent)); state.KINDS[t.name] = kind
+    return t
+
+
 def plate(e, label, size=.2, loc=(0, -.62, 0), tilt=0.0, name=None):
     """The black plate with a gold edge in front of a thing. "Kong: the gateway" gets a second, smaller line. Returns its root."""
     p = empty((name or e.name) + "_plate", e); p.location = loc; p.rotation_euler = (-tilt, 0, 0)

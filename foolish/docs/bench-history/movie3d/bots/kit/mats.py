@@ -43,6 +43,23 @@ GLOWO = mat("glowo", (0, 0, 0), emit=(1, .25, .03), es=6)
 GLOWR = mat("glowr", (0, 0, 0), emit=(1, .04, .02), es=7)
 GLOWG = mat("glowg", (0, 0, 0), emit=(1, .62, .12), es=9)      # a lit stud
 DARKG = mat("darkg", (.10, .06, .02), 1, .35)                  # a dark stud
+
+# ---------------------------------------------------------------- the city bots film (STORYBOARD_BOTS 9.2)
+CITY_HEX = ["#FF5FA2", "#4FA89B", "#3FB6A8", "#D7263D", "#EFE3C2", "#F08A24", "#1F4E9A", "#C8102E"]      # the lead colour of doll 0 (Miami) to 7 (Moscow)
+CITY_SECOND = ["#19D3C5", "#1F2A44", "#F7A8B8", "#17141A", "#1C1A1F", "#1B181C", "#AEB6C2", "#E2B33C"]   # the second colour of each doll
+CITY = [mat(f"city {i}", hexc(h), 0, .3, 1) for i, h in enumerate(CITY_HEX)]                          # glossy lacquer in each lead colour
+PAPER = mat("paper", hexc("#F4EEDC"), 0, .85)                   # sheets, the paper lock, the kite: matte, no coat
+FELT_GREY = mat("felt grey", hexc("#7D7F86"), 0, .85)           # the felt of a plain doll or a world with a rule off
+
+
+def glass(name="glass", tint="#DDE6F2", alpha=.22):
+    """Clear glass: blended, so gate G3 sees through it (gates.clear)."""
+    m = mat(name, hexc(tint), 0, .04); b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Alpha"].default_value = alpha; b.inputs["IOR"].default_value = 1.45; m.surface_render_method = "BLENDED"
+    return m
+
+
+GLASS = glass()
 RAIL = mat("rail", (1, .66, .26), 1, .12)                      # bright wire
 BEADR = mat("beadr", hexc("#d4120a"), 0, .18, 1, emit=(1, .04, .01), es=.35)
 BEADA = mat("beada", hexc("#f0900c"), 0, .18, 1, emit=(1, .42, .03), es=.35)

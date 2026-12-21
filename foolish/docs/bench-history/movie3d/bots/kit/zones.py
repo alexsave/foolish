@@ -8,6 +8,14 @@ ZONES = {
     "PLATE": dict(x=7.45, y=.95, size=.34, align=1), "CAP": dict(x=0, y=-3.30, size=.44, align=0), "NOTE": dict(x=7.45, y=-4.26, size=.30, align=1),
     "CENTRE": dict(x=0, y=2.3, size=.98, align=0), "CENTRE2": dict(x=0, y=1.3, size=.60, align=0),
 }
+# The kinds of stage lettering of the city bots film (STORYBOARD_BOTS 9.2): lettering on a prop, not in a zone. mesh.letter() makes each one
+# and puts it in state.LABELS, so that G4 measures it and G5 reads its digits. ink: a name of kit/mats.py; depth: of the letters, metres.
+PLATE_KINDS = {
+    "board plate": dict(ink="LABEL", depth=.004),       # gold letters on a black board plate (a slate, a name board)
+    "drawer text": dict(ink="INK", depth=.002),         # black letters on the brass front of a drawer
+    "km post": dict(ink="INK", depth=.002),             # black digits on the cream board of a km post
+    "stencil": dict(ink="INK", depth=.0005),            # sprayed letters on a crate or a shelf: nearly flat
+}
 TITLE_X3 = -5.62                        # the title starts here when the tag has three characters, as "M10"
 LABEL_SIZE, LABEL_DROP = .30, .72       # the label under a number
 CAP_STEP = .52                          # from the first caption line to the second

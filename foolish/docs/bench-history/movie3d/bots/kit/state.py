@@ -17,6 +17,7 @@ HIDDEN = set()          # names of objects that rest hidden: the actors, until a
 ACTORS = {}             # name -> Actor
 NAMED = {}              # name -> root object, for MUST_SEE and the gates
 LABELS = []             # (text object, string, root): lettering on the stage
+KINDS = {}              # text object name -> its kind of zones.PLATE_KINDS, for lettering made by mesh.letter()
 FLYERS = []             # roots that fly: gate G4 keeps them out of the text zones
 GUARDS = []             # roots that text must not cross while they are in sight
 CLOUDS = []             # point clouds of cards

@@ -13,11 +13,11 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from . import cam, state
+from . import cam
 from .actor import Actor, in_rig
 from .ease import lerp, sm
-from .mats import CREAM, INK, RED, hexc, mat
-from .mesh import box, empty, lathe, text, width
+from .mats import CREAM, RED, hexc, mat
+from .mesh import box, empty, lathe, letter, width
 
 D = bpy.data
 TILE_L, TILE_W, TILE_H, TILE_GAP = .50, .30, .02, .04      # a tile along the road, across it, its height, and the gap to the next
@@ -113,10 +113,9 @@ class Post(Actor):
         self.board = empty(key + " board", e); self.board.location = (0, -POST[0] / 2 - BOARD[1] / 2 - .002, BOARD_Z)
         b = box(key + " plank", BOARD[0], BOARD[1], BOARD[2], self.board, CREAM, (0, 0, -BOARD[2] / 2), .006)
         size = DIGITS / .72                                       # Oswald: a digit is 0.72 of the font size
-        self.text = text(words, size, self.board, INK, (0, -BOARD[1] / 2 - .004, 0), depth=.002)
+        self.text = letter("km post", words, size, self.board, (0, -BOARD[1] / 2 - .004, 0))
         w = width(self.text)
         if w > BOARD[0] - .04: k = (BOARD[0] - .04) / w; self.text.scale = (k, k, k)       # a long number fits the board
-        state.LABELS.append((self.text, words, self.e))
         for o in (b, self.text): o.visible_shadow = False
 
     def put(self, loc=None, rot=None, s=None, show=True):
