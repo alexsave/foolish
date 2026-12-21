@@ -41,7 +41,7 @@ TRAVEL = (.4, .6)                                             # the camera leave
 WIDE = (0, 30, 12.0, (0, .4, .4), 30)
 
 
-CLOSE = {2: (0, 34, 2.9, (-2.95, .95, .30), 36)}   # the race of stop 2 is the Monte Carlo stop: the camera goes nearer
+CLOSE = {2: (0, 46, 3.1, (-2.95, 1.05, .30), 36), 8: (0, 30, 3.9, (-5.80 + 1.45 * 8 + .25, .55, .45), 36)}   # the race of stop 2 is the Monte Carlo stop: the camera goes nearer
 
 
 def stop_key(i):
@@ -125,6 +125,7 @@ TS = .5                 # the race track of stop 2 at 50% (sheet M14)
 CRATE_S = .7            # the crate of stop 6 at 70%
 PAPER_S = .6            # its paper sheets at 60%
 KERNEL_H = .42          # the gold kernel doll
+CT_DX = .60             # the card table of stop 8 stands right of the post, so that the post plate does not cover it
 
 
 def X(i): return -5.80 + 1.45 * i
@@ -230,13 +231,18 @@ def build(k):
     for sx in (-.74, .74): kit.box(f"world rail leg{sx}", .03, .03, .50, St.wrail.e, m.WOOD, (sx, .10, LIFT), .005)
     St.board = kit.empty("world rail tilt", St.wrail.e); St.board.location = (0, 0, .42); St.board.rotation_euler = (math.radians(35), 0, 0)   # it leans to the camera, as the world rail of B07
     kit.box("world rail board", 1.56, .34, .02, St.board, m.WOOD, (0, .0, -.02), .004)
-    St.tiny, St.lamps = [], []
+    St.tiny, St.lamps, St.wmats = [], [], []
+    St.darkw = m.mat("dark world", m.hexc("#2A2C31"), 0, .7)
     lit = m.mat("tiny lamp on", (0, 0, 0), emit=(1, .66, .2), es=6); dark = m.mat("tiny lamp off", (.03, .03, .035), 0, .4)
     St.lamp_m = (lit, dark)
     for j in range(18):                         # two rows of nine; world 1 is the first of the far row
         c, r_ = j % 9, j // 9
         w = worlds.World(4, f"tiny world {j}", HANDS, parent=St.board)
         St.tiny.append(w)
+        for o in [w.e] + list(w.e.children_recursive):         # a world that no play-out reaches stays dark: its materials swap to DARKW
+            if o.type != "MESH": continue
+            for sl in o.material_slots:
+                St.wmats.append((j, sl, sl.material)); sl.link = "OBJECT"
         St.lamps.append(kit.ball(f"tiny lamp {j}", .010, St.board, dark, (-.68 + c * .17 + .075, .07 - r_ * .16 - .05, .010 + LIFT)))
     fx = X(2) - .15 + TS * 1.42
     St.flag = kit.actor("flag", (fx, TOY_Y + .05 - TS * .45 - .05, LIFT))
@@ -293,19 +299,19 @@ def build(k):
     kit.lathe("gt felt", [(1e-4, .27 + LIFT), (.20, .27 + LIFT), (.20, .274), (1e-4, .274)], St.gt.e, [m.FELT], n=48)
     from kit import gametable
     St.humans = [gametable.Plain(f"human {j}", p_, h=.30) for j, p_ in enumerate(("cream", "greyblue"))]
-    St.game = T.Block([F["BF171.before"].value, F["BF171.after"].value], (X(7) - .32, TOY_Y + .05), dims=(.48, .42, .48))
+    St.game = T.Block([F["BF171.before"].value, F["BF171.after"].value], (X(7) - .20, TOY_Y + .05), dims=(.48, .42, .48))
     nbm = _kit_module("notebook")
     St.nb = nbm.Notebook(4, key="notebook", loc=(X(7) - .40, TOY_Y, .2), stand=False) if nbm else None
     if St.nb: St.nb.e.scale = (.45, .45, .45)
 
     # ---- stop 8: a card table of four city dolls; cards at a slow pace, then 2.5 times faster
-    St.ct = kit.actor("card table", (X(8) + .15, TOY_Y + .25, 0))
+    St.ct = kit.actor("card table", (X(8) + CT_DX, TOY_Y + .30, 0))
     kit.lathe("ct leg", [(.16, 0), (.16, .02), (.06, .05), (.05, .26), (1e-4, .26)], St.ct.e, [m.WOOD], n=24)
     kit.lathe("ct top", [(1e-4, .26 + LIFT), (.50, .26 + LIFT), (.50, .30), (1e-4, .30)], St.ct.e, [m.WOOD], n=64)
     St.ct_felt = kit.lathe("ct felt", [(1e-4, .30 + LIFT), (.46, .30 + LIFT), (.46, .305), (1e-4, .305)], St.ct.e, [m.FELT], n=64)
     St.ct_dolls = [_city(i, .40) for i in TABLE8]
     St.cards = [kit.card(c, f"b19 card {j}") for j, c in enumerate(["7H", "9S", "QD", "6C", "KH", "8D", "JS"])]
-    St.anim_sign = T._sign(kit.empty("anim sign root", kit.RIG), sign["anim"], .06, (X(8) + .55, TOY_Y - .42, 0), .45, "anim_sign")
+    St.anim_sign = T._sign(kit.empty("anim sign root", kit.RIG), sign["anim"], .06, (X(8) - .50, TOY_Y - .42, 0), .45, "anim_sign")
 
 
     # ---- the names of the signs (the plates of the row point at them)
@@ -389,13 +395,13 @@ def pose(t):
         on = j < 3 and t >= tw[j]
         w.deal(kit.seg(t, tw[j], tw[j] + .4) if j < 3 else 0.0)
         St.lamps[j].data.materials[0] = St.lamp_m[0] if on else St.lamp_m[1]
-        w.grey(j >= 3 and t >= tw[2] + .6)               # the worlds that the early stop saves stay dark
+    for j, sl, mt in St.wmats: sl.material = mt if j < 3 and t >= tw[j] else St.darkw      # the 15 worlds that the early stop saves stay dark
     for j in range(3):
         u = kit.smer(kit.seg(t, tw[j] + .2, tw[j] + .5))
         gain = [g + d * u for g, d in zip(gain, (.62, .14, .08))]
     St.track.run(gain, t, moving=(0, 1, 2) if S[2] + .7 < t < tw[2] + .5 else ())
     fall = kit.outb(kit.seg(t, tw[2] + .6, tw[2] + 1.0))
-    kit.vis(St.flag.e, sh2 > 1e-3); St.flag.e.scale = (max(1e-3, kit.outb(sh2)),) * 3
+    kit.vis(St.flag.e, sh2 > 1e-3); St.flag.e.scale = (1.8 * max(1e-3, kit.outb(sh2)),) * 3
     St.flag_h.rotation_euler = (0, math.radians(-100) * fall, 0)
     St.clk2.pose(t, SIGN_T["clock2"], show=sh2, sign=_su("clock2"), dim=_dim(2))
 
@@ -451,11 +457,11 @@ def pose(t):
     if St.nb:
         u = kit.smer(kit.seg(t, S[7] + .7, S[7] + 1.3))
         St.nb.pose(t, show=u > 0)                       # pose() puts it at its rest place: the slide comes after it
-        St.nb.e.location = (X(7) - .32, TOY_Y + .05 - .40 * u, .06); St.nb.e.scale = (.45, .45, .45)
+        St.nb.e.location = (X(7) - .20, TOY_Y + .05 - .40 * u, .06); St.nb.e.scale = (.45, .45, .45)
 
     # stop 8
     sh8 = _show(8); kit.grow(St.ct.e, kit.outb(sh8))
-    cx, cy = X(8) + .15, TOY_Y + .25
+    cx, cy = X(8) + CT_DX, TOY_Y + .30
     seats = []
     for j, d in enumerate(St.ct_dolls):
         a = math.radians(45 + 90 * j)
