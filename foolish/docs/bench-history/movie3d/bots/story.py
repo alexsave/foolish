@@ -322,7 +322,8 @@ for _i, _d in enumerate(facts.DOLLS):
     s.plate(_t, f"post {_d.key}", "{BF02.%s}" % _d.key)
     s.plate(_t, _d.key, city(_i))
     s.plate(_t, f"song {_d.key}", "{BF04.%s}" % _d.key)
-    s.plate(_t + 2.0, f"song {_d.key}", "")
+    # A song plate reads at about 15 characters a second, and shows at least 2.0 s (film manager 3).
+    s.plate(round(_t + max(2.0, len(say("{BF04.%s}" % _d.key)) / 15), 1), f"song {_d.key}", "")
     s.lead(_i, _t, _t + 1.2)
 s.lead(7, 0.0, 6.6)
 s.lead(7, 16.2, 34.0)
@@ -1475,7 +1476,6 @@ for _t in (5.4, 18.8, 19.4, 20.0, 23.8, 37.4):
 for _t in (9.8, 14.6, 25.0, 29.4, 42.0):
     s.sound(_t, "rising tone")
 s.sound(32.6, "paper fall")
-s.lead(0, 0.0, 44.0)
 
 # ==== act VII: the ladder again ========================================================================
 
