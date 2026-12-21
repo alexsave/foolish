@@ -127,21 +127,21 @@ class World:
         self.e = state.hidden(empty(key, parent))
         top = cylinder(key + " top", self.R, self.TOP, self.e, mats.FELT, (0, 0, self.HT - self.TOP), 48)      # the stand-in shadow of the table
         self.rim_m = mat(key + " rim", (.86, .58, .20), 1, .24)
-        rim = ring(key + " rim", self.R, .006, self.e, self.rim_m, (0, 0, self.HT), n=48)
-        leg = lathe(key + " leg", [(1e-4, 0), (.06, 0), (.06, .012), (.025, .02), (.018, .05), (.028, .07), (.016, .09), (.03, self.HT - self.TOP), (1e-4, self.HT - self.TOP)], self.e, [mats.WOOD], n=20, smooth=True)
+        rim = ring(key + " rim", self.R, .006, self.e, self.rim_m, (0, 0, self.HT + .0095), n=48)
+        leg = lathe(key + " leg", [(1e-4, 0), (.06, 0), (.06, .012), (.025, .02), (.018, .05), (.028, .07), (.016, .09), (.03, self.HT - self.TOP - .003), (1e-4, self.HT - self.TOP - .003)], self.e, [mats.WOOD], n=20, smooth=True)
         groove = ring(key + " groove", self.GR, .007, self.e, mats.DARKG, (0, 0, self.HT - .012), n=48)
         self.cups, self.fans = [], []
         self.fan_z = 0.0                # the height of the fans over the foot: cards.lay sets it from the top with the first fan
         hands = hands or [[None] * 4 for _ in range(seats)]
         for i in range(seats):
             a = self.seat_angle(i)
-            c = cylinder(f"{key} cup {i + 1}", .018, .018, self.e, mats.BRASS, (math.sin(a + math.pi / seats) * self.GR, -math.cos(a + math.pi / seats) * self.GR, self.HT - .03), 16)
+            c = cylinder(f"{key} cup {i + 1}", .018, .018, self.e, mats.BRASS, (math.sin(a + math.pi / seats) * self.GR, -math.cos(a + math.pi / seats) * self.GR, self.HT - .042), 16)
             text(str(i + 1), .022, c, mats.CREAM, (0, -.02, .03), depth=.002).rotation_euler = (math.pi / 2, 0, 0)
             self.cups.append(c)
             f = obj(f"{key} fan {i}", _micro_mesh(f"{key} fan {i}", hands[i]), self.e)
             f.location = self.seat_point(i, self.FAN_R); f.rotation_euler = (0, 0, a + math.pi); self.fans.append(f)
             self.fan_z = cards.lay(f, top)
-            mark = ball(f"{key} seat {i}", .008 if i else .012, self.e, mats.GOLD if i == 0 else mats.CREAM, self.seat_point(i, .148))
+            mark = ball(f"{key} seat {i}", .0065, self.e, mats.GOLD if i == 0 else mats.CREAM, self.seat_point(i, .130))
             mark.location.z = self.HT + .002
         for o in [rim, leg, groove] + self.cups + self.fans: _noshadow(o)
         for o in self.e.children_recursive:

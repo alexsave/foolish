@@ -599,7 +599,7 @@ def _seoul(d):
         w = worlds.World(4, f"{c} world {k + 1}", None, parent=h); w.e.scale = (.6, .6, .6); state.HIDDEN.discard(w.e.name); d.worlds.append(w)
     # landmark: the N Seoul Tower on its hill, and a palace gate roof
     L = d.land; d.place(L, *LAND[d.i])
-    lathe(c + " hill", [(1e-4, 0), (.20, 0), (.15, .10), (.06, .22), (1e-4, .25)], L, [lac("#2E7D5B", .8, 0)], n=40).location = (.12, .02, 0)
+    lathe(c + " hill", [(1e-4, 0), (.20, 0), (.15, .10), (.06, .22), (1e-4, .25)], L, [lac("#2E7D5B", .8, 0)], n=40).location = (.12, .02, .003)
     white = lac("#FFFDF7", .4, .4)
     cyl(c + " mast", .02, .85, L, white, (.12, .02, .25), 16)
     lathe(c + " pod", [(.02, 0), (.07, .02), (.07, .08), (.02, .10)], L, [white], n=32).location = (.12, .02, .90)
@@ -610,7 +610,7 @@ def _seoul(d):
         slab(c + " gate roof", [(-w / 2 - .03, .03), (-w / 2 + .03, 0), (w / 2 - .03, 0), (w / 2 + .03, .03), (w / 2 - .04, .05), (-w / 2 + .04, .05)], -.10, .10, L, navy, (-.18, 0, z0))
         box(c + " gate eave", w, .004, .015, L, lac("#D93A3A", .4, .4), (-.18, -.10 - LIFT - .002, z0), 0)
     for x in (-.31, -.05): box(c + " gate post", .04, .04, .26, L, lac("#D93A3A", .4, .4), (x, 0, 0), .004)
-    box(c + " gate beam", .30, .06, .04, L, lac("#3FB6A8", .4, .4), (-.18, 0, .22), .004)
+    box(c + " gate beam", .34, .06, .04, L, lac("#3FB6A8", .4, .4), (-.18, 0, .225), .004)
 
 
 def _madrid(d):
@@ -653,7 +653,7 @@ def _madrid(d):
     for k in range(8):
         q = fuse[1 + k * 2 + (k // 2)]; e = empty(f"{c} cracker {k}", fs); e.location = (q[0], q[1], .0)
         cyl(c + " cracker paper", .012, .05, e, lac("#D7263D", .5, .2), (0, 0, .0), 12)
-        cyl(c + " cracker cap", .013, .006, e, mats.GOLD, (0, 0, .05), 12)
+        cyl(c + " cracker cap", .013, .006, e, mats.GOLD, (0, 0, .0515), 12)   # .0015 over the paper: no shared plane
         d.crackers.append(e)
     # landmark: the Puerta de Alcala, with a border of four tiles on the plinth rim
     L = d.land; d.place(L, *LAND[d.i])
