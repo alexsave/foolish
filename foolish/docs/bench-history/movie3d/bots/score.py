@@ -98,6 +98,8 @@ def stream(p):
     loop = None
     if p.loop is not None:
         loop = int(np.nonzero(d & (t >= max(p.loop, lo) - .02))[0][0])
+        if loop >= last_bar:                            # the jump would land on the last bar line again: it never advances
+            raise SystemExit(f"score: {p.clip} loop point {p.loop} s is on the last bar line of its window ({t[last_bar]:.2f} s); move it earlier")
     jump = False
     while True:
         yield i, jump

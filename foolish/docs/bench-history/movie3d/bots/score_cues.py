@@ -70,7 +70,7 @@ RIDE1_T, RIDE1_DT = 6.6, 1.2          # B01: the camera passes doll i at 6.6 + 1
 RIDE2_T, RIDE2_DT = 0.0, 1.0          # B20: at 0.6 + 1.0 * i; the first piece starts with the scene
 
 TRIALS = [("sp_05", 20.0), ("sp_18", 0.0), ("sp_14", 0.0), ("sp_05", 26.0), ("sp_18", 10.0), ("sp_14", 8.0), ("sp_05", 21.5),
-          ("sp_18", 5.0), ("sp_14", 4.0), ("sp_05", 24.0), ("sp_18", 15.0), ("sp_14", 12.0), ("sp_05", 28.0), ("sp_18", 20.0)]
+          ("sp_18", 5.0), ("sp_14", 4.0), ("sp_05", 24.0), ("sp_18", 15.0), ("sp_14", 12.0), ("sp_05", 22.5), ("sp_18", 20.0)]
 
 RUNS = [
     Run("B01", "B01", [Part("mo_14", ("B01", 0.0), 0.0, unit="beat", gain=-2, why="the road to Moscow opens on Moscow's solemn hums")]
@@ -101,10 +101,10 @@ RUNS = [
     Run("B14a", "B14n", [Part(c, ("B14" + k, 0.0), s_, loop=s_, unit="beat", why="a bot with no city: the toy-box celesta, another piece each scene")
                          for k, (c, s_) in zip("abcdefghijklmn", TRIALS)]),
     # B15 to B18: tense, then resolving.
-    Run("B15", "B18", [Part("vi_16", ("B15", 0.0), 0.0, why="quiet menace in pizzicato: the tension starts"),
-                       Part("vi_14", ("B16", 0.0), 0.0, why="the piano turns angry: the tension grows"),
-                       Part("vi_17", ("B17", 0.0), 0.0, why="the angry piano again, the peak"),
-                       Part("wa_27", ("B18", 0.0), 25.0, why="minor turns to major: the arc resolves")]),
+    Run("B15", "B18", [Part("vi_16", ("B15", 0.0), 0.0, loop=8.0, why="quiet menace in pizzicato: the tension starts"),
+                       Part("vi_14", ("B16", 0.0), 0.0, loop=8.0, why="the piano turns angry: the tension grows"),
+                       Part("vi_17", ("B17", 0.0), 0.0, loop=8.0, why="the angry piano again, the peak"),
+                       Part("wa_27", ("B18", 0.0), 25.0, loop=25.0, why="minor turns to major: the arc resolves")]),
     Run("B19", "B19", [Part("miami_21", ("B19", 0.0), 0.0, loop=17.4, why="smaller and faster: the arp drive, drums from 0:17, for speed and progress")]),
     Run("B20", "B20", [Part(c, ("B20", RIDE2_T + RIDE2_DT * i), s, unit="beat", why="the ride again, other bars of each city")
                        for i, (c, s) in enumerate(RIDE2)]
