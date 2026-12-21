@@ -153,10 +153,10 @@ class Periscope(Actor):
         self.mast = empty("periscope mast", e); self.mast.location = (0, 0, self.z0 + .02)
         lathe("periscope tube", [(1e-4, 0), (.025, 0), (.025, .45), (1e-4, .45)], self.mast, [BRASS], (0, 0, 0), n=24)
         self.collar = empty("periscope collar", self.mast); self.collar.location = (0, 0, .36)
-        ring("periscope collar ring", .03, .008, self.collar, M["gold"], (0, 0, 0), n=24)
+        ring("periscope collar ring", .045, .006, self.collar, M["gold"], (0, 0, -.05), n=24)
         self.arms = []
         for i in range(3):
-            pv = empty(f"periscope arm {i}", self.collar); box("arm bar", .014, .18, .014, pv, BRASS, (0, .0, -.007), .002)
+            pv = empty(f"periscope arm {i}", self.collar); pv.location = (0, 0, (i - 1) * .02); box("arm bar", .014, .13, .014, pv, BRASS, (0, .105, -.007), .002)   # the bars lie 0.02 apart, outside the mast
             mi = empty("mirror pivot", pv); mi.location = (0, .19, 0)
             d = lathe(f"mirror {i}", [(1e-4, 0), (.035, 0), (.035, .004), (1e-4, .004)], mi, [M["mirror"]], (0, 0, 0), n=24, smooth=False)
             d.rotation_euler = (math.radians(-55), 0, 0); self.arms.append(pv); pv.rotation_euler = (0, 0, math.tau * i / 3 + .5)
@@ -331,7 +331,7 @@ class BreedRack(Actor):
         M = _m(); e = self.e
         for sx in (-1, 1): box("rack side", .04, .20, 1.34, e, M["light"], (sx * .52, 0, 0), .006)
         for z in self.LV: box("rack level", 1.04, .20, .03, e, M["light"], (0, 0, z - .03), .004)
-        box("rack back", 1.0, .01, 1.30, e, M["dark"], (0, .095, .05), .002)
+        box("rack back", 1.0, .01, 1.30, e, M["dark"], (0, .108, .05), .002)
         self.jars, self.nets, self.extra, self.marble, self.dark = [], [], [], [], []
         for p in range(12):
             lv, c = divmod(p, 4); x = (c - 1.5) * .24; z = self.LV[lv]
@@ -344,7 +344,8 @@ class BreedRack(Actor):
                 pts.append(col)
                 for q in col: ball(f"node {p}", .01, j, BRASS, q)
             ws = [(a, b) for a, b in ((pa, pb) for pa in pts[0] for pb in pts[1])] + [(a, pts[2][0]) for a in pts[1]]
-            for a, b in ws: obj(f"net wire {p}", tube_mesh(f"net wire {p}", [a, b], .002, 5), j, [M["wire"]])
+            for wi, (a, b) in enumerate(ws):     # each wire in its own plane (0.0007 apart in y), so no two wires share one
+                obj(f"net wire {p}", tube_mesh(f"net wire {p}", [(a[0], a[1] + .0007 * (wi - 5), a[2]), (b[0], b[1] + .0007 * (wi - 5), b[2])], .002, 5), j, [M["wire"]])
             ex = state.hidden(obj(f"extra wire {p}", tube_mesh(f"extra wire {p}", [(-.04, 0, .16), (.0, 0, .04)], .0035, 6), j, [M["glowg"]])); self.extra.append(ex)
             mb = state.hidden(ball(f"jar marble {p}", .018, j, M["marble"], (0, .0, .02))); self.marble.append(mb)
             self.dark.append(state.hidden(lathe(f"jar shade {p}", [(1e-4, .0), (.073, .0), (.073, .205), (1e-4, .205)], j, [M["dim"]], (0, 0, 0), n=24, smooth=False)))

@@ -1059,6 +1059,7 @@ OBJECTS.update({
     "tower_max": "the stack of Max in B14m", "tower_warsaw": "the stack of Warsaw in B14m", "seat_dial": "the seat dial of B14m",
     "astrolite": "the astrolite scroll of B14n"})
 
+K1B = (66, 30, 3.0, (0.0, 0.0, 0.80), 40)                              # B14b: the periscope and the two grey hands
 KH2B = (66, 34, 3.6, (0.05, -0.30, 0.75), 40)                 # B14b: the doll, the table, the tree and the attack (KH hides the table)
 KH1 = (74, 34, 3.3, (0.40, -0.60, 0.80), 38)             # B14a: the doll, the chute and the table (KH hides the table)
 
@@ -1086,11 +1087,13 @@ s = trial("B14b", "hacker", "{BF211.added}")
 s.row("look", 0.0, 4.0)
 s.row("tree", 4.0, 7.5)
 s.row("shelf", 7.5, 10.0)
-s.key(1.0, KT("periscope"))
-s.key(4.0, KT("periscope"))
+s.key(0.5, KW)
+s.key(1.6, K1B)
+s.key(4.0, K1B)
 s.key(4.4, KH2B)
-s.key(7.5, KH2B)
-verdict(s, 8.0)
+s.key(7.0, KH2B)
+s.key(8.0, KW)
+s.key(s.len, KW)
 s.tables.update(seats=3)
 s.marks = {"rise": 0.4, "arms": 0.8, "glass": 1.6, "attack": 4.2, "tree": 4.6, "dark": 6.0, "play": 6.6, "unfair": 7.6, "slide": 8.2}
 s.cap(0.4, "It looked at each player's cards.", 3.9)
