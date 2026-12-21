@@ -19,7 +19,7 @@ ID = "B12a"
 TABLE = Vector((0, -.60, 0)); TABLE_R, TABLE_Z = .60, .55
 BAL = Vector((0, 1.30, 0))
 DOLL_AT = Vector((0, 1.38, 1.90)); DOLL_FROM = (-.30, 0)        # it comes 3 steps of 0.10 along the rail (kit/oracle.py: why 1.38)
-STAND_X = (-.45, -.15, .15, .45); STAND_Y, STAND_S = -.76, .9
+STAND_X = (-.42, -.14, .14, .42); STAND_Y, STAND_S = -.76, .9
 BAR_Y = -.40                                                     # the bars stand far enough behind the cards to show over them
 SEATS = (-100, 100, 165, -165)                                    # the four grey dolls: degrees from the front, + to the right
 GREY_R, GREY_H = .86, .60
@@ -30,8 +30,8 @@ STACK_D, STACK_S = Vector((.32, -.10, 0)), .85                    # the stack of
 CRATE_AT = Vector((-2.0, -1.55, 0))
 SERVER_AT = Vector((-4.2, 1.6, 0))
 MOSCOW_AT, MTABLE_AT, MTABLE_R, MTABLE_Z = Vector((3.10, .10, 0)), Vector((3.10, -.80, 0)), .30, .45
-MCLOCK_AT, OCLOCK_AT = (3.72, -.70), (-.85, 1.56)               # the clock of the Oracle stands on the balcony floor
-LEVER_AT = Vector((.95, BAL.y - .48 + .04, 1.90 + .30))         # on the rail top, right
+MCLOCK_AT, OCLOCK_AT = (3.72, -.70), (-1.05, 1.56)               # the clock of the Oracle stands on the balcony floor
+LEVER_AT = Vector((1.05, BAL.y - .48 + .04, 1.90 + .30 + .003))         # on the rail top, right
 
 # The replay: six cards, (seat, card); seat 2 plays the 9 of clubs last.
 PLAYS = [(0, "8H"), (1, "TH"), (2, "8D"), (3, "QD"), (0, "6C"), (1, "9C")]
@@ -42,8 +42,8 @@ WOBBLE = ((.6, -.5, .8, -.7), (-.4, .7, -.3, .5), (.5, -.2, -.6, .3), (-.3, .4, 
 MEM_OFF = (3.26, 3.24, 3.36, 3.44)          # the bar heights with memory off (no plate prints them)
 # The camera keys of this scene (t, az, el, dist, target, lens): the row's keys with two changes, sent to WP0c as a patch.
 # The first key sees the whole doll on the balcony (the row's key cuts its head); the lantern key looks at the lantern where it hangs.
-KEYS = [(0.0, -8, 18, 6.4, (0, .25, 1.75), 32), (5.0, -8, 18, 6.4, (0, .25, 1.75), 32), (5.6, 0, 30, 4.4, (0, -.5, .9), 38),
-        (12.0, 0, 30, 4.4, (0, -.5, .9), 38), (12.4, 0, 20, 1.5, (0, -.06, 2.50), 40), (13.4, 0, 20, 1.5, (0, -.06, 2.50), 40),
+KEYS = [(0.0, -8, 18, 7.4, (0, .25, 1.40), 32), (5.0, -8, 18, 7.4, (0, .25, 1.40), 32), (5.6, 0, 30, 4.4, (0, -.5, .9), 38),
+        (12.0, 0, 30, 4.4, (0, -.5, .9), 38), (12.8, 0, 20, 1.5, (0, -.06, 2.50), 40), (13.4, 0, 20, 1.5, (0, -.06, 2.50), 40),
         (14.4, -18, 30, 5.6, (-1.9, -.9, .5), 34), (18.0, -18, 30, 5.6, (-1.9, -.9, .5), 34), (18.6, 4, 22, 6.6, (1.3, .1, 1.45), 30),
         (24.0, 4, 22, 6.6, (1.3, .1, 1.45), 30)]
 CHIP_OF = {"Best": "gold", "Good": "green", "Inaccuracy": "amber", "Mistake": "red", "Blunder": "red"}
@@ -85,7 +85,7 @@ def build(k):
     S.lan = oracle.Lantern()
     kit.name("small_moscow", S.lan.mini.unit); kit.name("converged", S.lan.chip_o)
     S.lever = oracle.Lever("lever", LEVER_AT)
-    kit.name("lever_on", S.lever.stops[0]); kit.name("lever_off", S.lever.stops[1])
+    kit.name("lever_on", S.lever.stops[0]); kit.name("lever_off", S.lever.e)       # "memory off" is the place the whole lever shows
     S.oclock = timeline.Clock2(1.0, 1.0, OCLOCK_AT, r=.24, post=.50, key="oracle_clock")
     S.oclock.e.location.z = 1.90 + oracle.LIFT
     # the candidate stands and the bars
@@ -103,30 +103,30 @@ def build(k):
     for j, p in enumerate(HELPERS):
         a = p + Vector((0, 0, .44)); b = Vector((TABLE.x + STAND_X[j] * .6, BAR_Y + .02, S.felt + .75))
         pts = [fusion.bez(a, a + Vector((.2, .2, .7)), b + Vector((-.6, -.1, .5)), b, i / 31) for i in range(32)]
-        S.threads.append(kit.hidden(fusion.poly_curve(f"oracle thread {j + 1}", [pts], .006, kit.RIG, oracle.lac("#FFD27A", .3, 0, 0, 3.0))))
+        S.threads.append(kit.hidden(fusion.poly_curve(f"oracle thread {j + 1}", [pts], .012, kit.RIG, oracle.lac("#FFD27A", .3, 0, 0, 3.0))))
     srv = mats.mat("server doll", mats.hexc("#3A4250"), 0, .7, .1)       # slate, matte: a doll with no work
     S.server = transformer.Reader("server_doll", SERVER_AT, paint=srv, glasses=False)
     # Moscow at its own small table, with its clock
     S.moscow = citydolls.make(7, .80 / 2.20)
     S.moscow.rack.hand(MOSCOW_HAND)
     S.mtable = transformer.GameTable("moscow table", MTABLE_AT, r=MTABLE_R, z=MTABLE_Z, seats=0)
-    S.mclock = timeline.Clock2(1.0, 1.0, MCLOCK_AT, r=.24, post=.50, key="moscow_clock")
+    S.mclock = timeline.Clock2(1.0, 1.0, MCLOCK_AT, r=.32, post=.50, key="moscow_clock")
     # the words on the stage: the plates of the row
     places = {"replay_table": REEL_AT + Vector((0, 0, .62)), "tape": TABLE + Vector((.42, -.10, TABLE_Z + .34)),
-              "played_flag": TABLE + Vector((STAND_X[S.played], STAND_Y - .12, TABLE_Z + .30)),
+              "played_flag": TABLE + Vector((STAND_X[S.played] + .14, STAND_Y - .02, TABLE_Z + .26)),
               "converged": Vector((.22, -.10, 2.78)),
-              "browser_frame": FRAME_AT + Vector((-.45, -FRAME_D / 2 - .14, .10)), "oracle_crate": CRATE_AT + Vector((0, -.12, .42)),
-              "server_doll": SERVER_AT + Vector((0, 0, .78)),
-              "moscow_clock": Vector((MCLOCK_AT[0], MCLOCK_AT[1] - .10, 1.32)), "oracle_clock": Vector((OCLOCK_AT[0] - .10, OCLOCK_AT[1] - .25, 3.22)),
-              "lever_on": LEVER_AT + Vector((-.22, -.12, .34)), "lever_off": LEVER_AT + Vector((.30, -.12, .34))}
+              "browser_frame": FRAME_AT + Vector((-.55, FRAME_D / 2, .50)), "oracle_crate": CRATE_AT + Vector((0, -.12, .42)),
+              "server_doll": SERVER_AT + Vector((.55, -.2, .55)),
+              "moscow_clock": Vector((MCLOCK_AT[0], MCLOCK_AT[1] - .10, 1.32)), "oracle_clock": Vector((OCLOCK_AT[0], OCLOCK_AT[1] - .80, 2.30)),
+              "lever_on": LEVER_AT + Vector((-.10, -.14, .62)), "lever_off": LEVER_AT + Vector((.42, -.14, .50))}
     for j in range(4):
         places[f"bar{j + 1}"] = Vector((TABLE.x + STAND_X[j], BAR_Y - .03, 0))         # moved with the bar top in pose()
         places[f"chip{j + 1}"] = Vector((TABLE.x + STAND_X[j], STAND_Y - .17, S.felt + .03))
     for j, p in enumerate(HELPERS): places[f"helper{j + 1}"] = p + Vector((0, -.05, .66))
-    small = {"played_flag": .08, "converged": .06, "lever_on": .13, "lever_off": .13, "oracle_crate": .08}
-    small.update({f"chip{j + 1}": .075 for j in range(4)})
-    S.signs = fusion.plate_signs(kit, places, size=.11, sizes=dict(small, replay_table=.13, tape=.13, browser_frame=.16, server_doll=.18,
-                                                                    moscow_clock=.20, oracle_clock=.20))
+    small = {"played_flag": .10, "converged": .08, "lever_on": .16, "lever_off": .16, "oracle_crate": .14}
+    small.update({f"chip{j + 1}": .068 for j in range(4)})
+    S.signs = fusion.plate_signs(kit, places, size=.12, sizes=dict(small, replay_table=.17, tape=.17, browser_frame=.22, server_doll=.26,
+                                                                    moscow_clock=.24, oracle_clock=.24, helper1=.16, helper2=.16, helper3=.16))
 
 
 def _replay(t):
@@ -198,7 +198,8 @@ def _clock(c, t, t0, secs, lap=1.0):
 def pose(t):
     kit.stage(t, show=False, past=False, **kit.world.air_kw("red-gold", t, level=.6))
     kit.look(*kit.keyed(t, KEYS))
-    for a in (S.table, S.reel, S.bal, S.lever, S.frame, S.mtable): a.put()
+    for a in (S.table, S.reel, S.bal, S.frame, S.mtable): a.put()
+    S.lever.put(s=2.0)
     for g in S.greys: g.put(s=GREY_H / 1.20)
     S.server.put(s=.5 / 1.20)
     S.reel.turn(-math.tau * 1.2 * kit.seg(t, M["tape"], M["stop"]))
@@ -252,6 +253,7 @@ def pose(t):
     where = {f"bar{j + 1}": Vector((TABLE.x + STAND_X[j], BAR_Y - .03, S.felt + tops[j] + .12)) for j in range(4)}
     hide = [f"{n}{j + 1}" for n in ("bar", "chip") for j in range(4)] if M["lever_off"] <= t < M["lever_on"] + 1.0 else []      # memory off
     if t >= M["rise"]: hide += ["replay_table", "tape"]
-    if t >= 17.9: hide += ["browser_frame", "oracle_crate", "server_doll", "helper1", "helper2", "helper3"]
+    if 12.0 <= t < 18.4: hide += [f"{n}{j + 1}" for n in ("bar", "chip") for j in range(4)] + ["played_flag"]      # the lantern and the browser shots
+    if t >= 17.9: hide += ["converged", "browser_frame", "oracle_crate", "server_doll", "helper1", "helper2", "helper3"]
     where["converged"] = S.chain(S.lan.chip_o).translation + Vector((.16, -.05, .06))
     S.signs.show(t, where=where, off=hide)

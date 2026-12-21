@@ -146,9 +146,9 @@ class Lantern:
     The origin is the ring at the top; the cage hangs under it on a short chain."""
     def __init__(self, key="lantern", inside=True):
         self.key = key; self.e = state.hidden(empty(key, RIG)); state.name(key, self.e)
-        self.body = empty(key + " body", self.e); self.body.location = (0, 0, -CHAIN)       # it swings about the ring
+        self.body = empty(key + " body", self.e); self.body.location = (0, 0, -CHAIN - .02)       # it swings about the ring
         w, h = CAGE_W, CAGE_H; zt = -.035; zb = zt - h
-        for k in range(3): ring(f"{key} chain {k}", .008, .002, self.e, BRASS, (0, 0, -.012 - k * .014), ((k % 2) * math.pi / 2, 0, 0), 12)
+        for k in range(3): ring(f"{key} chain {k}", .008, .002, self.e, BRASS, (0, 0, -.030 - k * .014), ((k % 2) * math.pi / 2, 0, 0), 12)
         cage = empty(key + " cage", self.body); cage.location = (0, 0, zb)
         self.cage = cage
         box(key + " floor", w + .016, w + .016, .012, cage, BRASS, (0, 0, -.012), .003)
@@ -179,14 +179,14 @@ class Lantern:
             m = self.mini = citydolls.make(7, .12 / 2.20, plinth=False, parent=cage)
             self.tracks = []
             for j in range(2):
-                tr = empty(f"{key} tiny track {j}", cage); tr.location = (-.015 + j * .045, -.030, LIFT); tr.rotation_euler = (0, 0, math.pi / 2)
-                box(f"{key} tiny board {j}", .10, .028, .006, tr, citydolls.wood("#6B4226"), (0, 0, 0), .001)
+                tr = empty(f"{key} tiny track {j}", cage); tr.location = (0, -.032 - .021 * j, LIFT)
+                box(f"{key} tiny board {j}", .08, .016, .006, tr, citydolls.wood("#6B4226"), (0, 0, 0), .001)
                 box(f"{key} tiny groove {j}", .09, .004, .002, tr, INK, (0, 0, .006), 0)
                 hb = empty(f"{key} tiny horse {j}", tr); hb.location = (-.02 + .03 * j, 0, .008)
                 box(f"{key} tiny horse body {j}", .02, .006, .010, hb, lac("#1F4E9A" if j == 0 else "#F08A24"), (0, 0, .004), .001)
                 box(f"{key} tiny horse head {j}", .008, .005, .010, hb, lac("#1F4E9A" if j == 0 else "#F08A24"), (.011, 0, .010), .001)
                 self.tracks.append(tr)
-            st = box(key + " tiny stick", .05, .006, .003, cage, BRASS, (.0, -.048, LIFT), .0005); st.rotation_euler = (0, 0, .3)
+            citydolls.cyl(key + " tiny stick", .003, .05, cage, BRASS, (-.045, .045, LIFT), 8)      # the brass stick stands in the back corner
 
     def hang(self, tip, t, swing=1.0):
         """The ring at the world point tip (the pole tip); the cage swings by +-4 degrees with a period of 3 s."""
@@ -288,7 +288,7 @@ class Frame(Actor):
         e = self.e; b = .035
         for sy in (-1, 1): box(key + " edge", w, b, .012, e, BRASS, (0, sy * (d / 2 - b / 2), LIFT), .003)
         for sx in (-1, 1): box(key + " edge", b, d - 2 * b, .012, e, BRASS, (sx * (w / 2 - b / 2), 0, LIFT), .003)
-        box(key + " title bar", w - 2 * b, .12, .010, e, lac("#3B2414", .5, .3), (0, d / 2 - b - .06, LIFT), .003)
+        box(key + " title bar", w - 2 * b - .02, .12, .010, e, lac("#3B2414", .5, .3), (0, d / 2 - b - .075, LIFT), .003)
         for k, hx in enumerate(("#E0504A", "#E8B030", "#4CB050")):
             citydolls.cyl(f"{key} button {k}", .025, .006, e, lac(hx, .3, .8), (-w / 2 + .10 + k * .07, d / 2 - b - .06, .010 + 2 * LIFT), 20)
         self.w, self.d = w, d
