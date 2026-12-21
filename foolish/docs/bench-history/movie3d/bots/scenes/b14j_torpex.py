@@ -7,23 +7,12 @@ import math
 from mathutils import Vector
 from kit import shelf, worlds
 from kit.ease import bump, lerp, outb, seg, sm
-from kit.trial_g2 import LOOSE, TIGHT, KV, KW, Delta, Run, Target, fx, fxv, has_row, make_row
+from kit.trial_g2 import LOOSE, TIGHT, Delta, Run, Target, fx, fxv
 
 ID = "B14j"; LEN = 10.0
-W = Vector((1.90, -0.90, 0)); K2 = (14, 22, 4.4, (1.9, -.8, .35), 40); K3 = (16, 22, 4.6, (2.8, .2, .9), 38)
+W = Vector((1.90, -0.90, 0))
 EXTRA = [Vector((1.3, 1.5, 0)), Vector((2.1, 1.5, 0)), Vector((2.9, 1.5, 0))]
 V1, V2 = fxv("BF93.worse", .473), fxv("BF219.v2", .635)
-
-
-def _row():
-    keys = [(0, KW), (.4, KW), (.8, K2), (3.5, K2), (3.9, K3), (7.0, K3), (7.6, KV), (9.0, KV), (9.7, KW), (LEN, KW)]
-    return make_row(ID, "Torpex", LEN, keys,
-                    caps=[(.4, "It did not play a world out. A net looked once and guessed the place.", 3.4), (3.7, "The net that guessed better played worse.", 6.9)],
-                    plates=[(3.9, "target_1", "net 1"), (4.2, "target_2", "net 2: better guesses"), (5.8, "delta_1", fx("BF93.worse", "+0.473 places") + " worse"), (6.0, "delta_2", fx("BF219.v2", "+0.635 places") + " worse"),
-                            (7.6, "crate", "learning lost to simulation here. Deleted " + fx("BF97.date", "11 October 2026"))], sounds=[(1.5, "glass hum"), (3.9, "darts"), (8.6, "lid close")])
-
-
-if not has_row(ID): ROW = _row()
 
 
 def build(k):
@@ -32,9 +21,9 @@ def build(k):
     R = Run(kit, ID, seats=4, word="torpex", date=fx("BF93.date", "3 July 2026"), mark="eye"); S = R.S
     world = worlds.World(4, "toy table"); extra = [worlds.World(4, f"copy table {i}") for i in range(3)]
     marble = worlds.Marbles("torpex marbles", n=4, r=.05)
-    ball = shelf.Torpex("2.3", key="torpex")
+    ball = shelf.Torpex("2.3", key="glass_ball")
     t1 = Target("target_1", (2.60, .30, 0), LOOSE); t2 = Target("target_2", (3.10, .30, 0), TIGHT)
-    d1 = Delta("delta_1", (2.60, -.25, 0)); d2 = Delta("delta_2", (3.10, -.25, 0))
+    d1 = Delta("delta_1", (2.45, -.25, 0)); d2 = Delta("delta_2", (3.25, -.25, 0)); d2.plate_at = (0, -.2, .95)
 
 
 def _run(w, loc, s, u0, place=2):
@@ -67,7 +56,8 @@ def pose(t):
     ball.show(sm(seg(t, 1.5, 2.1)) * (1 - sm(seg(t, 7.0, 7.6))))
     for tg, off in ((t1, 3.9), (t2, 4.6)):
         tg.put(show=t > 3.4)
-        for i in range(5): tg.dart(i, t, off + .1 * i)
+        for i in range(5):
+            tg.dart(i, t, off + .1 * i); tg.darts[i].location.y -= .006 * i        # each dart sticks at its own depth, so no two flights share a plane
     for d, v, t0 in ((d1, V1, 5.4), (d2, V2, 5.7)):
         d.put(show=t > 3.4); d.set(v * sm(seg(t, t0, t0 + .6)))
     gone = R.finish(t, 8.0, "crate", ball)

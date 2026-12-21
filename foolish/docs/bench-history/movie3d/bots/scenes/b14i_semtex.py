@@ -1,26 +1,16 @@
 """B14i Semtex (STORYBOARD_BOTS.md 1694-1706, BP-G2).
 A copy of Warsaw that solved the end of each play-out exactly. A marble runs two thirds of the groove, a small double clock gets its button pressed, a
 2-level wire tree flashes and the marble drops straight into cup 2. Then the St. Petersburg doll opens, the trial doll hops in, and the toy table and clock go to it.
+The row is story.py's B14i (marble .6, button 2.0, tree 2.1, drop 2.6, light 4.2, hop 4.6, close 5.3, fly 5.6).
 Change: the toy table (scale 3.0) stands at (1.90, -0.90), not (1.40, -0.50), so that it clears the east grey doll and the rack."""
 import math
 from mathutils import Vector
 from kit import citydolls, solver, worlds
 from kit.ease import bump, lerp, outb, seg, sm
-from kit.trial_g2 import KV, KW, Run, fx, has_row, make_row
+from kit.trial_g2 import Run, fx
 
 ID = "B14i"; LEN = 8.0
 W = Vector((1.90, -0.90, 0)); SP = Vector((3.0, 0.2, 0))
-K2 = (14, 22, 4.4, (1.9, -.8, .35), 40); K3 = (6, 24, 5.6, (2.2, -.1, .7), 34)
-
-
-def _row():
-    keys = [(0, KW), (.4, KW), (.8, K2), (4.0, K2), (4.4, K3), (6.8, K3), (7.4, KW), (LEN, KW)]
-    return make_row(ID, "Semtex", LEN, keys,
-                    caps=[(.4, "Warsaw's copy. It solved the last part of each play-out exactly.", 3.9), (4.2, "Its ideas went into St. Petersburg.", 7.4)],
-                    plates=[(4.6, "st_petersburg_plate", "research only, then deleted " + fx("BF97.date", "11 October 2026"))], sounds=[(1.5, "marble"), (3.0, "clock button"), (5.5, "wooden pop")])
-
-
-if not has_row(ID): ROW = _row()
 
 
 def build(k):
@@ -28,10 +18,10 @@ def build(k):
     kit = k
     R = Run(kit, ID, seats=4, word="semtex", date=fx("BF218.date", "1 July 2026"), mark="wreath"); S = R.S
     world = worlds.World(4, "toy table"); marble = worlds.Marbles("semtex marble", n=1, r=.05)
-    clock = solver.Clock(key="double_clock", loc=(W.x - .95, W.y + .1, 0), size=1.4)
+    clock = solver.Clock(key="small_clock", loc=(W.x - .95, W.y + .1, 0), size=1.4)
     tree = solver.Tree(key="tree", loc=(W.x - 1.6, W.y + .1, 0), fan=(2, 2), rise=.12, spread=.5, back=.04)
     sp = citydolls.make(6, scale=.8 / 2.2, plinth=False)
-    anchor = kit.actor("st_petersburg_plate", (SP.x, SP.y, 0), plate_at=(0, -.4, 1.0), lsize=.06)
+    anchor = kit.actor("octogen", (SP.x, SP.y, 0), plate_at=(0, -.4, 1.0), lsize=.06)
 
 
 def pose(t):
@@ -42,6 +32,7 @@ def pose(t):
     lerpw = W.lerp(SP + Vector((.6, -.6, 0)), sm(fly)); sc = lerp(3.0, 1.0, sm(fly)) * max(ws, 1e-3)
     world.put(lerpw, 0.0, s=sc, show=ws > 1e-3); world.deal(1.0)
     cx = Vector((W.x - .95, W.y + .1, 0)).lerp(SP + Vector((.9, .2, 0)), sm(fly))
+    cx.z += .03 * sm(fly)
     clock.put(cx, s=max(ws, 1e-3), show=ws > 1e-3); clock.body.scale = (1.4 * lerp(1, .6, sm(fly)),) * 3
     mu = seg(t, 1.0, 2.6) * .67
     if t < 3.4: p = world.marble(mu / .85 * .85, 2) * 3.0
