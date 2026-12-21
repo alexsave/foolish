@@ -249,7 +249,7 @@ class SwitchBoard(Actor):
             d = empty(f"dial {k}", p); d.location = (x, fy - .002, .17); d.rotation_euler = (math.pi / 2, 0, 0)
             lathe(f"dial face {k}", [(1e-4, 0), (.028, 0), (.028, .003), (1e-4, .003)], d, [M["white"]], (0, 0, 0), n=32, smooth=False).location = (0, 0, 0)
             ch = chances[k]; self._sector(d, k, ch)
-            ph = empty(f"dial pointer {k}", d); ph.location = (0, 0, .005); box(f"dial hand {k}", .004, .024, .002, ph, M["ink"], (0, .012, 0), 0)
+            ph = empty(f"dial pointer {k}", d); ph.location = (0, 0, .009); box(f"dial hand {k}", .004, .024, .002, ph, M["ink"], (0, .012, 0), 0)
             self.pointers.append(ph); self.dial(k, .0)
 
     def _sector(self, parent, k, ch):
@@ -476,7 +476,6 @@ class Phone(Actor):
         lathe("phone foot", [(1e-4, 0), (.05, 0), (.05, .014), (.02, .03), (1e-4, .03)], b, [M["black"]], (0, 0, 0), n=32)
         lathe("phone stem", [(1e-4, .03), (.012, .03), (.012, .22), (1e-4, .22)], b, [M["black"]], (0, 0, 0), n=16)
         lathe("phone mouth", [(1e-4, .22), (.012, .22), (.03, .27), (.028, .275), (.01, .228), (1e-4, .228)], b, [BRASS], (0, 0, 0), n=24)
-        self.hook = box("phone hook", .008, .008, .03, b, BRASS, (.032, 0, .17), .001)
         self.rec = empty("phone receiver", b); self.rec.location = (.055, 0, .20)
         box("receiver rod", .012, .012, .12, self.rec, M["black"], (0, 0, -.06), .002)
         for z in (.0, -.12): lathe("receiver cup", [(1e-4, 0), (.024, 0), (.024, .01), (1e-4, .01)], self.rec, [M["black"]], (0, 0, z + (0 if z == 0 else -.01)), n=20)
@@ -495,10 +494,10 @@ class Phone(Actor):
             self.strips.append(s)
         s0 = self.strips[0]
         for i in range(3):
-            c_ = obj("strip card", cards.small(None), s0); c_.scale = (.22, .22, .22); c_.location = (-.045 + i * .03, 0, .004 + GAP / 2); c_.rotation_euler = (0, 0, 0)
-        text("legal moves", .011, s0, M["ink"], (.045, 0, .0062), rot=(0, 0, 0), depth=.0005)
+            c_ = obj("strip card", cards.small(None), s0); c_.scale = (.14, .14, .14); c_.location = (-.06 + i * .04, 0, .0075); c_.rotation_euler = (0, 0, 0)
+        text("legal moves", .009, s0, M["ink"], (.058, 0, .0062), rot=(0, 0, 0), depth=.0005)
         s1 = self.strips[1]; self.back_card = obj("strip card", cards.small("9H"), s1); self.back_card.scale = (.32, .32, .32)
-        self.back_card.location = (-.04, 0, .0045); self.back_card.rotation_euler = (0, 0, 0)
+        self.back_card.location = (-.04, 0, .0075); self.back_card.rotation_euler = (0, 0, 0)
         self.bubble_e = state.hidden(empty("speech bubble", RIG))
         box("bubble body", .20, .12, .004, self.bubble_e, M["bubble"], (0, 0, 0), .02).rotation_euler = (math.pi / 2, 0, 0)
         tail = box("bubble tail", .04, .004, .04, self.bubble_e, M["bubble"], (-.04, 0, -.07), .003); tail.rotation_euler = (math.pi / 2, math.radians(45), 0) if False else (0, 0, math.radians(45))
@@ -509,7 +508,7 @@ class Phone(Actor):
         box("meter foot", .07, .07, .012, self.meter, BRASS, (0, 0, -.012 + 0.0), .003)
         self.coins = []
         for i in range(6):
-            cn = lathe(f"coin {i}", [(1e-4, 0), (.016, 0), (.016, .005), (1e-4, .005)], self.meter, [BRASS], (0, 0, .004 + i * .007), n=20); self.coins.append(cn)
+            cn = lathe(f"coin {i}", [(1e-4, 0), (.016, 0), (.016, .005), (1e-4, .005)], self.meter, [BRASS], (0, 0, .004 + i * .009), n=20); self.coins.append(cn)
         self.c0 = [c.location.copy() for c in self.coins]
 
     def lift(self, u):
