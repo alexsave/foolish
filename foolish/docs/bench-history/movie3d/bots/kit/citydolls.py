@@ -297,7 +297,7 @@ class CityDoll:
     def _plinth(self):
         c = self.city; e = empty(c + " plinth", self.base)
         lathe(c + " plinth body", [(1e-4, 0), (PR - .02, 0), (PR, .02), (PR, PH - .02), (PR - .02, PH), (1e-4, PH)], e, [lac("#141012", .25, 1)], n=96, smooth=False)
-        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH + .0135), n=96)
+        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH + .01 + max(.0035, .0022 / self.scale)), n=96)      # .0022 world of air at any doll scale (G10)
         ring(c + " plinth foot", PR - .005, .008, e, mats.GOLD, (0, 0, .03), n=96)
         # the city name as raised gold letters along the front rim: one letter at a time, so each sits on the curve
         name = c.upper(); size = .085; ws = []
