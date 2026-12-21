@@ -25,7 +25,7 @@ from .world import RIG
 D = bpy.data
 
 # ---------------------------------------------------------------- the layout (storyboard 1045-1071), in rig units
-WORLDS, SEATS = 12, 4
+WORLDS, SEATS, HAND = 12, 4, 4
 RAIL_X0, RAIL_DX, RAIL_Y, RAIL_Z, RAIL_TILT = -2.75, .50, 1.60, 1.00, 35.0
 QUIET_AT, NOISY_AT = (-1.75, .20, .30), (1.75, .20, .30)
 LANE_W = .30                            # the depth of one lane
@@ -104,16 +104,22 @@ def poly_curve(name, splines, r, parent, m):
 
 # ---------------------------------------------------------------- M14 the race track
 class Horse:
-    """A wooden hobby horse on a peg (M14). Its origin is the foot of the peg on the groove; it looks along +x."""
+    """A wooden hobby horse on a peg (M14): four legs, a body, a long neck with a mane, a long head with ears, a tail.
+    Its origin is on the groove top, under the peg; it looks along +x. The legs end 0.006 over the groove, so they never touch the board."""
     def __init__(self, key, parent, m, mane):
         self.e = empty(key, parent)
-        rod(key + " peg", .008, .07, self.e, BRASS)
-        b = box(key + " body", .12, .04, .07, self.e, m, (0, 0, .06), .016)
-        n = frustum(key + " neck", .05, .036, .03, .026, .09, self.e, m, (.045, 0, .10)); n.rotation_euler = (0, math.radians(32), 0)
-        h = box(key + " head", .075, .03, .035, self.e, m, (.105, 0, .175), .012); h.rotation_euler = (0, math.radians(-28), 0)
-        box(key + " mane", .07, .012, .02, self.e, mane, (.05, 0, .165), .005).rotation_euler = (0, math.radians(32), 0)
-        box(key + " tail", .016, .012, .05, self.e, mane, (-.065, 0, .08), .005).rotation_euler = (0, math.radians(-30), 0)
-        for s in (-1, 1): ball(key + f" eye{s}", .0045, h, INK, (.018, s * .0155, .005))
+        rod(key + " peg", .006, .075, self.e, BRASS, (0, 0, .002))
+        box(key + " body", .12, .04, .06, self.e, m, (0, 0, .07), .016)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                frustum(f"{key} leg{sx}{sy}", .016, .014, .011, .01, .07, self.e, m, (sx * .042, sy * .014, .006), .003).rotation_euler = (0, math.radians(-8 * sx), 0)
+        n = frustum(key + " neck", .05, .034, .032, .026, .10, self.e, m, (.045, 0, .11), .008); n.rotation_euler = (0, math.radians(30), 0)
+        box(key + " mane", .012, .012, .10, n, mane, (-.022, 0, .004), .004)
+        h = box(key + " head", .10, .03, .036, self.e, m, (.12, 0, .172), .012); h.rotation_euler = (0, math.radians(35), 0)
+        for s in (-1, 1):
+            frustum(f"{key} ear{s}", .012, .01, .003, .003, .026, h, m, (-.035, s * .008, .034), .001).rotation_euler = (s * .15, math.radians(-10), 0)
+            ball(f"{key} eye{s}", .0045, h, INK, (-.012, s * .0155, .022))
+        box(key + " tail", .014, .01, .06, self.e, mane, (-.062, 0, .07), .004).rotation_euler = (0, math.radians(-35), 0)
 
 
 class Track:
@@ -134,9 +140,9 @@ class Track:
         for i in range(lanes):
             y = self.lane_y(i)
             box(f"{kind} groove{i}", LENGTH - .16, .04, .006, self.e, groove, (.02, y, .018), .002)
-            if i: box(f"{kind} ridge{i}", LENGTH - .04, .012, .02, self.e, wood, (0, y + LANE_W / 2, .02), .004)
+            if i: box(f"{kind} ridge{i}", LENGTH - .04, .012, .02, self.e, wood, (0, y + LANE_W / 2, .018), .004)
         for sx in (-1, 1):                                                      # the side rails
-            box(f"{kind} side{sx}", LENGTH, .02, .03, self.e, wood, (0, sx * (deep / 2 - .01), .02), .006)
+            box(f"{kind} side{sx}", LENGTH, .02, .03, self.e, wood, (0, sx * (deep / 2 - .01), .018), .006)
         prof = [(.035, 0), (.035, .02), (.022, .04), (.03, .10), (.018, .2), (.026, .25), (.04, at[2] - .02)]
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -144,13 +150,13 @@ class Track:
         # The start gate: a post at each lane border and a bar over them; the step for the stands is in front of it.
         gx = -LENGTH / 2 + .06
         for i in range(lanes + 1):
-            rod(f"{kind} gate{i}", .009, .17, self.e, wood, (gx, deep / 2 - i * LANE_W, .02))
+            rod(f"{kind} gate{i}", .009, .17, self.e, wood, (gx, deep / 2 - i * LANE_W, .018))
         box(kind + " gatebar", .03, deep + .02, .025, self.e, wood, (gx, 0, .18), .006)
         box(kind + " step", .26, deep, .10, self.e, wood, (-LENGTH / 2 - .14, 0, -.02), .01)
         # The finish: a ruler strip along the far edge with "better" and an arrow, and a place plate at each lane end.
         box(kind + " ruler", LENGTH - .3, .05, .012, self.e, dm("ruler", "#F3E2BD", rough=.5), (.05, deep / 2 + .035, .0), .004)
         for j in range(13):
-            box(f"{kind} tick{j}", .006, .03, .016, self.e, INK, (-1.25 + .22 * j, deep / 2 + .035, .0), 0)
+            box(f"{kind} tick{j}", .006, .03, .016, self.e, INK, (-1.25 + .22 * j, deep / 2 + .035, .003), 0)
         w = text(words["better"], .075, self.e, LABEL, (1.05, deep / 2 + .06, .10))
         box(kind + " arrow", .14, .012, .014, self.e, LABEL, (1.30, deep / 2 + .06, .095), .002)
         hd = obj(kind + " arrowhead", D.meshes.new(kind + " ah"), self.e, [LABEL], (1.37, deep / 2 + .06, .102))
@@ -161,7 +167,7 @@ class Track:
             rod(f"{kind} platepost{i}", .006, .15, self.e, brass, (LENGTH / 2 + .12, self.lane_y(i) + .03, 0))
             box(f"{kind} plateg{i}", .25, .03, .13, p, GOLD, (0, .012, -.065), .008)
             box(f"{kind} platei{i}", .23, .03, .11, p, INK, (0, 0, -.055), .008)
-            self.nums.append(text("0.00", .07, p, LABEL, (0, -.02, 0), depth=.006)); self.plates.append(state.hidden(p))
+            self.nums.append(text("0.00", .07, p, LABEL, (0, -.024, 0), depth=.006)); self.plates.append(state.hidden(p))
         # The runners, the inlets of the chutes, and the tie bar.
         self.horses = []
         for i in range(lanes):
@@ -182,7 +188,7 @@ class Track:
 
     def gate(self, i):
         """Where the stand of lane i stands, in rig units: on the step in front of the gate."""
-        return self.at + Vector((-LENGTH / 2 - .14, self.lane_y(i), .08))
+        return self.at + Vector((-LENGTH / 2 - .14, self.lane_y(i), .083))      # .003 over the step top
 
     def dim(self, x):
         """The light of the track, 0 to 1 (the noisy track is at 0.4 until B09)."""
@@ -191,7 +197,7 @@ class Track:
     def run(self, dist, t, moving=()):
         """Puts horse i at dist[i] from the start. A horse in moving rocks ±6 degrees."""
         for i, h in enumerate(self.horses):
-            h.e.location = (self.start_x() + dist[i], self.lane_y(i), .02)
+            h.e.location = (self.start_x() + dist[i], self.lane_y(i), .024)
             rock = math.radians(6) * math.sin(t * 22 + i * 1.7) if i in moving else 0.0
             h.e.rotation_euler = (0, rock, 0)
 
@@ -251,7 +257,7 @@ class Top:
         x = seg(t, t0, t0 + .45); f = sm(seg(t, t0 + .4, t0 + .55))
         yaw = math.radians(60 * face + 90) - math.tau * 6 * (1 - outc(x))
         self.e.rotation_euler = (0, 0, 0)
-        self.e.matrix_basis = Matrix.Translation(self.loc + Vector((0, 0, .01 * f))) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(62) * f, 4, "X")
+        self.e.matrix_basis = Matrix.Translation(self.loc + Vector((0, 0, .022 * f))) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(62) * f, 4, "X")
         return t >= t0 + .55
 
 
@@ -325,7 +331,7 @@ class Scale:
 
     def pan_top(self, i):
         """The top of pan i (0 left, 1 right) in rig units, where a weight lands."""
-        p = self.pans[i]; return self.e.location + p.location + Vector((0, 0, -.42 + .012))
+        p = self.pans[i]; return self.e.location + p.location + Vector((0, 0, -.42 + .003))
 
     def put_weight(self, key, i, t, t0, fall=.6):
         """The weight falls on pan i at t0 (0.35 s) and stays."""
@@ -353,7 +359,7 @@ class FusionStage:
         self.slots, self.blinks, self.blinkv, self.deals = [], [], [], {}
         for i in range(WORLDS):
             s = empty(f"world slot {i + 1}", RIG); s.location = self.world_at(i); s.rotation_euler = (math.radians(RAIL_TILT), 0, 0)
-            frustum(f"world wedge {i + 1}", .12, .12, .12, .02, .07, s, WOOD, (0, .0, -.07), .004)
+            frustum(f"world wedge {i + 1}", .12, .12, .12, .02, .07, s, WOOD, (0, 0, -.072), .004)       # its top stays .002 under the foot of the world
             m = mat(f"blink {i + 1}", (1, .66, .26), 1, .2, emit=(1, .62, .18), es=0.0); self.blinkv.append(mats.dial(m))
             self.blinks.append(lathe(f"world blink {i + 1}", [(.168, .118), (.178, .118), (.178, .128), (.168, .128)], s, [m], n=48))
             self.slots.append(s)
@@ -374,12 +380,12 @@ class FusionStage:
         # M16: a noise top and a tray beside each seat of each world, on a wooden collar around the table. Hidden until B09.
         tm = Top.mesh(); self.collars, self.tops, self.trays = [], [], []
         for i, sl in enumerate(self.slots):
-            self.collars.append(state.hidden(lathe(f"noise collar {i + 1}", [(.19, .095), (.30, .095), (.30, .105), (.19, .105)], sl, [WOOD], n=48)))
+            self.collars.append(state.hidden(lathe(f"noise collar {i + 1}", [(.21, .07), (.30, .07), (.30, .08), (.21, .08)], sl, [WOOD], n=48)))
             tops, trays = [], []
             for j in range(SEATS):
                 a = -math.pi / 2 + j * math.tau / SEATS
-                tops.append(Top(f"top {i + 1}.{j}", sl, (.235 * math.cos(a - .32), .235 * math.sin(a - .32), .105), tm))
-                trays.append(Tray(f"tray {i + 1}.{j}", sl, (.25 * math.cos(a + .30), .25 * math.sin(a + .30), .105), a + .30 + math.pi / 2, TRAY_CARDS[(i + j) % len(TRAY_CARDS)]))
+                tops.append(Top(f"top {i + 1}.{j}", sl, (.235 * math.cos(a - .32), .235 * math.sin(a - .32), .082), tm))
+                trays.append(Tray(f"tray {i + 1}.{j}", sl, (.25 * math.cos(a + .30), .25 * math.sin(a + .30), .082), a + .30 + math.pi / 2, TRAY_CARDS[(i + j) % len(TRAY_CARDS)]))
             for x in tops + trays: state.hidden(x.e)
             self.tops.append(tops); self.trays.append(trays)
         # B09: the coin over the noisy stands, the scale, and the pale first-version Moscow.
@@ -397,29 +403,26 @@ class FusionStage:
     def make_stands(self, key, hands):
         """One set of candidate stands (M11) for one decision, on both tracks: hands[l] is the list of cards of lane l.
         Call in build(); stands(key) puts them at the gates."""
-        self.stands[key] = {tr.kind: [self.worlds_mod.Stand(l + 1, h) for l, h in enumerate(hands)]
+        self.stands[key] = {tr.kind: [self.worlds_mod.Stand(l + 1, h, key=f"{key} {tr.kind} stand {l + 1}") for l, h in enumerate(hands)]
                             for tr in (self.quiet, self.noisy)}
-        for per in self.stands[key].values():
-            for st in per: state.hidden(getattr(st, "e", st))
         return self.stands[key]
 
     def show_stands(self, key, quiet=1.0, noisy=1.0, rise=1.0):
         """Puts the stands of a decision at the gates; rise 0 to 1 lifts them out of the step."""
         for tr, u in ((self.quiet, quiet), (self.noisy, noisy)):
             for l, st in enumerate(self.stands[key][tr.kind]):
-                e = getattr(st, "e", st); e.location = tr.gate(l) + Vector((0, 0, -.12 * (1 - sm(rise))))
-                e.rotation_euler = (0, 0, 0); state.vis(e, u > 0 and rise > 0)
+                st.put(tr.gate(l) + Vector((0, 0, -.12 * (1 - sm(rise)))), show=u > 0 and rise > 0)
 
     # -------------------------------------------------- worlds
     def world_at(self, i): return Vector((RAIL_X0 + RAIL_DX * i, RAIL_Y, RAIL_Z))
 
     def _deal(self, worlds, key):
-        """One set of 12 worlds with the hands of the named draws `key.world.N`, each in its slot."""
+        """One set of 12 worlds, each in its slot. The face-up hands of world N come from the named draw `key.world.N`."""
         out = []
         for i in range(WORLDS):
-            w = worlds.World(SEATS, f"{key}.world.{i + 1}"); e = getattr(w, "e", w)
-            e.parent = self.slots[i]; e.location = (0, 0, 0); e.rotation_euler = (0, 0, 0)
-            state.hidden(e); out.append(w)
+            r = self.kit.rng(f"{key}.world.{i + 1}"); deck = [a + b for a in "6789TJQKA" for b in "SHDC"]; r.shuffle(deck)
+            hands = [[deck.pop() for _ in range(HAND)] for _ in range(SEATS)]
+            out.append(worlds.World(SEATS, f"{key} world {i + 1}", hands=hands, parent=self.slots[i]))
         return out
 
     def show_deal(self, key, u=1.0):
@@ -474,7 +477,7 @@ class FusionStage:
             x = seg(t, ti, ti + .25)
             for l in range(tr.n):
                 m = tr.marbles[(i % 2) * tr.n + l]
-                if x < 1: m.location = bez(*tr.paths[i][l], inc(x) * .3 + x * .7) + Vector((0, 0, .02)); state.vis(m, True)
+                if x < 1: m.location = bez(*tr.paths[i][l], inc(x) * .3 + x * .7) + Vector((0, 0, .03))      # it rolls on top of the tube: .008 + .02 + .002; state.vis(m, True)
         tr.run(dist, t, moving)
         if plates: tr.finish(means(table), 1.0 if rest else seg(t, t0 + n * dt, t0 + n * dt + .35))
         return now

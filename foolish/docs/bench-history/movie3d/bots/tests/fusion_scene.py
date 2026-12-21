@@ -34,7 +34,7 @@ SHOTS = [
 def build(k):
     global kit, st
     kit = k
-    st = fusion.stage(kit, worlds=fusion_stub, citydolls=fusion_stub)
+    st = fusion.stage(kit, citydolls=fusion_stub)
     st.make_stands("B07", HANDS)
 
 
