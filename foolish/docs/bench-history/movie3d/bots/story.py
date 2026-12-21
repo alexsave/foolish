@@ -48,6 +48,7 @@ FN = (10, 32, 6.2, (1.75, 0.3, 0.5), 34)                 # the noisy track
 FF = (0, 30, 5.6, (0, -1.5, 0.3), 36)                    # the front: the difference rail and the scale strip
 CRATE = (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34)            # the crate of B13 and B14
 REST = {"FW": FW, "FQ": FQ, "FN": FN, "FF": FF, "CRATE": CRATE,
+        "KW": (-10, 24, 6.4, (0, -0.2, 0.7), 34),                # the trial stage: wide (the borders of B13 to B14n)
         "KV": (-16, 24, 5.4, (-1.9, -0.4, 0.7), 34),             # the trial stage: the verdict (B14a to B14n)
         "TW": (0, 36, 9.2, (0.3, 0.2, 0.6), 30),                 # the town: wide (B15 to B17)
         "PROOF": (6, 28, 7.4, (0.4, -0.2, 0.7), 32)}             # B17 to B18
@@ -927,7 +928,7 @@ s.lead(7, 0.0, 24.0)           # cue ORACLE: Moscow's phrase as a music box
 
 # ==== act IV: what left ================================================================================
 
-s = new("B13", "The transformer", 28, BLACK, rest("CRATE"), 4, air="grey-blue")
+s = new("B13", "The transformer", 28, BLACK, rest("KW"), 4, air="grey-blue")
 s.row("tokens", 0.0, 7.0)
 s.row("layer1", 7.0, 11.0)
 s.row("layer2", 11.0, 15.0)
@@ -943,7 +944,8 @@ s.key(15.0, (7, 24, 5.8, (0, 0.6, 1.75), 36))
 s.key(16.0, (12, 24, 6.0, (2.6, -0.2, 0.7), 34))
 s.key(21.0, (12, 24, 6.0, (2.6, -0.2, 0.7), 34))
 s.key(22.0, CRATE)
-s.key(28.0, CRATE)
+s.key(26.8, CRATE)
+s.key(28.0, REST["KW"])            # the trial stage layout (table at 0, 0): B14a starts on KW
 s.marks = {"tokens": 0.4, "token_gap": 0.25, "attend1": 7.4, "ring1": 7.9, "attend2": 11.2, "answer": 13.0, "play": 13.6,
            "teacher": 15.6, "copies": 16.0, "copy_gap": 1.4, "slack": 21.2, "paper": 21.8, "into_crate": 24.6, "lid": 26.6}
 # The token row: 24 tiles in this order (the model shows 24 of up to 192). "card" and "event" tiles carry no word.
@@ -1015,22 +1017,194 @@ TRIALS = (   # id, scene title, length, TITLE text, the toy object, how it ends 
 )
 
 
-def trial(sid):
-    """The row of trial TRIALS[sid]: the scene, its toy and its end ("crate" or "shelf")."""
+def trial(sid, board, date):
+    """The row of trial TRIALS[sid]: the scene, its toy, its end ("crate" or "shelf") and the name board (the key, the date)."""
     i = [x[0] for x in TRIALS].index(sid)
     _, title, length, words, toy, end = TRIALS[i]
-    x = new(sid, title, length, rest("CRATE") if i == 0 else rest("KV"), BLACK if i == len(TRIALS) - 1 else rest("KV"), 4,
-            air="grey-blue")
-    x.tables.update(toy=toy, end=end)
+    x = new(sid, title, length, rest("KW"), BLACK if i == len(TRIALS) - 1 else rest("KW"), 4, air="grey-blue")
+    x.tables.update(toy=toy, end=end, board=(board, say(date)), stencil="research only")
     x.text("TITLE", 0.4, length - 0.4 if i == len(TRIALS) - 1 else length, words)
+    x.key(0.0, KW)
     return x
 
 
-for _sid in [x[0] for x in TRIALS]:
-    s = trial(_sid)
+def verdict(x, t):
+    """The last beat: to KV by t, hold, then back to KW (the doll's seat is empty) for the matched cut."""
+    x.key(t, KV)
+    x.key(x.len - 1.0, KV)
+    x.key(x.len - 0.2, KW)
+    x.key(x.len, KW)
+
+
+OBJECTS.update({
+    "trial_doll": "the trial doll", "name_board": "the name board of the trial stage", "trial_table": "the trial table",
+    "chute": "the card chute of B14a", "periscope": "the periscope of B14b", "wire_tree": "the small wire tree of B14b",
+    "referee_card": "the red referee card of B14b", "tile_grid": "the grid of 1,024 tiles of B14c",
+    "switch_board": "the switch board of B14c", "switch": "switch 3 of the switch board", "dial": "dial 7 of the switch board",
+    "crown_doll": "the second trial doll of B14c (the crown)", "jar": "the jar rack of B14d", "flag1": "score flag 1 of B14d",
+    "flag2": "score flag 2 of B14d", "flag3": "score flag 3 of B14d", "terminal": "the terminal of B14e",
+    "tube": "the speaking tube of B14e", "telephone": "the telephone of B14f", "cloud": "the cloud and its doll in B14f",
+    "clock": "the wall clock of B14f", "bubble": "the speech bubble of B14f"})
+
+KH1 = (-14, 40, 4.4, (0.30, -0.50, 0.75), 36)             # B14a: the doll, the chute and the table (KH hides the table)
+
+s = trial("B14a", "one_card", "{BF210.added}")
+s.row("draw", 0.0, 3.0)
+s.row("cover", 3.0, 6.0)
+s.row("crate", 6.0, 8.0)
+s.key(1.0, KH1)
+s.key(6.0, KH1)
+verdict(s, 6.4)
+s.tables.update(hand=("6H", "KC", "6S", "9D", "6C"), seats=3)
+s.marks = {"draw": 0.5, "slide": 1.6, "bell": 2.0, "cover": 3.2, "round": 4.2, "hop": 6.0}
+s.cap(0.4, "It played one card for each attack. Then it stopped.", 3.6)
+s.cap(3.9, "One card is easy to cover. Its hand stayed full.", 6.9)
+s.plate(6.4, "crate", "removed, {BF210.date}")
+s.must((2.0, "chute"), (2.0, "trial_doll"), (7.0, "crate"))
+s.sound(1.6, "chute click")
+s.sound(2.0, "desk bell")
+s.sound(3.2, "card place")
+s.sound(4.2, "soft hop")
+s.sound(6.7, "lid close")
+
+s = trial("B14b", "hacker", "{BF211.added}")
+s.row("look", 0.0, 4.0)
+s.row("tree", 4.0, 7.5)
+s.row("shelf", 7.5, 10.0)
+s.key(1.0, KT("periscope"))
+s.key(4.0, KT("periscope"))
+s.key(4.4, KH)
+s.key(7.5, KH)
+verdict(s, 8.0)
+s.tables.update(seats=3)
+s.marks = {"rise": 0.4, "arms": 0.8, "glass": 1.6, "attack": 4.2, "tree": 4.6, "dark": 6.0, "play": 6.6, "unfair": 7.6, "slide": 8.2}
+s.cap(0.4, "It looked at each player's cards.", 3.9)
+s.cap(4.2, "With no hidden cards it tried each way to cover and took the best.", 8.3)
+s.plate(4.6, "wire_tree", "each leaf: one way to cover")
+s.plate(7.6, "referee_card", "unfair")
+s.plate(8.2, "side_shelf", "a test opponent only: it has no city")
+s.must((3.0, "periscope"), (6.5, "wire_tree"), (9.0, "side_shelf"))
+s.sound(0.8, "mirror glint", 3, 0.3)
+s.sound(4.6, "wire tick", 4, 0.2)
+s.sound(6.6, "card place", 2, 0.3)
+s.sound(7.6, "whistle")
+s.sound(8.2, "slide")
+
+s = trial("B14c", "champion", "{BF212.added}")
+s.row("tournament", 0.0, 4.0)
+s.row("switches", 4.0, 7.5)
+s.row("shelf", 7.5, 10.0)
+s.key(1.4, KW)
+s.key(2.6, KT("switch_board"))
+s.key(4.0, KT("switch_board"))
+s.key(4.4, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
+s.key(7.5, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
+verdict(s, 8.0)
+s.tables.update(seats=4, tiles=facts.F["BF212.variants"].value, waves=4)
+s.marks = {"waves": 0.4, "wave_gap": 0.6, "fly": 2.8, "snap": 3.2, "snap_gap": 0.05, "attack": 4.2, "marker": 4.4, "switch": 4.6,
+           "dial": 5.0, "play": 5.6, "crown": 6.4, "redial": 6.6, "ruler": 7.6, "slide": 8.4}
+s.cap(0.4, "{BF212.variants:n} sets of rules played a tournament. The best became a bot.", 4.6)
+s.cap(4.9, "Its play was a list of switches and chances. It never searched.", 8.8)
+s.plate(4.6, "switch", "save trumps")
+s.plate(5.0, "dial", "stop the attack: a chance")
+s.plate(6.4, "crown_doll", "Ultimate Champion: the same switches, new chances")
+s.plate(7.6, "ruler", "search")
+s.plate(8.4, "side_shelf", "fixed rules. Search passed them.")
+s.must((2.0, "tile_grid"), (6.0, "switch_board"), (6.0, "dial"), (9.0, "side_shelf"))
+s.sound(0.4, "tile rattle", 4, 0.6)
+s.sound(3.2, "switch click", 10, 0.05)
+s.sound(4.6, "ratchet")
+s.sound(5.0, "pointer spin")
+s.sound(8.4, "slide")
+
+s = trial("B14d", "neat", "{BF213.added}")
+s.row("score", 0.0, 3.5)
+s.row("breed", 3.5, 7.5)
+s.row("crate", 7.5, 10.0)
+s.key(0.8, KH)
+s.key(3.5, KH)
+s.key(3.9, KT("jar"))
+s.key(7.5, KT("jar"))
+verdict(s, 8.0)
+s.tables.update(seats=4, jars=12, beads=8, scores=tuple(facts.F[f"BF213e.{k}"].value for k in "abc"), best=1)
+s.marks = {"lift": 0.6, "net1": 1.0, "net2": 1.5, "net3": 2.0, "play": 2.8, "wave1": 4.0, "wave2": 5.0, "wave3": 6.0, "wave_len": 1.0,
+           "ruler": 7.6, "hop": 8.4}
+s.cap(0.4, "A small net gave each legal move a score. The best one played.", 4.1)
+s.cap(4.4, "Evolution bred the nets: the winners had children with small changes.", 8.6)
+s.plate(1.2, "flag1", "{BF213e.a}")
+s.plate(1.7, "flag2", "{BF213e.b}")
+s.plate(2.2, "flag3", "{BF213e.c}")
+s.plate(4.4, "jar", "fitness: wins against New York bots, {BF213.lo} to {BF213.hi}")
+s.plate(7.6, "ruler", "search")
+s.plate(8.2, "crate", "it stopped below the search bots. Deleted {BF213.date}.")
+s.must((2.5, "flag2"), (6.0, "jar"), (9.0, "crate"))
+s.sound(1.0, "bead click", 3, 0.5)
+s.sound(2.8, "soft chime")
+s.sound(4.0, "marble", 12, 0.08)
+s.sound(4.6, "soft swell", 3, 1.0)
+s.sound(8.7, "lid close")
+
+CE = (12, 24, 5.2, (1.2, -0.5, 0.8), 36)                  # B14e: the doll, the tube and the terminal
+
+s = trial("B14e", "console", "{BF214.date}")
+s.row("empty", 0.0, 3.5)
+s.row("typed", 3.5, 7.5)
+s.row("crate", 7.5, 10.0)
+s.key(1.0, CE)
+s.key(4.5, CE)
+s.key(6.0, (12, 24, 4.9, (1.2, -0.5, 0.8), 36))
+s.key(7.5, (12, 24, 4.9, (1.2, -0.5, 0.8), 36))
+verdict(s, 8.0)
+s.tables.update(seats=3)
+s.marks = {"open": 0.4, "lines": 1.2, "line_gap": 0.15, "key": 4.0, "ball": 4.3, "close": 5.1, "play": 5.3, "turn": 5.8,
+           "chair": 7.6, "hop": 8.4}
+s.cap(0.4, "This bot was empty. It showed its cards on a terminal.", 3.7)
+s.cap(4.0, "A person typed a number. The doll played that card.", 7.3)
+s.plate(1.2, "terminal", "your turn: {BF214.keys}")
+s.plate(4.3, "tube", "a person")
+s.plate(8.2, "crate", "a test tool for the developer. Dropped {BF214.dropped}.")
+s.must((2.5, "terminal"), (2.5, "trial_doll"), (5.5, "tube"), (9.0, "crate"))
+s.sound(0.4, "hollow knock")
+s.sound(1.2, "terminal tick", 5, 0.15)
+s.sound(4.0, "key press")
+s.sound(4.3, "rolling ball")
+s.sound(5.3, "card place")
+s.sound(8.7, "lid close")
+
+CG = (8, 20, 7.4, (0.9, -0.2, 1.4), 32)                   # B14f: the doll, the wire and the cloud in one frame
+
+s = trial("B14f", "gpt", "{BF215.date}")
+s.row("ask", 0.0, 3.0)
+s.row("wait", 3.0, 7.0)
+s.row("crate", 7.0, 10.0)
+s.key(0.8, CG)
+s.key(3.2, CG)
+s.key(5.0, (8, 20, 7.0, (0.9, -0.2, 1.4), 32))
+s.key(7.0, (8, 20, 7.0, (0.9, -0.2, 1.4), 32))
+verdict(s, 7.6)
+s.tables.update(seats=3, clock_from=0, clock_to=facts.F["BF215.limit"].value)
+s.marks = {"receiver": 0.4, "strip_up": 0.8, "coin": 1.2, "clock": 3.0, "clock_len": 2.4, "strip_down": 5.4, "play": 5.9,
+           "bubble": 6.2, "slack": 7.0, "drift": 7.2, "hop": 8.0}
+s.text("DATE", 7.0, 10.0, "{BF215.removed}", colour="cream")
+s.cap(0.4, "It sent the table and its moves to a language model.", 3.6)
+s.cap(3.9, "The answer could take many seconds. The table waited.", 7.2)
+s.plate(1.0, "cloud", "a language model")
+s.plate(3.2, "clock", "time limit: {BF215.limit}")
+s.plate(6.2, "bubble", "...")
+s.plate(7.8, "crate", "too slow for a live table. Removed after two days.")
+s.must((2.0, "telephone"), (2.0, "cloud"), (4.5, "clock"), (9.0, "crate"))
+s.sound(0.4, "receiver click")
+s.sound(1.2, "coin")
+s.sound(1.0, "line hum")
+s.sound(3.0, "fast tick")
+s.sound(5.9, "card place")
+s.sound(7.0, "dial tone")
+s.sound(8.3, "lid close")
+
+for _sid in [x[0] for x in TRIALS][6:]:
+    s = trial(_sid, _sid, "")
     s.row("all", 0.0, s.len)
-    s.key(0.0, CRATE if _sid == "B14a" else KV)
-    s.key(s.len, KV)
+    verdict(s, s.len - 1.6)
 
 # ==== act V: the edge-function trick (B15 to B18) ======================================================
 
