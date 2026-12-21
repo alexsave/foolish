@@ -537,10 +537,14 @@ class Signs:
         self.kit, self.rows, self.o = kit, rows, {}
         for key, words, *_ in rows: self.o[key] = kit.label(words, .3)
 
-    def show(self, t, where=None):
-        """where: {key: place} for signs that move with a prop."""
+    def show(self, t, where=None, off=(), fade=None):
+        """where: {key or object name: place} for signs that move with a prop; off: object names whose signs are hidden now;
+        fade: {object name: 0 to 1}, a factor on the size."""
         for key, words, at, t0, t1, size in self.rows:
-            x = outb(seg(t, t0, t0 + .3)) * (1 - sm(seg(t, t1 - .25, t1)))
+            name = key.split("@")[0]
+            if name in off: continue
+            at = (where or {}).get(name, at)
+            x = outb(seg(t, t0, t0 + .3)) * (1 - sm(seg(t, t1 - .25, t1))) * (fade or {}).get(name, 1.0)
             if x > 1e-3: self.kit.face(self.o[key], Vector((where or {}).get(key, at)), s=size / .3 * x)
 
 
@@ -552,7 +556,8 @@ def plate_signs(kit, places, size=.16, sizes=None, tracks=()):
     for p in P:
         if p.obj[:-1] in ("quiet_plate", "noisy_plate"): continue
         nxt = [q.t for q in P if q.obj == p.obj and q.t > p.t]
-        rows.append((f"{p.obj}@{p.t}", p.text, places[p.obj], p.t, min(nxt) if nxt else kit.s.len + 1, sizes.get(p.obj, size)))
+        end = kit.s.len - .6                                        # a plate goes before the scene end, so the border shows the bare stage
+        rows.append((f"{p.obj}@{p.t}", p.text, places[p.obj], p.t, min(nxt + [end]), sizes.get(p.obj, size)))
     return Signs(kit, rows)
 
 

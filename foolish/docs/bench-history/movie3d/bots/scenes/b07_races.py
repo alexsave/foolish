@@ -93,4 +93,5 @@ def pose(t):
             ti = M["glint"] + i * .125; st.blink(i, 0.0)
             if ti <= t < ti + .3:
                 st.blink(i, kit.bump(seg(t, ti, ti + .3))); st.chutes(st.noisy, i, True)
-    signs.show(t)
+    close = M["glint"] + 2.4                  # the close shot of world 5 (keys 25.5 to 27.5): the rail sign leaves the frame
+    signs.show(t, fade={"rail_sign": 1 - sm(seg(t, close, close + .4)) * (1 - sm(seg(t, 27.6, 28.0)))})
