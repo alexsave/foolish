@@ -98,7 +98,7 @@ def build(k):
     for i in range(NT):
         cm = mats.mat(f"comb tooth {i}", (.86, .58, .20), 1, .24, emit=(1, .7, .3), es=0); teeth.append(cm)
         box("tooth", .03, .03, .14, comb.e, cm, (-.935 + i * 1.87 / (NT - 1), 0, 0), .004)
-    acc = rows.Accounts("accounts rack", (-3.20, 1.70, 0), leg=.50, lines=_lines(), tags=[], scroll="bots.c")
+    acc = rows.Accounts("accounts rack", (-2.80, 1.70, 0), leg=.50, lines=_lines(), tags=[], scroll="bots.c")
     # the mallet: its pivot is right of the server doll's head; the head comes down onto the doll's top
     mallet = kit.actor("mallet", (-.55, .80, 2.50))
     box("mallet handle", .50, .035, .035, mallet.e, mats.WOOD, (-.25, 0, -.0175), .008)
