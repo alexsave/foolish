@@ -40,7 +40,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
          r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", r"^Break [1-6]: ", r"\b[Ff]ix(?:es)? for breaks? [1-6](?: and [1-6])?\b", rf"\b(?:{_MONTHS}) 2026\b"]
-BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
+from kit.words import BANNED  # noqa: E402  (one list of banned words for the rows and G7: whole words only, so "cabinet" is fine)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
 HANDOVER = (0, 26, 6.0, (0, -0.2, 0.8), 34)              # the city handover of B04 to B07
@@ -1454,6 +1454,7 @@ TPH = (0, 30, 7.0, (0, -2.2, 0.7), 30)                     # both phones in one 
 
 # The storyboard's captions of B15 need about 49 s; the scene is 38 s. The eight steps go in pairs where two are short (WP0d plan).
 s = new("B15", "A table with nobody at it", 38, BLACK, rest("TW"), 5, air="town green")
+s.k = 3
 s.row("rest", 0.0, 5.0)
 s.row("player_move", 5.0, 10.0)
 s.row("bot_turn", 10.0, 29.2)
