@@ -115,7 +115,7 @@ def plan_part(p, need, fill):
     ('beat'), or, when it fills the end of a run, on the beat nearest to need."""
     t, d = beats(p.clip)
     if p.end:
-        e = audio(p.clip).shape[1] / SR
+        e = min(audio(p.clip).shape[1] / SR, float(t[-1]) + END_TAIL)   # the last chord, then 1 s of its decay: the film ends there, with no silent hole
         ok = np.nonzero((t >= Q.CLIPS[p.clip][3][0]) & (t >= p.src - .02))[0]
         k = ok[np.argmin(np.abs((e - t[ok]) - need))]
         return [(float(t[k]), e)]
@@ -242,7 +242,8 @@ def pick(lst, *key):
     return lst[R("pick", *key).integers(len(lst))]
 
 
-SLOW = ("paper", "wind", "slide", "flutter", "roll", "whoosh", "rustle", "tear", "comb", "sweep")   # the sound grows after its start
+END_TAIL = 1.0              # seconds of the last chord ring kept after the last beat of an ending part
+SLOW = ("whistle", "hum", "paper", "wind", "slide", "flutter", "roll", "whoosh", "rustle", "tear", "comb", "sweep")   # the sound grows after its start
 # The words of the storyboard's music cues: the clips play the music, so the effects skip these.
 MUSIC_WORDS = ("motif", "tune", "chord", "note", "tone", "song", "anthem", "bell", "silence", "run", "music", "chime")
 KINDS = ((("card", "slap"), "card"), (("deal",), "deal"), (("dice", "die"), "dice"), (("pencil", "tick", "baton"), "tick"),

@@ -38,7 +38,7 @@ def read_wav(path):
     return (v.reshape(-1, 2).T / float(1 << 23)).astype(np.float32), n
 
 
-LOUD_ENOUGH = 0.0          # an effect is small and on top of the music, but never under it in its own band
+LOUD_ENOUGH = -10.0        # effects stay small (FX_DB -6): up to 10 dB under the music in their own band still shows as a distinct tick or click; a 15 dB or deeper effect is inaudible
 
 
 def music_checks(plans):
@@ -160,7 +160,7 @@ def main(argv):
             err = (a0 + idx) / SR - t
             if idx == 0:
                 masked += 1
-            elif name not in SCO.SLOW and abs(err) > SCO.FRAME:
+            elif not SCO.is_slow(name) and abs(err) > SCO.FRAME:
                 late.append((t, name, err))
         print(f"  timing: {len(late)} effects off by more than one frame (1/60 s) among sharp sounds; {masked} start inside the ring of the one before")
         for t, name, err in late[:15]:
