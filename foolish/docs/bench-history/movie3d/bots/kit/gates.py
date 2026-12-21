@@ -8,6 +8,7 @@ import math
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils import kdtree
 from mathutils.bvhtree import BVHTree
 
 from . import boot, cam, mesh, paths, props, state, zones
@@ -289,8 +290,30 @@ FLAT = .012             # a flat object: thinner than this in z, and 4 times wid
 G10_FRAMES = 30         # G10 looks at this many frames, spread over the scene
 
 
-def triangles(dg):
-    """{object: (n, 3, 3) world triangles} of each solid object that the camera sees."""
+class Geo:
+    """The triangles of one object in world units, with what G10 needs of them. Made once for each new shape or place (key)."""
+    def __init__(self, T):
+        self.T = T; self.lo, self.hi = T.min((0, 1)), T.max((0, 1)); self.key = hash(T.tobytes())
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); a = np.linalg.norm(n, axis=1); self.ok = a > 1e-10
+        self.N = n / np.maximum(a, 1e-12)[:, None]; self.P = self.N * (self.N * T[:, 0]).sum(1)[:, None]      # the plane as its point nearest the origin
+        self._kd = None
+
+    def kd(self):
+        """A KD tree of the plane points: two faces in one plane have the same plane point."""
+        if self._kd is None:
+            self._kd = kdtree.KDTree(len(self.P))
+            for i in np.nonzero(self.ok)[0]: self._kd.insert(self.P[i], int(i))
+            self._kd.balance()
+        return self._kd
+
+    def near(self, lo, hi):
+        """The indices of the triangles whose box meets the box lo..hi."""
+        return np.nonzero(np.all(self.T.max(1) >= lo, 1) & np.all(self.T.min(1) <= hi, 1) & self.ok)[0]
+
+
+_geo = {}
+def geos(dg):
+    """{object: Geo} of each solid object that the camera sees."""
     out = {}
     for o in bpy.data.objects:
         if o.type not in ("MESH", "FONT", "CURVE") or o.hide_render or not o.visible_camera or o.name in state.GHOSTLY: continue
@@ -300,71 +323,78 @@ def triangles(dg):
         if n:
             v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3)
             i = np.empty(n * 3, np.int32); me.loop_triangles.foreach_get("vertices", i)
-            m = np.array(o.matrix_world, np.float32); w = v @ m[:3, :3].T + m[:3, 3]; out[o] = w[i.reshape(-1, 3)]
+            m = np.array(o.matrix_world, np.float32); T = (v @ m[:3, :3].T + m[:3, 3])[i.reshape(-1, 3)]; k = hash(T.tobytes())
+            out[o] = _geo[k] if k in _geo else _geo.setdefault(k, Geo(T))
         e.to_mesh_clear()
     return out
 
 
-def _normals(T):
-    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); a = np.linalg.norm(n, axis=1); return n / np.maximum(a, 1e-12)[:, None], a
+def _bvh(T):
+    return BVHTree.FromPolygons([tuple(p) for p in T.reshape(-1, 3)], [(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(T))], epsilon=0.0)
 
 
-def _inside(T, lo, hi):
-    """The triangles of T whose box meets the box lo..hi."""
-    return T[np.all(T.max(1) >= lo, 1) & np.all(T.min(1) <= hi, 1)]
-
-
+_pair = {}
 def coplanar(A, B):
-    """A point where a face of A and a face of B lie in one plane, in the same direction, and overlap; or None."""
-    lo = np.maximum(A.min((0, 1)), B.min((0, 1))) - PLANE; hi = np.minimum(A.max((0, 1)), B.max((0, 1))) + PLANE
-    if np.any(lo > hi): return None
-    a, b = _inside(A, lo, hi), _inside(B, lo, hi)
-    na, aa = _normals(a); a, na = a[aa > 1e-10], na[aa > 1e-10]; nb, ab = _normals(b); b = b[ab > 1e-10]
-    if not len(a) or not len(b): return None
-    bvh = BVHTree.FromPolygons([tuple(p) for p in b.reshape(-1, 3)], [(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(b))], epsilon=0.0)
-    c = a.mean(1); S = np.concatenate([c, (c[:, None] + .7 * (a - c[:, None])).reshape(-1, 3)]); N = np.concatenate([na, np.repeat(na, 3, 0)])
-    for p, n in zip(S, N):
-        for loc, nn, _i, _d in bvh.find_nearest_range(Vector(p), PLANE):
-            if nn is not None and float(np.dot(n, nn)) > .999: return p
-    return None
+    """A point where a face of A and a face of B lie in one plane, in the same direction, and overlap; or None. A and B are Geo."""
+    k = (A.key, B.key)
+    if k in _pair: return _pair[k]
+    lo = np.maximum(A.lo, B.lo) - PLANE; hi = np.minimum(A.hi, B.hi) + PLANE; out = None
+    if not np.any(lo > hi):
+        ia, ib = A.near(lo, hi), B.near(lo, hi)
+        if len(ib) < len(ia): A, B, ia, ib = B, A, ib, ia          # ask the tree of the larger side
+        inb = np.zeros(len(B.T), bool); inb[ib] = True; kd = B.kd(); hits = {}
+        for i in ia:
+            for _p, j, _d in kd.find_range(A.P[i], PLANE):
+                if inb[j] and float(np.dot(A.N[i], B.N[j])) > .999: hits.setdefault(int(i), []).append(j)
+        for i, js in hits.items():                                 # the same plane: do the two faces overlap?
+            t = A.T[i]; c = t.mean(0); bvh = _bvh(B.T[js])
+            for p in [c] + [c + .7 * (q - c) for q in t]:
+                if bvh.find_nearest_range(Vector(p), PLANE): out = p; break
+            if out is not None: break
+    _pair[k] = out
+    return out
 
 
-def flat_gap(o, A, tris):
+_flat = {}
+def flat_gap(o, A, gs):
     """For a flat object (thin in z): (the other object, the gap) when a surface that faces up lies at most NEAR under its footprint,
     or inside its thickness (a negative gap: it cuts into that surface); else None."""
-    lo, hi = A.min((0, 1)), A.max((0, 1)); ext = hi - lo
+    ext = A.hi - A.lo
     if ext[2] >= FLAT or ext[2] * 4 > min(ext[0], ext[1]) or min(ext[0], ext[1]) < .005: return None
-    blo = np.array([lo[0], lo[1], lo[2] - REACH - PLANE]); bhi = np.array([hi[0], hi[1], hi[2] + PLANE])
-    P = np.unique(np.round(A.reshape(-1, 3)[:, :2], 5), axis=0)
+    blo = np.array([A.lo[0], A.lo[1], A.lo[2] - REACH - PLANE]); bhi = np.array([A.hi[0], A.hi[1], A.hi[2] + PLANE])
+    under = [(x, B) for x, B in gs.items() if x is not o and np.all(B.hi >= blo) and np.all(B.lo <= bhi)]
+    k = (A.key, tuple(B.key for _, B in under))
+    if k in _flat: return _flat[k]
+    P = np.unique(np.round(A.T.reshape(-1, 3)[:, :2], 5), axis=0)
     if len(P) > 200: P = P[np.linspace(0, len(P) - 1, 200).astype(int)]
     P = np.concatenate([P, P * .9 + P.mean(0) * .1, P.mean(0)[None]])      # the corners, a little inside, and the middle
-    best = None; z0 = float(hi[2]) + PLANE; reach = float(ext[2]) + REACH + 2 * PLANE
-    for x, B in tris.items():
-        if x is o: continue
-        b = _inside(B, blo, bhi)
-        if not len(b): continue
-        bvh = BVHTree.FromPolygons([tuple(p) for p in b.reshape(-1, 3)], [(3 * k, 3 * k + 1, 3 * k + 2) for k in range(len(b))], epsilon=0.0)
+    best = None; z0 = float(A.hi[2]) + PLANE; reach = float(ext[2]) + REACH + 2 * PLANE
+    for x, B in under:
+        ib = B.near(blo, bhi)
+        if not len(ib): continue
+        bvh = _bvh(B.T[ib])
         for xy in P:
             hit = bvh.ray_cast(Vector((float(xy[0]), float(xy[1]), z0)), Vector((0, 0, -1)), reach)
             if hit[0] is not None and hit[1].z > .1:            # a surface that faces up; the foot of a block on the floor faces down
-                g = float(lo[2]) - hit[0].z
+                g = float(A.lo[2]) - hit[0].z
                 if best is None or g < best[1]: best = (x, g)
+    _flat[k] = best
     return best
 
 
 def g10(f):
-    """No two objects share a plane where their faces overlap, and no flat object lies at most NEAR over a surface under it."""
+    """No two objects share a plane where their faces overlap, and no flat object lies at most NEAR over a surface under it (or cuts into it)."""
     r = Report("G10", f); n = f.frames; frames = sorted({min(n - 1, round(i * (n - 1) / max(1, G10_FRAMES - 1))) for i in range(min(n, G10_FRAMES))}); pairs = 0
     for k in frames:
-        t = k / boot.FPS; f.pose(k); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); tris = triangles(dg)
-        objs = list(tris); box = np.array([np.concatenate([tris[o].min((0, 1)), tris[o].max((0, 1))]) for o in objs]).reshape(-1, 6)
+        t = k / boot.FPS; f.pose(k); bpy.context.view_layer.update(); gs = geos(bpy.context.evaluated_depsgraph_get())
+        objs = list(gs); box = np.array([np.concatenate([gs[o].lo, gs[o].hi]) for o in objs]).reshape(-1, 6)
         for i, o in enumerate(objs):
-            g = flat_gap(o, tris[o], tris)
+            g = flat_gap(o, gs[o], gs)
             if g and g[1] < -PLANE: r.fault(t, f"{state.canon(o.name)} cuts into {state.canon(g[0].name)}", f"(by {-g[1]:.4f}; use kit.cards.lay)")
             elif g: r.fault(t, f"{state.canon(o.name)} lies on {state.canon(g[0].name)}", f"(gap {g[1]:.4f}, {NEAR} or less; use kit.cards.lay)")
             m = np.all(box[i + 1:, :3] <= box[i, 3:] + PLANE, 1) & np.all(box[i + 1:, 3:] >= box[i, :3] - PLANE, 1)
             for j in np.nonzero(m)[0] + i + 1:
-                pairs += 1; p = coplanar(tris[o], tris[objs[j]])
+                pairs += 1; p = coplanar(gs[o], gs[objs[j]])
                 if p is not None: r.fault(t, f"{state.canon(o.name)} and {state.canon(objs[j].name)} share a plane", f"(at {p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f})")
     return r.close(f"{len(frames)} frames, {pairs} pairs of boxes")
 
