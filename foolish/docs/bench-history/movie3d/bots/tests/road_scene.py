@@ -54,9 +54,8 @@ def pose(t):
     for j, d in enumerate(dolls):
         if hasattr(d, "set"): d.set((XY[j][0], XY[j][1], road.top(j)), YAW[j], 1.0)        # make(i, S) holds the road scale
         else: d.put()
-    if i == 0: kit.look(0, 22, 13.5, (0, 0.0, 0.5), 30, blur=.2)
-    elif i == 1: kit.look(-28, 18, 6.0, (XY[1][0], XY[1][1], .6), 34, blur=.3)
-    elif i == 2: kit.look(20, 24, 5.0, (5.6, -0.6, .4), 36, blur=.3)
-    else: kit.look(-10, 12, 2.2, tuple(posts[3].centre), 40, blur=.3)
+    key = [(0, 22, 13.5, (0, 0.0, 0.5), 30), (-28, 18, 6.0, (XY[1][0], XY[1][1], .6), 34), (20, 24, 5.0, (5.6, -0.6, .4), 36),
+           (-10, 12, 2.2, tuple(posts[3].loc + kit.Vector((0, 0, .29))), 40)][min(i, 3)]
+    kit.look(*key, blur=.2 if i == 0 else .3)
     for j, p in enumerate(posts):
-        p.put(); p.aim(1.0 if i in (1, 3) else 0.0)
+        p.put(); p.aim(1.0 if i in (1, 3) else 0.0, key)

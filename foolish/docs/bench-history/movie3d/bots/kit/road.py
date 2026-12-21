@@ -3,7 +3,7 @@ and a km post at each plinth. The plinths themselves are citydolls.py (CityDoll.
 
     r = road.make(points, yaws=None, s=1.40 / 2.20)     points: the plinth centres (x, y), Miami first, Moscow last
     p = road.post(i)                                    the km post of plinth i: an Actor; its board shows facts BF02 ("1,234 km")
-    p.aim(u)                                            in pose(), after the camera: the board turns from its rest to the camera, u 0 to 1
+    p.aim(u, key)                                       the board turns from its rest to the camera of this frame (key or point), u 0 to 1
 
 All sizes are the sheet values in metres. The post scales with the doll (s); the tiles and the plaza do not.
 Nothing here casts a shadow except the tiles, the plaza and the post pole."""
@@ -18,7 +18,6 @@ from .actor import Actor, in_rig
 from .ease import lerp, sm
 from .mats import CREAM, INK, RED, hexc, mat
 from .mesh import box, empty, lathe, text, width
-from .world import RIG
 
 D = bpy.data
 TILE_L, TILE_W, TILE_H, TILE_GAP = .50, .30, .02, .04      # a tile along the road, across it, its height, and the gap to the next
@@ -124,12 +123,20 @@ class Post(Actor):
         """As Actor.put, at the doll scale by default."""
         return super().put(loc, rot, self.s if s is None else s, show)
 
-    def aim(self, u=1.0):
-        """u 0: the rest yaw; u 1: the board faces the camera. Call it after the camera is set for this frame (sm inside)."""
+    def aim(self, u, at):
+        """u 0: the rest yaw; u 1: the board faces `at` (sm inside). at is the camera of THIS frame: a point (x, y, z) in rig units, or a
+        camera key (az, el, dist, target, mm) as kit.look takes it. Pass it from the scene's own camera function, never from cam.CAM, which
+        kit places only after pose(): a frame stays a pure function of t."""
         if u <= 0: self.e.rotation_euler = (0, 0, self.yaw); return
-        p = in_rig(self.e).translation; c = RIG.matrix_basis.inverted() @ cam.CAM.location
+        p = in_rig(self.e).translation; c = eye(at)
         to = math.atan2(c.x - p.x, -(c.y - p.y)); d = (to - self.yaw + math.pi) % math.tau - math.pi
         self.e.rotation_euler = (0, 0, self.yaw + d * sm(min(1.0, u)))
+
+
+def eye(at):
+    """The camera place in rig units: at is a point, or a camera key (az, el, dist, target, mm) with a point as target (a rig at rest)."""
+    if len(at) >= 4: return Vector(at[3]) + cam.ball(at[0], at[1], at[2])
+    return Vector(at)
 
 
 def make(points, yaws=None, s=1.40 / 2.20, key="road"):
