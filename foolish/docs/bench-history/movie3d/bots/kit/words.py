@@ -1,8 +1,8 @@
 """G7, the words: the film never says robot, cab or taxi (with plurals, any case, whole words only: "cabinet" is fine).
 This file has no bpy, so check.sh runs it with python3 and kit/gates.py imports it:
     python3 kit/words.py FILE ...     prints "G7 words: FILE:LINE: 'word' in ..." for each string literal that has one, and exits 1
-Docstrings and re.compile() patterns are not scanned: they are notes to the reader, not words of the film. story.py keeps its own copy of BANNED for its rows
-until WP0c moves it here."""
+Docstrings and re.compile() patterns are not scanned: they are notes to the reader, not words of the film. story.py imports BANNED from here
+for its rows."""
 import ast
 import re
 import sys

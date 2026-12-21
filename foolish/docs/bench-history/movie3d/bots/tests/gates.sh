@@ -33,6 +33,8 @@ run7 BAD=none G7 g7_scene.py > "$BH_WORK/good7" 2>&1 && echo "passes      $(grep
 must "taxi rank" G7 "an object named for a taxi" run7 BAD=name G7 g7_scene.py
 must "says 'Robots'" G7 "a sign with a banned word" run7 BAD=font G7 g7_scene.py
 { cat "$L/tests/g7_scene.py"; printf 'W = "two ta%sis"\n' x; } > "$L/tests/zz_words.py"; must "zz_words.py:" G7 "a banned word in a string literal" run7 BAD=none G7 zz_words.py; rm -f "$L/tests/zz_words.py"
+# G7, the rows of story.py: they use the one BANNED of kit/words.py, so "cabinet" is green and "cab" is red there too
+python3 -c "import sys; sys.path[:0] = ['$L']; import story, kit.words as w; assert story.BANNED is w.BANNED, 'story.py has its own BANNED'; assert not story.BANNED.search('the transformer cabinet'), 'cabinet is red'; assert story.BANNED.search('a cab'), 'cab is green'" > "$BH_WORK/story7" 2>&1 && echo "passes      G7 story.py rows: cabinet is green" || { echo "G7 STORY.PY ROWS ARE WRONG: $(tail -1 "$BH_WORK/story7")"; bad=1; }
 # G9, the model sheets: a stand-in doll with its sheet parts passes; a part, a light and a text off the sheet are red
 run BAD=none G9 g9_scene.py > "$BH_WORK/good9" 2>&1 && echo "passes      $(grep -m1 '^G9 PASS' "$BH_WORK/good9")" || { echo "THE GOOD G9 SCENE IS RED"; cat "$BH_WORK/good9"; bad=1; }
 must "spare arm' is not on the sheet" G9 "a part off the sheet" run BAD=part G9 g9_scene.py
