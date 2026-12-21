@@ -260,8 +260,8 @@ class Accounts(Actor):
     ribbon. The dolls stand in two rows (front, back, front, ...), because the hats of two dolls side by side would touch.
     lines: the four lines of drawer 1, on a card that comes out of it. tags: the words of the seven tags. scroll: the words on the scroll.
     The scroll hangs from a rail on two posts at the rack's ends, behind and over the dolls, and unrolls 0.80 to +x."""
-    def __init__(self, key="accounts", loc=(0, 0, 0), leg=.50, lines=(), tags=(), scroll="", code=6, parent=None):
-        super().__init__(key, loc, (0, -RD / 2, leg + RB), parent=parent)
+    def __init__(self, key="accounts", loc=(0, 0, 0), leg=.50, lines=(), tags=(), scroll="", code=6, rot=(0, 0, 0), parent=None):
+        super().__init__(key, loc, (0, -RD / 2, leg + RB), rot=rot, parent=parent)
         from . import citydolls
         e = self.e; wd = _mat("rack"); fr = _mat("front"); self.leg = leg
         self.body = b = empty(key + " body", e); b.location = (0, 0, leg)
@@ -344,3 +344,67 @@ class Accounts(Actor):
         from .actor import in_rig
         return in_rig(self.seats[i]) @ Vector((0, 0, .36))
 
+
+
+# ---------------------------------------------------------------- the machine stage of B17 (from 20 s) and B18
+# The places of the storyboard tables of B17 and B18 (rig units, floor z 0). B17 ends and B18 starts on this stage.
+SERVER = Vector((-1.20, .80, 0))        # the blue server doll, 2.40 high
+KERNEL = Vector((.30, -.20, 0))         # the gold kernel doll, 0.80 high
+PUNCH = Vector((1.20, -.60, .50))       # the punch on a pedestal 0.50 high
+REEL = Vector((4.20, -.60, .22))        # the reel of the tape (its axle)
+TABLE = Vector((-3.20, -.80, 0))        # the brass game table with three bot shells
+TABLE_R, TABLE_H = .36, .46
+PUNCH_S = 2.2 * .80                     # the punch at stage scale 2.2 (machine.UNIT is 0.80)
+SHELL_H = .80
+
+
+class Journal:
+    """The journal tape of machine.Tape on its own path: from under the punch along +x, over the pedestal edge, on the floor to the reel.
+    A subclass of machine.Tape at stage scale 2.2: its holes, its records and spot() are those of the kit."""
+    def __new__(cls, key="journal"):
+        from . import machine
+
+        class _J(machine.Tape):
+            PITCH, HALF = .17, .115
+            PTS = [(PUNCH.x - .34, PUNCH.y, .566), (PUNCH.x - .10, PUNCH.y, .566), (PUNCH.x + .12, PUNCH.y, .566), (PUNCH.x + .24, PUNCH.y, .556),
+                   (PUNCH.x + .275, PUNCH.y, .48), (PUNCH.x + .285, PUNCH.y, .30), (PUNCH.x + .30, PUNCH.y, .10), (PUNCH.x + .40, PUNCH.y, .012),
+                   (PUNCH.x + .80, PUNCH.y - .04, .006), (2.60, -.66, .006), (3.30, -.62, .006), (3.80, -.60, .006), (4.05, -.60, .03)]
+            U0 = .24 + .10                  # the punch head stands 0.34 from the start of the tape
+
+            def run(self, n, out=None):
+                self._n.default_value = n; self._out.default_value = self.length if out is None else out; state.vis(self.e, True); return self
+        return _J()
+
+
+class Table(Actor):
+    """A brass game table on a pedestal with a felt top and up to `n` small cards on it (face up, one layer each, LIFT over the felt)."""
+    def __init__(self, key, loc, cs, r=TABLE_R, h=TABLE_H):
+        super().__init__(key, loc, (0, 0, h + .05), (0, 0, h * .7), lsize=.10, plate_at=(0, -r - .10, .06), tilt=.5)
+        e = self.e; self.h = h
+        lathe(key + " foot", [(.20, 0), (.20, .03), (.08, .07), (.05, .15), (.05, h - .10), (.12, h - .05), (r, h - .03), (r, h), (1e-4, h)], e, [BRASS], n=56)
+        _quiet(lathe(key + " felt", [(1e-4, h + LIFT), (r - .03, h + LIFT), (r - .03, h + LIFT + .002), (1e-4, h + LIFT + .002)], e, [FELT], n=56, smooth=False))
+        self.cards = []
+        for i, c in enumerate(cs):
+            a = i / max(len(cs), 1) * math.tau + .3; rr = .17 if len(cs) > 3 else .10
+            o = bpy.data.objects.new(f"{key} card {c}", cards.small(c)); bpy.context.scene.collection.objects.link(o); o.parent = e; o.rotation_mode = "XYZ"
+            o.location = (rr * math.sin(a), -rr * math.cos(a), h + LIFT + .002 + LIFT * (1 + i)); o.rotation_euler = (0, 0, a * .3); o.scale = (.55,) * 3
+            _quiet(state.hidden(o)); self.cards.append(o)
+
+    def show(self, k, pop=None):
+        """Shows the first k cards (k may be a share: card i grows while k goes from i to i + 1). pop: None, or a scale for all."""
+        for i, o in enumerate(self.cards):
+            u = cl(k - i); state.vis(o, u > 0); s = .55 * (outb(u) if u < 1 else 1.0) * (1.0 if pop is None else pop); o.scale = (max(s, 1e-3),) * 3
+
+    def spot(self, i):
+        """Card i on the table, in rig units."""
+        return self.e.matrix_basis @ self.cards[i].location
+
+
+def shell(i, parent=None):
+    """STAND-IN for turn.shell(i) of BP-H (kit/turn.py): the city doll i at 0.80 high with no plinth, lit. Switch to turn.shell when it lands."""
+    from . import citydolls
+    try:
+        from . import turn
+        return turn.shell(i)
+    except ImportError:
+        d = citydolls.make(i, SHELL_H / 2.2, plinth=False, parent=parent); state.hidden(d.base); return d
