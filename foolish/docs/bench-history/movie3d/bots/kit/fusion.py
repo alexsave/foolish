@@ -35,7 +35,7 @@ MOSCOW_AT, MOSCOW_YAW, MOSCOW_H = (-4.10, 1.20), 24.0, 1.80
 SMALL_AT, SMALL_H = (-3.60, -.70), .60
 BOARD_AT = (-5.20, -1.20)
 COIN_Z = 1.30
-SCALE_AT, PALE_AT, PALE_H = (0.0, -1.40), (1.10, -1.60), 1.0
+SCALE_AT, PALE_AT, PALE_H = (0.0, -1.40), (1.45, -1.75), 1.0       # the pale doll clears the right pan by 0.3
 PIE_AT = (-.10, -.60, .50)
 RAIL17 = dict(y=-1.30, z=.20, x0=-3.00, x1=3.00)           # the difference rail of BP-F
 STRIP17 = dict(y=-1.85, z=.12, zero=-1.50, length=4.00)    # the scale strip and the stick of BP-F
@@ -142,8 +142,10 @@ class Track:
         box(kind + " base", LENGTH, deep, .04, self.e, board, (0, 0, -.02), .01)
         for i in range(lanes):
             y = self.lane_y(i)
-            box(f"{kind} groove{i}", LENGTH - .16, .04, .006, self.e, groove, (.02, y, .018), .002)
-            if i: box(f"{kind} ridge{i}", LENGTH - .04, .012, .02, self.e, wood, (0, y + LANE_W / 2, .018), .004)
+            box(f"{kind} groove{i}", LENGTH - .16, .04, .006, self.e, groove, (.02, y, .023), .002)        # .003 over the board top (.02)
+            if i:           # the ridge starts after the gate posts, so that no post stands in it
+                r0, r1 = -LENGTH / 2 + .09, LENGTH / 2 - .02
+                box(f"{kind} ridge{i}", r1 - r0, .012, .02, self.e, wood, ((r0 + r1) / 2, y + LANE_W / 2, .018), .004)
         for sx in (-1, 1):                                                      # the side rails
             box(f"{kind} side{sx}", LENGTH, .02, .03, self.e, wood, (0, sx * (deep / 2 - .01), .018), .006)
         prof = [(.035, 0), (.035, .02), (.022, .04), (.03, .10), (.018, .2), (.026, .25), (.04, at[2] - .02)]
@@ -181,7 +183,8 @@ class Track:
             hm = dm(f"horse{i}", LANE_HEX[i], rough=.3, coat=1)
             self.horses.append(Horse(f"{kind} horse{i}", self.e, hm, felt))
             lathe(f"{kind} inlet{i}", [(.012, 0), (.016, .02), (.03, .05)], self.e, [brass], self.inlet(i, local=True) - Vector((0, 0, .05)), n=16)
-        self.bar = [rod(f"{kind} bar{s}", .006, LANE_W / 2, self.e, GOLD) for s in (0, 1)]
+        self.tie = empty(kind + " tie", self.e)          # the parent of the two halves of the tie bar: the scenes name it "bar"
+        self.bar = [rod(f"{kind} bar{s}", .014, LANE_W / 2, self.tie, GOLD) for s in (0, 1)]
         for b in self.bar: state.hidden(b)
         self.dim(1.0)
 
@@ -204,7 +207,7 @@ class Track:
     def run(self, dist, t, moving=()):
         """Puts horse i at dist[i] from the start. A horse in moving rocks ±6 degrees."""
         for i, h in enumerate(self.horses):
-            h.e.location = (self.start_x() + dist[i], self.lane_y(i), .024)
+            h.e.location = (self.start_x() + dist[i], self.lane_y(i), .029)          # on the groove top
             rock = math.radians(6) * math.sin(t * 22 + i * 1.7) if i in moving else 0.0
             h.e.rotation_euler = (0, rock, 0)
 
@@ -248,15 +251,15 @@ class Top:
 
     @staticmethod
     def mesh():
-        r, h = .02, .012
-        V = [(r * math.cos(a * math.pi / 3), r * math.sin(a * math.pi / 3), z) for z in (.012, .012 + h) for a in range(6)]
-        V += [(0, 0, 0), (0, 0, .035)]
+        r, h = .03, .018                 # 1.5 times the model sheet: at 0.02 the close shot of B09 shows only a dot
+        V = [(r * math.cos(a * math.pi / 3), r * math.sin(a * math.pi / 3), z) for z in (.018, .018 + h) for a in range(6)]
+        V += [(0, 0, 0), (0, 0, .052)]
         F = [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)] + [(12, (i + 1) % 6, i) for i in range(6)] + [(13, 6 + i, 6 + (i + 1) % 6) for i in range(6)]
         me = D.meshes.new("top"); me.from_pydata(V, [], F)
         red, cream, wood = mat("top red", hexc("#C8102E"), 0, .3, 1), mat("top cream", hexc("#F3E2BD"), 0, .35, .6), WOOD
         for m in (cream, red, wood): me.materials.append(m)
         me.polygons.foreach_set("material_index", [1 if i in Top.RED else 0 for i in range(6)] + [2] * 12)
-        pin = lathe_mesh("top pin", [(1e-4, .035), (.003, .035), (.003, .05), (1e-4, .052)], 8)
+        pin = lathe_mesh("top pin", [(1e-4, .052), (.0045, .052), (.0045, .075), (1e-4, .078)], 8)
         return me, pin
 
     def spin(self, t, t0, face):
@@ -264,7 +267,7 @@ class Top:
         x = seg(t, t0, t0 + .45); f = sm(seg(t, t0 + .4, t0 + .55))
         yaw = math.radians(60 * face + 90) - math.tau * 6 * (1 - outc(x))
         self.e.rotation_euler = (0, 0, 0)
-        self.e.matrix_basis = Matrix.Translation(self.loc + Vector((0, 0, .022 * f))) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(62) * f, 4, "X")
+        self.e.matrix_basis = Matrix.Translation(self.loc + Vector((0, 0, .033 * f))) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(62) * f, 4, "X")
         return t >= t0 + .55
 
 
@@ -294,15 +297,15 @@ class Coin:
         text(words["coin1"], .07, self.e, INK, (0, -.007, -.035), depth=.002)
         b = text(words["coin2"], .07, self.e, INK, (0, .007, -.035), depth=.002); b.rotation_euler = (math.pi / 2, 0, math.pi)
 
-    def toss(self, t, t0, frm, to, hang=None):
-        """Before t0 it hangs at frm and turns slowly; from t0 it flips 5 times in 1.0 s on an arc to `to` and lies with face "2" up."""
-        frm, to = Vector(frm), Vector(to); x = seg(t, t0, t0 + 1.0)
+    def toss(self, t, t0, frm, to, hang=None, dur=1.0):
+        """Before t0 it hangs at frm and turns slowly; from t0 it flips 5 times in dur s on an arc to `to` and lies with face "2" up."""
+        frm, to = Vector(frm), Vector(to); x = seg(t, t0, t0 + dur)
         if x <= 0:
             self.e.location = frm; self.e.rotation_euler = (0, 0, .4 * math.sin(t * 1.3)); state.vis(self.e, True); return
         p = frm.lerp(to, sm(x)) + Vector((0, 0, .35 * math.sin(math.pi * x)))
         self.e.location = p
         # 5 full flips about x, then the face "2" (the back) lies up: a quarter turn more lays the disc flat.
-        self.e.rotation_euler = (math.tau * 5 * outc(x) + math.radians(-90) * sm(seg(t, t0 + .85, t0 + 1.0)), 0, 0)
+        self.e.rotation_euler = (math.tau * 5 * outc(x) + math.radians(-90) * sm(seg(t, t0 + .85 * dur, t0 + dur)), 0, 0)
         state.vis(self.e, True)
 
 
@@ -365,7 +368,7 @@ class FusionStage:
         for sx in (-1, 1): rod(f"rail post{sx}", .02, RAIL_Z - .05, self.shelf, BRASS, (sx * 3.0, RAIL_Y + .05, 0))
         self.slots, self.blinks, self.blinkv, self.deals = [], [], [], {}
         for i in range(WORLDS):
-            s = empty(f"world slot {i + 1}", RIG); s.location = self.world_at(i); s.rotation_euler = (math.radians(RAIL_TILT), 0, 0)
+            s = empty(f"world slot {i + 1}", self.shelf); s.location = self.world_at(i)       # the rail holds its worlds (the rail is at 0); s.rotation_euler = (math.radians(RAIL_TILT), 0, 0)
             frustum(f"world wedge {i + 1}", .12, .12, .12, .02, .07, s, WOOD, (0, 0, -.072), .004)       # its top stays .002 under the foot of the world
             m = mat(f"blink {i + 1}", (1, .66, .26), 1, .2, emit=(1, .62, .18), es=0.0); self.blinkv.append(mats.dial(m))
             self.blinks.append(lathe(f"world blink {i + 1}", [(.168, .118), (.178, .118), (.178, .128), (.168, .128)], s, [m], n=48))

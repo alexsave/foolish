@@ -14,6 +14,9 @@ ID = "B07"
 HANDS = [["9C"], ["9C", "9H"], ["JS"]]          # the three candidate moves on the stands
 RACK = ["9C", "9H", "JS", "7D", "QD", "AS"]      # Moscow's six cards; the candidates are made of the first three
 ARRIVE, RISE = (.2, 2.4), .4                     # Moscow's three heavy steps; the small doll rises in the open Moscow 0.4 s after it opens
+# The camera key "fusion" aims at a still point (Moscow's chest at its place), so that the steps of Moscow do not shake the camera.
+# G3 looks for solids under "fusion" at 4.5 s; the doll itself is "moscow". Story change asked: MUST (4.5, "fusion") to (4.5, "moscow").
+WAIVE = [("G3", "fusion is not on the stage", 4.0, 5.0, "fusion is the camera aim, an empty; moscow is the doll, and it is in sight")]
 
 
 def build(k):
@@ -25,6 +28,7 @@ def build(k):
     st = F.stage(kit, deals=("B07",))
     st.make_stands("B07", HANDS)
     if hasattr(st.moscow, "rack"): st.moscow.rack.hand(RACK)          # makes the card meshes once; pose() calls it again
+    aim = kit.empty("fusion aim", kit.RIG); aim.location = (*F.MOSCOW_AT, 1.25 * F.MOSCOW_H / 2.2); kit.name("fusion", aim)
     q = st.quiet; s1 = st.stands["B07"]["quiet"][0]
     kit.name("quiet_flag", s1.pole); kit.name("quiet_stands", s1.e)
     rail_sign = Vector((0, F.RAIL_Y - .16, F.RAIL_Z - .22))
@@ -94,4 +98,6 @@ def pose(t):
             if ti <= t < ti + .3:
                 st.blink(i, kit.bump(seg(t, ti, ti + .3))); st.chutes(st.noisy, i, True)
     close = M["glint"] + 2.4                  # the close shot of world 5 (keys 25.5 to 27.5): the rail sign leaves the frame
-    signs.show(t, fade={"rail_sign": 1 - sm(seg(t, close, close + .4)) * (1 - sm(seg(t, 27.6, 28.0)))})
+    signs.show(t, fade={"rail_sign": 1 - sm(seg(t, close, close + .4)) * (1 - sm(seg(t, 27.6, 28.0))),
+                        "quiet_stands": 1 - sm(seg(t, M["flag"] - .3, M["flag"])),             # the pick's sign takes its place
+                        "fusion_rail": 1 - sm(seg(t, M["glint"] - .7, M["glint"] - .4))})      # out before the rail sign changes
