@@ -181,6 +181,7 @@ class Scene:
         self.rows, self.keys, self.texts, self.plates, self.marks = {}, [], [], [], {}
         self.see, self.sounds, self.era, self.leads, self.tables, self.cuts, self.decor, self._caps = [], [], [], [], {}, [], [], []
         # The long cut's fields, empty here, so that film.py, hud.py and the gates keep working.
+        self.plate_min = 2.0     # the shortest time that a plate shows before the next plate on its object
         self.k, self.hops, self.demo, self.card, self.hero, self.studs, self.rail = None, [], [], None, None, {}, None
 
     frames = property(lambda self: round(self.len * FPS))
@@ -196,6 +197,12 @@ class Scene:
 
     def key(self, t, pose):
         self.keys.append(Key(t, *pose))
+
+    def cut(self, t, before, after):
+        """A hard cut at t: the last frame before t holds `before`, frame t shows `after`. The scene's CUTS list gets t."""
+        self.key(round(t - 1 / FPS, 5), before)
+        self.key(t, after)
+        self.cuts.append(t)
 
     def cap(self, t0, src, t1=None):
         self._caps.append((t0, t1, src))
@@ -283,14 +290,13 @@ s.row("pairs", 26.0, 34.0)
 s.key(0.0, (0, 22, 11.5, (0, 0.2, 0.7), 30))
 s.key(1.5, (0, 22, 11.5, (0, 0.2, 0.7), 30))
 s.key(6.0, (0, 22, 10.6, (0, 0.2, 0.7), 30))
+s.cut(6.3, (0, 22, 10.6, (0, 0.2, 0.7), 30), (-28, 18, 6.0, "random", 34))
 s.key(6.6, (-28, 18, 6.0, "random", 34))
 s.key(15.4, (24, 18, 6.0, "fusion", 34))
-s.key(16.0, (24, 18, 6.0, "fusion", 34))
-s.key(17.0, (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36))
-s.key(26.0, (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36))
-s.key(27.0, (20, 24, 5.0, (4.7, -1.4, 0.4), 36))
+s.cut(16.0, (24, 18, 6.0, "fusion", 34), (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36))
+s.cut(26.0, (-22, 26, 5.2, (-4.2, -1.3, 0.5), 36), (20, 24, 5.0, (4.7, -1.4, 0.4), 36))
 s.key(34.0, (20, 24, 5.0, (4.7, -1.4, 0.4), 36))
-s.marks = {"fan_opens": 0.0, "mother_opens": 1.5, "first_hop": 2.2, "hop_gap": 0.45, "hop_air": 0.9, "mother_closes": 5.2,
+s.marks = {"fan_opens": 0.0, "mother_opens": 1.5, "first_hop": 2.2, "hop_gap": 0.45, "hop_air": 0.9, "mother_closes": 5.65,
            "ride_first": 6.6, "ride_gap": 1.2, "seoul_seat": 18.0, "vienna_seat": 20.2, "warsaw_seat": 22.4, "rewind": 27.4, "tiles": 29.0,
            "tile_gap": 0.2}
 s.tables["tiles"] = B01_TILES
@@ -304,18 +310,16 @@ for _i, _d in enumerate(facts.DOLLS):
     s.plate(_t, _d.key, city(_i))
     s.plate(_t, f"song {_d.key}", "{BF04.%s}" % _d.key)
     s.plate(_t + 2.0, f"song {_d.key}", "")
-    if facts.F[f"BF13.{_d.key}"].value is not None:        # a rung with no number shows none
-        s.plate(_t + 0.6, f"rung {_d.key}", "{BF13.%s}" % _d.key)
     s.lead(_i, _t, _t + 1.2)
 s.lead(7, 0.0, 6.6)
 s.lead(7, 16.2, 34.0)
 s.cap(16.2, "Strength is the mean place over many games. Lower is better.")
 s.num(1, 18.0, 26.0, "{BF06}", "an equal player, 4 seats")
-s.text("NOTE", 18.0, 26.0, "{BF07.games} each, against three New York bots", colour="cream")
-s.plate(16.6, "slider", "{BF06}")
-s.plate(18.6, "slider", city(2) + " {BF07}")
-s.plate(20.8, "slider", city(4) + " {BF08}")
-s.plate(23.0, "slider", city(5) + " {BF09}")
+s.text("NOTE", 18.0, 26.0, "Higher on the ruler: a lower mean place.", colour="cream")
+# Rev 2 (Alex, Q1): the slider has a name plate and no number; the paired Moscow number (BF10) is the one number on the road.
+s.plate(18.6, "slider", city(2))
+s.plate(20.8, "slider", city(4))
+s.plate(23.0, "slider", city(5))
 s.cap(26.2, "The top two play the same deals in the same seat.")
 s.num(2, 28.0, 33.6, "{BF10:n}", "places, Moscow against St. Petersburg, 4 seats")
 s.text("NOTE", 28.0, 33.6, "{BF10.pairs}", colour="cream")
@@ -1051,12 +1055,13 @@ s.key(10.0, (16, 22, 4.6, "fusion", 36))
 s.key(14.0, (16, 22, 4.6, "fusion", 36))
 s.key(15.0, (0, 26, 11.5, (0, 0.2, 0.7), 30))
 s.key(18.0, (0, 26, 11.5, (0, 0.2, 0.7), 30))
+s.plate_min = 1.0      # the prop plates are one or three words and the camera passes a doll each 1.0 s
 s.marks = {"ride_first": 0.6, "ride_gap": 1.0, "opens": 9.0, "open_gap": 0.8, "closed": 13.6, "turn": 14.0, "stool": 15.0}
 _PROPS = ("dice", "rules", "many worlds", "many worlds", "a notebook", "the cheap card", "the exact end", "two races and a stick")
 for _i, (_d, _w) in enumerate(zip(facts.DOLLS, _PROPS)):
     _t = 0.6 + 1.0 * _i
     s.plate(_t, f"prop {_d.key}", _w)
-    s.plate(_t + 2.0, f"prop {_d.key}", "")
+    s.plate(_t + 1.0, f"prop {_d.key}", "")         # 1.0 s each, so that two prop plates never show at once
     s.lead(_i, 0.0 if _i == 0 else _t, _t + 1.0)
 s.lead(7, 8.6, 18.0)
 s.cap(9.2, "Each of the top four holds the one before it and adds one idea.")
@@ -1206,7 +1211,7 @@ def check():
         r["objects"] += [f"{x.id}: {what} names {o!r}, which is not in OBJECTS" for o, what in used if o not in OBJECTS]
         # A new plate on an object takes the place of the old one, so the old one must have had time to be read.
         r["objects"] += [f"{x.id}: a second plate on {b.obj} at {b.t}, {b.t - a.t:.1f} s after the first" for i, b in enumerate(x.plates)
-                         for a in x.plates[:i] if a.obj == b.obj and b.t - a.t < 2 - 1e-6]
+                         for a in x.plates[:i] if a.obj == b.obj and b.t - a.t < x.plate_min - 1e-6]
 
         times = [(m.t, f"MUST_SEE {m.obj}") for m in x.see] + [(p.t, f"plate {p.obj}") for p in x.plates]
         times += [(n.t + (n.n - 1) * n.gap, f"sound {n.name}") for n in x.sounds]
