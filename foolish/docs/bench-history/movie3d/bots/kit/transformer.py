@@ -158,10 +158,15 @@ class Way:
         return p, rx
 
 
+def seat_angles(n):
+    """The angles of n seats about z; 0 is the south seat (toward the camera, -y)."""
+    return [k * math.tau / n for k in range(n)]
+
+
 class GameTable(Actor):
     """The round game table of two seats: a turned leg, a wooden top, green felt and a brass rim, with two seat marks.
     top_z is the felt top; a thing that lies on the felt sits FLAT over it (the tiles) or 3 mm over it."""
-    def __init__(self, key="card_table", loc=(0, 0, 0), r=.60, z=.55):
+    def __init__(self, key="card_table", loc=(0, 0, 0), r=.60, z=.55, seats=2):
         from .mats import FELT
         super().__init__(key, loc, centre=(0, 0, z), port=(0, 0, z + .01), lsize=.12, plate_at=(0, -r - .15, z + .25))
         e = self.e; self.r, self.z = r, z; self.top_z = z + .006
@@ -169,7 +174,7 @@ class GameTable(Actor):
         lathe("gt top", [(1e-4, z - .04), (r + .03, z - .04), (r + .03, z), (1e-4, z)], e, [WOOD], n=64)
         lathe("gt felt", [(1e-4, z + .001), (r, z + .001), (r, z + .006), (1e-4, z + .006)], e, [FELT], n=64)
         ring("gt rim", r + .02, .012, e, BRASS, (0, 0, z + .004))
-        for k, a in enumerate((0, math.pi)):          # seat 1 at the front, seat 2 at the back
+        for k, a in enumerate(seat_angles(seats)):     # seat 1 at the front (south), the others clockwise seen from above
             ball(f"gt seat{k}", .025, e, GOLD if k == 0 else CREAM, (math.sin(a) * (r - .03), -math.cos(a) * (r - .03), z + .006 + .022))
 
 
@@ -380,7 +385,7 @@ class Reader(Actor):
     It has no card rack of its own: the scene puts the rack of citydolls (M10) in front of it."""
     S = .5
 
-    def __init__(self, key="reader", loc=(0, 0, 0), yaw=0.0, paint=None):
+    def __init__(self, key="reader", loc=(0, 0, 0), yaw=0.0, paint=None, glasses=True):
         super().__init__(key, loc, rot=(0, 0, yaw), centre=(0, 0, .6), port=(0, -.45, .55), lsize=.12, plate_at=(0, -.5, 1.4))
         self.body = empty("reader body", self.e); self.body.scale = (self.S, self.S, self.S)
         m = paint or mat("reader wood", LIGHT_WOOD, 0, .6, .25)
@@ -401,10 +406,12 @@ class Reader(Actor):
                 br = ball("reader brow", .06, self.top, ink, on_head(sx * .17, 1.99, -.005)); br.scale = (1.0, .25, .16)
             sm_ = [on_head(.10 * math.sin(a), 1.68 - .035 * math.cos(a), .004) for a in np.linspace(-1.2, 1.2, 9)]
             obj("reader smile", tube_mesh("reader smile", sm_, .012), self.top, [ink])
-        for sx in (-1, 1):
-            p = on_head(sx * .17, 1.86, .05); ring("reader glass", .12, .012, self.top, BRASS, p, (math.pi / 2, 0, 0), n=32)
-        a, b = on_head(-.05, 1.88, .07), on_head(.05, 1.88, .07)
-        obj("reader bridge", tube_mesh("reader bridge", [a, b + Vector((0, 0, 0))], .01), self.top, [BRASS])
+        self.on_head = on_head
+        if glasses:
+            for sx in (-1, 1):
+                p = on_head(sx * .17, 1.86, .05); ring("reader glass", .12, .012, self.top, BRASS, p, (math.pi / 2, 0, 0), n=32)
+            a, b = on_head(-.05, 1.88, .07), on_head(.05, 1.88, .07)
+            obj("reader bridge", tube_mesh("reader bridge", [a, b + Vector((0, 0, 0))], .01), self.top, [BRASS])
 
     def lean(self, x):
         """A tilt toward the card rack, 8 degrees at x = 1."""

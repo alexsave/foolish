@@ -5,7 +5,17 @@ Units are metres; each object's origin is the centre of its base on the floor (o
 All words on these props come from the caller (story.py): the crate stencils, the crown word, the matchbox label, the side shelf stencil.
 Random values come only from the generator that the caller gives (kit.rng("B13.paper"), kit.rng("B14")).
 
-The toy world tables, the place rulers and the city dolls are BP-A's (worlds.py, citydolls.py): a scene puts them beside these toys."""
+The toy world tables, the place rulers and the city dolls are BP-A's (worlds.py, citydolls.py): a scene puts them beside these toys.
+
+THE TRIAL STAGE (B14a to B14n), the API for the trial scenes:
+    S = shelf.stage(kit, "B14a", seats=4, word="one-card", date="May 2026", mark="1")      # in build(); words come from story.py
+    S.put(t, ruler=False, doll=True)        # first in pose(): table, opponents, name board, crate, research shelf, doll and rack
+    S.doll (transformer.Reader, no glasses) .lean(x); S.rack.pose_card(i, t, t0, dst, layer); S.rack.cards[i]
+    S.table (transformer.GameTable: .top_z, .r); S.opponents (plain grey dolls); S.ruler (worlds.Ruler); S.board; S.crate; S.shelf
+    S.aim(point, x)                         # the spot on the toy
+    S.leave(t, t0, "crate" | "shelf", toy)  # the end; True when the doll has gone (the seat is empty for the KW border)
+    shelf.KW, shelf.KH, shelf.KV, shelf.KT(point): the camera keys; shelf.TOY_AT: the default place of the toy.
+A toy of a scene (M20a to M20n) goes in this file as a class with a put() and pose methods; send the patch to BP-G-wave2."""
 import math
 
 import bpy
@@ -362,3 +372,167 @@ class Matchbox(Actor):
         p = empty("matchbox label", e); p.location = (0, -.044, .02); p.rotation_euler = (math.pi / 2, 0, 0)
         box("label paper", .11, .032, .002, p, M["stencil"], (0, 0, -.002), 0)
         text(label, .011, p, INK, (0, 0, .0025), rot=(0, 0, 0), depth=.0005)
+
+
+# ---------------------------------------------------------------- the trial stage (B14a to B14n, STORYBOARD_BOTS.md "The trial stage")
+KW = (-10, 24, 6.4, (0, -0.2, 0.7), 34)         # the whole stage
+KH = (0, 30, 3.6, (0, -0.9, 0.8), 40)           # the doll's hand and the table
+KV = (-16, 24, 5.4, (-1.9, -0.4, 0.7), 34)      # the verdict: the ruler, the name board and the crate
+def KT(toy): return (14, 22, 4.0, tuple(toy), 40)      # the toy (a point)
+
+SEAT_R = 1.05                   # the distance of a seat from the table centre
+TOY_AT = (1.60, -0.40, 0)
+RULER_AT = (-1.70, -0.30, 0)
+BOARD_AT = (-1.90, 0.90, 0)
+CRATE_AT = (-3.40, -1.10, 0)
+SHELF_AT = (3.30, 0.90, 0)
+INK_MARK = hexc("#1C1A1F")
+
+
+def plain(key, loc=(0, 0, 0), yaw=0.0):
+    """The plain grey doll (an opponent seat): the kit lathe at 0.60 high, grey #8C939C, roughness 0.6, a face of two dots."""
+    from . import dolls
+    a = Actor(key, loc, rot=(0, 0, yaw), centre=(0, 0, .3), lsize=.08)
+    b = empty(key + " body", a.e); b.scale = (.25, .25, .25)
+    g = mat("plain doll grey", hexc("#8C939C"), 0, .6)
+    for nm, me in ((key + " bot", dolls.BOT), (key + " top", dolls.TOP)):
+        c = me.copy(); c.materials.clear(); c.materials.append(g); c.materials.append(g); obj(nm, c, b)
+    for sx in (-1, 1):
+        e = ball(key + " eye", .045, b, INK, (sx * .17, -.60, 1.86)); e.scale = (1, .4, 1)
+    return a
+
+
+class NameBoard(Actor):
+    """A slate 0.90 x 0.30 x 0.02 in a wood frame on a three-leg easel 0.9 high: the bot's key in chalk white (0.10), the date under it (0.05)."""
+    def __init__(self, word, date, key="name_board", loc=BOARD_AT):
+        super().__init__(key, loc, centre=(0, 0, 1.05), lsize=.08, plate_at=(0, -.2, 1.45))
+        M = _mats(); e = self.e
+        chalk = mat("chalk", hexc("#F2F0EA"), 0, .9, emit=(.95, .94, .9), es=.15)
+        for a in (-.5, .5, math.pi):
+            leg = box("easel leg", .03, .03, .95, e, M["shelf"], (.28 * math.sin(a), .12 * math.cos(a) + .05, 0), .006); leg.rotation_euler = (.12 * math.cos(a), -.12 * math.sin(a), 0)
+        p = empty("slate", e); p.location = (0, -.04, 1.05); p.rotation_euler = (math.pi / 2 - .18, 0, 0)
+        box("slate frame", .94, .34, .025, p, M["shelf"], (0, 0, -.025), .006)
+        box("slate", .90, .30, .02, p, mat("slate", hexc("#2B2F33"), 0, .85), (0, 0, -.019), .002)
+        text(word, .10, p, chalk, (0, .04, .004), rot=(0, 0, 0), depth=.001)
+        text(date, .05, p, chalk, (0, -.08, .004), rot=(0, 0, 0), depth=.001)
+
+
+class ResearchShelf(Actor):
+    """A board 1.20 x 0.30 x 0.04 at z 1.30 on two brackets and a post, with a stencil plate (the caller gives "research only")."""
+    def __init__(self, word, key="research_shelf", loc=SHELF_AT):
+        super().__init__(key, loc, centre=(0, 0, 1.3), lsize=.08)
+        M = _mats(); e = self.e
+        box("research board", 1.20, .30, .04, e, M["shelf"], (0, 0, 1.26), .008)
+        for x in (-.45, .45): box("research post", .05, .05, 1.26, e, M["shelf"], (x, .10, 0), .008)
+        p = empty("research stencil", e); p.location = (0, -.155, 1.18); p.rotation_euler = (math.pi / 2, 0, 0)
+        box("research plate", .56, .10, .008, p, M["stencil"], (0, 0, -.008), .003)
+        text(word, .05, p, INK, (0, 0, .004), rot=(0, 0, 0), depth=.002)
+
+    def top(self, x=0.0): return self.loc + Vector((x, 0, 1.30))
+
+
+class TrialStage:
+    """One stage for every trial scene. Make it in build() with stage(kit, id, ...); call .put(t) first in pose().
+    .doll       the trial doll (a transformer.Reader with no glasses and a mark on its chest), at the south seat
+    .rack       its card rack of 5 cards (.cards[i] roots; .pose_card(i, t, t0, dst, layer) lays card i on a surface point)
+    .table      transformer.GameTable with the scene's seat count; .opponents: plain grey dolls on the other seats
+    .ruler      worlds.Ruler(n) at RULER_AT (hidden until .put(t, ruler=True)); .board the name board; .crate; .shelf the research shelf
+    .spot       a spot light (#FFF1D6) that .aim(p) points at the toy
+    .leave(t, t0, kind, toy=None): the end: kind "crate" hops the doll (and the toy actor) into the crate on one arc (h 0.8, 0.7 s),
+                the doll packs down to 0.35 on the way (a 1.20 doll does not fit a 0.50 crate), and the lid claps (outb, 0.3 s);
+                kind "shelf" slides the doll and the toy to the research shelf (0.7 s, sm). Returns True when the doll has left.
+    The border: each scene starts and ends on KW with the trial doll's seat empty (call .leave so it has gone, or hide the doll)."""
+    def __init__(self, kit, sid, seats=4, word="", date="", mark=None, research="research only", ruler_n=None):
+        from . import transformer as T, worlds
+        self.kit = kit; self.sid = sid
+        self.table = T.GameTable("trial_table", (0, 0, 0), seats=seats)
+        self.doll = T.Reader("trial_doll", (0, -SEAT_R, 0), 0.0, glasses=False)
+        self.mark = None
+        if mark:                                    # a painted mark of 0.22 on the chest: a word or one glyph from the scene
+            m = mat("trial mark", INK_MARK, 0, .5)
+            self.mark = text(mark, .22 / max(1, len(mark) * .55) / self.doll.S, self.doll.bot, m, (0, -.74, 1.30), depth=.004)
+        self.opponents = [plain(f"opponent {k}", (SEAT_R * math.sin(a), -SEAT_R * math.cos(a), 0), a) for k, a in enumerate(T.seat_angles(seats)) if k]
+        self.rack = Rack("trial rack", (0, -SEAT_R, 0), 0.0)
+        self.ruler = worlds.Ruler(ruler_n or seats, "trial ruler", sid)
+        self.board = NameBoard(word, date)
+        self.crate = Crate(loc=CRATE_AT)
+        self.shelf = ResearchShelf(research)
+        l = D.lights.new("trial spot", "SPOT"); l.color = hexc("#FFF1D6"); l.energy = 0; l.spot_size = math.radians(30); l.shadow_soft_size = .2
+        from .mesh import link
+        from .world import RIG
+        self.spot = link(D.objects.new("trial spot", l), RIG)
+
+    def aim(self, p, x=1.0):
+        """The spot points at p from 2.6 m above and 1.2 m in front of it, with strength x (0 to 1)."""
+        p = Vector(p); self.spot.location = p + Vector((0, -1.2, 2.6))
+        self.spot.rotation_euler = (p - self.spot.location).to_track_quat("-Z", "Y").to_euler(); self.spot.data.energy = 300 * cl(x)
+
+    def put(self, t, ruler=False, doll=True):
+        self.table.put(); self.board.put(); self.crate.put(); self.shelf.put()
+        for o in self.opponents: o.put()
+        if doll: self.doll.put(); self.rack.put()
+        if ruler: self.ruler.put(Vector(RULER_AT))
+
+    def leave(self, t, t0, kind, toy=None):
+        """The end of the scene from t0. toy: an Actor that goes with the doll (it rides at the doll's right)."""
+        if t < t0: return False
+        c = Vector(CRATE_AT); d0 = Vector((0, -SEAT_R, 0))
+        if kind == "crate":
+            u = seg(t, t0, t0 + .7); self.crate.lid(1 - outb(seg(t, t0 + .75, t0 + 1.05)) if u >= 1 else sm(seg(t, t0 - .3, t0)))
+            if u >= 1: return True
+            p = d0.lerp(c + Vector((0, 0, .05)), sm(u)) + Vector((0, 0, .8 * bump(u) + .5 * u)); s = lerp(1, .35, sm(u))
+            self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - sm(seg(u, 0, .4))))
+            for r in self.rack.cards: state.vis(r, False)
+            if toy is not None: toy.put(p + Vector((.25 * s, 0, .1)), s=s)
+            return False
+        u = seg(t, t0, t0 + .7); dst = self.shelf.top()
+        if u >= 1: return True
+        p = d0.lerp(dst, sm(u)); s = lerp(1, .5, sm(u))
+        self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - u))
+        if toy is not None: toy.put(p + Vector((.3, 0, 0)), s=s)
+        return False
+
+
+def stage(kit, sid, **kw):
+    """The trial stage of scene sid (see TrialStage for the arguments)."""
+    return TrialStage(kit, sid, **kw)
+
+
+class Rack:
+    """A card rack of the citydolls form (M10) at the 1.20 doll's scale: an arc of wood (radius 0.50, 100 degrees) on two posts, cards standing
+    in its slot and facing the camera. pose_card(i, t, t0, dst, layer): card i rises 0.12 (0.25 s), flies on an arc of 0.3 (0.5 s) and lies flat
+    at dst (a point on a surface) on its layer (0.003 a layer). Before t0 it stands in the rack."""
+    R, Z, PITCH = .50, .30, .19
+
+    def __init__(self, key, loc, yaw=0.0, hand=("9H", "7S", "QD", "KC", "AS")):
+        from . import cards
+        from .transformer import tube_mesh
+        from .world import RIG
+        self.a = Actor(key, loc, rot=(0, 0, yaw)); e = self.a.e; self.hand = list(hand)
+        wood = mat(key + " wood", hexc("#B87A3C"), 0, .55, .2)
+        pts = [(self.R * math.sin(a), -self.R * math.cos(a), self.Z) for a in [math.radians(-50 + 100 * i / 20) for i in range(21)]]
+        obj(key + " rail", tube_mesh(key + " rail", pts, .022), e, [wood])
+        for a in (-45, 45):
+            r = math.radians(a); box(key + " post", .03, .03, self.Z - .02, e, wood, (self.R * math.sin(r), -self.R * math.cos(r), 0), .006)
+        self.cards, self.rest = [], []
+        for i, c in enumerate(self.hand):
+            a = (i - (len(self.hand) - 1) / 2) * self.PITCH / self.R
+            root = state.hidden(empty(f"{key} c{i}", RIG)); o = obj(f"{key} card {c}", cards.small(c), root)
+            o.rotation_euler = (math.pi / 2, 0, 0); o.location = (0, 0, .116); self.cards.append(root)
+            self.rest.append((a, Vector((self.R * math.sin(a), -self.R * math.cos(a), self.Z + .012))))
+        self.loc, self.yaw = Vector(loc), yaw
+
+    def put(self, s=1.0):
+        self.a.put(s=s)
+        for r in self.cards: state.vis(r, s > 1e-3)
+
+    def pose_card(self, i, t, t0, dst, layer=0):
+        from mathutils import Matrix
+        r = self.cards[i]; a, p = self.rest[i]; base = self.loc + Matrix.Rotation(self.yaw, 3, "Z") @ p
+        up = sm(seg(t, t0, t0 + .25)); u = seg(t, t0 + .25, t0 + .75)
+        end = Vector(dst) + Vector((0, 0, .003 + .003 * (layer + 1)))
+        if u <= 0:
+            r.location = base + Vector((0, 0, .12 * up)); r.rotation_euler = (0, 0, self.yaw + a); return
+        k = sm(u); top = base + Vector((0, 0, .12))
+        r.location = top.lerp(end - Vector((0, .116, 0)), k) + Vector((0, 0, .30 * bump(u)))
+        r.rotation_euler = (-math.pi / 2 * k, 0, (self.yaw + a) * (1 - k))
