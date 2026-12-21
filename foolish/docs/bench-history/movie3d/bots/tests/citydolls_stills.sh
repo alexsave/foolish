@@ -17,9 +17,9 @@ for i in 0 1 2 3 4 5 6 7; do
         n=$(printf "%05d" $((1 + 2 * i + v)))
         cp "$RAW/stills/M0/$n.png" "$RAW/stills/M$((i + 1))/0000$v.png"
         [ $v = 0 ] && name=front || name=threequarter
-        cp "$RAW/stills/M0/$n.png" "$RAW/for_alex/doll_${CITY[$i]}_$name.png"
+        cp "$RAW/stills/M0/$n.png" "$RAW/for_alex/dolls_v2_${CITY[$i]}_$name.png"
         [ "$n" = 00000 ] || rm "$RAW/stills/M0/$n.png"
     done
 done
-cp "$RAW/stills/M0/00000.png" "$RAW/for_alex/dolls_all.png"
+cp "$RAW/stills/M0/00000.png" "$RAW/for_alex/dolls_v2_lineup.png"
 ls -la "$RAW/stills"/M*/0000*.png | awk '{print $5, $9}'

@@ -12,8 +12,8 @@ Each motion of STORYBOARD_BOTS 4.3 is a method m(t, t0, ...) that adds its share
 Call set() first in each frame, then the motions. A motion before t0 does nothing; after its end it keeps its end state (a turn stays turned).
 
 Changes against the sheets, because the sheet values collide (RULES: no collisions):
-    the plinth radius is 1.25 (sheet 1.05): the St. Petersburg tutu reaches 1.02 and Miami's swim ring 0.95.
-    the card rack radius is 0.98 (sheet 0.80): Madrid's lowest flounce reaches 0.89 at the height of the cards.
+    the doll is the small plain pawn of the long cut's M13 workers (PAWN, 0.54 wide), in the lead colour, with a face, a gold belt
+    and one or two small city details (Alex, 2026-12-21). The plinth radius stays 1.40 and the card rack radius 0.98.
     the landmark stands at radius 1.08 behind the left shoulder (1.13 for St. Petersburg), turned along the rim; the prop at the right front.
 A flat part on a surface sits LIFT (0.003) above it."""
 import math
@@ -24,7 +24,7 @@ from mathutils import Euler, Matrix, Vector
 
 from . import cards, mats, state
 from .actor import chain
-from .dolls import BOT, PROF, TOP, TOPP, H, opened, smooth_prof
+from .dolls import BOT, TOP, H, opened, smooth_prof
 from .ease import cl, lerp, outb, seg, sm, smer
 from .mats import hexc, mat
 from .mesh import ball, box, empty, lathe, lathe_mesh, obj, ring, text
@@ -97,7 +97,34 @@ def halves():
     return _MESH["b"], _MESH["t"]
 
 
-_PROF = sorted([(z * K, r * K) for r, z in smooth_prof(PROF[1:]) + smooth_prof(TOPP)])
+# The city doll is the small plain pawn of the long cut's M13 workers (long/kit/props.figure, 0.35 high), at 2.20 (Alex, 2026-12-21).
+# Its outline (r, z): a round foot, a wide body, a neck, a round head. The gold belt and the face are add-ons.
+PAWN = [(r * 2.2 / .35, z * 2.2 / .35) for r, z in ((.07, 0), (.085, .06), (.08, .13), (.045, .2), (.055, .26), (.045, .32), (1e-4, .35))]
+PAWN_S = smooth_prof(PAWN, 6)
+_PROF = sorted((z, r) for r, z in PAWN_S)
+HEAD_Z, HEAD_R = 1.634, .346                    # the widest ring of the head
+BELT_Z = 1.006                                  # the gold belt, as on the worker (z .16 of .35)
+
+
+def _cut(prof, z):
+    """The point of the outline at height z."""
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        if z0 <= z <= z1: return (lerp(r0, r1, (z - z0) / max(1e-9, z1 - z0)), z)
+    raise ValueError(z)
+
+
+def pawn_halves():
+    """The two shells of the pawn, cut at SEAM: lacquer outside (slot 0), wood inside (slot 1). The top has its origin at the seam."""
+    if "pb" not in _MESH:
+        s = _cut(PAWN_S, SEAM)
+        lo = [p for p in PAWN_S if p[1] < SEAM - 1e-4] + [s]; hi = [s] + [p for p in PAWN_S if p[1] > SEAM + 1e-4]
+        bo = [(1e-4, 0.0)] + lo
+        bi = [(r * .93, max(.06, z)) for r, z in reversed(lo[1:])] + [(1e-4, .06)]
+        to = hi; ti = [(max(1e-4, r * .93), SEAM + (z - SEAM) * .955) for r, z in reversed(hi)]
+        mk = lambda o, i, nm: lathe_mesh(nm, o + i, 96, [0] * (len(o) - 1) + [1] * len(i), vmap=lambda z: z / 2.2, uoff=.5)
+        b = mk(bo, bi, "city pawn bot"); t = mk(to, ti, "city pawn top"); t.transform(Matrix.Translation((0, 0, -SEAM)))
+        _MESH["pb"], _MESH["pt"] = b, t
+    return _MESH["pb"], _MESH["pt"]
 
 
 def radius(z):
@@ -234,13 +261,16 @@ class CityDoll:
         self.unit = state.hidden(empty(c + " unit", parent))
         self.base = empty(c + " base", self.unit)
         self.e = empty(c + " doll", self.unit); self.e.location = (0, 0, PH + LIFT if plinth else 0)
-        bm, tm = halves()
-        paint = painted_img(c + " paint", mats.bots_img(f"city_{i}.png"), mats.bots_img(f"city_{i}_m.png", True), LEAD[i])
+        bm, tm = pawn_halves()
+        paint = lac(LEAD[i], .3, .7)            # the plain lacquer of the lead colour
         self.bot = obj(c + " bot", bm, self.e)
         self.top = obj(c + " top", tm, self.e); self.top.location = (0, 0, SEAM)
         self._slots(self.bot, paint); self._slots(self.top, paint)
         self.tz = empty(c + " top frame", self.top); self.tz.location = (0, 0, -SEAM)       # doll coordinates that move with the top half
         self.parts, self.hat, self.swing = {}, None, {}
+        # the face and the belt of the worker: a cream ball on the front of the head, a gold ring round the body
+        self.part("face", ball(c + " face", .19, self.tz, lac("#F7DCC4", .55, .2), (0, -.22, HEAD_Z + .032)))
+        self.part("belt", ring(c + " belt", radius(BELT_Z) + .012, .045, self.tz, mats.GOLD, (0, 0, BELT_Z), n=96))
         self.land = empty(c + " landmark", self.base); self.prop = empty(c + " prop", self.base)
         self.plinth = None; self.plinth_on = plinth
         if plinth: self.plinth = self._plinth()
@@ -453,24 +483,19 @@ def make(i, scale=1.0, plinth=True, parent=None):
 
 def _miami(d):
     c = d.city; tz = d.tz
-    straw = lac("#E8C98A", .8, .1); aqua = lac("#19D3C5", .5, .3); pink = lac("#FF5FA2", .35, .6)
-    hat = lathe(c + " hat", [(.445, 1.985), (.70, 1.978), (.78, 1.985), (.79, 2.0), (.78, 2.012), (.70, 2.018), (.505, 2.02), (.502, 2.17), (.47, 2.215), (.3, 2.235), (1e-4, 2.238)], tz, [straw], n=72)
+    straw = lac("#E8C98A", .8, .1); aqua = lac("#19D3C5", .5, .3); pink = lac("#FF5FA2", .35, .6); dark = lac("#1B1B26", .1, 1)
+    # a small straw sun hat with an aqua band; the crown covers the top of the head
+    zb = 1.96; rb = radius(zb)
+    hat = lathe(c + " hat", [(rb - .03, zb - .006), (.50, zb - .012), (.56, zb - .004), (.565, zb + .008), (.55, zb + .016), (.50, zb + .02), (rb + .03, zb + .024),
+                             (rb + .03, 2.24), (rb + .005, 2.285), (.12, 2.30), (1e-4, 2.302)], tz, [straw], n=72)
     d.hat = hat; d.part("hat", hat)
-    d.part("hat band", lathe(c + " hat band", [(.520, 2.02 + LIFT + .015), (.521, 2.085)], tz, [aqua], n=72, smooth=False))
-    g = empty(c + " sunglasses", tz); g.location = (0, -.60, 2.02 + .02); g.rotation_euler = (math.radians(-28), 0, 0)
-    dark = lac("#1B1B26", .1, 1)
-    for s in (-1, 1): cyl(c + " lens", .11, .015, g, dark, (s * .125, 0, 0), 32)
-    rod(c + " glasses bar", (-.02, 0, .008), (.02, 0, .008), .006, g, dark)
+    d.part("hat band", lathe(c + " hat band", [(rb + .05, zb + .06), (rb + .05, zb + .115)], tz, [aqua], n=72, smooth=False))
+    # the sunglasses on the face
+    g = empty(c + " sunglasses", tz); g.location = (0, -.425, HEAD_Z + .075)        # .02 of air in front of the face ball
+    for s_ in (-1, 1):
+        cyl(c + " lens", .085, .014, g, dark, (s_ * .095, 0, 0), 32).rotation_euler = (math.pi / 2, 0, 0)
+    rod(c + " glasses bar", (-.02, -.007, .015), (.02, -.007, .015), .006, g, pink)
     d.part("sunglasses", g)
-    # the flamingo swim ring around the waist; it belongs to the bottom half
-    ring_e = empty(c + " swim ring", d.bot); ring_e.location = (0, 0, .92)
-    torus(c + " ring tube", .86, .09, ring_e, pink)
-    neck = [(.86 + .03 * math.sin(u * 3), .0, .07 + .30 * u) for u in [i / 10 for i in range(11)]]
-    neck = [(x, -.12 * u, z) for (x, _, z), u in zip(neck, [i / 10 for i in range(11)])]
-    wire(c + " flamingo neck", neck, .03, ring_e, pink)
-    hd = ball(c + " flamingo head", .05, ring_e, pink, (neck[-1][0] - .02, neck[-1][1] - .02, neck[-1][2] + .03))
-    cyl(c + " flamingo beak", .02, .07, hd, dark, (0, -.03, 0), 10, .004).rotation_euler = (math.radians(110), 0, 0)
-    d.part("swim ring", ring_e); d.swing["ring"] = ring_e
     # landmark: an Art Deco hotel front in three stepped bays, a neon wave, one palm
     L = d.land; d.place(L, *LAND[d.i])
     white = lac("#FFF7EC", .5, .3)
@@ -501,20 +526,19 @@ def _miami(d):
 def _newyork(d):
     c = d.city; tz = d.tz
     verd = lac("#4FA89B", .6, .1); dark = lac("#1B1B26", .4, .3); brown = lac("#7A4B3A", .6, .2); cream = lac("#F3E2BD", .5, .3)
-    cr = empty(c + " crown", tz); cr.location = (0, 0, 1.93); d.hat = cr; d.part("crown", cr)
-    lathe(c + " crown band", [(.50, 0), (.53, 0), (.53, .10), (.50, .10)], cr, [verd], n=72, smooth=False)
-    for k in range(7):
-        a = math.radians(-75 + k * 25); h = empty(c + " ray", cr); h.location = pol(.515, a, .06); h.rotation_euler = (0, 0, a)
-        el = math.radians(28 + 22 * (1 - abs(k - 3) / 3))
-        slab(c + " ray", [(-.035, 0), (.035, 0), (.004, .34), (-.004, .34)], -.01, .01, h, verd, (0, 0, 0), (math.pi / 2 - el, 0, 0))
-    # the pigeon on the right shoulder
-    z = 1.24; r = radius(z); pg = empty(c + " pigeon", tz); pg.location = pol(r - .01, math.radians(62), z); pg.rotation_euler = (0, 0, math.radians(62 + 180 + 70))
-    grey = lac("#8E949E", .7, .2)
-    b = ball(c + " pigeon body", .055, pg, grey, (0, 0, .05)); b.scale = (2.0, 1.27, 1.27)
-    hd = empty(c + " pigeon head", pg); hd.location = (-.09, 0, .11); d.swing["pigeon"] = hd
-    ball(c + " pigeon head ball", .035, hd, grey)
-    cyl(c + " pigeon beak", .012, .03, hd, lac("#D9A441", .5, .2), (-.03, 0, 0), 8, .002).rotation_euler = (0, math.radians(-90), 0)
-    slab(c + " pigeon tail", [(0, -.03), (.10, -.035), (.10, .035), (0, .03)], -.004, .004, pg, grey, (.08, 0, .06), (math.pi / 2, math.radians(-15), 0), 0)
+    # a cap worn backwards: the dome over the head, the visor at the back
+    navy = lac("#F5C518", .45, .4); gold = mats.GOLD          # taxi yellow
+    zc = 1.88; cap = lathe(c + " cap", [(radius(zc) + .025, zc), (.35, 1.98), (.33, 2.08), (.27, 2.17), (.16, 2.24), (1e-4, 2.265)], tz, [navy], n=72)
+    d.hat = cap; d.part("cap", cap)
+    vis = slab(c + " cap visor", [(.27 * math.cos(a / 12 * math.pi), .22 + .36 * math.sin(a / 12 * math.pi)) for a in range(13)], -.011, .011, tz, navy, (0, 0, zc + .02), (-math.pi / 2 + .12, 0, 0), .004)
+    d.part("cap visor", vis)
+    ball(c + " cap button", .035, cap, lac("#1C2541", .5, .3), (0, 0, 2.27))
+    # the gold chain round the neck, lower at the front, with a gold disc
+    ch = empty(c + " chain", tz); d.part("chain", ch)
+    for k in range(30):
+        a = k / 30 * math.tau; z = 1.30 - .07 * (.5 + .5 * math.cos(a)); ball(c + " chain link", .03, ch, gold, pol(radius(z) + .024, a, z))
+    md = empty(c + " medallion", ch); md.location = (0, -.35, 1.22); d.swing["medallion"] = md        # .006 in front of the front link and the body
+    cyl(c + " medallion disc", .07, .018, md, gold, (0, 0, 0), 32).rotation_euler = (math.pi / 2, 0, 0)
     # landmark: a brownstone with a fire escape, two water towers, the Empire State spire behind
     L = d.land; d.place(L, *LAND[d.i])
     box(c + " brownstone", .46, .13, .85, L, brown, (0, 0, 0), .006)
@@ -568,16 +592,16 @@ def _newyork(d):
 def _seoul(d):
     c = d.city; tz = d.tz
     jade = lac("#3FB6A8", .35, .6); gold = mats.GOLD; red = felt("#D93A3A")
-    # the flower hairpin at the left of the head
-    z = 1.82; hp = empty(c + " hairpin", tz); hp.location = pol(radius(z) + .005, math.radians(-78), z); hp.rotation_euler = (0, 0, math.radians(-78))
-    ball(c + " pin heart", .015, hp, gold, (0, -.01, 0))
-    for k in range(5): ball(c + " pin petal", .02, hp, jade, (.028 * math.cos(k / 5 * math.tau), -.005, .028 * math.sin(k / 5 * math.tau)))
-    d.part("hairpin", hp)
-    # the norigae tassel at the right of the waist: it swings on a pivot at the knot
-    z = .78; tg = empty(c + " norigae", d.bot); tg.location = pol(radius(z) + .03, math.radians(58), z); tg.rotation_euler = (0, 0, math.radians(58))
-    ball(c + " norigae knot", .035, tg, jade)
-    sw = empty(c + " tassel", tg); d.swing["tassel"] = sw
-    cyl(c + " tassel silk", .028, .16, sw, red, (0, 0, -.19), 16, .006)
+    # a small headset: a band over the head, a pad at each ear, a boom with a microphone at the mouth
+    ink = lac("#F7F7F4", .35, .6); jade = lac("#1B1B26", .3, .6)
+    band = [(.40 * math.sin(a / 16 * math.pi - math.pi / 2), 0, 1.66 + .60 * math.cos(a / 16 * math.pi - math.pi / 2)) for a in range(17)]
+    hs = empty(c + " headset", tz); d.part("headset", hs)
+    wire(c + " headset band", band, .034, hs, ink)
+    for s_ in (-1, 1):
+        cyl(c + " ear pad", .12, .07, hs, ink, (s_ * (HEAD_R + .005), 0, 1.66), 24).rotation_euler = (0, s_ * math.pi / 2, 0)
+    boom = empty(c + " mic boom", hs); boom.location = (-(HEAD_R + .03), 0, 1.66); d.swing["mic"] = boom
+    wire(c + " mic arm", [(0, 0, 0), (.02, -.14, -.03), (.10, -.30, -.08), (.24, -.39, -.11)], .016, boom, ink)
+    ball(c + " mic", .05, boom, jade, (.26, -.40, -.11))
     # the light stick on the plinth
     P = d.prop; d.place(P, *PROP[d.i])
     ls = empty(c + " light stick", P); ls.location = (.12, -.03, .006); ls.rotation_euler = (0, math.radians(18), 0)
@@ -620,25 +644,14 @@ def _madrid(d):
     c = d.city; tz = d.tz
     red = lac("#D7263D", .45, .4); black = lac("#17141A", .4, .5); dotm = lac("#FFF8F0", .5, .3)
     d.flounces = []
-    for k, (z, R) in enumerate(((.08, .84), (.26, .86), (.44, .84))):
-        r0 = radius(z) ; fl = empty(c + " flounce", d.bot); fl.location = (0, 0, z)
-        torus(c + " flounce ruffle", (r0 + R) / 2, (R - r0) / 2, fl, red, n=96, waves=12, amp=.02, rz=.05)
-        torus(c + " flounce edge", R - .006, .014, fl, black, (0, 0, -.036), n=96, waves=12, amp=.02)
-        for j in range(16):
-            a = j / 16 * math.tau + k * .2; b = ball(c + " dot", .022, fl, dotm, pol(R - .012, a, .02 * math.sin(a * 12) + .012)); b.scale = (1, .3, 1)
-            b.rotation_euler = (0, 0, a)
-        d.flounces.append(fl)
     d.fan_open = 1.0
-    # the peineta and the veil at the back of the head, the carnation at the ear
-    z = 1.98; pe = empty(c + " peineta", tz); pe.location = pol(radius(z) - .04, math.pi, z); pe.rotation_euler = (math.radians(-12), 0, 0)
-    P = [(.13 * math.cos(a / 16 * math.pi), .22 * math.sin(a / 16 * math.pi)) for a in range(17)]
-    slab(c + " comb", P, -.0075, .0075, pe, lac("#3A2A22", .2, 1), (0, 0, 0))
-    vl = empty(c + " veil", tz); vl.location = pol(radius(1.95) + .02, math.pi, 1.95)
-    lace = lac("#17141A", .85, 0, alpha=.75)
-    veil = lathe(c + " veil cloth", [(.40 * math.sin(a / 12 * math.pi / 2) + 1e-4, -1.2 * (1 - math.cos(a / 12 * math.pi / 2)) * .5) for a in range(13)], vl, [lace], n=40, smooth=True)
-    veil.scale = (1, .25, 1)
-    z = 1.62; ca = ball(c + " carnation", .045, tz, lac("#D7263D", .9, 0), pol(radius(z) + .04, math.radians(-88), z))
-    d.part("carnation", ca)
+    # the montera of the matador: a black cap with a lobe at each side, and a red rose at the ear
+    zc = 1.88; mon = lathe(c + " montera", [(radius(zc) + .025, zc), (.36, 1.97), (.34, 2.08), (.25, 2.20), (1e-4, 2.26)], tz, [black], n=72)
+    d.hat = mon; d.part("montera", mon)
+    for s_ in (-1, 1):
+        lb = ball(c + " montera lobe", .19, mon, black, (s_ * .33, .02, 2.13)); lb.scale = (1.0, .8, .8)
+        ball(c + " montera pom", .05, mon, black, (s_ * .47, .02, 2.08))
+    d.part("rose", ball(c + " rose", .075, mon, lac("#E8203A", .9, 0), (0, -.36, 2.04)))
     # the fan on a small foot
     P_ = d.prop; d.place(P_, *PROP[d.i])
     fan = empty(c + " fan", P_); box(c + " fan foot", .12, .08, .04, fan, black, (0, 0, 0), .006)
@@ -678,19 +691,18 @@ def _madrid(d):
 def _vienna(d):
     c = d.city; tz = d.tz
     pw = lac("#F4F1EA", .9, 0); black = lac("#1C1A1F", .4, .5)
-    # the wig: a cap over the top of the head, above the brows, with two side rolls each side and a queue at the back
-    wig = lathe(c + " wig", [(.62 * math.sin(math.radians(62) * (1 - a / 16)) + 1e-4, 1.62 + .62 * math.cos(math.radians(62) * (1 - a / 16))) for a in range(17)], tz, [pw], n=72)
+    # the white powdered wig: a cap of hair over the head, two curls at each side, a queue with a black bow at the back
+    pw = lac("#E9EEF6", .9, 0); black = lac("#1C1A1F", .4, .5)
+    wig = lathe(c + " wig", [(.37 * math.sin(math.radians(75) * (1 - a / 16)) + 1e-4, 1.80 + .46 * math.cos(math.radians(75) * (1 - a / 16))) for a in range(17)], tz, [pw], n=72)
     d.hat = wig; d.part("wig", wig)
-    for k, (z, r) in enumerate(((1.92, .56), (2.02, .50))):
-        torus(c + " wig curl", r + .01, .035, tz, pw, (0, 0, z), n=72)
-    for s in (-1, 1):
+    for s_ in (-1, 1):
         for k in range(2):
-            z = 1.80 - k * .15; r = cyl(c + " side roll", .07, .12, tz, pw, pol(radius(z) + .05, math.radians(s * 100), z), 20); r.rotation_euler = (math.pi / 2, 0, math.radians(s * 100))
-    q = empty(c + " queue", tz); q.location = pol(radius(1.55) + .03, math.pi, 1.55)
-    cyl(c + " queue hair", .05, .30, q, pw, (0, 0, -.30), 16, .03)
-    for s in (-1, 1):
-        lp = torus(c + " bow loop", .05, .012, q, black, (s * .055, 0, 0), n=24); lp.rotation_euler = (math.pi / 2, 0, 0); lp.scale = (1.0, 1.0, .5)
-        slab(c + " bow tail", [(-.012, 0), (.012, 0), (.02 * s + .01, -.14), (.02 * s - .01, -.14)], -.003, .003, q, black, (s * .02, .02, 0), bev=0)
+            z = 1.86 - k * .17; r = cyl(c + " wig curl", .085, .20, tz, pw, pol(HEAD_R + .05, math.radians(s_ * 100), z), 20); r.rotation_euler = (math.pi / 2, 0, math.radians(s_ * 100))
+    q = empty(c + " queue", tz); q.location = pol(radius(1.50) + .02, math.pi, 1.50); d.part("queue", q)
+    cyl(c + " queue hair", .045, .26, q, pw, (0, 0, -.24), 16, .03)
+    for s_ in (-1, 1):
+        lp = torus(c + " bow loop", .075, .018, q, black, (s_ * .08, .02, 0), n=24); lp.rotation_euler = (math.pi / 2, 0, 0); lp.scale = (1.0, 1.0, .5)
+        slab(c + " bow tail", [(-.02, 0), (.02, 0), (.03 * s_ + .02, -.18), (.03 * s_ - .02, -.18)], -.003, .003, q, black, (s_ * .03, .045, 0), bev=0)
     # the baton on its small stand at the doll's right
     P = d.prop; d.place(P, *PROP[d.i])
     stand = lac("#3A2A22", .4, .6)
@@ -724,19 +736,18 @@ def _vienna(d):
 
 def _warsaw(d):
     c = d.city; tz = d.tz
-    wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.046); d.hat = wr; d.part("wreath", wr)
-    torus(c + " wreath ring", .50, .025, wr, lac("#2E8B57", .7, .1), n=72)
-    cols = ["#D9292F", "#F08A24", "#FFFDF8", "#7A3E9D"]
+    # the flower wreath on the head, with ribbons down the back
+    wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.02); d.hat = wr; d.part("wreath", wr)
+    torus(c + " wreath ring", radius(1.99) + .03, .025, wr, lac("#2E8B57", .7, .1), n=72)
+    cols = ["#D9292F", "#FFD23F", "#FFFDF8", "#7A3E9D"]
     for k in range(14):
-        a = k / 14 * math.tau; ball(c + " flower", .045, wr, lac(cols[k % 4], .6, .3), pol(.50, a, .03))
-    for k in range(10):
-        a = (k + .5) / 10 * math.tau; lf = ball(c + " leaf", .03, wr, lac("#2E8B57", .6, .2), pol(.575, a, .0)); lf.scale = (1.6, .6, .5); lf.rotation_euler = (0, 0, a + math.pi / 2)
+        a = k / 14 * math.tau; ball(c + " flower", .07, wr, lac(cols[k % 4], .6, .3), pol(radius(2.02) + .045, a, .035))
     d.ribbons = []
-    rc = ["#F08A24", "#2E8B57", "#7A3E9D", "#D9292F", "#F08A24", "#FFFDF8"]
-    for k in range(6):
-        a = math.pi + math.radians(-30 + k * 12); z = 1.94; r = radius(z - .25) + .03
-        h = empty(c + " ribbon", tz); h.location = pol(max(r, .52), a, z); h.rotation_euler = (0, 0, a)
-        box(c + " ribbon strip", .03, .004, .50, h, felt(rc[k]), (0, 0, -.50), 0).rotation_euler = (math.radians(-6), 0, 0); d.ribbons.append(h)
+    rc = ["#D9292F", "#FFD23F", "#2E8B57", "#7A3E9D", "#FFFDF8"]
+    for k in range(5):
+        a = math.pi + math.radians(-60 + k * 30); z = 1.98
+        h = empty(c + " ribbon", tz); h.location = pol(HEAD_R + .06, a, z); h.rotation_euler = (0, 0, a); d.ribbons.append(h)
+        box(c + " ribbon strip", .07, .004, .56, h, felt(rc[k]), (0, 0, -.56), 0)
     # the toy piano at the right front, with five white keys and four black keys, and the brass arm on its fallboard
     P = d.prop; d.place(P, *PROP[d.i])
     blk = lac("#141012", .2, 1)
@@ -772,23 +783,10 @@ def _warsaw(d):
 def _petersburg(d):
     c = d.city; tz = d.tz
     steel = mat(c + " steel", hexc("#AEB6C2"), 1, .3)
-    prof = [(.575 * (1 - u) ** .8 + 1e-4, 1.80 + .62 * u) for u in [k / 16 for k in range(17)]]
-    helm = lathe(c + " helm", [(.565, 1.80)] + prof, tz, [steel], n=72); d.hat = helm; d.part("helm", helm)
-    for k in range(4):
-        a = k / 4 * math.tau + math.pi / 4; wire(c + " helm seam", [(pol(.585 * (1 - u) ** .8 + .006, a, 1.80 + .62 * u)) for u in [j / 10 for j in range(10)]], .008, tz, mats.GOLD)
-    nb = box(c + " nasal bar", .05, .02, .20, tz, steel, (0, -radius(1.88) - .04, 1.80), .006); nb.rotation_euler = (math.radians(-6), 0, 0)
-    mail = lathe(c + " mail curtain", [(.62, 1.80), (.64, 1.55), (.66, 1.42)], tz, [lac("#8C939E", .5, 0, metal=1.0)], n=48)
-    d.part("mail curtain", mail)
-    # cut the curtain to the back quarter
-    me = mail.data
-    import bmesh
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < .35], context="FACES"); bm.to_mesh(me); bm.free()
-    # the tutu ring at the waist seam
-    tu = empty(c + " tutu", d.bot); tu.location = (0, 0, SEAM - .0262); d.swing["tutu"] = tu
-    tulle = lac("#FFFFFF", .85, 0, alpha=.7)
-    # the three tulle layers are one stepped lathe: layers that are separate objects and tilt with the swing would share planes (G10)
-    lathe(c + " tutu layer", [(.74, 0), (1.02, 0), (1.02, .008), (.99, .008), (.99, .016), (.96, .016), (.96, .024), (.78, .024), (.78, .016), (.76, .016), (.76, .008), (.74, .008)], tu, [tulle], n=72, smooth=False)
-    ring(c + " tutu edge", 1.03, .006, tu, mats.STEEL, (0, 0, .004), n=72)
+    # the knight's helm: a pointed steel cap over the head and a nasal bar
+    hz = 1.76; prof = [(.41 * (1 - u) ** .4 + 1e-4, hz + .52 * u) for u in [k / 16 for k in range(17)]]      # .03 clear of the head everywhere
+    helm = lathe(c + " helm", [(.395, hz - .02)] + prof, tz, [steel], n=72); d.hat = helm; d.part("helm", helm)
+    nb = box(c + " nasal bar", .055, .03, .22, tz, steel, (0, -.432, 1.60), .008); d.part("nasal bar", nb)      # in front of the face ball (it reaches y -.41)
     # landmark: the Church of the Savior on Spilled Blood, five onion domes, and a drawbridge leaf in front
     L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#9C3B2E", .7, .1); white = lac("#F7F7FA", .5, .3); teal = lac("#1E8C8C", .4, .5)
@@ -816,20 +814,15 @@ def _petersburg(d):
 
 def _moscow(d):
     c = d.city; tz = d.tz
-    fur = lac("#6E6A68", .95, 0)
-    cap = lathe(c + " ushanka", [(.61, 1.79)] + [(.60 * math.sin(a / 16 * math.pi / 2) + 1e-4, 1.80 + .60 * math.cos(a / 16 * math.pi / 2) * .75) for a in range(17)][::-1], tz, [fur], n=72)
-    d.hat = cap; d.part("ushanka", cap)
-    torus(c + " ushanka brim", .60, .045, tz, fur, (0, 0, 1.83), n=72, rz=.07)
-    # the two ear flaps, tied up: each lies on the side of the cap (its normal leans 52 degrees from the vertical there)
-    for s in (-1, 1):
-        th = math.radians(60); p = Vector((s * .60 * math.sin(th), 0, 1.80 + .45 * math.cos(th))); nrm = Vector((s * math.sin(th) / .36, 0, math.cos(th) / .2025)).normalized()
-        fe = empty(c + " ear flap", tz); fe.location = p + nrm * .024; fe.rotation_euler = (0, math.atan2(-nrm.z, nrm.x) if s > 0 else math.atan2(nrm.z, -nrm.x), 0)
-        box(c + " ear flap pad", .04, .22, .26, fe, fur, (0, 0, -.10), .018)
-    for s in (-1, 1): ball(c + " flap bow", .022, tz, lac("#1B1B26", .6, 0), (s * .03, 0, 2.252))
-    ff = box(c + " front flap", .30, .04, .14, tz, fur, (0, -.60, 1.80), .02); ff.rotation_euler = (math.radians(-12), 0, 0)
+    # the onion dome of a church on the head, gold, and a red star with a glow on the chest
+    gold = mats.GOLD; zd = 1.95
+    dome = lathe(c + " dome", smooth_prof([(radius(zd) + .02, zd), (.31, 2.05), (.33, 2.16), (.27, 2.30), (.14, 2.42), (.04, 2.52), (.02, 2.60), (1e-4, 2.64)], 4), tz, [gold], n=72)
+    d.hat = dome; d.part("dome", dome)
+    ball(c + " dome tip", .04, dome, gold, (0, 0, 2.66))
     ruby = lac("#E0182D", .1, 1, es=.25); d.lamp(ruby, .25); d.star = mats.dial(ruby, "Emission Strength")
-    st = slab(c + " star", star_pts(.07), -.01, .01, ff, ruby, (0, -.02 - LIFT - .016, .075), bev=.002)
-    slab(c + " star edge", star_pts(.078), -.006, .006, ff, mats.GOLD, (0, -.02 - LIFT - .006, .075), bev=.001)
+    zs = 1.30; st = empty(c + " star", tz); st.location = (0, -.312, zs)       # the body is .305 at the star's foot (z 1.19): it stands in front; d.part("star", st)
+    slab(c + " star face", star_pts(.105), -.012, .0, st, ruby, (0, -.010, 0), bev=.002)
+    slab(c + " star edge", star_pts(.115), -.006, .004, st, gold, (0, 0, 0), bev=.001)
     # landmark: the Spasskaya Tower with its clock, the green tent spire, the red star; two wall pieces and two striped domes
     L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#A32A22", .7, .1); white = lac("#FFF9F0", .5, .2)
@@ -873,18 +866,15 @@ def _i_miami(d, t, w):
 def _i_newyork(d, t, w):
     k = math.floor(t / 3); ph = t - 3 * k; yaws = [0, 5, -5, 3, -4]
     y0, y1 = yaws[k % 5], yaws[(k + 1) % 5]; d.add(yaw=math.radians(lerp(y0, y1, sm(seg(ph, 2.4, 3.0)))) * w)
-    p = d.swing["pigeon"]; x = t % 4; p.rotation_euler = (0, 0, math.radians(25) * w * math.sin(math.pi * seg(x, 0, .8)))
+    d.swing["medallion"].rotation_euler = (0, math.radians(12) * w * math.sin(t * 1.3), 0)        # it turns in its own plane: nothing comes near
 
 
 def _i_seoul(d, t, w):
     b = t * 2; x = b % 2; d.add(z=.015 * w * math.sin(math.pi * cl(x)) if x < 1 else 0)
-    d.swing["tassel"].rotation_euler = (math.radians(20) * w * math.sin(t * math.pi * 2 * .5), 0, 0)
 
 
 def _i_madrid(d, t, w):
     d.add(pitch=math.radians(-3) * w)
-    x = t % 2.5
-    for k, f in enumerate(d.flounces): f.rotation_euler = (0, 0, math.radians(6) * w * math.sin(math.pi * seg(x, k * .15, k * .15 + .6)))
 
 
 def _i_vienna(d, t, w):
@@ -901,7 +891,6 @@ def _i_warsaw(d, t, w):
 
 def _i_petersburg(d, t, w):
     x = t % 4; u = math.sin(math.pi * seg(x, 1.0, 3.0)); d.add(yaw=math.radians(90) * w * sm(u))
-    d.swing["tutu"].rotation_euler = (math.radians(1.5) * w * math.exp(-max(0, x - 3) * 3) * math.sin(max(0, x - 3) * 14), 0, 0)
 
 
 def _i_moscow(d, t, w):
@@ -914,7 +903,6 @@ IDLE = [_i_miami, _i_newyork, _i_seoul, _i_madrid, _i_vienna, _i_warsaw, _i_pete
 
 def _g_miami(d, t, t0):
     u = seg(t, t0, t0 + .5); d.add(yaw=math.radians(10) * math.sin(u * 3 * math.tau), z=0)
-    d.swing["ring"].location.z = .92 + .02 * math.sin(u * 3 * math.tau)
 
 
 def _g_newyork(d, t, t0): d.tilt(t, t0, 6, 0, .12, .12)
