@@ -14,7 +14,7 @@ K=${WORKERS:-2}     # a third one gains nothing: the GPU is the limit
 [[ " $* " == *" --preset prelim "* && " $* " != *" --step "* ]] && set -- "$@" --step 2
 cd "$H" || exit 1; J=$(python3 - "$([ -f hud.py ] && echo hud.py:h)" $SCENES <<'PY'
 import sys, story
-CH = 1200       # a start of Blender costs about 2 s, so a job is long; it stays a multiple of the step
+CH = 4800       # a start of Blender costs about 2 s, so a job is long; it stays a multiple of the step
 for s in story.SCENES:
     if sys.argv[2:] and s.id not in sys.argv[2:]: continue
     for p in ["film.py:f", sys.argv[1]]:
