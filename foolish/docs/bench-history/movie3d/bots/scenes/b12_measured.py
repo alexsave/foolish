@@ -25,7 +25,7 @@ WIRE_LO, WIRE_HI = .40, 1.62    # the wire ends over the panel foot
 BEAD_R = .05
 ROW_Z = (.27, .10)              # the plaque rows: even wires (2, 4, 6, 8) on the upper row, odd wires on the lower row
 # the dolls (scale 1: a doll of 2.20 on a plinth of radius 1.40; St. Petersburg at 0.7, further back, so that the two plinths stay apart)
-MOSCOW, MOSCOW_YAW = (-2.40, .90), 14.0
+MOSCOW, MOSCOW_YAW, MOSCOW_S = (-2.40, .90), 14.0, .78      # drawn smaller than the sheet (1.0): the 17.0 s camera (distance 5.0) cuts a full-size doll
 PETER, PETER_YAW, PETER_S = (-4.75, 1.50), 20.0, .70
 CLOCKS = ((-4.15, -.85), (-2.75, -.85))    # St. Petersburg's clock, Moscow's clock
 # the shelf of the dropped variants
@@ -129,8 +129,8 @@ def build(k):
     from kit import fusion, mats, road, state, timeline  # noqa: F401
     cd = importlib.import_module("kit.citydolls")
     S.mk = kit.s.marks
-    S.fusion = kit.actor("fusion", (*MOSCOW, 0), centre=(0, 0, 1.05))       # the camera target "fusion": Moscow's chest
-    S.moscow = cd.make(7, parent=S.fusion.e); S.peter = cd.make(6, scale=PETER_S)
+    S.fusion = kit.actor("fusion", (*MOSCOW, 0), centre=(0, 0, 1.0))       # the camera target "fusion": Moscow's chest
+    S.moscow = cd.make(7, scale=MOSCOW_S, parent=S.fusion.e); S.peter = cd.make(6, scale=PETER_S)
     S.board = _board(kit, cd, mats, S)
     S.shelf = _shelf(kit, cd, mats, S)
     S.clocks = [timeline.Clock2(10.0, ms, at, key=f"b12 clock {j}") for j, (ms, at) in enumerate(zip((facts_v("BF70.octogen"), facts_v("BF70.fusion")), CLOCKS))]
