@@ -885,7 +885,7 @@ s.text("TITLE", 0.6, 3.0, s.title)
 s.cap(0.6, "The Oracle plays no seat. It studies one moment of a finished game.")
 s.plate(0.4, "replay_table", "a replay")
 s.plate(1.8, "tape", "paused")
-s.cap(5.2, "Each move gets a number: its expected place. Lower is better.")
+s.cap(5.0, "Each move gets a number: its expected place. Lower is better.")
 s.cap(8.9, "It samples worlds until each number is steady.")
 s.num(1, 9.0, 12.0, "{BF232.worlds}", "worlds for each move", roll=0.6)
 for _i, (_f, _c) in enumerate(s.tables["rows"]):
