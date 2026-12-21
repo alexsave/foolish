@@ -25,6 +25,8 @@ CPS = 17                # characters a second in the reading rule
 MIN_READ = 2.5          # the shortest caption, seconds
 LINE = 60               # characters in a caption line
 DIP = 0.4               # a dip to black, inside the scene at each side
+TITLE_HOLD = 2.6        # a TITLE that shares its scene with a TAG shows this long, then the TAG (G4: a city name is wider than the TAG zone)
+TAG_GAP = 0.2           # from the end of that TITLE to the start of the TAG
 
 Key = namedtuple("Key", "t az el dist target focal")
 Text = namedtuple("Text", "zone t0 t1 text label roll colour src")
@@ -255,7 +257,20 @@ class Scene:
     def lead(self, i, t0, t1):
         self.leads.append(Lead(i, t0, t1))
 
+    def title_then_tag(self):
+        """The one rule for TITLE and TAG: they share the top left corner, so they never show at the same time.
+        A TITLE that meets a TAG shows for TITLE_HOLD s; each TAG that starts before its end + TAG_GAP starts there (s.era moves with it)."""
+        for i, x in enumerate(self.texts):
+            if x.zone != "TITLE" or not any(c.t0 < x.t1 and x.t0 < c.t1 for c in self.zone("TAG")):
+                continue
+            end = round(min(x.t1, x.t0 + TITLE_HOLD), 3); self.texts[i] = x._replace(t1=end); start = round(end + TAG_GAP, 3)
+            for j, c in enumerate(self.texts):
+                if c.zone == "TAG" and c.t0 < start:
+                    k = [(a, b) for a, b, _ in self.era].index((c.t0, c.t1))
+                    self.texts[j] = c._replace(t0=start); self.era[k] = (start, *self.era[k][1:])
+
     def done(self):
+        self.title_then_tag()
         starts = sorted(self._caps)
         for i, (t0, t1, src) in enumerate(starts):
             end = t1 or max((b for a, b in self.rows.values() if a <= t0 < b), default=self.len)
@@ -562,10 +577,9 @@ s.marks = {"dolls_leave": 0.6, "notebook_opens": 3.6, "cards_fly": 4.0, "card_ga
            "level1": 7.5, "level2": 9.0, "level3": 10.5, "level4": 12.0, "gold_path": 14.0, "card_plays": 15.4, "tree_folds": 16.0,
            "handover": 20.6}
 s.decor = ["double_clock counter"]       # the digit wheels are a picture of work; the caption and NUM2 give the real budget
-# The TITLE shows first and the long TAG "St. Petersburg" after it: the two cross on screen (G4).
-s.tag(3.4, 21.6, 6)
+s.tag(0.6, 21.6, 6)
 s.text("DATE", 1.0, 15.0, "{BF41}", colour="cream")
-s.text("TITLE", 0.6, 3.2, s.title)
+s.text("TITLE", 0.6, 21.6, s.title)
 s.plate(1.0, "deck_stand", "empty deck")
 s.cap(0.6, "Two players left, and the deck is empty.")
 s.cap(3.6, "Now each unseen card is in the other hand.")
@@ -1117,7 +1131,10 @@ s.key(2.6, KT("switch_board"))
 s.key(4.0, KT("switch_board"))
 s.key(4.4, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
 s.key(7.5, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
-verdict(s, 8.0)
+s.key(8.0, KV)
+s.key(8.5, KV)
+s.key(9.1, KW)
+s.key(s.len, KW)
 s.tables.update(seats=4, tiles=facts.F["BF212.variants"].value, waves=4)
 s.marks = {"waves": 0.4, "wave_gap": 0.6, "fly": 2.8, "snap": 3.2, "snap_gap": 0.05, "attack": 4.2, "marker": 4.4, "switch": 4.6,
            "dial": 5.0, "play": 5.6, "crown": 6.4, "redial": 6.6, "ruler": 7.6, "slide": 8.4}
@@ -1628,6 +1645,10 @@ def check():
                 if d is not c and d.zone == c.zone and c.t0 <= d.t0 < c.t1:
                     r["zones"].append(f"{x.id}: two texts in {c.zone} at {d.t0}")
         tags = x.zone("TAG")
+        for c in tags:
+            for d in x.zone("TITLE"):
+                if c.t0 < d.t1 and d.t0 < c.t1:
+                    r["zones"].append(f"{x.id}: TAG {c.t0} to {c.t1} and TITLE {d.t0} to {d.t1} show at the same time (G4)")
         if [(c.t0, c.t1) for c in tags] != [(a, b) for a, b, _ in x.era]:
             r["zones"].append(f"{x.id}: the TAG texts and s.era do not match")
 
