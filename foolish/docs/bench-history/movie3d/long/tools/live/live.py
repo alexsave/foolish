@@ -8,7 +8,7 @@ while True:
     o=subprocess.run(["find",*R,"(","-name","handoff","-o","-name","pick","-o","-name","tex","-o","-name","live","-o","-name","hud","-o","-name","h",")","-prune","-o","-type","f","(","-name","[0-9]*.png","-o","-name","[0-9]*.jpg",")","-size","+40k","-mmin","-3","-print"],capture_output=True,text=True).stdout
     new=[]
     for f in o.splitlines():
-        m=re.search(r"([SI]\d\d)/(\d{5})\.(png|jpg)$",f)
+        m=re.search(r"([A-Z]\d\d)/(\d{5})\.(png|jpg)$",f)
         if m and ".part" not in f:
             try: new.append((os.path.getmtime(f),f,m.group(1),int(m.group(2))))
             except OSError: pass
