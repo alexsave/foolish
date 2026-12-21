@@ -514,6 +514,52 @@ def pending():
     return [f.id for f in F.values() if f.value is None]
 
 
+# ---- the trips: one bead each (copied from long/facts.py for the k=3 scenes B15 and B16; the kit reads TRIPS[k]) ------------------------------------------------------------------------------
+# Red: the answer waits for the trip. Amber: it does not (a push may leave before the answer, but the
+# mover does not wait for it). Counted for a one-card attack with 2 humans, no bots, no conflict and a
+# warm worker. M5 to M7 count a load, because a worker's cache of the game may be cold.
+
+_BOT_M3 = ("bot loop: take the lease", "bot loop: load", "bot loop: commit with no change")
+TRIPS = [
+    ((), ()),
+    (("GoTrue: the token", "insert the lock row", "read the lock row", "load the game", "save games", "save game_decks",
+      "save player_hands", "delete the lock row", "broadcast to seat A", "broadcast to seat B", "broadcast to the spectators"),
+     ("bot loop: insert the bot lock", "bot loop: read the bot lock", "bot loop: insert the game lock", "bot loop: read the game lock",
+      "bot loop: load", "bot loop: save games", "bot loop: save game_decks", "bot loop: save player_hands",
+      "bot loop: delete the game lock", "bot loop: delete the bot lock")),
+    (("GoTrue: the token", "insert the lock row", "read the lock row", "load the game", "save games", "save game_decks",
+      "save player_hands", "write game_logs", "delete the lock row"),
+     ("broadcast to seat A", "broadcast to seat B", "broadcast to the spectators")),
+    (("load the game", "commit_game", "write game_logs"),
+     ("broadcast to seat A", "broadcast to seat B", "broadcast to the spectators") + _BOT_M3
+     + ("bot loop: write game_logs", "bot loop: release the lease")),
+    (("load the game", "commit_game", "write game_logs"),
+     ("one POST, three broadcasts",) + _BOT_M3 + ("bot loop: release the lease",)),
+    (("load the game", "commit_game"),
+     ("one POST, three broadcasts",) + _BOT_M3 + ("bot loop: release the lease",)),
+    (("load the game", "commit_table"), ("one POST, three broadcasts",)),
+    (("load the game", "commit_table"), ("one POST, three broadcasts",)),
+    (("Query: the seats", "TransactWriteItems", "Query: the listeners of view A", "Query: the listeners of view B",
+      "Query: the listeners of cast A", "POST to phone A", "Query: the listeners of cast B", "POST to phone B",
+      "Query: the spectators"), ()),
+    (("UpdateItem",), ("publish view A", "publish cast A", "publish view B", "publish cast B", "publish to the spectators")),
+    ((), ()), ((), ()), ((), ()), ((), ()),
+]
+TRIP_SOURCES = [
+    "F50",
+    "956918be2:supabase/functions/_shared/utils.ts 37-39, 80-84, 98, 243-301, 371-373, 416-425, 526-549; auth.ts 23; bot_actions.ts 128",
+    "30a38591b:supabase/functions/_shared/utils.ts 153, 269-330; attack/index.ts 18",
+    "8ca788b16:supabase/functions/_shared/utils.ts 83, 243-289, 443, 601; bot_actions.ts 93-111, 197-200",
+    "53955c78e:supabase/functions/_shared/utils.ts 100-107, 221-296; bot_actions.ts (the loaded logs are lazy, so the loop writes none)",
+    "9270d6361:supabase/functions/_shared/packed_action.ts 49-63, 99, 159; action/index.ts 30-31",
+    "2a2ec5974:server/impls/supabase/functions/_shared/adapter/table_io.ts 157-184, 343-386, 413",
+    "6dca797e6:foolish/server/impls/supabase/functions/_shared/adapter/table_io.ts",
+    "bea9d1976:c_base/src/store_dynamo.c 655-671; json_surface.c 1289-1309; app/fanout.c 31-62; realtime/rt_apigw.c 218-239",
+    "63d24ea39:c_base/src/json_surface.c 1781-1787; main_lambda.c 166, 173; realtime/rt_iot.c 29-76",
+    "cef6bcb3b:c_base/providers/local/src/realtime/rt_local.c 483", "F85", "F85", "F85",
+]
+
+
 if __name__ == "__main__":
     for f in F.values():
         print(f"{f.id:16} {f.status}  {f.text[:40]:40} {f.source}")
