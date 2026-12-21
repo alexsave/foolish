@@ -66,6 +66,7 @@ if not _has_row(): ROW = _row()
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
 VIENNA, VIENNA_YAW = (-3.00, 0.80), 20
 NOTEBOOK = (-1.60, -0.30, 0.75)
+GHOST, WARSAW_IN = (-4.20, 1.20), (2.40, 1.00)        # the handover ends where B05 starts: Vienna's ghost place, Warsaw on its way in
 TABLE = (0.20, -1.50); TABLE_R = .75
 RAIL = Vector((1.85, 0.90, 0.90)); RAIL_TILT = math.radians(30); PITCH = .50
 WS = 1.2                                         # the toy worlds at 120%, so that a marble reads at the camera of 16 s
@@ -101,10 +102,21 @@ T_ATTACK, T_TAKE = 9.0, 9.8          # the 9 of hearts goes to the middle, then 
 T_TURN, T_STAMP = 10.4, 11.0
 T_DEAL = [12.0, 12.3, 12.6, 12.9, 15.0, 15.25, 15.5, 15.75]
 T_PASS = (16.2, 18.9, 21.6)          # the start of the pass of each stand
-STEPW = .25                          # one world after the other in a pass
+STEPW = .24                          # one world after the other in a pass
 RUN = .9                             # one play-out
 T_PLAY, T_RULER = 24.0, 24.4
 T_OUT = 28.0                         # the stage clears for the handover
+
+
+def _times(mk):
+    """The beat times from the marks of story.py (the row wins over the defaults above)."""
+    global T_LOSE, T_BOW, T_PIN, T_ATTACK, T_TAKE, T_TURN, T_STAMP, T_DEAL, T_PASS, T_PLAY, T_RULER, T_OUT
+    if not mk: return
+    a = mk["seat3_takes"]; T_LOSE = (a, a + .8); T_BOW = a + 1.4
+    T_PIN = tuple(mk["pins"] + i * mk["pin_gap"] for i in range(3))
+    T_TAKE = mk["seat2_takes"]; T_ATTACK = T_TAKE - .8; T_TURN = T_TAKE; T_STAMP = mk["stamp"]
+    T_DEAL = [mk["four_deals"] + .3 * i for i in range(4)] + [mk["all_deal"] + .25 * i for i in range(4)]
+    T_PASS = (mk["pass1"], mk["pass2"], mk["pass3"]); T_PLAY = mk["card_glides"]; T_RULER = mk["sliders"]; T_OUT = mk["handover"]
 
 
 class Stage:
@@ -130,14 +142,15 @@ def _hands(r, w):
 
 def build(k):
     global kit, S
-    kit = k; S = Stage(); m = kit.mats
+    kit = k; S = Stage(); m = kit.mats; _times(getattr(kit.s, "marks", None))
     import bpy
     from kit import fusion, gametable, notebook, worlds
     S.G, S.W = gametable, worlds
 
     # ---- Vienna and the game table with three small plain dolls
     S.vienna = gametable.city(4, "vienna")
-    S.table = gametable.Table("game table", TABLE, TABLE_R, NBSEATS)
+    S.warsaw = gametable.city(5, "warsaw")
+    S.table = gametable.Table("game_table", TABLE, TABLE_R, NBSEATS)
     S.plain = {s: gametable.Plain(f"plain {s}", PAINT[s]) for s in (1, 2, 3)}
     S.fans = {}
     for s in (1, 2, 3):                                     # a fan of card backs in front of each plain doll
@@ -160,7 +173,7 @@ def build(k):
     S.spot.rotation_euler = (Vector(NOTEBOOK) - S.spot.location).to_track_quat("-Z", "Y").to_euler()
 
     # ---- the world rail: a tilted brass-edged board on two posts, 8 toy worlds on it
-    rl = S.rail = kit.actor("world rail", RAIL)
+    rl = S.rail = kit.actor("world_rail", RAIL)
     for x in (-1.85, 1.85):
         kit.lathe(f"rail post {x}", [(.05, 0), (.05, .02), (.025, .05), (.02, RAIL.z - .06), (.03, RAIL.z - .02), (1e-4, RAIL.z - .02)], rl.e, [m.BRASS], (x, 0, -RAIL.z), n=16)
     S.board = kit.empty("rail tilt", rl.e); S.board.rotation_euler = (RAIL_TILT, 0, 0)
@@ -169,29 +182,32 @@ def build(k):
     S.worlds = []
     for w in range(8):
         wd = worlds.World(NBSEATS, f"world {w + 1}", _hands(kit.rng(f"B04.world.{w + 1}"), w), parent=S.board)
-        if w in GREY: wd.grey(True)
-        S.worlds.append(wd)
+        if w in GREY:
+            wd.grey(True)
+            kit.ring(f"world {w + 1} grey halo", .20, .010, wd.e, m.GREY, (0, 0, .012))      # a grey ring on the board round its foot
+        S.worlds.append(kit.name(f"world {w + 1}", wd))
     S.frame = kit.empty("rail frame", S.board)               # the brass frame of a pass: it slides from world 1 to world 8
     for sx in (-1, 1):
         kit.box(f"frame side {sx}", .02, .50, .02, S.frame, m.GOLD, (sx * .25, 0, 0), .004)
         kit.box(f"frame bar {sx}", .52, .02, .02, S.frame, m.GOLD, (0, sx * .25, 0), .004)
     S.glint = kit.ball("rail glint", .03, S.frame, m.mat("glint", (1, .8, .4), 0, .2, emit=(1, .75, .3), es=12), (0, 0, .2))
     S.marbles = worlds.Marbles("b04 marbles", 24, r=.03)
+    # The plates of "world 4" and "world_rail" are signs of this scene: small, under the rail, and only while they are needed.
+    kit.own_plates("world 4", "world_rail")
+    S.signs = [(p.t, p.obj, kit.label(p.text, .14)) for p in kit.s.plates if p.obj in ("world 4", "world_rail")]
 
     # ---- the three stands on a shelf, the mini track
     sh = S.shelf = kit.actor("stand shelf", (1.50, -0.55, 0))
     kit.box("shelf top", 1.60, .22, .03, sh.e, m.WOOD, (0, 0, SHELF_Z - .03), .01)
     for x in (-.70, .70): kit.box(f"shelf leg {x}", .04, .14, SHELF_Z - .032, sh.e, m.WOOD, (x, 0, 0), .008)
     S.stands = [kit.name(f"stand {i + 1}", worlds.Stand(i + 1, [CANDS[i]])) for i in range(3)]
-    S.track = fusion.Track("quiet", 3, (0, 0, TRACK.z / TRACK_S), {"better": "better"})
+    S.track = kit.name("track", fusion.Track("quiet", 3, (0, 0, TRACK.z / TRACK_S), {"better": "better"}))
 
     # ---- the place ruler with Vienna's bead, and Seoul's grey bead
     S.ruler = kit.name("ruler", worlds.Ruler(6, "ruler", "Vienna"))
     S.seoul = kit.ball("seoul bead", .035, S.ruler.e, m.mat("seoul bead", m.hexc("#8A8F99"), .3, .3, .5), (-.075, 0, S.ruler.z(F["BF24"].value)))
     S.seoul_tag = kit.text("Seoul", .05, S.ruler.e, m.LABEL, (-.20, -.02, S.ruler.z(F["BF24"].value)), depth=.003)
 
-    # ---- signs
-    S.signs = {w: kit.label(w, .15) for w in ("world 4: the rule is off", "the same 8 worlds")}
 
 
 def _pile(seat, j):
@@ -202,11 +218,6 @@ def _pile(seat, j):
 
 
 def _world_at(w): return Vector((-1.75 + PITCH * w, 0, 0))     # in the frame of the tilted board
-
-
-def _sign(name, p, on):
-    if on: kit.face(S.signs[name], Vector(p))
-    else: kit.vis(S.signs[name], False)
 
 
 def _middle(c, p, rz, on, layer=0):
@@ -224,8 +235,10 @@ def pose(t):
     # Vienna: a slow breath; a bow at T_BOW; at the end it waddles 1.6 to the left.
     breath = 1 + .015 * (.5 - .5 * math.cos(t / 4 * math.tau))
     bow = math.radians(12) * kit.bump(seg(t, T_BOW, T_BOW + .8))
-    x = VIENNA[0] - 1.6 * sm(seg(t, T_OUT + .2, LEN - .6))
-    S.vienna.set((x, VIENNA[1], .02 * abs(math.sin(t * math.pi * 3)) * (T_OUT < t < LEN - .6)), math.radians(VIENNA_YAW), 1.0, breath, True)
+    # STAND-IN handover (citydolls.handover(4) replaces it): Vienna goes to the ghost place of B05; Warsaw comes in from the right.
+    w = sm(seg(t, T_OUT + .2, LEN - .4)); waddle = .02 * abs(math.sin(t * math.pi * 3)) * (0 < w < 1)
+    S.vienna.set((lerp(VIENNA[0], GHOST[0], w), lerp(VIENNA[1], GHOST[1], w), waddle), math.radians(VIENNA_YAW), 1.0, breath, True)
+    S.warsaw.set((lerp(4.2, WARSAW_IN[0], w), WARSAW_IN[1], waddle), 0.0, 1.0, 1.0, w > 0)
     S.vienna.e.rotation_euler.x = bow
 
     # The game table and its dolls.
@@ -313,12 +326,17 @@ def pose(t):
     S.ruler.put(RULER + sink, 0.0, max(r, 1e-3), on and r > 1e-3)
     S.ruler.set(F["BF31"].value, seg(t, T_RULER + .8, T_RULER + 1.6), frm=F["BF24.equal"].value, digits=3)
 
+    # The signs: "world 4: ..." over world 4 until the rail sign comes; "the same 8 worlds" under the rail until the card glides.
+    ends = sorted(t0 for t0, _, _ in S.signs) + [T_PLAY]
+    for t0, name, o in S.signs:
+        t1 = min(x for x in ends if x > t0)
+        at = chain(S.board) @ (_world_at(3) + Vector((0, .05, .42))) if name == "world 4" else RAIL + Vector((0, -.40, -.12))
+        if t0 <= t < t1 and on: kit.face(o, at)
+        else: kit.vis(o, False)
+
     # The notebook spot is warm from the start; it goes with the stage.
     S.spot.data.energy = 60 * (1 - out)
 
-    w4 = chain(S.board) @ (_world_at(3) + Vector((0, -.05, .45)))
-    _sign("world 4: the rule is off", w4, T_DEAL[3] + .5 <= t < 16.0)
-    _sign("the same 8 worlds", RAIL + Vector((0, -.45, -.30)), T_PASS[1] - .3 <= t < T_PLAY)
 
 
 def fusion_len():
