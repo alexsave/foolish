@@ -102,7 +102,7 @@ class Crate(Actor):
 
     def mouth(self, i=0, n=1):
         """A point inside the crate where sheet i of n comes to rest, in the frame of the crate's parent: a low pile."""
-        a = i * 2.39996; r = .18 * math.sqrt((i + .5) / max(n, 1))
+        a = i * 2.39996; r = .10 * math.sqrt((i + .5) / max(n, 1))       # a sheet (half diagonal 0.18) stays inside the slats (0.425 x 0.275)
         p = Vector((r * math.cos(a) * 1.3, r * math.sin(a) * .8, .05 + .004 * i))
         p.rotate(self.rot)
         return self.loc + p
@@ -124,21 +124,26 @@ class Papers:
 
     def show(self, on=True): state.vis(self.e, on)
 
+    DROP = .9           # the height over its end where a sheet stops its arc and falls straight down, flat
+    ARC = .8            # the share of u for the arc; the rest is the straight drop
+
     def sheet(self, i, start, end, pop, u, face=(math.pi / 2, 0, 0)):
         """Sheet i: pop (0 to 1) is its growth at the start place, where it stands as the paper twin of a part, facing the camera;
-        u (0 to 1) is its fall from start to end (rig points), on an arc with a side drift and a flutter; at u = 1 it lies flat at end."""
+        u (0 to 1) is its fall: an arc with a side drift and a flutter from start to a point DROP over end (rig points),
+        then a straight drop, flat, into the end place (so it never cuts a wall of the crate). At u = 1 it lies flat at end."""
         s = self.sheets[i]; q = self.par[i]
         if pop <= 1e-3: state.vis(s, False); return
-        state.vis(s, True); a, b = Vector(start), Vector(end)
-        k = sm(u); p = a.lerp(b, k)
-        side = Vector((-(b - a).y, (b - a).x, 0)); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
-        p += side * q["side"] * bump(u) + Vector((0, 0, q["up"] * bump(u)))
-        w = math.sin(q["phase"] + u * q["flut"] * math.tau) * (1 - u)
-        p += side * q["amp"] * w
-        s.location = p
-        r0 = Vector(face); r1 = Vector((0, 0, q["spin"] * 2))
-        r = r0.lerp(r1, smer(u)) + Vector((q["tilt"] * w, .5 * q["tilt"] * w, q["spin"] * k * math.tau * .25 * (1 - k)))
-        s.rotation_euler = tuple(r)
+        state.vis(s, True); a, b = Vector(start), Vector(end); over = b + Vector((0, 0, self.DROP))
+        r1 = Vector((0, 0, q["spin"] * 2))
+        if u < self.ARC:
+            v = u / self.ARC; k = sm(v); p = a.lerp(over, k)
+            side = Vector((-(over - a).y, (over - a).x, 0)); side = side.normalized() if side.length > 1e-6 else Vector((1, 0, 0))
+            w = math.sin(q["phase"] + v * q["flut"] * math.tau) * (1 - v)
+            p += side * (q["side"] * bump(v) + q["amp"] * w) + Vector((0, 0, q["up"] * bump(v)))
+            r = Vector(face).lerp(r1, smer(v)) + Vector((q["tilt"] * w, .5 * q["tilt"] * w, q["spin"] * k * math.tau * .25 * (1 - k)))
+        else:
+            v = (u - self.ARC) / (1 - self.ARC); p = over.lerp(b, v * v); r = r1
+        s.location = p; s.rotation_euler = tuple(r)
         g = sm(pop); s.scale = (g, g, g)
 
 

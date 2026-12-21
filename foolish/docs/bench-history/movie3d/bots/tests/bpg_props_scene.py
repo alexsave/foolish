@@ -49,7 +49,7 @@ def pose(t):
         model.attend(1, .6); model.ff_wave(1, .3, 0)
         kit.look(0, 14, 2.2, (-.6, .2, .95), 36)
     if i == 3:
-        for j in range(24): model.put_token(j, (j + 4) / 30, frm=(-2.4, -1.25, -.65))
+        for j in range(24): model.put_token(j)
         kit.look(-12, 22, 5.6, (-.8, -.2, .6), 36)
     if i == 4:
         gone = model.vanish(.55); crate.put(); crate.lid(1); papers.show()

@@ -16,7 +16,7 @@ from . import cards, dolls, state
 from .actor import Actor
 from .ease import bump, cl, lerp, seg, sm
 from .mats import BRASS, CREAM, GOLD, INK, WOOD, glass, hexc, mat
-from .mesh import ball, box, empty, link, obj, ring, text
+from .mesh import ball, box, empty, lathe, link, obj, ring, text
 from .world import RIG
 
 D = bpy.data
@@ -124,6 +124,67 @@ class Group:
     def at(self, p): return Vector(p) - self.c
 
 
+FLOOR_Z = -.70                  # the floor in the model frame (the bench top is at 0)
+FLAT = .009                     # a flat tile's root over the surface under it: the tile is 6 mm thick, so 3 mm stay free
+LIFT = .05                      # a tile goes up this much before it glides over the other tiles on the table
+LANE_Y = -.12                   # the lane on the floor in front of the bench, in the model frame
+
+
+class Way:
+    """The way of one tile from its spot on the game table to its slot on the rail, as a list of points and tilts in the model frame.
+    spot: the felt under the tile's root. edge, out: a point inside the table rim and one outside it, at the glide height.
+    The way: up LIFT, glide to the edge (over the tiles that still lie there), out past the rim, straight down to the floor,
+    to the start of the lane, along the lane to the slot's x, stand up and go up the bench front, then lean onto the rail.
+    All tiles share the part from the edge to the lane, so tiles that leave the edge GAP s apart at one speed never meet."""
+    def __init__(self, i, spot, edge, out, lane_x0):
+        spot, edge, out = Vector(spot), Vector(edge), Vector(out)
+        p0 = spot + Vector((0, 0, FLAT)); h = p0.z + LIFT; fl = FLOOR_Z + FLAT; x = x_of(i)
+        dst = Vector((x, RAIL_Y, RAIL_Z))
+        self.pts = [p0, Vector((p0.x, p0.y, h)), Vector((edge.x, edge.y, h)), Vector((out.x, out.y, h)), Vector((out.x, out.y, fl)),
+                    Vector((lane_x0, LANE_Y, fl)), Vector((x, LANE_Y, fl)), Vector((x, LANE_Y, RAIL_Z + .02)), dst]
+        self.len = [(b - a).length for a, b in zip(self.pts, self.pts[1:])]
+        self.cum = [0.0]
+        for n in self.len: self.cum.append(self.cum[-1] + n)
+        self.L = self.cum[-1]; self.edge_d = self.cum[2]
+
+    def at(self, d):
+        """(point, tilt about x) at the distance d. The tile lies flat to the lane's end, stands up in the first 0.12 of the climb, and leans to TILT at the rail."""
+        k = 0
+        while k < len(self.len) - 1 and d > self.cum[k + 1]: k += 1
+        f = cl((d - self.cum[k]) / max(self.len[k], 1e-9)); p = self.pts[k].lerp(self.pts[k + 1], f)
+        if k < 6: rx = 0.0
+        elif k == 6: rx = math.pi / 2 * sm(cl((d - self.cum[6]) / .12))
+        else: rx = lerp(math.pi / 2, TILT, sm(f))
+        return p, rx
+
+
+class GameTable(Actor):
+    """The round game table of two seats: a turned leg, a wooden top, green felt and a brass rim, with two seat marks.
+    top_z is the felt top; a thing that lies on the felt sits FLAT over it (the tiles) or 3 mm over it."""
+    def __init__(self, key="card_table", loc=(0, 0, 0), r=.60, z=.55):
+        from .mats import FELT
+        super().__init__(key, loc, centre=(0, 0, z), port=(0, 0, z + .01), lsize=.12, plate_at=(0, -r - .15, z + .25))
+        e = self.e; self.r, self.z = r, z; self.top_z = z + .006
+        lathe("gt leg", [(.16, 0), (.18, .03), (.07, .08), (.05, .30), (.09, .45), (.10, z - .04), (1e-4, z - .04)], e, [WOOD], n=32)
+        lathe("gt top", [(1e-4, z - .04), (r + .03, z - .04), (r + .03, z), (1e-4, z)], e, [WOOD], n=64)
+        lathe("gt felt", [(1e-4, z + .001), (r, z + .001), (r, z + .006), (1e-4, z + .006)], e, [FELT], n=64)
+        ring("gt rim", r + .02, .012, e, BRASS, (0, 0, z + .004))
+        for k, a in enumerate((0, math.pi)):          # seat 1 at the front, seat 2 at the back
+            ball(f"gt seat{k}", .025, e, GOLD if k == 0 else CREAM, (math.sin(a) * (r - .03), -math.cos(a) * (r - .03), z + .006 + .022))
+
+
+def painted(name, image, alpha=1.0):
+    """The paint of a plain doll from BP-A's textures (mats.bots_img), or None when the file is not there. alpha under 1 makes a ghost."""
+    from .mats import bots_img
+    i = bots_img(image)
+    if i is None: return None
+    m = mat(name, (1, 1, 1), 0, .45, .3); nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    c = nt.nodes.new("ShaderNodeTexImage"); c.image = i; c.extension = "REPEAT"; nt.links.new(c.outputs[0], b.inputs["Base Color"])
+    if alpha < 1:
+        m.surface_render_method = "BLENDED"; b.inputs["Alpha"].default_value = alpha
+    return m
+
+
 class Model(Actor):
     """The transformer cabinet. tokens: N entries, each a card ("9H"), a word for a cream marker tile ("HAND"), or "CLS" for the gold tile.
     answer: the card whose fan slot lights. counter: the words of the brass plate on the right wall. weights: pattern(...)."""
@@ -189,7 +250,7 @@ class Model(Actor):
                 box("tile", TILE[0], TILE[1], .006, r, CREAM, (0, TILE[1] / 2, -.006), .002)
                 text(tok, min(.034, .078 / (.48 * len(tok))), r, ink_word, (0, TILE[1] / 2, .0035), rot=(0, 0, 0), depth=.001)
             self.tiles.append(r); self.slot_of.append(self.slot(i))
-            self.put_token(i, 1.0)
+            self.put_token(i)
 
     def slot(self, i):
         """The place of tile i on the rail, in the model frame."""
@@ -199,23 +260,13 @@ class Model(Actor):
         """The top edge of tile i on the rail, in the model frame: where the layer 1 threads end."""
         return self.slot(i) + Vector((0, math.cos(TILT), math.sin(TILT))) * TILE[1] * .92
 
-    def put_token(self, i, u, frm=None):
-        """Tile i on its way from frm (a point in the model frame, on the game table) to the rail. u runs 0 to 1:
-        it lies flat and slides to the floor in front of the bench, slides along the floor, climbs the bench front and stands up on the rail.
-        Without frm the tile is on the rail (u is ignored)."""
-        g = self.groups[4]; r = self.tiles[i]; dst = self.slot(i)
-        if frm is None or u >= 1:
-            r.location = g.at(dst); r.rotation_euler = (TILT, 0, 0); state.vis(r, True); return
-        state.vis(r, u > 0)
-        if u <= 0: return
-        frm = Vector(frm); fl = -.70 + .003                       # the floor in the model frame
-        pts = [frm, Vector((frm.x, frm.y, fl)), Vector((dst.x, -.12, fl)), Vector((dst.x, -.12, RAIL_Z)), dst]
-        seglen = [(b - a).length for a, b in zip(pts, pts[1:])]; total = sum(seglen); d = sm(u) * total
-        k = 0
-        while k < len(seglen) - 1 and d > seglen[k]: d -= seglen[k]; k += 1
-        p = pts[k].lerp(pts[k + 1], d / max(seglen[k], 1e-9))
-        rot = 0.0 if k < 2 else TILT * (1 if k == 3 else sm(d / max(seglen[k], 1e-9)))
-        r.location = g.at(p); r.rotation_euler = (rot, 0, 0)
+    def put_token(self, i, way=None, d=None):
+        """Tile i on its way (a Way) at the distance d along it. Without a way, or past its end, the tile leans on its slot of the rail."""
+        g = self.groups[4]; r = self.tiles[i]
+        if way is None or d is None or d >= way.L:
+            r.location = g.at(self.slot(i)); r.rotation_euler = (TILT, 0, 0); state.vis(r, True); return
+        p, rx = way.at(max(d, 0.0))
+        r.location = g.at(p); r.rotation_euler = (rx, 0, 0); state.vis(r, True)
 
     def _threads(self, weights, l1, l2):
         """Layer 1 threads go from the layer 1 beads down to the tile tops; layer 2 threads go from the layer 2 beads down to the layer 1 beads.
@@ -355,9 +406,32 @@ class Reader(Actor):
         a, b = on_head(-.05, 1.88, .07), on_head(.05, 1.88, .07)
         obj("reader bridge", tube_mesh("reader bridge", [a, b + Vector((0, 0, 0))], .01), self.top, [BRASS])
 
-    def tilt(self, x):
+    def lean(self, x):
         """A tilt toward the card rack, 8 degrees at x = 1."""
         self.body.rotation_euler = (math.radians(8) * x, 0, 0)
+
+
+class Teacher(Reader):
+    """The teacher (espresso): a plain doll 1.20 high with a coffee cup painted on it, cream and brown, a ghost at alpha 0.45.
+    It has no glasses. light(x) brings its own warm spot light up (0 to 1)."""
+    def __init__(self, key="teacher", loc=(0, 0, 0), yaw=0.0, alpha=.45):
+        m = painted("teacher paint", "plain_teacher.png", alpha) or mat("teacher paint", hexc("#F3E2BD"), 0, .45)
+        if m.surface_render_method != "BLENDED":
+            m.surface_render_method = "BLENDED"; m.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = alpha
+        Actor.__init__(self, key, loc, rot=(0, 0, yaw), centre=(0, 0, .6), port=(0, -.45, .55), lsize=.12, plate_at=(0, -.5, 1.4))
+        self.body = empty("teacher body", self.e); self.body.scale = (self.S, self.S, self.S)
+        self.halves = []
+        for nm, me in (("teacher bot", dolls.BOT), ("teacher top", dolls.TOP)):
+            c = me.copy(); c.materials.clear(); c.materials.append(m); c.materials.append(m)
+            o = obj(nm, c, self.body); o.visible_shadow = False; self.halves.append(o)
+        self.bot, self.top = self.halves
+        self.alpha = m.node_tree.nodes["Principled BSDF"].inputs["Alpha"]; self.a0 = alpha
+        l = D.lights.new("teacher light", "SPOT"); l.color = (1, .85, .66); l.energy = 0; l.spot_size = math.radians(40); l.shadow_soft_size = .3
+        self.lamp = link(D.objects.new("teacher light", l), self.e); self.lamp.location = (0, -.9, 2.4); self.lamp.rotation_euler = (math.radians(-22), 0, 0)
+
+    def light(self, x):
+        """The teacher's light and its paint come up together: x 0 to 1."""
+        self.lamp.data.energy = 120 * cl(x); self.alpha.default_value = self.a0 * cl(x)
 
 
 class Gauge(Actor):
