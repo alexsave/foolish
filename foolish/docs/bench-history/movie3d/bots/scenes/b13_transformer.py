@@ -82,7 +82,7 @@ def build(k):
     T_SLACK, T_WAVE, T_LID = mk["slack"], mk["paper"], mk["lid"]
     T_STAMP = 24.9                                                                 # with the caption "the code is deleted"
     global T_ROLL, T_GROW
-    T_ROLL = T_WAVE + 1.5                   # the bench has gone (T_WAVE + 1.25)
+    T_ROLL = T_WAVE + 1.9                   # the bench has gone (T_WAVE + 1.75)
     T_GROW = T_LID - .3                     # the last sheet is down (26.0) and the reader is over the crate
     S.T = T
     S.cd = _kit_module("citydolls")
@@ -118,11 +118,11 @@ def build(k):
     A = lambda key, p, at=(0, 0, 0), size=.07: kit.actor(key, MODEL + Vector(p), plate_at=at, lsize=size)
     S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.15), A("token_sign", (0, -.18, -.26), size=.15),
                  A("layer1", (-1.70, .10, .74), size=.15), A("layer2", (-1.70, .10, 1.29), size=.15),
-                 A("head1", (1.70, .10, 1.40), size=.15), A("head2", (1.70, .10, 1.12), size=.15), A("feed_forward", (1.70, .10, .84), size=.15),
+                 A("head1", (1.95, .10, 1.46), size=.12), A("head2", (1.95, .10, 1.15), size=.12), A("feed_forward", (1.95, .10, .84), size=.12),
                  A("shape_plate", (0, -.03, 1.71), size=.10)]
     for h, key in enumerate(("head1", "head2")):           # a short bar in the colour of the head's threads, at the left of its plate
         e = next(x for x in S.anchors if x.key == key).e
-        kit.box(f"{key} colour", .09, .014, .014, e, S.model.heads[h], (-.36, 0, -.007), .004)
+        kit.box(f"{key} colour", .09, .014, .014, e, S.model.heads[h], (-.30, 0, -.007), .004)
     k_ = S.model.answer_k; a = -T.FAN_A + 2 * T.FAN_A * k_ / (T.SLOTS - 1)
     slot = T.FAN_C + Vector((math.sin(a), 0, math.cos(a))) * T.FAN_R
     S.anchors.append(A("answer_slot", (slot.x - .30, slot.y - .1, slot.z + .24), size=.15))
@@ -140,9 +140,9 @@ def build(k):
     # the reader's walk: from its spot to the lane, along the lane, then the hop into the crate
     T_WALK = T_WAVE + .45; S.walk = [READER, LANE[0], LANE[1]]
     lens = [(S.walk[k + 1] - S.walk[k]).length for k in range(2)]
-    S.walk_t = (T_WALK, T_LID - 1.1)                           # about 2 m/s: it waddles while the sheets fall
+    S.walk_t = (T_WALK, T_LID - 1.0)                           # about 2 m/s: it waddles while the sheets fall
     S.walk_len = lens
-    S.hop = (S.walk_t[1], S.walk_t[1] + 1.0)                   # a long hop (2.4 m); the lid starts at the mark "lid"
+    S.hop = (S.walk_t[1], S.walk_t[1] + .95)                   # a long hop (2.4 m); the lid starts at the mark "lid"
     if CAM[-1][0] < 27: CAM.extend([(27.4, *_next_key()), (kit.s.len, *_next_key())])
 
     # the paper: 40 sheets for the model, 4 for the bench, 4 for the rack and the mat, 2 for the gauge
@@ -152,11 +152,11 @@ def build(k):
     spots += [(6, READER + Vector((dx, -.45, z))) for dx, z in ((-.25, .35), (.25, .35), (.55, .15), (.85, .15))]
     spots += [(7, GAUGE + Vector((x, -.05, .1))) for x in (-.3, .3)]
     S.spots = spots
-    S.part_t = [T_WAVE + k * .24 for k in range(5)] + [T_WAVE + 1.25, T_WAVE + .15, T_WAVE + .30]      # the rack and the gauge go first: the reader walks through their places
+    S.part_t = [T_WAVE + k * .36 for k in range(5)] + [T_WAVE + 1.75, T_WAVE + .15, T_WAVE + .30]      # the rack and the gauge go first: the reader walks through their places
     falls = []
     for n, (part, p) in enumerate(spots):
-        t0 = S.part_t[part] + .05 + (n % 7) * .05
-        dur = 2.6                                   # one length for all, so a later sheet stays over an earlier one on the drop; many in the air at 25.0 s; all down (26.0) before the reader drops into the crate (26.2)
+        t0 = S.part_t[part] + .05 + (n % 7) * .06
+        dur = 2.3                                   # one length for all, so a later sheet stays over an earlier one on the drop; many in the air at 25.0 s; all down (26.26) before the reader drops into the crate (26.27)
         falls.append((t0 + dur, n, t0, dur))
     S.falls = {}
     for rank, (land, n, t0, dur) in enumerate(sorted(falls)): S.falls[n] = (t0, dur, rank)     # the pile goes up in the order of landing
@@ -218,7 +218,7 @@ def pose(t):
     kit.stage(t, show=False, past=False, **kit.world.air_kw(kit.s.air, t))      # the air of the row, as the trial scenes set it
 
     # ---- the paper wave: shares gone of the model parts (top first), then the bench, the reader, the gauge
-    gone = M.vanish(seg(t, T_WAVE, T_WAVE + 1.2))
+    gone = M.vanish(seg(t, T_WAVE, T_WAVE + 1.8))
     extra = [sm(seg(t, S.part_t[p] - .3, S.part_t[p])) for p in (5, 6, 7)]
     gone_all = list(gone) + extra
     M.put(); M.lamps_on(1.0 - gone[0])

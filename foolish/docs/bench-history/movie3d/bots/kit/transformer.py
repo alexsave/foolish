@@ -268,7 +268,7 @@ class Model(Actor):
         box("tf back", 2.50, .02, 1.74, g.e, self.dark, g.at((0, .59, .03)), .004)
         box("tf rail", 2.50, .04, .02, g.e, BRASS, g.at((0, RAIL_Y, .035)), .006)       # on the base (top .033), 2 mm over it
         box("tf roof", 2.64, .64, .05, top.e, self.wood, top.at((0, .30, 1.75)), .012)
-        box("tf roof edge", 2.66, .02, .03, top.e, BRASS, top.at((0, -.015, 1.76)), .005)
+        box("tf roof edge", 2.66, .02, .03, top.e, BRASS, top.at((0, -.032, 1.76)), .005)      # 2 mm in front of the roof front (y -0.02)
         self.lamps = []
         for x in (-.65, .65):
             l = D.lights.new("tf lamp", "POINT"); l.color = (1, .85, .66); l.energy = 6; l.shadow_soft_size = .12; l.use_shadow = False
@@ -368,9 +368,10 @@ class Model(Actor):
         self.shape = p
 
     def _roof_holes(self, g):
-        # the answer thread goes through the roof: a brass ring 2 mm over the roof top and under the roof bottom marks the hole
+        # the answer thread goes through the roof: a brass ring 5 mm over the roof top and under the roof bottom marks the hole
+        #
         d = self.answer_to - self.answer_from
-        for z in (1.80 + .007, 1.75 - .007):       # the ring centres: 2 mm plus the tube radius off the roof
+        for z in (1.80 + .010, 1.75 - .010):       # the ring centres: 5 mm plus the tube radius off the roof
             q = self.answer_from + d * ((z - self.answer_from.z) / d.z)
             ring("roof hole", .040, .005, g.e, BRASS, g.at((q.x, q.y, z)), (0, 0, 0), n=24)        # inner radius 0.035: clear of the oblique thread
 
@@ -411,13 +412,15 @@ class Model(Actor):
     def lamps_on(self, x):
         for o in self.lamps: o.data.energy = 6 * x
 
+    GONE_S = .5          # a part goes from half its size to nothing in one frame: its 2 mm gaps never fall under 1 mm
+
     def vanish(self, u, each=.3):
         """The paper wave: the parts shrink one after the other from the top to the bottom. u runs 0 to 1 over the whole wave.
         Returns the share 0 to 1 that each part has gone, top first, so that the paper twins of a part come up as it goes."""
         n = len(self.groups); out = []
         for k, g in enumerate(self.groups):
             a = k / n * (1 - each); x = sm(seg(u, a, a + each)); out.append(x)
-            state.grow(g.e, 1 - x)
+            state.grow(g.e, 1 - x if 1 - x >= self.GONE_S else 0)      # under GONE_S the 2 mm gaps of a part would be under G10's 1 mm
         return out
 
     def paper_spots(self, n=40):
