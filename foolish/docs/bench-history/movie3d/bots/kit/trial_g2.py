@@ -358,7 +358,7 @@ class Mirror(Actor):
         super().__init__(key, loc, centre=(0, 0, .3), lsize=.08, plate_at=(0, -.2, .55))
         e = self.e; mm = shelf._mats()["mirror"]
         lathe("mirror foot", [(1e-4, 0), (.07, 0), (.07, .012), (.012, .03), (1e-4, .03)], e, [BRASS], n=24, smooth=False)
-        box("mirror post", .015, .015, .26, e, BRASS, (0, 0, .03), .004)
+        box("mirror post", .009, .009, .26, e, BRASS, (0, 0, .03), .004)
         self.m = empty("mirror head", e); self.m.location = (0, 0, .32)
         r = lathe("mirror back", [(1e-4, -.008), (.08, -.008), (.085, 0), (.08, .006), (1e-4, .006)], self.m, [BRASS], n=32); r.rotation_euler = (math.pi / 2, 0, 0)
         g = lathe("mirror glass", [(1e-4, 0), (.072, 0)], self.m, [mm], n=32, smooth=False); g.rotation_euler = (math.pi / 2, 0, 0); g.location = (0, -.007, 0)
@@ -374,7 +374,7 @@ class GlassDeck(Actor):
         self.gm = glass("deck glass", (.80, .90, 1), .25)
         self.top = []
         for i in range(8):
-            o = box(f"deck card {i}", .09, .126, .004, e, back, (0, 0, i * .0045), .0005)
+            o = box(f"deck card {i}", .09, .126, .004, e, back, (0, 0, i * .0065), .0005)
             if i >= 5: self.top.append(o)
         self.solid = back
 
@@ -441,7 +441,8 @@ class Cross(Actor):
         super().__init__(key, loc, centre=(0, 0, 0), lsize=.05)
         red = mat("cross red", RED, 0, .4, .5, emit=(1, .1, .05), es=.8)
         for sgn in (-1, 1):
-            b = box("cross bar", .16, .03, .03, self.e, red, (0, 0, 0), .004); b.rotation_euler = (0, sgn * math.radians(45), 0)
+            w = .03 if sgn < 0 else .024         # the two bars differ in depth, so their faces never share a plane
+            b = box("cross bar", .16, w, w, self.e, red, (0, 0, 0), .004); b.rotation_euler = (0, sgn * math.radians(45), 0)
 
     def grow(self, x): self.put(self.loc, s=max(outb(x), 1e-3), show=x > 1e-3)
 
@@ -454,9 +455,15 @@ class Ruler55(Actor):
         V, F = [], []
         for i in range(55):
             x = -.29 + i * .58 / 54; L = .02 if i % 5 == 0 else .012; b = len(V)
-            V += [(x - .001, -.024, .0045), (x + .001, -.024, .0045), (x + .001, -.024 + L, .0045), (x - .001, -.024 + L, .0045)]; F.append((b, b + 1, b + 2, b + 3))
+            V += [(x - .001, -.024, .0075), (x + .001, -.024, .0075), (x + .001, -.024 + L, .0075), (x - .001, -.024 + L, .0075)]; F.append((b, b + 1, b + 2, b + 3))
         me = D.meshes.new("ruler marks"); me.from_pydata(V, [], F); obj("ruler marks", me, self.e, [INK])
         self.g = box("ruler glint", .02, .052, .006, self.e, mat("glint", (1, 1, 1), 0, .2, emit=(1, 1, .9), es=6), (0, 0, 0), 0); state.vis(self.g, False)
+
+    LIFT = .003         # the bar stands this far over the floor or the shelf under it (G10)
+
+    def put(self, loc=None, rot=None, s=1.0, show=True):
+        p = Vector(self.loc if loc is None else loc) + Vector((0, 0, self.LIFT))
+        return super().put(p, rot, s, show)
 
     def glint(self, u):
         state.vis(self.g, 0 < u < 1); self.g.location = (-.29 + .58 * u, 0, -.0005)
