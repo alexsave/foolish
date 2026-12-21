@@ -114,7 +114,7 @@ def build(k):
     threads = []
     for i in range(6):
         e = kit.actor(f"thread {i}", (0, 0, 0)); lathe("thr", [(.006, 0), (.006, 1.0)], e.e, [R._mat("ribbon")], n=8, smooth=False); threads.append(e)
-    acc.S, acc.CARD_S = 1.25, 1.5; acc.lsize, acc.plate_at, acc.tilt = .21, (0, -.40, .03), .4
+    acc.S, acc.CARD_S = 1.25, 1.5; acc.lsize, acc.plate_at, acc.tilt = .23, (0, -.40, .03), .4
     rd1 = _NoPlate("rack drawer 1", (0, 0, 0), parent=acc.card)          # the card itself shows the four lines, big; a plate would repeat them small
     state.name("moscow", acc.dolls[3].unit)
     plain = kit.figure("request", 0)

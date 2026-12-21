@@ -296,7 +296,7 @@ class Accounts(Actor):
         box(key + " card body", cw, .004, ch, c, _mat("card"), (0, 0, 0), .002)
         box(key + " card edge", cw + .02, .002, ch + .02, c, GOLD, (0, .003 + LIFT, -.01), .001)
         for j, s in enumerate(lines):
-            _words(s, .074, c, INK, (-cw / 2 + .03, -.002 - LIFT, ch - .09 - j * .085), depth=.001, align="LEFT")
+            _words(s, .078, c, INK, (-cw / 2 + .03, -.002 - LIFT, ch - .09 - j * .085), depth=.001, align="LEFT")
         # the scroll: two posts, a rail, a fixed end and a roll that moves to +x; the paper and the code lines show behind the roll
         sc = self.scroll_e = state.hidden(empty(key + " scroll", b)); sz0, sz1, sy = .66, .96, RD / 2 + .015
         for sx in (-1, 1): box(f"{key} post", .025, .025, sz1 + .04, sc, BRASS, (sx * (RW / 2 - .03), sy, 0), .004)
