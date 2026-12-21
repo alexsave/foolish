@@ -19,7 +19,7 @@ import math
 import bpy
 from mathutils import Euler, Vector
 
-from . import dolls, gametable, mats, state, turn
+from . import gametable, mats, state, turn
 from .actor import Actor, in_rig
 from .ease import cl, sm
 from .mats import BRASS, CREAM, GOLD, INK, hexc, mat
@@ -145,8 +145,8 @@ class Frost:
         self.m = mat("frost", (.92, .95, 1), 0, .9); self.m.surface_render_method = "BLENDED"
         self.a = mats.dial(self.m, "Alpha"); self.parts = []
         S = Vector((1.012, 1.012, 1.006))
-        for part, me in ((doll.bot, dolls.BOT), (doll.top, dolls.TOP)):
-            c = me.copy(); c.materials.clear(); c.materials.append(self.m)
+        for part in (doll.bot, doll.top):
+            me = part.data; c = me.copy()                                         # the mesh of the doll itself: the skin follows the pawn shape; c.materials.clear(); c.materials.append(self.m)
             o = obj("frost " + part.name, c, part); o.scale = S; self.parts.append(o)
             z = [v.co.z for v in me.vertices]; lo, mid = min(z), (min(z) + max(z)) / 2
             o.location = (0, 0, mid * (1 - S.z))                                  # the skin grows about the middle of the part: no face of it is a face of the doll

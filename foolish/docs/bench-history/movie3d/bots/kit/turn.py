@@ -35,7 +35,7 @@ class Shell:
     H = .80
     DARK = .35
 
-    def __init__(self, i, keep=("hairpin", "wig", "wreath", "hat", "peineta", "hood", "crown")):
+    def __init__(self, i, keep=("hairpin", "wig", "wreath", "hat", "peineta", "hood", "crown", "cap", "headset", "montera", "dome", "helm", "sunglasses", "chain", "star", "rose", "queue", "nasal")):
         self.i = i
         self.doll = citydolls.make(i, scale=self.H / 2.2, parent=RIG)
         self.rack = self.doll.rack

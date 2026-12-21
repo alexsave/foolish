@@ -43,7 +43,7 @@ SHEETS = {i: set() for i in range(8)}        # the part names under CityDoll.e, 
 # Where the landmark and the prop stand on the plinth: radius, angle (degrees, 0 front, + to the doll's right, screen left is -), yaw (degrees).
 # Found by a search over the footprints: each clears the doll and its add-ons, the rack, and the plinth edge (tests/citydolls_scene.py CD_CHECK=1 checks it).
 LAND = [(1.14, -112, 25), (1.08, -110, -10), (1.04, -130, 40), (1.10, -114, 40), (.92, -128, 40), (1.06, -112, 0), (1.20, -116, 40), (1.02, -114, 40)]
-PROP = [(1.06, 70, 0), (1.10, 70, 0), (1.12, 70, 0), (1.12, 72, 40), (1.26, 70, 0), (1.10, 72, -10), (1.22, 72, -15), (1.10, 70, 0)]
+PROP = [(1.06, 70, 0), (1.10, 70, 0), (1.12, 70, 0), (1.12, 72, 40), (1.26, 70, 0), (1.10, 72, -10), (1.10, 72, -15), (1.10, 70, 0)]
 
 # The card style of each doll (sheet "Card style"): arc height, flight time, turns about the normal, half turns about the long axis, kind.
 STYLE = [(.45, .55, 1, 0, "flick"), (.18, .35, 0, 0, "slap"), (.30, .50, 0, 0, "beat"), (.40, .60, 0, 1, "flourish"),
