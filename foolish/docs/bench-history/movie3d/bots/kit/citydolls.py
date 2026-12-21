@@ -456,7 +456,7 @@ def _miami(d):
     straw = lac("#E8C98A", .8, .1); aqua = lac("#19D3C5", .5, .3); pink = lac("#FF5FA2", .35, .6)
     hat = lathe(c + " hat", [(.445, 1.985), (.70, 1.978), (.78, 1.985), (.79, 2.0), (.78, 2.012), (.70, 2.018), (.505, 2.02), (.502, 2.17), (.47, 2.215), (.3, 2.235), (1e-4, 2.238)], tz, [straw], n=72)
     d.hat = hat; d.part("hat", hat)
-    d.part("hat band", lathe(c + " hat band", [(.520, 2.02 + LIFT + .012), (.521, 2.085)], tz, [aqua], n=72, smooth=False))
+    d.part("hat band", lathe(c + " hat band", [(.520, 2.02 + LIFT + .015), (.521, 2.085)], tz, [aqua], n=72, smooth=False))
     g = empty(c + " sunglasses", tz); g.location = (0, -.60, 2.02 + .02); g.rotation_euler = (math.radians(-28), 0, 0)
     dark = lac("#1B1B26", .1, 1)
     for s in (-1, 1): cyl(c + " lens", .11, .015, g, dark, (s * .125, 0, 0), 32)
@@ -724,7 +724,7 @@ def _vienna(d):
 
 def _warsaw(d):
     c = d.city; tz = d.tz
-    wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.03); d.hat = wr; d.part("wreath", wr)
+    wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.046); d.hat = wr; d.part("wreath", wr)
     torus(c + " wreath ring", .50, .025, wr, lac("#2E8B57", .7, .1), n=72)
     cols = ["#D9292F", "#F08A24", "#FFFDF8", "#7A3E9D"]
     for k in range(14):
@@ -784,7 +784,7 @@ def _petersburg(d):
     import bmesh
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < .35], context="FACES"); bm.to_mesh(me); bm.free()
     # the tutu ring at the waist seam
-    tu = empty(c + " tutu", d.bot); tu.location = (0, 0, SEAM - .026); d.swing["tutu"] = tu
+    tu = empty(c + " tutu", d.bot); tu.location = (0, 0, SEAM - .0262); d.swing["tutu"] = tu
     tulle = lac("#FFFFFF", .85, 0, alpha=.7)
     # the three tulle layers are one stepped lathe: layers that are separate objects and tilt with the swing would share planes (G10)
     lathe(c + " tutu layer", [(.74, 0), (1.02, 0), (1.02, .008), (.99, .008), (.99, .016), (.96, .016), (.96, .024), (.78, .024), (.78, .016), (.76, .016), (.76, .008), (.74, .008)], tu, [tulle], n=72, smooth=False)
