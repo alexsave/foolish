@@ -5,7 +5,7 @@ import math
 from mathutils import Vector
 from kit import shelf
 from kit.ease import bump, lerp, outb, seg, sm
-from kit.trial_g2 import KH, KV, KW, Run, fx, has_row, make_row
+from kit.trial_g2 import KH, KV, KW, Run, Scroll, fx, has_row, make_row
 
 ID = "B14n"; LEN = 8.0
 
@@ -26,7 +26,7 @@ def build(k):
     kit = k
     R = Run(kit, ID, seats=4, word="", date="", doll=False, research="parked", ruler_label=""); S = R.S
     top = S.table.top_z + .003
-    knobs = shelf.Knobs(key="belief_knobs", loc=(0, -.25, top)); scroll = __import__("kit.trial_g2", fromlist=["Scroll"]).Scroll("astrolite", (-.30, .22, top), lines=("rule 1", "rule 2", "rule 3")); box_ = shelf.Matchbox("tiny durak bots", key="matchbox", loc=(.30, .22, top))
+    knobs = shelf.Knobs(key="belief_knobs", loc=(0, -.25, top)); scroll = Scroll("astrolite", (-.30, .22, top), lines=("rule 1", "rule 2", "rule 3")); box_ = shelf.Matchbox("tiny durak bots", key="matchbox", loc=(.30, .22, top))
     S.board.e.scale = (1, 1, 1)
 
 
