@@ -135,11 +135,11 @@ class Rail:
     def __init__(self, stops, months, key="rail", spot=True):
         self.e = state.name(key, empty("tl_rail", RIG))
         box("tl_bar", 2 * RAIL_X, .07, RAIL_Z + .025 - LIFT, self.e, BRASS, (0, RAIL_Y, LIFT), .012)
-        box("tl_groove", 2 * RAIL_X - .04, .026, .006, self.e, INK, (0, RAIL_Y, RAIL_Z + .022), 0)
+        box("tl_groove", 2 * RAIL_X - .04, .026, .006, self.e, INK, (0, RAIL_Y, RAIL_Z + .025 + LIFT), 0)          # on the bar top, never in it
         for s in (-1, 1): lathe(f"tl_end{s}", [(.045, 0), (.045, .09), (.03, .11), (1e-4, .11)], self.e, [BRASS], (s * RAIL_X, RAIL_Y, LIFT), n=24, smooth=False)
         c = D.curves.new("tl_run", "CURVE"); c.dimensions = "3D"; c.bevel_depth = .011; c.use_fill_caps = True; c.bevel_factor_mapping_end = "SPLINE"
         sp = c.splines.new("POLY"); sp.points.add(26)
-        for j in range(27): sp.points[j].co = (lerp(-RAIL_X + .02, RAIL_X - .02, j / 26), RAIL_Y, RAIL_Z + .03, 1)
+        for j in range(27): sp.points[j].co = (lerp(-RAIL_X + .02, RAIL_X - .02, j / 26), RAIL_Y, RAIL_Z + .025 + LIFT + .006 + LIFT + .011, 1)    # the run lies on the groove
         c.materials.append(_mat("run")); self.run = _quiet(obj("tl_run", c, self.e))
         self.posts = [post(i, d, h, self.e) for i, (d, h) in enumerate(stops)]
         self.at = [(stop_x(i) + RAIL_X) / (2 * RAIL_X) for i in range(len(stops))]     # the share of the run where each post stands
@@ -186,9 +186,9 @@ class Block:
         if key: state.name(key, self.e)
         self.body = empty(self.e.name + "_body", self.e)
         if look == "book":
-            box(self.e.name + "_pages", sx - .02, sy - .03, sz - .054, self.body, _mat("pages"), (.01, 0, .027), .008)
+            box(self.e.name + "_pages", sx - .02, sy - .03, sz - .066, self.body, _mat("pages"), (.01, 0, .033), .008)       # 8 mm clear of each cover: mode "z" can scale the gap by 1/8
             for k, zz in enumerate((0, sz - .025)): box(f"{self.e.name}_cover{k}", sx, sy, .025, self.body, LEATHER, (0, 0, zz), .006)
-            box(self.e.name + "_spine", .03, sy - .004, sz - .052, self.body, LEATHER, (-sx / 2 + .015, 0, .026), .008)
+            box(self.e.name + "_spine", .03, sy - .004, sz - .066, self.body, LEATHER, (-sx / 2 + .015, 0, .033), .008)
         else:
             box(self.e.name + "_wood", sx, sy, sz, self.body, _mat("wood"), (0, 0, 0), min(.025, sz * .08))
         if isinstance(look, tuple) and look[0] == "drawers":

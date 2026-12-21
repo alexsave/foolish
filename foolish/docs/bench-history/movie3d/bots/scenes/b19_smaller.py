@@ -151,7 +151,6 @@ class _Doll:
         c = m.mat(key + " paint", m.hexc(hexcol), 0, .3, .8)
         kit.lathe(key + " shell", [(r * h, z * h) for r, z in PROF], self.body, [c], n=48)
         f = kit.ball(key + " face", .16 * h, self.body, m.mat(key + " skin", m.hexc(face), 0, .45, .3), (0, -.19 * h, .76 * h)); f.scale = (1, .45, 1.05)
-        kit.ring(key + " belt", .315 * h, .012 * h, self.body, m.GOLD, (0, 0, .42 * h))
 
     def put(self, xy, yaw, bob=0.0, bow=0.0, show=True):
         """yaw 0 looks at -y (the camera). bow: a nod forward in degrees."""
