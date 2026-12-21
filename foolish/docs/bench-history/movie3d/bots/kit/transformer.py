@@ -452,8 +452,13 @@ class Reader(Actor):
     It has no card rack of its own: the scene puts the rack of citydolls (M10) in front of it."""
     S = .5
 
-    def __init__(self, key="reader", loc=(0, 0, 0), yaw=0.0, paint=None, glasses=True):
+    def __init__(self, key="reader", loc=(0, 0, 0), yaw=0.0, paint=None, glasses=True, pawn=False):
+        """pawn=True: the small plain pawn of the city dolls (citydolls.pawn_halves) at 1.20 high, with the cream face ball and the gold belt.
+        Then .chest is a frame on the belly that takes the lathe units of the chest marks (y -.70 to -.744, z .76 to 1.30),
+        and .on_head maps lathe head points onto the pawn head and face. .face is the face ball (b14looks may remove it)."""
         super().__init__(key, loc, rot=(0, 0, yaw), centre=(0, 0, .6), port=(0, -.45, .55), lsize=.12, plate_at=(0, -.5, 1.4))
+        self.pawn, self.face = pawn, None
+        if pawn: return self._pawn(paint)
         self.body = empty("reader body", self.e); self.body.scale = (self.S, self.S, self.S)
         m = paint or mat("reader wood", LIGHT_WOOD, 0, .6, .25)
         self.halves = []
@@ -461,6 +466,7 @@ class Reader(Actor):
             c = me.copy(); c.materials.clear(); c.materials.append(m); c.materials.append(m)
             self.halves.append(obj(nm, c, self.body))
         self.bot, self.top = self.halves
+        self.chest = self.bot
         hz, hr = 1.83, .615                         # the head, in lathe units (the lathe is 2.4 high)
         def on_head(x, z, out=0.0):
             y = -math.sqrt(max(hr * hr - x * x - (z - hz) ** 2 * .3, .01)) - out
@@ -479,6 +485,37 @@ class Reader(Actor):
                 p = on_head(sx * .17, 1.86, .05); ring("reader glass", .12, .012, self.top, BRASS, p, (math.pi / 2, 0, 0), n=32)
             a, b = on_head(-.05, 1.88, .07), on_head(.05, 1.88, .07)
             obj("reader bridge", tube_mesh("reader bridge", [a, b + Vector((0, 0, 0))], .01), self.top, [BRASS])
+
+
+    def _pawn(self, paint):
+        from . import citydolls as cd
+        from mathutils import Matrix
+        self.S = .5 * 2.4 / 2.2                        # the pawn is 2.20 high in its own units; the doll is 1.20 high
+        self.body = empty("reader body", self.e); self.body.scale = (self.S, self.S, self.S)
+        m = paint or mat("reader wood", LIGHT_WOOD, 0, .6, .25)
+        bm, tm = cd.pawn_halves(); self.halves = []
+        for nm, me, dz in (("reader bot", bm, 0.0), ("reader top", tm, cd.SEAM)):
+            c = me.copy(); c.materials.clear(); c.materials.append(m); c.materials.append(m)
+            if dz: c.transform(Matrix.Translation((0, 0, dz)))      # the top keeps its origin at 0: a scene opens it from location 0
+            self.halves.append(obj(nm, c, self.body))
+        self.bot, self.top = self.halves
+        self.face = ball("reader face", .19, self.top, mat("reader face", hexc("#F7DCC4"), 0, .55, .2), (0, -.22, cd.HEAD_Z + .032))
+        cd.torus("reader belt", cd.radius(cd.BELT_Z) + .012, .045, self.top, GOLD, (0, 0, cd.BELT_Z), n=96, rz=.05)
+        # the chest frame: lathe point (0, -.72, 1.03) goes to the belly front, .006 out of the surface, at scale .6
+        zc, k = .62, .6
+        self.chest = empty("reader chest", self.bot); self.chest.scale = (k, k, k)
+        self.chest.location = (0, -(cd.radius(zc) + .006) + k * .72, zc - k * 1.03)
+        hz, hr, K = cd.HEAD_Z, cd.HEAD_R, cd.HEAD_R / .615
+        fc, fr = Vector((0, -.22, cd.HEAD_Z + .032)), .19
+
+        def on_head(x, z, out=0.0):
+            X, Z = x * K, hz + (z - 1.83) * K
+            y = -math.sqrt(max(hr * hr - X * X - (Z - hz) ** 2 * .3, .0001))
+            if self.face is not None:
+                d2 = fr * fr - X * X - (Z - fc.z) ** 2
+                if d2 > 0: y = min(y, fc.y - math.sqrt(d2))
+            return Vector((X, y - out * K, Z))
+        self.on_head = on_head
 
     def lean(self, x):
         """A tilt toward the card rack, 8 degrees at x = 1."""
