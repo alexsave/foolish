@@ -44,6 +44,9 @@ run BAD=none G9 g9_scene.py > "$BH_WORK/good9" 2>&1 && echo "passes      $(grep 
 must "spare arm' is not on the sheet" G9 "a part off the sheet" run BAD=part G9 g9_scene.py
 must "is a light under" G9 "a light under a doll" run BAD=light G9 g9_scene.py
 must "sign' is not on the sheet" G9 "a text off the sheet" run BAD=word G9 g9_scene.py
+must "wears 2 of 'x hat'" G9 "a B14 look made twice" run BAD=look2 G9 g9_scene.py
+must "wears 0 of 'x hat'" G9 "a B14 look that lost a part" run BAD=look0 G9 g9_scene.py
+must "wears 1 of 'y cape', its look has 0" G9 "a part of another B14 look" run BAD=lookx G9 g9_scene.py
 # G2 between two scenes: the same handover on both sides, then one thing moved on one side
 two() { for s in S05 S06; do k=1; printf 'ID = "%s"\ndef build(k):\n    global kit; kit = k\ndef pose(t):\n    kit.handover(t, 1)\n    if %s: kit.town("gotrue").e.location.x += .25\n' $s "$([ $s = S06 ] && echo "$1" || echo False)" > "$T/$(echo $s | tr S s)_x.py"; done; BH_SCENES=$T GATES=G2 "$L/check.sh" S05; }
 two False > "$BH_WORK/good" 2>&1; grep -q "^G2 PASS S05 to S06" "$BH_WORK/good" && echo "passes      $(grep "S05 to S06" "$BH_WORK/good")" || { echo "THE GOOD BORDER IS RED"; cat "$BH_WORK/good"; bad=1; }

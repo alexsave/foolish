@@ -480,17 +480,31 @@ def plain(n):
 
 def g9(f):
     """A city doll root (f"{CITY[i]} doll") holds its two lathe halves and the add-ons of its model sheet (citydolls.SHEETS[i]) and nothing else:
-    any other mesh, text or curve under it, and each light and armature, is a fault. A scene without kit.citydolls passes."""
-    r = Report("G9", f); cd = sys.modules.get("kit.citydolls")
-    if cd is None: return r.close("no city dolls in this scene")
-    f.pose(0); city = {f"{c} doll": i for i, c in enumerate(cd.CITY)}; roots = [o for o in bpy.data.objects if plain(o.name) in city]; n = 0
-    for o in roots:
-        i = city[plain(o.name)]; c = cd.CITY[i]; ok = set(cd.SHEETS[i]) | {f"{c} bot", f"{c} top"}
+    any other mesh, text or curve under it, and each light and armature, is a fault.
+    A B14 trial doll (a root with the "b14look" tag of b14looks.dress) wears its look once and all of it: under it, the parts of every look
+    that the scene dressed count exactly as b14looks.SHEETS[look] says (a missing part, a part twice, a part of another look are faults).
+    A scene with neither module passes."""
+    r = Report("G9", f); cd = sys.modules.get("kit.citydolls"); lk = sys.modules.get("kit.b14looks")
+    if cd is None and lk is None: return r.close("no city dolls in this scene")
+    f.pose(0); n = 0; roots = []
+    if cd is not None:
+        city = {f"{c} doll": i for i, c in enumerate(cd.CITY)}; roots = [o for o in bpy.data.objects if plain(o.name) in city]
+        for o in roots:
+            i = city[plain(o.name)]; c = cd.CITY[i]; ok = set(cd.SHEETS[i]) | {f"{c} bot", f"{c} top"}
+            for x in o.children_recursive:
+                n += 1
+                if x.type in ("LIGHT", "ARMATURE"): r.fault(0.0, f"{x.name!r} is a {x.type.lower()} under {o.name!r}")
+                elif x.type in ("MESH", "FONT", "CURVE") and plain(x.name) not in ok: r.fault(0.0, f"{x.name!r} is not on the sheet of {c}")
+    trial = [o for o in bpy.data.objects if "b14look" in o.keys()] if lk is not None else []
+    for o in trial:
+        k = o["b14look"]; want = lk.SHEETS.get(k, {}); known = set().union(*lk.SHEETS.values()) if lk.SHEETS else set(); have = {}
         for x in o.children_recursive:
             n += 1
             if x.type in ("LIGHT", "ARMATURE"): r.fault(0.0, f"{x.name!r} is a {x.type.lower()} under {o.name!r}")
-            elif x.type in ("MESH", "FONT", "CURVE") and plain(x.name) not in ok: r.fault(0.0, f"{x.name!r} is not on the sheet of {c}")
-    return r.close(f"{len(roots)} dolls, {n} objects under them")
+            elif x.type in ("MESH", "FONT", "CURVE") and plain(x.name) in known: have[plain(x.name)] = have.get(plain(x.name), 0) + 1
+        for p in sorted(set(want) | set(have)):
+            if have.get(p, 0) != want.get(p, 0): r.fault(0.0, f"{o.name!r} ({k}) wears {have.get(p, 0)} of {p!r}, its look has {want.get(p, 0)}")
+    return r.close(f"{len(roots)} dolls, {len(trial)} trial dolls, {n} objects under them")
 
 
 def run(f, names):

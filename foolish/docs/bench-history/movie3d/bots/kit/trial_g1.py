@@ -607,7 +607,9 @@ def mark_glasses(doll):
 
 
 def mark_medal(doll, key="medal"):
-    """A painted medal on the chest: a gold disc with a red ribbon (B14c front doll)."""
+    """A painted medal on the chest: a gold disc with a red ribbon (B14c front doll).
+    A pawn doll wears the 3D medal of b14looks.medal (TrialStage dresses it), so it gets nothing here."""
+    if getattr(doll, "pawn", False): return
     M = _m()
     d = ball(key + " disc", .13, doll.chest, M["gold"], (0, -.742, 1.22)); d.scale = (1, .14, 1)
     for sx in (-1, 1):
@@ -615,7 +617,11 @@ def mark_medal(doll, key="medal"):
 
 
 def mark_crown(doll, key="crown"):
-    """A painted crown on the chest: a gold band with three points (B14c back doll)."""
+    """A painted crown on the chest: a gold band with three points (B14c back doll).
+    A pawn doll gets the look "B14c2" instead: its base paint and the 3D gold crown of b14looks.crown."""
+    if getattr(doll, "pawn", False):
+        from . import b14looks
+        return b14looks.dress(doll, "B14c2")
     M = _m(); box(key + " band", .24, .01, .05, doll.chest, M["gold"], (0, -.742, 1.18), 0)
     for sx in (-1, 0, 1): c = box(key + " point", .06, .01, .08, doll.chest, M["gold"], (sx * .09, -.745, 1.23), 0); c.rotation_euler = (0, math.radians(45) * 0 + 0, 0)
 
@@ -636,7 +642,9 @@ def mark_hole(doll):
 
 
 def mark_receiver(doll):
-    """A painted telephone receiver on the chest (B14f): a rod with two cups, tilted."""
+    """A painted telephone receiver on the chest (B14f): a rod with two cups, tilted.
+    A pawn doll holds the 3D receiver of b14looks.receiver (TrialStage dresses it), so it gets nothing here."""
+    if getattr(doll, "pawn", False): return
     M = _m(); e = empty("receiver mark", doll.chest); e.location = (0, -.744, 1.28); e.rotation_euler = (0, math.radians(35), 0)
     box("mark rod", .04, .008, .26, e, M["ink"], (0, 0, -.13), 0)
     for z in (-.0, -.26): box("mark cup", .11, .008, .07, e, M["ink"], (0, 0, z - .035), 0)

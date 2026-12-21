@@ -1,13 +1,19 @@
-"""The looks of the B14 trial dolls (Alex, 2026-12-21): the small plain pawn of the city dolls with one or two 3D details each.
-dress(doll, sid): doll is a transformer.Reader(pawn=True); sid is the scene id ("B14a" to "B14n"). B14c, B14f, B14l and B14n keep the doll as it is.
+"""The looks of the B14 trial dolls (Alex, 2026-12-21): the small plain pawn of the city dolls with its own base paint and one or two 3D details each.
+dress(doll, sid): doll is a transformer.Reader(pawn=True); sid is the scene id ("B14a" to "B14n"), or "B14c2" for the back doll of B14c
+(trial_g1.mark_crown dresses it). B14n has no look. dress paints the outside of both halves in BASE[key] first, then makes the look.
 dress_city(city, sid): B14m Cordite Max is the Warsaw city doll with its props doubled (the scene owns the paper MAX crown).
 All points are in pawn units (the pawn is 2.20 high, citydolls.PAWN_S); the top half of the Reader has its origin at 0, so doll.top takes them as they are.
 A look that replaces the head cuts the top half down to the neck (neck()) and removes the face ball.
+SHEETS[key] counts the parts (plain names) that look key makes; dress tags the doll root with "b14look", and gate G9 checks that a tagged
+doll wears its look once and all of it (no part missing, none twice, none of another look).
+palette_faults() lists the base paints that are too near a city lead colour or too near the paint of a lineup neighbour.
 Wired by KD5: shelf.TrialStage dresses its doll, trial_g2.Run dresses the city doll; tests/b14_dolls_scene.py renders the lineup."""
+import collections
 import math
+import re
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from . import citydolls as cd
 from .citydolls import cyl, lac, pol, radius, torus
@@ -51,10 +57,6 @@ def taper(name, pts, r0, r1, parent, m, sides=14):
         F.append((len(V) - 2, (k + 1) % sides, k)); F.append((len(V) - 1, (n - 1) * sides + k, (n - 1) * sides + (k + 1) % sides))
     me = D.meshes.new(name); me.from_pydata([tuple(v) for v in V], [], F); me.polygons.foreach_set("use_smooth", [True] * len(F))
     return obj(name, me, parent, [m])
-
-
-def paint(doll, m):
-    for h in doll.halves: h.data.materials[0] = m; h.data.materials[1] = m
 
 
 def neck(doll):
@@ -106,24 +108,39 @@ def jester(doll):
 
 
 def hacker(doll):
-    """B14b hacker: a charcoal hoodie (body and hood), the face in shadow, glossy black glasses with a silver bar, two white cords."""
-    t = doll.top; cloth = lac("#2B2D33", .85, 0); paint(doll, cloth)
+    """B14b hacker: a matte charcoal hoodie (the base paint). The hood is a cloth shell over the head with a thick rolled rim round a dark
+    face opening, a seam down its middle, a neck drape with a hem, and two drawstrings with metal tips; the belly has a front pocket.
+    Glossy black glasses in the dark face."""
+    t, bot = doll.top, doll.bot; cloth, dark = lac("#45484F", .92, 0), lac("#2F3237", .95, 0)
     c = Vector((0, .03, 1.67)); Rx, Ry, Rz = .43, .44, .62
+    OX, OZ, OC = .62, .62, .12                  # the face opening: an ellipse on the front of the unit hood, half widths OX, OZ, middle at z OC
+
+    def at(d, out=0.0): return c + Vector((d.x * (Rx + out), d.y * (Ry + out), d.z * (Rz + out)))
     V, F, nu, nv = [], [], 64, 32
     for j in range(nv + 1):
         th = math.pi * j / nv
         for i in range(nu):
             ph = math.tau * i / nu; V.append(Vector((math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th))))
 
-    def keep(d): return not (d.z < -.55 or (d.y < -.62 and -.6 < d.z < .62))
+    def keep(d): return not (d.z < -.55 or (d.y < 0 and (d.x / OX) ** 2 + ((d.z - OC) / OZ) ** 2 < 1))
     for j in range(nv):
         for i in range(nu):
             q = (j * nu + i, j * nu + (i + 1) % nu, (j + 1) * nu + (i + 1) % nu, (j + 1) * nu + i)
             if keep(sum((V[k] for k in q), Vector()).normalized()): F.append(q)
-    me = D.meshes.new("hood"); me.from_pydata([tuple(c + Vector((d.x * Rx, d.y * Ry, d.z * Rz))) for d in V], [], F)
+    me = D.meshes.new("hoodie hood"); me.from_pydata([tuple(at(d)) for d in V], [], F)
     me.polygons.foreach_set("use_smooth", [True] * len(F))
-    h = obj("hood", me, t, [cloth]); s = h.modifiers.new("cloth", "SOLIDIFY"); s.thickness = .03; s.offset = 0.0
-    doll.face.data.materials[0] = lac("#2A2830", .9, 0)
+    h = obj("hoodie hood", me, t, [cloth]); s = h.modifiers.new("cloth", "SOLIDIFY"); s.thickness = .03; s.offset = 0.0
+
+    def rim(w):
+        dx, dz = OX * math.cos(w), OC + OZ * math.sin(w)
+        return Vector((dx, -math.sqrt(1 - dx * dx - dz * dz), dz))
+    ring = [at(rim(k / 40 * math.tau)) for k in range(40)]
+    taper("hoodie rim", ring + ring[:1], .05, .05, t, cloth, 16)
+    taper("hoodie seam", [at(Vector((0, -math.cos(math.radians(a)), math.sin(math.radians(a)))), .017) for a in range(50, 206, 8)], .011, .011, t, dark, 8)
+    out = [(.35, 1.42), (.335, 1.34), (.345, 1.26), (.37, 1.18), (.41, 1.10)]       # the neck drape: .03 thick, clear of the neck and the belt
+    lathe("hoodie drape", out + [(r - .03, z) for r, z in reversed(out)] + out[:1], t, [cloth], n=72)
+    torus("hoodie hem", .395, .03, t, dark, (0, 0, 1.10), n=72)
+    doll.face.data.materials[0] = lac("#1C1B20", .9, 0)
     fc, fr = Vector((0, -.22, cd.HEAD_Z + .032)), .19
     black, silver = lac("#050506", .08, 1), lac("#C9CDD3", .25, .5, .9)
     ends = []
@@ -131,10 +148,24 @@ def hacker(doll):
         x, z = sx * .075, fc.z + .03; p = Vector((x, fc.y - math.sqrt(fr * fr - x * x - .03 ** 2) - .012, z))
         ball("hacker lens", .068, t, black, p).scale = (1, .32, .62); ends.append(p)
     taper("hacker bar", [ends[0] + Vector((-.06, .01, .035)), (0, ends[0].y - .006, ends[0].z + .045), ends[1] + Vector((.06, .01, .035))], .011, .011, t, silver, 8)
+    cord = lac("#D9D9D4", .8, 0)
     for sx in (-1, 1):
-        d = Vector((sx * .30, -.80, -.52)).normalized(); p = c + Vector((d.x * Rx, d.y * Ry, d.z * Rz))
-        pts = [p] + [pol(radius(z) + .025, math.atan2(p.x, -p.y), z) for z in (p.z - .12, p.z - .24, p.z - .34)]
-        taper("hoodie cord", pts, .014, .014, t, lac("#F2F2EE", .6, 0), 8); ball("hoodie cord tip", .024, t, silver, pts[-1])
+        x = sx * .10; dz = OC - OZ * math.sqrt(1 - (x / OX) ** 2); p = at(Vector((x, -math.sqrt(1 - x * x - dz * dz), dz)), .06)
+        pts = [p, (sx * .08, -.40, 1.28), (sx * .07, -.44, 1.18), (sx * .07, -.49, 1.08), (sx * .07, -.51, 1.00), (sx * .07, -.51, .94)]
+        taper("hoodie cord", pts, .014, .014, t, cord, 8)
+        taper("hoodie cord tip", [(sx * .07, -.51, .955), (sx * .07, -.51, .885)], .021, .021, t, silver, 12)
+    # the front pocket on the belly: a cloth patch .02 thick over the bottom half, its two slanted side openings piped in the dark cloth
+    def side(u, z): return -.75 + .20 * (z - .38) / .34 + (1.5 - .40 * (z - .38) / .34) * u
+    V, F, nu, nv = [], [], 24, 12
+    for j in range(nv + 1):
+        z = .38 + .34 * j / nv
+        for i in range(nu + 1): V.append(tuple(pol(radius(z) + .016, side(i / nu, z), z)))
+    for j in range(nv):
+        for i in range(nu): F.append((j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i))
+    me = D.meshes.new("hoodie pocket"); me.from_pydata(V, [], F); me.polygons.foreach_set("use_smooth", [True] * len(F))
+    pk = obj("hoodie pocket", me, bot, [cloth]); s = pk.modifiers.new("cloth", "SOLIDIFY"); s.thickness = .02; s.offset = 0.0
+    for u in (0, 1):
+        taper("hoodie pocket edge", [pol(radius(z) + .028, side(u, z), z) for z in (.39, .50, .61, .71)], .012, .012, bot, dark, 8)
 
 
 def helix(doll):
@@ -235,13 +266,145 @@ def horns(doll):
         taper("devil horn", [(sx * .17, -.02, z - .03), (sx * .26, -.04, z + .10), (sx * .30, -.05, z + .22), (sx * .25, -.05, z + .33)], .085, .01, t, red)
 
 
-LOOKS = dict(B14a=jester, B14b=hacker, B14d=helix, B14e=crt, B14g=dynamite, B14h=venetian, B14i=globe, B14j=glassball, B14k=horns)
+def strip(name, a, b, w, th, parent, m):
+    """A flat band from a to b, w wide and th thick, its broad face to the front (-y)."""
+    a, b = Vector(a), Vector(b); z = (b - a).normalized(); x = z.cross(Vector((0, -1, 0))).normalized(); y = z.cross(x)
+    o = box(name, w, th, (b - a).length, parent, m, (0, 0, 0), 0)
+    o.rotation_mode = "QUATERNION"; o.rotation_quaternion = Matrix((x, y, z)).transposed().to_quaternion(); o.location = a
+    return o
+
+
+def medal(doll):
+    """B14c champion: a 3D gold medal with a raised star, on a red ribbon round the neck; it hangs clear in front of the gold belt."""
+    t = doll.top; red = lac("#B3202A", .6, .2); gold = lac("#E0B23C", .25, .6, .85); bright = lac("#F4CE5C", .2, .7, .9)
+    zn = 1.29; torus("champion ribbon ring", radius(zn) + .03, .022, t, red, (0, 0, zn), n=72, rz=.03)
+    for sx in (-1, 1): strip("champion ribbon", pol(radius(zn) + .045, sx * .25, zn - .01), (sx * .02, -.495, 1.19), .06, .012, t, red)
+    torus("champion medal loop", .024, .008, t, gold, (0, -.495, 1.185)).rotation_euler = (math.pi / 2, 0, 0)
+    zc = 1.05
+    cyl("champion medal", .125, .03, t, gold, (0, -.48, zc), 48).rotation_euler = (math.pi / 2, 0, 0)
+    torus("champion medal rim", .117, .013, t, gold, (0, -.51, zc), n=48).rotation_euler = (math.pi / 2, 0, 0)
+    cd.slab("champion medal star", cd.star_pts(.07), 0, -.012, t, bright, (0, -.509, zc))
+
+
+def crown(doll):
+    """B14c2 ultimate champion: a small gold crown on the top of the head, a band with five points, pearls on the tips, red stones on the band."""
+    t = doll.top; gold = lac("#E0B23C", .25, .6, .85); ruby = lac("#B3121F", .15, 1); pearl = lac("#F6F1E4", .3, .8)
+    r = .24; z0 = zr(r) + .004; z1 = z0 + .13
+    lathe("ultimate crown band", [(r, z0), (r + .035, z0), (r + .035, z1), (r, z1), (r, z0)], t, [gold], n=72)
+    for k in range(5):
+        a = k / 5 * math.tau
+        cyl("ultimate crown point", .035, .12, t, gold, pol(r + .0175, a, z1 - .005), 16, r1=.006)
+        ball("ultimate crown pearl", .022, t, pearl, pol(r + .0175, a, z1 + .125))
+        ball("ultimate crown stone", .028, t, ruby, pol(r + .035, a + math.tau / 10, (z0 + z1) / 2))
+
+
+def receiver(doll):
+    """B14f GPT bot: an old black telephone receiver held at the left side of the head (-x, the side that the three-quarter cameras see) (the earpiece at the ear, the mouthpiece at
+    the mouth), with a coiled cord that hangs down the left side and goes into the body at the hip."""
+    t = doll.top; black = lac("#18181A", .3, .7)
+    cyl("gpt earpiece", .095, .06, t, black, (-.352, 0, 1.70), 32).rotation_euler = (0, -math.pi / 2, 0)
+    a = math.radians(-55)
+    cyl("gpt mouthpiece", .08, .05, t, black, pol(.33, a, 1.44), 32).rotation_euler = (math.pi / 2, 0, a)
+    taper("gpt handle", [(-.40, 0, 1.70), (-.47, -.10, 1.60), (-.42, -.20, 1.50), pol(.37, a, 1.44)], .042, .042, t, black, 16)
+    ctl = [(-.31, -.24, 1.40), (-.40, -.15, 1.30), pol(radius(1.15) + .12, math.radians(-75), 1.15), pol(radius(1.0) + .13, math.radians(-80), 1.0),
+           pol(radius(.85) + .12, math.radians(-85), .85), pol(radius(.70) + .035, math.radians(-90), .70)]
+    path = cr(ctl, 24); L = [0.0]
+    for p, q in zip(path, path[1:]): L.append(L[-1] + (q - p).length)
+    pts = []
+    for i in range(len(path)):
+        tg = (path[min(len(path) - 1, i + 1)] - path[max(0, i - 1)]).normalized()
+        u = tg.cross(Vector((0, 1, 0))).normalized(); v = tg.cross(u)
+        w = L[i] / L[-1] * 22 * math.tau; rc = .03 * min(1, L[i] / .06, (L[-1] - L[i]) / .06)
+        pts.append(path[i] + (u * math.cos(w) + v * math.sin(w)) * rc)
+    taper("gpt cord", pts, .009, .009, t, black, 6)
+    cyl("gpt cord socket", .035, .03, t, black, pol(radius(.70) + .008, math.radians(-90), .70), 20).rotation_euler = (math.pi / 2, 0, math.radians(-90))
+
+
+def alembic(doll):
+    """B14l distilled: a small glass alembic on a brass seat on the top of the head: a round flask with pale liquid, a neck, a still head,
+    and a spout that goes down to the right with one drop at its end."""
+    t = doll.top; brass = lac("#B8863B", .35, .4, .8); clear = glass("alembic glass", hexc("#E4F3F8"), .26)
+    z0 = zr(.17); dome = [(radius(z) + .004, z) for z in [2.195 - (2.195 - z0) * k / 10 for k in range(11)]]
+    lathe("alembic seat", [(1e-4, 2.204)] + dome + [(.19, z0), (.19, 2.25), (1e-4, 2.25)], t, [brass], n=48)
+    fz = 2.25 + .17 - .012
+    obj("alembic flask", sphere_mesh("alembic flask", .17), t, [clear]).location = (0, 0, fz)
+    ball("alembic liquid", .125, t, lac("#8FD6E8", .1, 1), (0, 0, fz - .04)).scale = (1, 1, .55)
+    cyl("alembic neck", .05, .13, t, clear, (0, 0, fz + .15), 24)
+    torus("alembic collar", .057, .012, t, brass, (0, 0, fz + .17), n=32)
+    lathe("alembic head", [(1e-4, fz + .25), (.06, fz + .26), (.10, fz + .31), (.09, fz + .37), (.04, fz + .42), (1e-4, fz + .44)], t, [clear], n=48)
+    taper("alembic spout", [(.08, 0, fz + .34), (.22, 0, fz + .33), (.36, 0, fz + .25), (.44, 0, fz + .13)], .022, .014, t, clear, 12)
+    ball("alembic drop", .028, t, lac("#6EC6E8", .1, 1), (.45, 0, fz + .065)).scale = (1, 1, 1.3)
+
+
+def cr(ctl, k):
+    """The points of a Catmull-Rom curve through ctl, k points between two control points."""
+    P = [Vector(p) for p in ctl]; C = []
+    for i in range(len(P) - 1):
+        a, b, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+        for j in range(k):
+            u = j / k; C.append(.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3))
+    return C + [P[-1]]
+
+
+LOOKS = dict(B14a=jester, B14b=hacker, B14c=medal, B14c2=crown, B14d=helix, B14e=crt, B14f=receiver, B14g=dynamite, B14h=venetian,
+             B14i=globe, B14j=glassball, B14k=horns, B14l=alembic)
+# The base paint of each look (Alex, 2026-12-21): muted toy paint (hex, roughness, clear coat), each its own, none near a city lead colour.
+BASE = dict(B14a=("#9C8FC2", .45, .35), B14b=("#45484F", .92, 0), B14c=("#4E7A5A", .45, .35), B14c2=("#6B4A73", .45, .35),
+            B14d=("#A7BE98", .45, .35), B14e=("#5D7591", .45, .35), B14f=("#C89B3C", .45, .35), B14g=("#8FB3CF", .45, .35),
+            B14h=("#B5654A", .45, .35), B14i=("#E0CC7A", .45, .35), B14j=("#6E2F3A", .45, .35), B14k=("#C98F96", .45, .35),
+            B14l=("#7D7F45", .45, .35))
+LINEUP = [["B14a", "B14b", "B14c", "B14c2", "B14d", "B14e", "B14f"], ["B14g", "B14h", "B14i", "B14j", "B14k", "B14l"]]
+LEAD_DE, PAIR_DE, NEXT_DE = 20, 15, 30      # the least colour distances (CIE76 delta E) to a lead colour, to any other base, to a lineup neighbour
+KINDS = ("MESH", "CURVE", "FONT")
+SUFFIX = re.compile(r"\.\d{3}$")
+SHEETS = {}                                 # look key: collections.Counter of the plain part names that the look makes
+
+
+def plain(n): return SUFFIX.sub("", n)
+
+
+def key_of(sid):
+    """The look key of a scene id: "B14c2" as it is, else the first four characters."""
+    return sid if sid in LOOKS else sid[:4]
 
 
 def dress(doll, sid):
-    """Gives the trial doll of scene sid its look (nothing for c, f, l, n and for a doll that is not a pawn)."""
-    f = LOOKS.get(sid[:4])
-    if f and getattr(doll, "pawn", False): f(doll)
+    """Gives the trial doll of scene sid its base paint and its look (nothing for B14n and for a doll that is not a pawn)."""
+    k = key_of(sid); f = LOOKS.get(k)
+    if f is None or not getattr(doll, "pawn", False): return
+    m = lac(*BASE[k])
+    for h in doll.halves: h.data.materials[0] = m          # the outside (slot 0); the inside stays wood
+    before = {o.name for o in doll.e.children_recursive}
+    f(doll)
+    SHEETS.setdefault(k, collections.Counter(plain(o.name) for o in doll.e.children_recursive if o.name not in before and o.type in KINDS))
+    doll.e["b14look"] = k
+
+
+def lab(hx):
+    """The CIE Lab colour of a hex sRGB colour (D65)."""
+    c = [int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c]
+    X = (.4124 * c[0] + .3576 * c[1] + .1805 * c[2]) / .95047; Y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+    Z = (.0193 * c[0] + .1192 * c[1] + .9505 * c[2]) / 1.08883
+    f = lambda v: v ** (1 / 3) if v > .008856 else 7.787 * v + 16 / 116
+    return (116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z)))
+
+
+def palette_faults(base=None, lead=None):
+    """The base paints that break the colour rule: each look has a base, none is within LEAD_DE of a city lead colour or within PAIR_DE
+    of another base, and two lineup neighbours are NEXT_DE apart at least. An empty list means the palette is good."""
+    base = BASE if base is None else base; lead = cd.LEAD if lead is None else lead
+    de = lambda a, b: math.dist(lab(a), lab(b)); bad = [f"{k} has no base paint" for k in LOOKS if k not in base]
+    ks = sorted(base)
+    for i, a in enumerate(ks):
+        for c in lead:
+            if de(base[a][0], c) < LEAD_DE: bad.append(f"{a} {base[a][0]} is {de(base[a][0], c):.0f} from the lead colour {c}")
+        for b in ks[i + 1:]:
+            if de(base[a][0], base[b][0]) < PAIR_DE: bad.append(f"{a} and {b} are {de(base[a][0], base[b][0]):.0f} apart")
+    for row in LINEUP:
+        for a, b in zip(row, row[1:]):
+            if a in base and b in base and de(base[a][0], base[b][0]) < NEXT_DE: bad.append(f"the neighbours {a} and {b} are {de(base[a][0], base[b][0]):.0f} apart")
+    return bad
 
 
 def dress_city(city, sid):
