@@ -32,9 +32,9 @@ def doll_xy(i):
 XY = [doll_xy(i) for i in range(8)]
 YAW = [math.radians(12 if x < 0 else -12) for x, _ in XY]       # toward the stage centre
 NAMES = ["random", "handwritten", "robusta", "firecracker", "blackpowder", "cordite", "octogen", "fusion"]      # facts.KEYS
-MOTHER = (0.0, 0.2); MOTHER_OUT = Vector((0, 0.2, 1.0))
+MOTHER = (0.0, -0.55); MOTHER_OUT = Vector((0, -0.55, 1.0))   # r 0.85: clear of the Madrid and Vienna plinths (r 0.89 at y 0.98)
 MOTHER_UP, MOTHER_BACK = 2.4, 1.4
-TABLE = (0.0, -1.60); TABLE_R, TABLE_Z = .60, .55
+TABLE = (0.0, -2.05); TABLE_R, TABLE_Z = .60, .55
 FELT_Z, FELT_TOP = TABLE_Z + .003, TABLE_Z + .009
 CARD_T, CARD_GAP = .006, .003                # a small card is 0.006 thick; each card lies 0.003 over the thing under it
 STRENGTH = Vector((-4.50, -1.30, 0)); RULER = Vector((-3.55, -1.30, 0)); RULER_S = 1.5
@@ -53,7 +53,7 @@ def _key(*a): return a
 # ------------------------------------------------------------------ the camera
 def own_keys():
     """Four shots: the wide opening, the ride, the strength table, the pair table."""
-    W0, W1 = (0, 22, 11.5, (0, .2, .7), 30), (0, 22, 10.6, (0, .2, .7), 30)
+    W0, W1 = (0, 22, 11.5, (0, -.1, .7), 30), (0, 22, 10.6, (0, -.1, .7), 30)
     wide = [_key(0, *W0), _key(1.5, *W0), _key(6.0, *W1), _key(CUTS[0], *W1)]
     ride = [_key(CUTS[0], -30, 18, 6.0, (XY[0][0] - .3, XY[0][1], .75), 34)]
     for i in range(8):
