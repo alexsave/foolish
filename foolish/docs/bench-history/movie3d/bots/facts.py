@@ -419,6 +419,15 @@ add("BF189.cpu", 2, "s", f"{_BA} 41 (\"Supabase caps CPU at ~2s per request\"); 
 add("BF190.s", 0.5, "s", "commit 093cb0bd body line 10 (\"cordite compute is <500ms/decision\")", "V", places=1, note="under 0.5 s for one decision")
 add("BF191.lease", 25, "s", f"{_BA} 52 (BOT_LEASE_TTL_MS = 25_000)", "V", note="the bot token of a game; renewed each cycle")
 add("BF135.clock", 10, "s", "commit 73b659b6 body line 5 (\"pinged every 10s by a pg_cron job\")", "V", note="the database clock wakes the bots")
+# B17: the fixes.
+add("BF131.faults", 0, "", "caaa41d5:tests/stress/FINDINGS.md 12 (0 violations across ~25k committed moves)", "V", note="card faults")
+add("BF131.moves", 25000, "", "caaa41d5:tests/stress/FINDINGS.md 12 (~25k)", "V", note="say \"about\"")
+add("BF132.span", "16 to 18 June 2026", "", "BF130 (16 June 2026) and BF132 (18 June 2026)", "D", note="the clock and the numbered pushes")
+add("BF133.after", 0, "%", "caaa41d5:tests/stress/FINDINGS_FIX.md 47 (ALL CELLS 0%)", "V", note="wrong tables after the fix")
+add("BF138.span", "8 July to 17 September 2026", "", "BF121 (8 July 2026) and BF138 (17 September 2026)", "D", note="the log with the row; the seed in the row")
+add("BF139.n", 3520, "", "commit 4fef3fe1 subject; ARCHITECTURE_AS_A_PATTERN.md 357-358", "V", note="test positions for each build")
+add("BF204.before", 450, "ms", "CBASE_SPEEDUPS.md 18 (about 450 ms warm)", "V", note="a move's server time on Supabase; say \"about\"")
+add("BF204.after", 0.21, "ms", "bench-history/RESULTS.md 28 (M7, cbase VM, 0.21 ms at the p50)", "V", places=2, note="a move's server time on the one server")
 # B16: the breaks.
 add("BF110.span", "July 2025 to June 2026", "", "BF186 (20 July 2025, the bump of a browser) and BF192 (16 June 2026, the database clock)", "D",
     note="the time of break 1, a lost wake-up")

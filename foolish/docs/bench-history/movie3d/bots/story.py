@@ -39,7 +39,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 # the layers of the transformer, and a month with its year.
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
-         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", r"^Break [1-6]: ", rf"\b(?:{_MONTHS}) 2026\b"]
+         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", r"^Break [1-6]: ", r"\b[Ff]ix(?:es)? for breaks? [1-6](?: and [1-6])?\b", rf"\b(?:{_MONTHS}) 2026\b"]
 BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
@@ -152,7 +152,8 @@ for _name, _what in (
 for _name, _what in (
         ("baton", "the paper baton of B16"), ("baton peg", "the peg of the paper baton"), ("paper lock", "the paper padlock of B16"),
         ("warm doll", "the small function doll with used dice (warm)"), ("fresh doll", "the clean small function doll (fresh)"),
-        ("dead table", "the far table of four Miami shells in B16"), ("coin meter", "the coin meter beside the clock post")):
+        ("dead table", "the far table of four Miami shells in B16"), ("coin meter", "the coin meter beside the clock post"),
+        ("server doll", "the blue server doll (kit.doll(13)) of B17 and B18"), ("two-arc clock", "the two-arc clock of B17 (M24)")):
     OBJECTS[_name] = _what
 for _i in range(1, 9):
     OBJECTS[f"stud {_i}"] = f"stud {_i} of the step rail: step {_i}"
@@ -1077,7 +1078,7 @@ OBJECTS.update({
     "trial_doll": "the trial doll", "name_board": "the name board of the trial stage", "trial_table": "the trial table",
     "chute": "the card chute of B14a", "periscope": "the periscope of B14b", "wire_tree": "the small wire tree of B14b",
     "referee_card": "the red referee card of B14b", "tile_grid": "the grid of 1,024 tiles of B14c",
-    "switch_board": "the switch board of B14c", "switch": "switch 3 of the switch board", "dial": "dial 7 of the switch board",
+    "switch_board": "the switch board of B14c", "switch": "switch 3 of the switch board", "dial": "dial 7 of the switch board (B14c); the version dial on the drum (B17)",
     "crown_doll": "the second trial doll of B14c (the crown)", "jar": "the jar rack of B14d", "flag1": "score flag 1 of B14d",
     "flag2": "score flag 2 of B14d", "flag3": "score flag 3 of B14d", "terminal": "the terminal of B14e",
     "tube": "the speaking tube of B14e", "telephone": "the telephone of B14f", "cloud": "the cloud and its doll in B14f",
@@ -1580,10 +1581,66 @@ s.sound(27.4, "tritone")
 s.sound(29.5, "quick tick", 8, 0.3)
 s.sound(31.0, "coins")
 
+# The storyboard's eleven captions need about 45 s; the scene is 34 s. Fixes go in pairs; the last line is a NOTE. No scene file yet:
+# this row is the spec for its builder.
 s = new("B17", "Each break closed, then one server", 34, rest("TW"), rest("PROOF"), 5, air="town green")
-s.row("all", 0.0, 34.0)
-s.key(0.0, TW)
-s.key(34.0, PROOF)
+for _n, _a, _b in (("fix23", 0.0, 7.0), ("fix14", 7.0, 13.0), ("fix5", 13.0, 20.0), ("fold", 20.0, 27.0), ("server", 27.0, 34.0)):
+    s.row(_n, _a, _b)
+_B17 = dict(CLOCK=(-14, 30, 7.0, (-1.6, 1.4, 0.8), 32), TWINS=(10, 30, 5.2, (1.4, 2.6, 0.7), 36), RUN=(8, 28, 6.4, (0.2, -0.4, 0.7), 34))
+for _t, _k in ((0.0, TW), (0.3, TW), (1.0, TD), (6.6, TD), (7.4, _B17["CLOCK"]), (9.2, _B17["CLOCK"]), (10.0, TP), (12.6, TP), (13.3, TT),
+               (15.4, TT), (16.2, _B17["TWINS"]), (19.2, _B17["TWINS"]), (20.0, TW), (20.4, TW), (22.0, PROOF), (26.6, PROOF),
+               (27.4, _B17["RUN"]), (33.0, _B17["RUN"]), (34.0, PROOF)):
+    s.key(_t, _k)
+# air: town green to machine blue from air to air_end (smer); fold: Kong, the drum, the bell tower and the clock post fold, fold_gap apart;
+# runs: the bead runs the four studs run_n times, faster each time.
+s.marks = {"bundle": 0.6, "dial42": 2.0, "red_flash": 2.8, "dial43": 4.2, "baton_burn": 5.0, "token_home": 6.6, "tick1": 7.6, "tick2": 8.6,
+           "kites": 10.2, "kite_drop": 11.6, "log_tie": 13.4, "split": 16.4, "lamps": 18.4, "air": 20.0, "air_end": 22.0, "fold": 20.4,
+           "fold_gap": 0.4, "paper_doll": 22.4, "server_rise": 23.4, "studs_fold": 25.0, "runs": 27.4, "run_n": 5}
+s.text("TITLE", 0.4, 4.0, "Each break closed")
+s.text("DATE", 0.4, 6.7, "{BF130}", colour="cream")
+s.text("DATE", 7.0, 12.7, "{BF132.span}", colour="cream")
+s.text("DATE", 13.0, 19.7, "{BF138.span}", colour="cream")
+s.text("DATE", 20.0, 26.7, "{BF202}", colour="cream")
+s.cap(0.4, "Fix for breaks 2 and 3: one version number and one write.")
+s.cap(4.1, "The baton became a token that returns by itself.")
+s.cap(7.3, "Fixes for breaks 1 and 4: a clock wakes the bots, and each push carries the version.")
+s.cap(13.1, "Fix for break 5: the log travels with the row.")
+s.cap(16.2, "Random numbers come from the row: same row, same move.")
+s.cap(20.2, "October 2026: one server replaced the functions. The game lives in its memory.")
+s.cap(27.2, "A bot's turn is now four steps inside one program.")
+s.cap(30.5, "The kernel is the one thing that changes a game.")
+s.num(1, 3.8, 7.0, "{BF131.faults}", "card faults in about {BF131.moves} racing moves")
+s.num(2, 11.4, 13.0, "{BF133.after}", "wrong tables in the same test")
+s.num(1, 17.6, 20.0, "{BF139.n}", "test positions for each build")
+s.text("NOTE", 8.6, 12.7, "fix for break 6, {BF199}: the clock reads the time of the last move", colour="cream")
+s.text("NOTE", 30.8, 34.0, "each server, browser and phone runs the same kernel", colour="cream")
+s.plate(1.0, "dial", "version")
+s.plate(5.0, "lease token", "{BF191.lease}")
+s.plate(7.4, "cron", "each {BF135.clock}")
+s.plate(16.4, "warm doll", "warm")
+s.plate(16.4, "fresh doll", "fresh")
+s.plate(23.4, "server doll", "one small server")
+s.plate(23.8, "seed", "the C kernel")
+s.plate(28.0, "two-arc clock", "a move's server time: about {BF204.before}, then {BF204.after}")
+for _i, _w in enumerate(("TIMER", "KERNEL", "JOURNAL", "PUSH"), 5):
+    s.plate(25.0, f"stud {_i}", _w)
+s.must((4.0, "dial"), (4.0, "postgres"), (12.0, "phoneB"), (18.0, "warm doll"), (18.0, "fresh doll"), (24.5, "server doll"),
+       (24.5, "phoneA"), (24.5, "phoneB"), (31.0, "seed"), (31.0, "step rail"), (31.0, "two-arc clock"))
+s.sound(1.6, "ratchet")
+s.sound(2.8, "low buzz")
+s.sound(4.2, "ratchet")
+s.sound(5.0, "spring")
+s.sound(7.6, "quick tick", 2, 1.0)
+s.sound(7.8, "post horn")
+s.sound(10.2, "bell", 3, 0.3)
+s.sound(11.6, "paper drop")
+s.sound(13.4, "page flutter")
+s.sound(17.0, "clean unison")
+s.sound(20.0, "deep bell")
+s.sound(20.4, "fold", 4, 0.4)
+s.sound(22.4, "paper fall")
+s.sound(27.4, "quick tick", 20, 0.25)
+s.sound(29.0, "held chord")
 
 s = new("B18", "The proof", 26, rest("PROOF"), BLACK, 5, air="machine blue")
 s.row("all", 0.0, 26.0)
