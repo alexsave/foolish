@@ -104,7 +104,6 @@ class Stage:
 def build(k):
     global kit, S
     kit = k; S = Stage(); m = kit.mats
-    kit.k0 = None            # WORKAROUND: the old unpack move of facade.stage needs row.k (None in this row); the handover comes later
     from kit import gametable, notebook, solver
 
     # ---- St. Petersburg
@@ -263,6 +262,7 @@ def pose(t):
         for n, col, met, rough in S.tree.prunes.get(L, ()):
             n.pivot.rotation_quaternion = (1, 0, 0, 0)
             k = max(1e-3, 1 - shrink); n.pivot.scale = (k, k, k)
+            kit.vis(n.pivot, shrink < .97)             # G10: a pivot at scale 1e-3 shares planes, so it is hidden
             d = sm(seg(t, t0, t0 + .3)); g = (1, .66, .26)
             col.default_value = (*[x + (y - x) * d for x, y in zip(g, DARK)], 1); met.default_value = 1 - .85 * d; rough.default_value = .12 + .5 * d
     S.tree.glow(sm(seg(t, T_GLOW, T_GLOW + .6)))
@@ -273,7 +273,7 @@ def pose(t):
     sg = Vector((CLOCK[0], CLOCK[1], CLOCK[2] + .62))
     op = S.table.seat(index(OPP), .30); op = Vector((op.x, op.y, felt + .62))
     ds = Vector((TABLE[0], TABLE[1] - .30, felt + .12))
-    for key, p, on_ in (("deck", ds, 1.0 <= t < 7.4), ("other", op, 4.0 <= t < 7.4), ("solver", sg, 7.6 <= t < T_SIGN), ("done", sg, t >= T_SIGN)):
+    for key, p, on_ in (("deck", ds, 1.0 <= t < 3.9), ("other", op, 4.0 <= t < 7.4), ("solver", sg, 7.6 <= t < T_SIGN), ("done", sg, t >= T_SIGN)):
         if on_: kit.face(S.signs[key], p)
         else: kit.vis(S.signs[key], False)
 
