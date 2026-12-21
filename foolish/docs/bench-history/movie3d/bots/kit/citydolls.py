@@ -31,13 +31,18 @@ from .mesh import ball, box, empty, lathe, lathe_mesh, obj, ring, text
 D = bpy.data
 K = 2.2 / H                     # the scale of the long cut's doll to a city doll
 SEAM = K                        # the waist seam, z 0.917
-PH, PR = .12, 1.25              # plinth height and radius
+PH, PR = .12, 1.40              # plinth height and radius
 LIFT = .003                     # a flat part above the surface under it
 RACK_R = .98
 CITY = ["Miami", "New York", "Seoul", "Madrid", "Vienna", "Warsaw", "St. Petersburg", "Moscow"]
 BOTNAME = ["random", "handwritten", "robusta", "firecracker", "blackpowder", "cordite", "octogen", "fusion"]
 LEAD = ["#FF5FA2", "#4FA89B", "#3FB6A8", "#D7263D", "#EFE3C2", "#F08A24", "#1F4E9A", "#C8102E"]
 SHEETS = {i: set() for i in range(8)}        # the part names under CityDoll.e, filled as the parts are made
+
+# Where the landmark and the prop stand on the plinth: radius, angle (degrees, 0 front, + to the doll's right, screen left is -), yaw (degrees).
+# Found by a search over the footprints: each clears the doll and its add-ons, the rack, and the plinth edge (tests/citydolls_scene.py CD_CHECK=1 checks it).
+LAND = [(1.14, -112, 25), (1.08, -110, -10), (1.04, -130, 40), (1.10, -114, 40), (.92, -128, 40), (1.06, -112, 0), (1.20, -116, 40), (1.02, -114, 40)]
+PROP = [(1.06, 70, 0), (1.10, 70, 0), (1.12, 70, 0), (1.12, 72, 40), (1.26, 70, 0), (1.10, 72, -10), (1.22, 72, -15), (1.10, 70, 0)]
 
 # The card style of each doll (sheet "Card style"): arc height, flight time, turns about the normal, half turns about the long axis, kind.
 STYLE = [(.45, .55, 1, 0, "flick"), (.18, .35, 0, 0, "slap"), (.30, .50, 0, 0, "beat"), (.40, .60, 0, 1, "flourish"),
@@ -139,14 +144,15 @@ def star_pts(r, ri=None, n=5):
     return [((r if i % 2 == 0 else ri) * math.sin(i * math.pi / n), (r if i % 2 == 0 else ri) * math.cos(i * math.pi / n)) for i in range(2 * n)]
 
 
-def torus(name, R, r, parent, m, loc=(0, 0, 0), n=72, waves=0, amp=0.0):
-    """A ring; with waves > 0 the tube rises and falls (a ruffle)."""
+def torus(name, R, r, parent, m, loc=(0, 0, 0), n=72, waves=0, amp=0.0, rz=None):
+    """A ring; with waves > 0 the tube rises and falls (a ruffle). rz: the half height of the tube, when it differs from r."""
+    rz = r if rz is None else rz
     V, F = [], []; k = 12
     for i in range(n):
         a = i / n * math.tau; w = amp * math.sin(a * waves) if waves else 0
         for j in range(k):
             b = j / k * math.tau; rr = R + r * math.cos(b)
-            V.append((rr * math.sin(a), -rr * math.cos(a), r * math.sin(b) + w))
+            V.append((rr * math.sin(a), -rr * math.cos(a), rz * math.sin(b) + w))
     for i in range(n):
         for j in range(k):
             F.append((i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k, i * k + (j + 1) % k))
@@ -163,9 +169,15 @@ def arc_box(name, R, w, h, a0, a1, parent, m, z0=0.0, n=24):
     for i in range(n):
         for j in range(4): F.append((i * 4 + j, (i + 1) * 4 + j, (i + 1) * 4 + (j + 1) % 4, i * 4 + (j + 1) % 4))
     F += [(3, 2, 1, 0), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
-    me = D.meshes.new(name); me.from_pydata(V, [], F); me.update()
+    me = D.meshes.new(name); me.from_pydata(V, [], F); _outward(me)
     o = obj(name, me, parent, [m]); b = o.modifiers.new("b", "BEVEL"); b.width = .004; b.segments = 2; b.limit_method = "ANGLE"
     return o
+
+
+def _outward(me):
+    """Turns all faces of a closed mesh outward, so that a bevel does not grow out of it."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.update()
 
 
 def pol(r, a, z=0.0):
@@ -220,7 +232,7 @@ class CityDoll:
         self.i, self.city, self.scale = i, CITY[i], scale; c = self.city
         self.unit = state.hidden(empty(c + " unit", parent))
         self.base = empty(c + " base", self.unit)
-        self.e = empty(c + " doll", self.unit); self.e.location = (0, 0, PH if plinth else 0)
+        self.e = empty(c + " doll", self.unit); self.e.location = (0, 0, PH + LIFT if plinth else 0)
         bm, tm = halves()
         paint = painted_img(c + " paint", mats.bots_img(f"city_{i}.png"), mats.bots_img(f"city_{i}_m.png", True), LEAD[i])
         self.bot = obj(c + " bot", bm, self.e)
@@ -258,7 +270,7 @@ class CityDoll:
         # the city name as raised gold letters along the front rim: one letter at a time, so each sits on the curve
         name = c.upper(); size = .085; ws = []
         for ch in name:
-            t = text(ch if ch != " " else "-", size, e, mats.GOLD, (0, 0, 0), depth=.008); ws.append(t)
+            t = text(ch if ch != " " else "-", size, e, mats.LABEL, (0, 0, 0), depth=.008); ws.append(t)
         bpy.context.view_layer.update()
         wd = [(max(v[0] for v in t.bound_box) - min(v[0] for v in t.bound_box)) if ch != " " else size * .35 for t, ch in zip(ws, name)]
         total = sum(wd) + .012 * (len(wd) - 1); x = -total / 2
@@ -296,7 +308,7 @@ class CityDoll:
         a = self._acc; rb = radius(.02)
         lift = rb * (abs(math.sin(a["pitch"])) + abs(math.sin(a["roll"])))          # the base rocks on its edge, it never sinks
         sq = a["sq"]; w = 1 / math.sqrt(max(sq, .05))
-        self.e.location = (a["x"], a["y"], (PH if self.plinth_on else 0) + a["z"] + lift)
+        self.e.location = (a["x"], a["y"], (PH + LIFT if self.plinth_on else 0) + a["z"] + lift)
         self.e.rotation_euler = (a["pitch"], a["roll"], a["yaw"]); self.e.scale = (w, w, sq)
         self.top.location = Vector((0, 0, SEAM)) + a["top"]; self.top.rotation_euler = a["top_rot"]
 
@@ -436,7 +448,7 @@ def _miami(d):
     cyl(c + " flamingo beak", .02, .07, hd, dark, (0, -.03, 0), 10, .004).rotation_euler = (math.radians(110), 0, 0)
     d.part("swim ring", ring_e); d.swing["ring"] = ring_e
     # landmark: an Art Deco hotel front in three stepped bays, a neon wave, one palm
-    L = d.land; d.place(L, 1.08, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     white = lac("#FFF7EC", .5, .3)
     for x, w, h in ((-.17, .16, .60), (0, .18, .80), (.17, .16, .60)):
         box(c + " hotel bay", w, .12, h, L, white, (x, 0, 0), .006)
@@ -445,7 +457,7 @@ def _miami(d):
     for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT, .18 + k * .10), 0)
     neon = glow("#FF5FA2", 4); d.lamp(neon, 4)
     wire(c + " neon", [(-.07 + .14 * k / 16, -.072, .70 + .025 * math.sin(k / 16 * math.tau * 1.5)) for k in range(17)], .008, L, neon)
-    palm = empty(c + " palm", L); palm.location = (.36, .04, 0)
+    palm = empty(c + " palm", L); palm.location = (-.36, .04, 0)
     trunk = [(.03 * math.sin(u * 2), 0, .70 * u) for u in [i / 8 for i in range(9)]]
     wire(c + " palm trunk", trunk, .03, palm, lac("#9A6B3F", .8, 0))
     leaf = lac("#1E9E5A", .6, .2)
@@ -453,7 +465,7 @@ def _miami(d):
         a = k / 6 * math.tau; lf = slab(c + " palm leaf", [(0, -.035), (.30, -.01), (.30, .0), (0, .035)], -.004, .004, palm, leaf, trunk[-1], bev=0)
         lf.rotation_euler = (math.pi / 2, math.radians(25), a)
     # prop: the dice cup and two dice
-    P = d.prop; d.place(P, 1.08, 72, 0)
+    P = d.prop; d.place(P, *PROP[d.i])
     cup = empty(c + " dice cup", P); d.swing["cup"] = cup
     lathe(c + " cup", [(1e-4, .005), (.075, .005), (.09, .14), (.082, .14), (.068, .015), (1e-4, .015)], cup, [mats.LEATHER], n=32)
     for k, (x, y) in enumerate(((-.17, -.02), (-.10, .06))):
@@ -480,7 +492,7 @@ def _newyork(d):
     cyl(c + " pigeon beak", .012, .03, hd, lac("#D9A441", .5, .2), (-.03, 0, 0), 8, .002).rotation_euler = (0, math.radians(-90), 0)
     slab(c + " pigeon tail", [(0, -.03), (.10, -.035), (.10, .035), (0, .03)], -.004, .004, pg, grey, (.08, 0, .06), (math.pi / 2, math.radians(-15), 0), 0)
     # landmark: a brownstone with a fire escape, two water towers, the Empire State spire behind
-    L = d.land; d.place(L, 1.08, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     box(c + " brownstone", .46, .13, .85, L, brown, (0, 0, 0), .006)
     for row in range(3):
         for x in (-.12, .12): box(c + " window", .09, .004, .13, L, lac("#F3D79A", .3, .2, es=.6), (x, -.065 - LIFT, .18 + row * .22), 0)
@@ -497,9 +509,9 @@ def _newyork(d):
     for w, h in ((.18, .55), (.13, .35), (.09, .25), (.05, .15)): box(c + " spire step", w, w, h, sp, cream, (0, 0, zz), .004); zz += h
     rod(c + " needle", (0, 0, zz), (0, 0, zz + .12), .006, sp, mats.STEEL)
     # prop: the open rulebook on a stand with a marquee of 14 bulbs, a pencil; the pretzel beside it
-    P = d.prop; d.place(P, 1.06, 70, 0)
-    st = empty(c + " rulebook", P); st.location = (0, .02, .02); st.rotation_euler = (math.radians(-70), 0, 0)
-    box(c + " book stand", .30, .02, .02, P, mats.WOOD, (0, -.03, 0), .004)
+    P = d.prop; d.place(P, *PROP[d.i])
+    st = empty(c + " rulebook", P); st.location = (0, .02, .075); st.rotation_euler = (math.radians(20), 0, 0)
+    for y, h in ((-.08, .03), (.08, .09)): box(c + " book stand", .30, .03, h, P, mats.WOOD, (0, y, 0), .004)
     box(c + " book cover", .36, .26, .012, st, lac("#1F2A44", .5, .3), (0, 0, 0), .003)
     pages = lac("#F3E2BD", .7, 0)
     for s in (-1, 1): box(c + " book page", .165, .24, .008, st, pages, (s * .088, 0, .012 + LIFT), .002)
@@ -519,7 +531,7 @@ def _newyork(d):
     for x in (-.22, .22): rod(c + " marquee post", (x, .12, 0), (x, .12, .39), .006, P, mats.BRASS)
     rod(c + " marquee bar", (-.22, .12, .39), (.22, .12, .39), .006, P, mats.BRASS)
     # the pretzel: a three-loop curve
-    pz = empty(c + " pretzel", P); pz.location = (.30, -.12, .022 + LIFT)
+    pz = empty(c + " pretzel", d.base); d.place(pz, 1.24, 102, 30); pz.location.z += .022 + .010
     pts = []
     for k in range(61):
         u = k / 60 * math.tau; x = .09 * math.sin(u) * (1 + .35 * math.cos(u)); y = .07 * (math.cos(u) - .5 * math.cos(2 * u)) - .03
@@ -543,8 +555,8 @@ def _seoul(d):
     sw = empty(c + " tassel", tg); d.swing["tassel"] = sw
     cyl(c + " tassel silk", .028, .16, sw, red, (0, 0, -.19), 16, .006)
     # the light stick on the plinth
-    P = d.prop; d.place(P, 1.05, 72, 0)
-    ls = empty(c + " light stick", P); ls.location = (.12, .05, 0); ls.rotation_euler = (0, math.radians(18), 0)
+    P = d.prop; d.place(P, *PROP[d.i])
+    ls = empty(c + " light stick", P); ls.location = (.12, .05, .006); ls.rotation_euler = (0, math.radians(18), 0)
     cyl(c + " stick handle", .012, .12, ls, lac("#FFFDF7", .4, .4), (0, 0, 0), 12)
     m = glow("#3FB6A8", 3); d.lamp(m, 3); d.stick = mats.dial(m, "Emission Strength")
     ball(c + " stick ball", .045, ls, m, (0, 0, .16))
@@ -560,8 +572,8 @@ def _seoul(d):
     for k in range(4):
         h = empty(f"{c} tier seat {k}", tr); h.location = ((k % 2 - .5) * .20, (k // 2) * .10, .06 + (k // 2) * .10 + LIFT); d.tiers.append(h)
     # landmark: the N Seoul Tower on its hill, and a palace gate roof
-    L = d.land; d.place(L, 1.08, -42)
-    lathe(c + " hill", [(1e-4, 0), (.30, 0), (.22, .10), (.08, .25), (1e-4, .25)], L, [lac("#2E7D5B", .8, 0)], n=40).location = (.12, .02, 0)
+    L = d.land; d.place(L, *LAND[d.i])
+    lathe(c + " hill", [(1e-4, 0), (.20, 0), (.15, .10), (.06, .22), (1e-4, .25)], L, [lac("#2E7D5B", .8, 0)], n=40).location = (.12, .02, 0)
     white = lac("#FFFDF7", .4, .4)
     cyl(c + " mast", .02, .85, L, white, (.12, .02, .25), 16)
     lathe(c + " pod", [(.02, 0), (.07, .02), (.07, .08), (.02, .10)], L, [white], n=32).location = (.12, .02, .90)
@@ -581,10 +593,10 @@ def _madrid(d):
     d.flounces = []
     for k, (z, R) in enumerate(((.08, .84), (.26, .86), (.44, .84))):
         r0 = radius(z) ; fl = empty(c + " flounce", d.bot); fl.location = (0, 0, z)
-        torus(c + " flounce ruffle", (r0 + R) / 2, max(.04, (R - r0) / 2), fl, red, n=96, waves=12, amp=.025)
-        torus(c + " flounce edge", R - .012, .016, fl, black, (0, 0, -.022), n=96, waves=12, amp=.025)
+        torus(c + " flounce ruffle", (r0 + R) / 2, (R - r0) / 2, fl, red, n=96, waves=12, amp=.02, rz=.05)
+        torus(c + " flounce edge", R - .006, .014, fl, black, (0, 0, -.036), n=96, waves=12, amp=.02)
         for j in range(16):
-            a = j / 16 * math.tau + k * .2; b = ball(c + " dot", .022, fl, dotm, pol((r0 + R) / 2 + max(.04, (R - r0) / 2) * .92, a, .025 * math.sin(a * 12) + .012)); b.scale = (1, .3, 1)
+            a = j / 16 * math.tau + k * .2; b = ball(c + " dot", .022, fl, dotm, pol(R - .012, a, .02 * math.sin(a * 12) + .012)); b.scale = (1, .3, 1)
             b.rotation_euler = (0, 0, a)
         d.flounces.append(fl)
     d.fan_open = 1.0
@@ -599,7 +611,7 @@ def _madrid(d):
     z = 1.62; ca = ball(c + " carnation", .05, tz, lac("#D7263D", .9, 0), pol(radius(z) + .035, math.radians(-88), z))
     d.part("carnation", ca)
     # the fan on a small foot
-    P_ = d.prop; d.place(P_, 1.10, 66, 0)
+    P_ = d.prop; d.place(P_, *PROP[d.i])
     fan = empty(c + " fan", P_); box(c + " fan foot", .12, .08, .04, fan, black, (0, 0, 0), .006)
     piv = empty(c + " fan pivot", fan); piv.location = (0, -.045, .06); d.fan, d.ribs = piv, []
     leaf = lac("#D7263D", .5, .3)
@@ -608,7 +620,7 @@ def _madrid(d):
         box(c + " fan leaf", .05, .002, .16, r, leaf, (0, -.004, .13), 0); d.ribs.append(r)
     _fan_set(d, 1.0)
     # the string of eight paper firecrackers on a fuse
-    fs = empty(c + " firecrackers", P_); fs.location = (-.30, -.08, 0); d.crackers = []
+    fs = empty(c + " firecrackers", d.base); d.place(fs, 1.22, -76); d.crackers = []
     fuse = [(-.25 + .5 * k / 20, .04 * math.sin(k / 20 * math.tau), .012) for k in range(21)]
     wire(c + " fuse", fuse, .006, fs, lac("#8A6A3A", .8, 0))
     for k in range(8):
@@ -617,7 +629,7 @@ def _madrid(d):
         cyl(c + " cracker cap", .013, .006, e, mats.GOLD, (0, 0, .05), 12)
         d.crackers.append(e)
     # landmark: the Puerta de Alcala, with a border of four tiles on the plinth rim
-    L = d.land; d.place(L, 1.08, -40)
+    L = d.land; d.place(L, *LAND[d.i])
     stone = lac("#D8CDBB", .7, .1)
     box(c + " gate block", .70, .14, .42, L, stone, (0, 0, 0), .006)
     box(c + " cornice", .74, .17, .03, L, stone, (0, 0, .42), .006)
@@ -629,7 +641,7 @@ def _madrid(d):
         slab(c + " arch", P2, -.071 - LIFT, -.065, L, dark, (x, 0, .0), bev=0)
     for x in (-.29, .29): box(c + " side gate", .07, .004, .16, L, dark, (x, -.07 - LIFT, 0), 0)
     for k in range(4):
-        a = math.radians(-14 + k * 9.3); t = box(c + " tile", .14, .006, .07, d.base, lac("#2F6DB5" if k % 2 else "#FFF8F0", .3, .8), pol(PR + .003 + LIFT, a, PH / 2 - .035), 0)
+        a = math.radians((-40, -31, 31, 40)[k]); t = box(c + " tile", .14, .006, .07, d.base, lac("#2F6DB5" if k % 2 else "#FFF8F0", .3, .8), pol(PR + .003 + LIFT, a, PH / 2 - .035), 0)
         t.rotation_euler = (0, 0, a)
 
 
@@ -639,6 +651,8 @@ def _vienna(d):
     # the wig: a cap over the top of the head, above the brows, with two side rolls each side and a queue at the back
     wig = lathe(c + " wig", [(.62 * math.sin(math.radians(62) * (1 - a / 16)) + 1e-4, 1.62 + .62 * math.cos(math.radians(62) * (1 - a / 16))) for a in range(17)], tz, [pw], n=72)
     d.hat = wig; d.part("wig", wig)
+    for k, (z, r) in enumerate(((1.92, .56), (2.02, .50))):
+        torus(c + " wig curl", r + .01, .035, tz, pw, (0, 0, z), n=72)
     for s in (-1, 1):
         for k in range(2):
             z = 1.80 - k * .15; r = cyl(c + " side roll", .07, .12, tz, pw, pol(radius(z) + .05, math.radians(s * 100), z), 20); r.rotation_euler = (math.pi / 2, 0, math.radians(s * 100))
@@ -648,7 +662,7 @@ def _vienna(d):
         lp = torus(c + " bow loop", .05, .012, q, black, (s * .055, 0, 0), n=24); lp.rotation_euler = (math.pi / 2, 0, 0); lp.scale = (1.0, 1.0, .5)
         slab(c + " bow tail", [(-.012, 0), (.012, 0), (.02 * s + .01, -.14), (.02 * s - .01, -.14)], -.003, .003, q, black, (s * .02, .02, 0), bev=0)
     # the baton on its small stand at the doll's right
-    P = d.prop; d.place(P, 1.06, 70, 0)
+    P = d.prop; d.place(P, *PROP[d.i])
     stand = lac("#3A2A22", .4, .6)
     cyl(c + " baton stand", .012, .50, P, stand, (0, 0, 0), 12); cyl(c + " stand foot", .07, .02, P, stand, (0, 0, 0), 24)
     bt = empty(c + " baton", P); bt.location = (0, 0, .52); d.baton = bt
@@ -663,11 +677,11 @@ def _vienna(d):
     horn = empty(c + " powder horn", ms); horn.location = (.12, -.03, .48)
     wire(c + " horn", hn, .018, horn, lac("#3A2A22", .5, .4))
     # landmark: the Riesenrad and the patterned roof of St. Stephen's behind it
-    L = d.land; d.place(L, 1.08, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     wine = lac("#7B1E3B", .5, .4); cream = lac("#EFE3C2", .5, .3)
     hub = Vector((0, 0, .50))
     for s in (-1, 1):
-        for y in (-.06, .06): rod(c + " wheel leg", (s * .25, y, 0), (0, y, .50), .012, L, wine)
+        for y in (-.06, .06): rod(c + " wheel leg", (s * .25, y, .014), (0, y, .50), .012, L, wine)
     wh = empty(c + " wheel", L); wh.location = hub; d.wheel = wh
     for y in (-.035, .035): ring(c + " wheel rim", .40, .008, wh, wine, (0, y, 0), (math.pi / 2, 0, 0), n=64)
     for k in range(12):
@@ -694,7 +708,7 @@ def _warsaw(d):
         h = empty(c + " ribbon", tz); h.location = pol(max(r, .52), a, z); h.rotation_euler = (0, 0, a)
         box(c + " ribbon strip", .03, .004, .50, h, felt(rc[k]), (0, 0, -.50), 0).rotation_euler = (math.radians(-6), 0, 0); d.ribbons.append(h)
     # the toy piano at the right front, with five white keys and four black keys, and the brass arm on its fallboard
-    P = d.prop; d.place(P, 1.0, 62, 20)
+    P = d.prop; d.place(P, *PROP[d.i])
     blk = lac("#141012", .2, 1)
     box(c + " piano case", .50, .18, .22, P, blk, (0, .02, 0), .006)
     box(c + " piano top", .50, .10, .08, P, blk, (0, .06, .22), .006)
@@ -707,7 +721,7 @@ def _warsaw(d):
     for k in range(4): box(c + " black key", .04, .08, .02, P, blk, ((k - 1.5) * .09, .0, .24 + LIFT), .003)
     box(c + " fallboard", .50, .03, .03, P, blk, (0, .055, .30), .004)
     # landmark: the Palace of Culture as a stepped tower, the spire, three Old Town houses in front
-    L = d.land; d.place(L, 1.08, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     sand = lac("#CDBB9A", .7, .1); z = 0
     for w, h in ((.30, .42), (.22, .26), (.15, .18), (.09, .12)):
         box(c + " palace step", w, w * .7, h, L, sand, (0, .05, z), .004); z += h
@@ -742,7 +756,7 @@ def _petersburg(d):
         lathe(c + " tutu layer", [(.74 + k * .02, .012 * k), (1.02 - k * .03, .012 * k), (1.02 - k * .03, .012 * k + .008), (.74 + k * .02, .012 * k + .008)], tu, [tulle], n=72, smooth=False)
     ring(c + " tutu edge", 1.02, .006, tu, mats.STEEL, (0, 0, .004), n=72)
     # landmark: the Church of the Savior on Spilled Blood, five onion domes, and a drawbridge leaf in front
-    L = d.land; d.place(L, 1.13, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#9C3B2E", .7, .1); white = lac("#F7F7FA", .5, .3); teal = lac("#1E8C8C", .4, .5)
     box(c + " church", .34, .16, .50, L, brick, (0, 0, 0), .006)
     for z in (.16, .34): box(c + " church trim", .345, .165, .02, L, white, (0, 0, z), .003)
@@ -755,7 +769,7 @@ def _petersburg(d):
         h = top - .50 - 2.9 * r
         cyl(c + " drum", r * .65, max(.02, h), e, white, (0, 0, .50), 16)
         onion(e, .50 + max(.02, h), r, m)
-    br = empty(c + " drawbridge", d.base); d.place(br, .95, -82, 0); br.location.z = PH + LIFT
+    br = empty(c + " drawbridge", d.base); d.place(br, 1.14, -80, 0)
     hinge = empty(c + " bridge leaf", br); hinge.location = (-.15, 0, 0); d.bridge = hinge
     box(c + " bridge deck", .30, .10, .02, hinge, lac("#5A4A3A", .7, .1), (.15, 0, 0), .003)
     for x in (.05, .25): cyl(c + " lamp post", .005, .10, hinge, lac("#1B1B26", .4, .3), (x, .045, .02), 8); ball(c + " lamp", .012, hinge, glow("#FFE6A8", 3), (x, .045, .125))
@@ -766,15 +780,19 @@ def _moscow(d):
     fur = lac("#6E6A68", .95, 0)
     cap = lathe(c + " ushanka", [(.61, 1.79)] + [(.60 * math.sin(a / 16 * math.pi / 2) + 1e-4, 1.80 + .60 * math.cos(a / 16 * math.pi / 2) * .75) for a in range(17)][::-1], tz, [fur], n=72)
     d.hat = cap; d.part("ushanka", cap)
+    torus(c + " ushanka brim", .60, .045, tz, fur, (0, 0, 1.83), n=72, rz=.07)
+    # the two ear flaps, tied up: each lies on the side of the cap (its normal leans 52 degrees from the vertical there)
     for s in (-1, 1):
-        fl = box(c + " ear flap", .22, .04, .26, tz, fur, (s * .40, 0, 2.02), .02); fl.rotation_euler = (0, math.radians(-s * 62), 0)
-    rod(c + " flap string", (-.10, 0, 2.24), (.10, 0, 2.24), .006, tz, lac("#1B1B26", .6, 0))
+        th = math.radians(60); p = Vector((s * .60 * math.sin(th), 0, 1.80 + .45 * math.cos(th))); nrm = Vector((s * math.sin(th) / .36, 0, math.cos(th) / .2025)).normalized()
+        fe = empty(c + " ear flap", tz); fe.location = p + nrm * .024; fe.rotation_euler = (0, math.atan2(-nrm.z, nrm.x) if s > 0 else math.atan2(nrm.z, -nrm.x), 0)
+        box(c + " ear flap pad", .04, .22, .26, fe, fur, (0, 0, -.10), .018)
+    for s in (-1, 1): ball(c + " flap bow", .022, tz, lac("#1B1B26", .6, 0), (s * .03, 0, 2.252))
     ff = box(c + " front flap", .30, .04, .14, tz, fur, (0, -.60, 1.80), .02); ff.rotation_euler = (math.radians(-12), 0, 0)
     ruby = lac("#E0182D", .1, 1, es=.6); d.lamp(ruby, .6); d.star = mats.dial(ruby, "Emission Strength")
     st = slab(c + " star", star_pts(.07), -.01, .01, tz, ruby, (0, -.64, 1.88), (math.radians(-12), 0, 0), bev=.002)
     slab(c + " star edge", star_pts(.078), -.006, .006, tz, mats.GOLD, (0, -.632, 1.88), (math.radians(-12), 0, 0), bev=.001)
     # landmark: the Spasskaya Tower with its clock, the green tent spire, the red star; two wall pieces and two striped domes
-    L = d.land; d.place(L, 1.08, -42)
+    L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#A32A22", .7, .1); white = lac("#FFF9F0", .5, .2)
     box(c + " tower shaft", .20, .20, .55, L, brick, (0, 0, 0), .004)
     for z in (.20, .54): box(c + " tower trim", .205, .205, .02, L, white, (0, 0, z), .002)
@@ -796,13 +814,13 @@ def _moscow(d):
     for x, m in ((-.13, mats.S_RC), (.13, mats.S_GG)):
         e = empty(c + " dome", L); e.location = (x, .18, 0); cyl(c + " drum", .035, .55, e, white, (0, 0, 0), 16); onion(e, .55, .05, m)
     # the measuring stick on a red velvet cushion
-    P = d.prop; d.place(P, 1.08, 68, 20)
+    P = d.prop; d.place(P, *PROP[d.i])
     box(c + " cushion", .50, .10, .03, P, felt("#7A0E1E"), (0, 0, 0), .012)
     d.stick_seat = empty(c + " stick seat", P); d.stick_seat.location = (0, 0, .03 + LIFT)
     box(c + " stick", .46, .03, .012, d.stick_seat, mats.BRASS, (0, 0, 0), .003)
     # the string of small gold bells along the plinth rim
     for k in range(9):
-        a = math.radians(-60 + k * 15); ball(c + " bell", .018, d.base, mats.GOLD, pol(PR + .012, a, PH * .45))
+        a = math.radians((-62, -50, -38, -26, 26, 38, 50, 62, 180)[k]); ball(c + " bell", .018, d.base, mats.GOLD, pol(PR + .022, a, PH * .45))
 
 
 BUILD = [_miami, _newyork, _seoul, _madrid, _vienna, _warsaw, _petersburg, _moscow]
