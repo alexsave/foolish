@@ -1,0 +1,8 @@
+1858a1859
+> void ff_world(int, int, int, int, const bool *, const double *); void ff_race_end(const Game *, int, const LegalMoves *, const int *, int, const double *, int, int, const double *, const double *, const int *, int, int);
+2005a2007
+>                 ff_world(og_fu != NULL, sh != NULL, w, C->n, alive, wfp);
+2024a2027
+>             ff_world(og_fu != NULL, sh != NULL, w, C->n, alive, wfp);
+2083a2087
+>     ff_race_end(g, bot_idx, moves, C->idx, C->n, keep_pen, o, f, sh.d, sh.d2, sh.n, sh.worlds, og_fu->shadow);
