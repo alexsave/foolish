@@ -94,7 +94,7 @@ def build(k):
     # the belly of the long cut's doll 13 has its milestone mark painted on: a brass plate with the doll's name covers it
     bp = empty("server belly", srv.e); bp.location = (0, -.90, .60); bp.rotation_euler = (math.pi / 2, 0, 0)
     lathe("belly medal", [(1e-4, 0), (.34, 0), (.34, .02), (1e-4, .02)], bp, [mats.INK], n=48, smooth=False)
-    lathe("belly rim", [(.33, 0), (.36, 0), (.36, .028), (.33, .028)], bp, [mats.GOLD], n=48, smooth=False)
+    lathe("belly rim", [(.33, -.004), (.36, -.004), (.36, .028), (.33, .028)], bp, [mats.GOLD], n=48, smooth=False)
     text("server", .16, bp, mats.LABEL, (0, 0, .032), (0, 0, 0), depth=.006)
     kern = kit.seed("kernel"); kern2 = kit.seed("kernel2")
     st = machine.get("stage"); punch = machine.get("punch"); punch.e.parent = punch.parent = machine.RIG; punch.loc = R.PUNCH
@@ -146,7 +146,7 @@ def build(k):
                                      ("the replay", (1.75, -2.30, .03), .08, SET2[0], 12.0),
                                      ("a game in RAM", (-3.20, -1.30, .03), .10, 0, DROP), ("a game in RAM", (-3.20, -1.30, .03), .10, BACKIN[0] + .3, LEN), ("the C kernel", (.30, -.70, .03), .09, 0, 7.0),
                                      ("dropped from RAM", (-3.20, -1.30, 1.05), .09, DROP, TURN + .3), ("byte for byte", (.85, .90, 1.30), .09, COMB[0], 20.0)):
-        a = kit.actor("plate " + words, at); plate(a.e, words, size * 1.6, (0, 0, 0), .4); plates.append((a, t0, t1))
+        a = kit.actor(f"plate {len(plates)} {words}", at); plate(a.e, words, size * 1.6, (0, 0, 0), .4); plates.append((a, t0, t1))
     flyers = [kit.card(c, key=f"b18 fly {c}") for c in GAME[2:6]]
 
 
@@ -213,9 +213,9 @@ def pose(t):
     k2 = outb(seg(t, WIND[0] + .3, WIND[0] + 1.0)) * (1 - sm(seg(t, 11.8, 12.3)))
     kern2.put((2.75, -1.05, 0), s=max(1.6 * k2, 1e-3), show=k2 > .01)
     t2 = outb(seg(t, *SET2)) * (1 - sm(seg(t, 11.8, 12.3)))
-    table2.put(s=max(t2, 1e-3), show=t2 > .01); table2.show(6 * seg(t, SET2[0], SET2[1] + .4))
+    table2.put(s=max(t2, 1e-3), show=t2 > .01); table2.show(6 * seg(t, SET2[1], SET2[1] + .5) if t2 > .999 else 0)
     t1 = outb(seg(t, WIND[0], WIND[0] + .6)) * (1 - sm(seg(t, 11.8, 12.3)))
-    table1.put(s=max(t1, 1e-3), show=t1 > .01); table1.show(6)
+    table1.put(s=max(t1, 1e-3), show=t1 > .01); table1.show(6 if t1 > .999 else 0)            # the cards show when the table stands
     ex = .6 * outb(seg(t, WIND[0], WIND[0] + .6)) * (1 - sm(seg(t, 11.8, 12.3)))      # the first table's end board slides in as table A
     for i, th in enumerate(threads):
         u = seg(t, WAVE[0] + .15 * i, WAVE[0] + .15 * i + .4)

@@ -88,17 +88,17 @@ class Drawer(Actor):
         if sleeve:
             s = empty(key + " sleeve", e); m = _mat("sleeve")
             for nm, sx, sy, sz, at in (("floor", DW + .06, DD + .04, .02, (0, DD / 2 + .02, -.02)), ("roof", DW + .06, DD + .04, .02, (0, DD / 2 + .02, DH + .02)),
-                                       ("back", DW + .06, .02, DH + .04, (0, DD + .04, 0)), ("left", .02, DD + .04, DH + .04, (-(DW / 2 + .02), DD / 2 + .02, 0)),
-                                       ("right", .02, DD + .04, DH + .04, (DW / 2 + .02, DD / 2 + .02, 0))):
+                                       ("back", DW + .052, .02, DH + .036, (0, DD + .04, -.018)), ("left", .016, DD + .036, DH + .036, (-(DW / 2 + .02), DD / 2 + .022, -.018)),
+                                       ("right", .016, DD + .036, DH + .036, (DW / 2 + .02, DD / 2 + .022, -.018))):          # walls inset 0.002: no face in the plane of another
                 box(f"{key} sleeve {nm}", sx, sy, sz, s, m, at, .004)
             # the gold rim of the opening stands LIFT in front of the sleeve's front faces
             for nm, sx, sz, at in (("rim top", DW + .07, .016, (0, -LIFT, DH + .024)), ("rim foot", DW + .07, .016, (0, -LIFT, -.02))):
                 _quiet(box(f"{key} {nm}", sx, .01, sz, s, GOLD, at, .003))
         self.tray = t = empty(key + " tray", e)
         m = _mat("tray")
-        box(key + " bottom", DW - .02, DD - .02, .01, t, m, (0, DD / 2, LIFT), .002)
+        box(key + " bottom", DW - .03, DD - .04, .01, t, m, (0, DD / 2 - .005, LIFT + .002), .002)
         for sx in (-1, 1): box(key + " side", .01, DD - .02, DH - .02, t, m, (sx * (DW / 2 - .015), DD / 2, LIFT), .002)
-        box(key + " back", DW - .04, .01, DH - .02, t, m, (0, DD - .015, LIFT), .002)
+        box(key + " back", DW - .042, .01, DH - .025, t, m, (0, DD - .015, LIFT + .001), .002)
         box(key + " front", DW, .02, DH, t, BRASS, (0, -.009, 0), .006)                       # y -0.019 to 0.001
         # the edge behind the front: gold for a new write, grey for an old one (B16); its own material, so that each drawer has its own colour
         self.em = mat(key + " edge", (.10, .08, .06), .6, .35, emit=(0, 0, 0), es=0)
@@ -123,10 +123,10 @@ class Drawer(Actor):
             for i, w in enumerate(sections):
                 x = (i - .5) * DW / 2
                 tb = empty(f"{key} tab {i}", t); tb.location = (x, DD - .04, .10); self.tabs.append(tb)
-                box(f"{key} tab plate {i}", .23, .006, .07, tb, _mat("card"), (0, 0, 0), .002)
+                box(f"{key} tab plate {i}", .20, .006, .07, tb, _mat("card"), (0, 0, 0), .002)
                 tw = _words(w, .034, tb, INK, (0, -.0045, .035), depth=.001)
                 bpy.context.view_layer.update()
-                if width(tw) > .21: tw.scale = (.21 / width(tw),) * 3
+                if width(tw) > .18: tw.scale = (.18 / width(tw),) * 3
         self.x = 0.0
 
     def out(self, x):
@@ -248,7 +248,7 @@ class Bundle(Actor):
 
 # ---------------------------------------------------------------- the accounts rack
 NACC = 7                        # BF149: seven accounts for each seeded city
-RW, RD, RB = 1.30, .30, .20     # the rack: width, depth, body height
+RW, RD, RB = 1.30, .36, .20     # the rack: width, depth, body height (deep enough for the two rows of dolls)
 AW, AH, AD = .16, .14, .20      # a small drawer
 DOLL_S = .16                    # the small Moscow doll: the M8 doll at scale 0.16 (0.35 high)
 TAG_W, TAG_H = .07, .035
@@ -275,16 +275,16 @@ class Accounts(Actor):
             box(f"{key} front {i + 1}", AW, .012, AH, f, fr, (0, -.006 - LIFT, 0), .004)
             box(f"{key} drawer box {i + 1}", AW - .02, AD - .01, AH - .02, f, wd, (0, AD / 2 - .01, .01), .002)
             ball(f"{key} pull {i + 1}", .012, f, BRASS, (0, -.016 - LIFT - .008, AH / 2))
-            y = -.06 if i % 2 == 0 else .06
+            y = -.08 if i % 2 == 0 else .08                                              # two rows: the waists of two neighbours stay 0.02 apart
             st = empty(f"{key} seat {i + 1}", b); st.location = (x, y, RB); self.seats.append(st)
             _quiet(lathe(f"{key} seat ring {i + 1}", [(1e-4, 0), (.075, 0), (.075, .006), (1e-4, .006)], st, [BRASS], (0, 0, LIFT), n=32, smooth=False))
             d = citydolls.make(7, DOLL_S, plinth=False, parent=st); state.hidden(d.base); self.dolls.append(d)
-            # the tag and its ribbon: under the seat, not under the doll (gate G9 allows only the sheet's add-ons under a doll root)
-            w = empty(f"{key} wear {i + 1}", st); w.location = (0, 0, .006 + 2 * LIFT); self.wear.append(w)
-            z = citydolls.SEAM * DOLL_S; r = citydolls.radius(citydolls.SEAM) * DOLL_S + .003
-            rb = max(citydolls.radius(citydolls.SEAM - k * .02) for k in range(16)) * DOLL_S      # the body under the tag
-            _quiet(citydolls.torus(f"{key} ribbon {i + 1}", r, .003, w, _mat("ribbon"), (0, 0, z), n=32))
-            tg = empty(f"{key} tag {i + 1}", w); tg.location = (0, -rb - .006, z - .004); tg.rotation_euler = (math.radians(-6), 0, 0)
+            # the tag of each doll hangs on a ribbon over the front edge of the case, in front of the doll and over its drawer
+            # (a ring round the doll would cut into it when it moves; gate G10)
+            w = empty(f"{key} wear {i + 1}", b); w.location = (x, -RD / 2, RB); self.wear.append(w)
+            _quiet(box(f"{key} ribbon top {i + 1}", .008, .018, .0015, w, _mat("ribbon"), (0, .009, LIFT), 0))
+            _quiet(box(f"{key} ribbon {i + 1}", .008, .0015, .02, w, _mat("ribbon"), (0, -.012 - LIFT - .003, -.02 + .0015), 0))
+            tg = empty(f"{key} tag {i + 1}", w); tg.location = (0, -.012 - LIFT - .008, -.016)
             box(f"{key} tag plate {i + 1}", TAG_W, .003, TAG_H, tg, BRASS, (0, 0, -TAG_H), .002)
             if i < len(tags) and tags[i]: _words(tags[i], .022, tg, INK, (0, -.003 - LIFT, -TAG_H / 2), depth=.001)
         # the card of drawer 1: four lines; it rises out of drawer 1 and stands left of the rack
@@ -295,7 +295,7 @@ class Accounts(Actor):
         for j, s in enumerate(lines):
             _words(s, .036, c, INK, (-cw / 2 + .03, -.002 - LIFT, ch - .05 - j * .060), depth=.001, align="LEFT")
         # the scroll: two posts, a rail, a fixed end and a roll that moves to +x; the paper and the code lines show behind the roll
-        sc = self.scroll_e = state.hidden(empty(key + " scroll", b)); sz0, sz1, sy = .66, .96, .165
+        sc = self.scroll_e = state.hidden(empty(key + " scroll", b)); sz0, sz1, sy = .66, .96, RD / 2 + .015
         for sx in (-1, 1): box(f"{key} post", .025, .025, sz1 + .04, sc, BRASS, (sx * (RW / 2 - .03), sy, 0), .004)
         lathe(key + " rail", [(.008, 0), (.008, RW - .06)], sc, [BRASS], (-(RW / 2 - .03), sy, sz1 + .03), n=12, smooth=False).rotation_euler = (0, math.pi / 2, 0)
         self.paper = box(key + " paper", 1.0, .002, sz1 - sz0, sc, _mat("tape"), (-.40, sy, sz0), 0)
@@ -312,16 +312,17 @@ class Accounts(Actor):
             self.code.append((o, x0 + wl))
         self.sz = (sz0, sz1, sy)
 
-    def pose(self, t=None, rise=1.0, dolls=1.0, unroll=0.0, card=0.0, idle=True):
+    def pose(self, t=None, rise=1.0, dolls=1.0, unroll=0.0, card=0.0, idle=False):
         """rise: the rack rises from the floor (0 to 1). dolls: how many dolls stand (0 to 7, a share lands with a small hop).
-        unroll: the scroll (0 to 1). card: drawer 1 opens and its card rises (0 to 1). t: the time for the idle of the dolls."""
+        unroll: the scroll (0 to 1). card: drawer 1 opens and its card rises (0 to 1). t, idle: the idle of the dolls (off by default: a doll
+        that rocks would cut its ribbon)."""
         self.put(self.loc + Vector((0, 0, -(self.leg + RB + .02) * (1 - sm(rise)))), show=rise > 0)
         for i, (d, w) in enumerate(zip(self.dolls, self.wear)):
             u = cl(dolls - i)
             h = .12 * (1 - outb(u)) if u < 1 else 0.0
             d.set((0, 0, .006 + 2 * LIFT + max(h, 0)), 0.0, 1.0, show=u > 0)
             if t is not None and idle and u >= 1: d.idle(t)
-            state.vis(w, u > 0); w.location = (0, 0, .006 + 2 * LIFT + max(h, 0))
+            state.vis(w, u >= 1)
         f = self.fronts[0]; o = sm(seg(card, 0, .35)); f.location = (self.xs[0], -RD / 2 - .12 * o, (RB - AH) / 2)
         r = sm(seg(card, .25, 1))
         a = Vector((self.xs[0], -RD / 2 - .10, RB / 2)); b = Vector((-RW / 2 - .34, -RD / 2 - .02, RB + .10))
