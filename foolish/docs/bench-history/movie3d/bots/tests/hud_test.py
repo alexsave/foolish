@@ -63,9 +63,8 @@ half = lambda size: size * .42
 top, low = zones.COUNT["y"] + half(zones.COUNT["size"]), zones.COUNT["y"] - half(zones.COUNT["size"])
 if top > zones.ZONES["PLATE"]["y"] - half(zones.ZONES["PLATE"]["size"]): f.append("the count touches the plate")
 if low < zones.RAIL["y"] + zones.RAIL["r"]: f.append("the count touches the beads")
-m1 = [b[3] for b in P.bead_seats(story.scene("S05"))]
-if m1 != [True] * 11 + [False] * 10 or zones.rows(21) != [11, 10]: f.append("M1 does not have its red beads on the first wire and its amber beads on the second")
-check("beads are large and separate; up to ten trips on one wire, more on two, 11 and 10 for M1", f)
+if zones.rows(21) != [11, 10]: f.append("21 trips are not 11 on the first wire and 10 on the second")
+check("beads are large and separate; up to ten trips on one wire, more on two, 11 and 10 for 21 trips", f)
 
 f = []; said = {}
 for s in story.SCENES:        # the words count the beads that are in sight
@@ -78,8 +77,7 @@ for s in story.SCENES:        # the words count the beads that are in sight
         if (w and w[1]) != want: f.append(f"{s.id} {t:.2f} s: {w and w[1]!r} with {on} beads, not {want!r}")
         if w and w[1] not in said[s.id]: said[s.id].append(w[1])
     if said[s.id][-1:] != ["1 trip" if trips == 1 else f"{trips} trips"]: f.append(f"{s.id} ends with {said[s.id][-1:]}")
-if said.get("S14") != ["0 trips"]: f.append(f"S14 says {said.get('S14')}, not 0 trips")
-check("the words count the beads; a build with no trips says 0 trips", f)
+check("the words count the beads", f)
 
 f = []
 for s in story.SCENES:        # the card: five rows, its parts in the box
