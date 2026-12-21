@@ -475,8 +475,8 @@ def _miami(d):
         for z in (h * .45, h * .62):
             box(c + " hotel stripe", w * .96, .004, .03, L, aqua if z < h * .5 else pink, (x, -.06 - LIFT - .002, z), 0)
     for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT - .002, .18 + k * .10), 0)
-    neon = glow("#FF5FA2", 4); d.lamp(neon, 4)
-    wire(c + " neon", [(-.07 + .14 * k / 16, -.072, .70 + .025 * math.sin(k / 16 * math.tau * 1.5)) for k in range(17)], .008, L, neon)
+    neon = glow("#FF5FA2", 8); d.lamp(neon, 8)
+    wire(c + " neon", [(-.07 + .14 * k / 16, -.072, .70 + .025 * math.sin(k / 16 * math.tau * 1.5)) for k in range(17)], .013, L, neon)
     palm = empty(c + " palm", L); palm.location = (-.36, .04, 0)
     trunk = [(.03 * math.sin(u * 2), 0, .70 * u) for u in [i / 8 for i in range(9)]]
     wire(c + " palm trunk", trunk, .03, palm, lac("#9A6B3F", .8, 0))
@@ -633,7 +633,7 @@ def _madrid(d):
     lace = lac("#17141A", .85, 0, alpha=.75)
     veil = lathe(c + " veil cloth", [(.40 * math.sin(a / 12 * math.pi / 2) + 1e-4, -1.2 * (1 - math.cos(a / 12 * math.pi / 2)) * .5) for a in range(13)], vl, [lace], n=40, smooth=True)
     veil.scale = (1, .25, 1)
-    z = 1.62; ca = ball(c + " carnation", .05, tz, lac("#D7263D", .9, 0), pol(radius(z) + .035, math.radians(-88), z))
+    z = 1.62; ca = ball(c + " carnation", .045, tz, lac("#D7263D", .9, 0), pol(radius(z) + .04, math.radians(-88), z))
     d.part("carnation", ca)
     # the fan on a small foot
     P_ = d.prop; d.place(P_, *PROP[d.i])
@@ -693,7 +693,7 @@ def _vienna(d):
     cyl(c + " baton stand", .012, .50, P, stand, (0, 0, 0), 12); cyl(c + " stand foot", .07, .02, P, stand, (0, 0, 0), 24)
     bt = empty(c + " baton", P); bt.location = (0, 0, .52); d.baton = bt
     ball(c + " baton grip", .03, bt, lac("#B88A55", .6, .2)).scale = (1, 1, 1.4)
-    cyl(c + " baton rod", .006, .30, bt, lac("#FFFFFF", .3, .6), (0, 0, .03), 10, .003)
+    cyl(c + " baton rod", .010, .30, bt, lac("#FFFFFF", .3, .6), (0, 0, .03), 10, .005)
     # the music stand with the notebook seat and the powder horn
     ms = empty(c + " music stand", P); ms.location = (-.25, .05, 0)
     cyl(c + " music pole", .01, .55, ms, black, (0, 0, 0), 10)
@@ -823,7 +823,7 @@ def _moscow(d):
         box(c + " ear flap pad", .04, .22, .26, fe, fur, (0, 0, -.10), .018)
     for s in (-1, 1): ball(c + " flap bow", .022, tz, lac("#1B1B26", .6, 0), (s * .03, 0, 2.252))
     ff = box(c + " front flap", .30, .04, .14, tz, fur, (0, -.60, 1.80), .02); ff.rotation_euler = (math.radians(-12), 0, 0)
-    ruby = lac("#E0182D", .1, 1, es=.6); d.lamp(ruby, .6); d.star = mats.dial(ruby, "Emission Strength")
+    ruby = lac("#E0182D", .1, 1, es=.25); d.lamp(ruby, .25); d.star = mats.dial(ruby, "Emission Strength")
     st = slab(c + " star", star_pts(.07), -.01, .01, ff, ruby, (0, -.02 - LIFT - .016, .075), bev=.002)
     slab(c + " star edge", star_pts(.078), -.006, .006, ff, mats.GOLD, (0, -.02 - LIFT - .006, .075), bev=.001)
     # landmark: the Spasskaya Tower with its clock, the green tent spire, the red star; two wall pieces and two striped domes
@@ -852,7 +852,7 @@ def _moscow(d):
     P = d.prop; d.place(P, *PROP[d.i])
     box(c + " cushion", .50, .10, .03, P, felt("#7A0E1E"), (0, 0, 0), .012)
     d.stick_seat = empty(c + " stick seat", P); d.stick_seat.location = (0, 0, .03 + LIFT)
-    box(c + " stick", .46, .03, .012, d.stick_seat, mats.BRASS, (0, 0, 0), .003)
+    box(c + " stick", .46, .05, .02, d.stick_seat, mats.BRASS, (0, 0, 0), .003)
     # the string of small gold bells along the plinth rim
     for k in range(9):
         a = math.radians((-62, -50, -38, -26, 26, 38, 50, 62, 180)[k]); ball(c + " bell", .018, d.base, mats.GOLD, pol(PR + .022, a, PH * .45))
@@ -902,7 +902,7 @@ def _i_petersburg(d, t, w):
 
 def _i_moscow(d, t, w):
     s = math.sin(t / 4 * math.tau); d.add(roll=math.radians(2) * w * s)
-    d.star.default_value = .6 + .4 * abs(s)
+    d.star.default_value = .25 * (.6 + .4 * abs(s))
 
 
 IDLE = [_i_miami, _i_newyork, _i_seoul, _i_madrid, _i_vienna, _i_warsaw, _i_petersburg, _i_moscow]
