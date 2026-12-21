@@ -24,8 +24,8 @@ TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)
 TF = (-6, 30, 5.0, (-0.2, -0.3, 1.0), 36)
 TFP = (-6, 30, 4.7, (-0.4, -0.4, 0.9), 36)          # TF pushed 6% to the crate
 CLOSE = (-2, 34, 3.8, (-0.1, -0.4, 1.3), 40)
-PHONES = (0, 30, 8.4, (0, -1.6, 0.7), 30)
-KEYS = [(0, TW), (5.0, TW), (5.4, TF), (14.4, TF), (15.4, TFP), (18.6, TFP), (19.0, CLOSE), (22.0, CLOSE), (22.4, TW), (34.0, TW), (34.6, PHONES), (LEN, PHONES)]
+PHONES = (0, 30, 7.0, (0, -2.2, 0.7), 30)
+KEYS = [(0, TW), (4.4, TW), (5.8, TF), (14.2, TF), (15.6, TFP), (18.0, TFP), (19.4, CLOSE), (21.6, CLOSE), (23.0, TW), (33.6, TW), (35.0, PHONES), (36.4, PHONES), (LEN, TW)]
 
 CAPS = [(0.6, 3.3, "The game ran on rented services. No program stayed awake for a game."), (3.4, 5.1, "A bot had no process. It was a name in a row."),
         (5.2, 10.1, "A player's move woke a function. It loaded the row, played and wrote the row back."),

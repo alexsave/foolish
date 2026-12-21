@@ -17,7 +17,7 @@ four drum drawers and the log house "game_logs". rows.Drawer (M22, BP-I) is not 
 import math
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 from . import dolls, gametable, mats, state, turn
 from .actor import Actor, in_rig
@@ -159,7 +159,7 @@ class TownStage:
     def __init__(self, kit, old=False):
         self.kit = kit; self.old = old
         T = kit.town
-        self.kong = T("kong"); self.kong.loc = Vector((0, -1.70, 0))
+        self.kong = T("kong"); self.kong.loc = Vector((-1.90, -1.27, 0)); self.kong.rot = Euler((0, 0, math.radians(-56)))     # on the line from phone A to the doll, clear of camera TF
         self.drum = T("postgres"); self.dial = T("dial"); self.bells = T("realtime"); self.bells2 = T("bells"); self.cron = T("cron")
         self.logs = T("game_logs")
         self.phones = {w: kit.phone(w) for w in "AB"}

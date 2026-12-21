@@ -39,8 +39,8 @@ class Shell:
         self.i = i
         self.doll = citydolls.make(i, scale=self.H / 2.2, parent=RIG)
         self.rack = self.doll.rack
-        for n, o in self.doll.parts.items():
-            if not any(k in n for k in keep): o.hide_render = True; o.hide_viewport = True
+        d = self.doll; keepo = {d.plinth.name if d.plinth else "", d.rack.e.name}
+        self.off = [o for n, o in d.parts.items() if not any(k in n for k in keep)] + [o for o in d.base.children if o.name not in keepo]
         self.rgb = []
         for o in (self.doll.bot, self.doll.top):
             m = o.material_slots[0].material
@@ -55,7 +55,10 @@ class Shell:
         self.light(0.0)
 
     def put(self, loc, yaw_deg=0.0, show=True):
-        self.doll.put(loc, yaw_deg, None, show); return self
+        """The landmark, the prop and the add-ons other than the hat stay hidden: a shell is the closed doll alone."""
+        self.doll.put(loc, yaw_deg, None, show)
+        for o in self.off: state.vis(o, False)
+        return self
 
     def light(self, u):
         """u 0: paint at 35% light; u 1: full light."""
