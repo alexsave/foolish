@@ -83,7 +83,7 @@ def pose(t):
         for a_, t_ in ((T.meter, 29.5), (T.token, 18.6)): a_.plates.append((t_, None)); a_.plates.sort(key=lambda x: x[0])
     kit.stage(t, past=False, beads=False, **kw, **world.air_kw("town green", t))
     T.rest(t)
-    T.meter.e.location = (.1, -.8, -.2); T.meter.e.scale = (1.4, 1.4, 1.4)         # beside the doll, in front of the camera (it was on the back)
+    T.meter.e.location = (-.05, -.95, -.2); T.meter.e.scale = (1.4, 1.4, 1.4)         # beside the doll, in front of the camera (it was on the back)
 
     # 0 to 5: the town at rest, the shells dark
     hatch.put(show=-2.45 < hover < -.01)
