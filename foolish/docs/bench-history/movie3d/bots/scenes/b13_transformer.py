@@ -10,7 +10,10 @@ The thread pattern is transformer.PATTERN, a fixed drawing; the shape plate on t
 At the end the reader waddles along a lane in front of the game table and hops into the crate; it packs down to 0.35 on the hop
 (a 1.20 doll does not fit a 0.50 crate), as the trial doll of B14a to B14n does. Its rack, the mat and the gauge turn into paper,
 and the bench goes with the model, so that only the game table and the crate stay for B14.
-The camera of 0 to 15 s is CAM below (wider at the start, close on the rail at 5 s, the fan in frame at 13.5 s); story.py keys take over at 15 s."""
+The camera is CAM below (wider at the start, close on the rail at 5 s, the fan in frame at 13.5 s, KW from 22.2 s); the patch
+handoff/patches/BP-G4_story_b13_keys.patch puts these keys into story.py, then CAM goes.
+The border to B14a is the trial stage (shelf.TrialStage, film manager 3): when the bench has gone, the game table rolls to (0, 0),
+and after the lid the grey dolls, the name board and the research shelf of B14a grow in, so the last frame is B14a's first frame."""
 import importlib
 import math
 from types import SimpleNamespace as NS
@@ -19,15 +22,20 @@ from mathutils import Vector
 
 ID = "B13"
 
-# Camera keys of 0 to 15 s (az, el, dist, target, mm). The change for story.py is in BP-G2's report.
-CAM = [(0.0, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (3.2, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (4.6, -6, 10, 4.0, (-0.3, 0.15, 1.45), 36),
-       (7.0, -6, 10, 4.0, (-0.3, 0.15, 1.45), 36), (8.2, -7, 22, 6.4, (0, 0.6, 1.85), 36), (15.0, 7, 22, 6.4, (0, 0.6, 1.85), 36),
-       (16.0, 12, 24, 6.0, (2.6, -0.2, 0.7), 34)]          # the last key is the row key of 16.0 s, so the hand-over is smooth
+# Camera keys (az, el, dist, target, mm); the last key is shelf.KW, the first key of the trial stage.
+KW = (-10, 24, 6.4, (0, -0.2, 0.7), 34)
+CRATE_KEY = (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34)       # story.py CRATE: the sheets fly into the crate
+CAM = [(0.0, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (3.2, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (4.6, -6, 10, 4.4, (-0.2, 0.15, 1.5), 36),
+       (7.0, -6, 10, 4.4, (-0.2, 0.15, 1.5), 36), (8.2, -7, 22, 6.4, (0, 0.6, 1.85), 36), (15.0, 7, 22, 6.4, (0, 0.6, 1.85), 36),
+       (16.0, 12, 24, 6.0, (2.6, -0.2, 0.7), 34), (21.0, 12, 24, 6.0, (2.6, -0.2, 0.7), 34), (22.2, *CRATE_KEY), (26.4, *CRATE_KEY)]
+# then build() adds the first key of the next scene at 27.4 and at 28.0, so the last frame rests on it
 
 
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
 MODEL = Vector((0, .15, .70))           # the origin of the model and the bench: the middle of the bench top's front edge
-TABLE = Vector((-2.40, -0.90, 0))
+TABLE = Vector((-2.40, -0.90, 0))       # until T_ROLL; then it rolls to the trial table's place (0, 0)
+NEXT = "B14a"                           # the next scene: its trial stage is the last frame
+NEXT_SEATS = 3                          # its seats (scenes/b14a_one_card.py: shelf.stage(..., seats=3, ...))
 READER, READER_YAW = Vector((2.30, -0.40, 0)), -20
 TEACHER, TEACHER_YAW = Vector((3.40, 0.50, 0)), -30
 GAUGE = Vector((1.45, -1.25, 0.50))     # clear of the rack and the mat
@@ -41,7 +49,7 @@ TOKENS = ["CLS", "ATTACK", "HAND", "9H", "7S", "QD", "KC", "AS", "TRUMP", "JD", 
           "SIZES", "6 CARDS", "4 CARDS", "HISTORY", "SEAT 2", "ATTACK", "COVER", "PICK UP", "SEAT 1", "ATTACK", "COVER"]
 ANSWER = "9H"
 ROWS = [(.33, (0, 1, 2)), (.17, (3, 4, 5, 6, 7)), (.01, (8, 9, 10, 11, 12)), (-.15, (13, 14, 15, 16)), (-.31, (17, 18, 19, 20, 21, 22, 23))]
-LANE = [Vector((2.70, -1.90, 0)), Vector((-2.95, -1.90, 0))]      # the reader's way to the crate: in front of the gauge and the game table
+LANE = [Vector((2.40, 1.20, 0)), Vector((-2.90, 1.20, 0))]        # the reader's way to the crate: behind the place of the bench (gone at 23.05; the reader is there after 23.5)
 HAND = ["9H", "7S", "QD", "KC", "AS"]   # the reader's rack
 TEACH = ["7H", "QC", "KH"]              # the teacher's rack; each one is copied by the reader with the same rank
 COPY = ["7S", "QD", "KC"]
@@ -73,12 +81,16 @@ def build(k):
     T_GAUGE = 17.0                                                                 # with NUM2
     T_SLACK, T_WAVE, T_LID = mk["slack"], mk["paper"], mk["lid"]
     T_STAMP = 24.9                                                                 # with the caption "the code is deleted"
+    global T_ROLL, T_GROW
+    T_ROLL = T_WAVE + 1.5                   # the bench has gone (T_WAVE + 1.25)
+    T_GROW = T_LID - .3                     # the last sheet is down (26.0) and the reader is over the crate
     S.T = T
     S.cd = _kit_module("citydolls")
     F = importlib.import_module("facts").F
     S.model = T.Model(TOKENS, ANSWER, F["BF82"].text, None, loc=MODEL)      # the shape plate is the row's plate "shape_plate"
     S.bench = T.Bench(loc=MODEL)
-    S.table = T.GameTable(loc=TABLE)
+    S.table = T.GameTable(loc=TABLE, seats=NEXT_SEATS)
+    S.trial = shelf.stage(kit, NEXT, seats=NEXT_SEATS, word=_next_board()[0], date=_next_board()[1])      # only its grey dolls, board and shelf show
     S.reader = T.Reader(loc=READER, yaw=math.radians(READER_YAW), paint=T.painted("reader paint", "plain_reader.png"))
     S.teacher = T.Teacher(loc=TEACHER, yaw=math.radians(TEACHER_YAW))
     S.gauge = T.Gauge(key="win_ruler", loc=GAUGE)
@@ -104,13 +116,16 @@ def build(k):
 
     # plate anchors (story.py plates name them)
     A = lambda key, p, at=(0, 0, 0), size=.07: kit.actor(key, MODEL + Vector(p), plate_at=at, lsize=size)
-    S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.10), A("token_sign", (0, -.18, -.26), size=.10),
-                 A("layer1", (-1.70, .10, .74), size=.10), A("layer2", (-1.70, .10, 1.29), size=.10),
-                 A("head1", (1.70, .10, 1.40), size=.10), A("head2", (1.70, .10, 1.12), size=.10), A("feed_forward", (1.70, .10, .84), size=.10),
-                 A("shape_plate", (0, -.03, 1.71), size=.065)]
+    S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.15), A("token_sign", (0, -.18, -.26), size=.15),
+                 A("layer1", (-1.70, .10, .74), size=.15), A("layer2", (-1.70, .10, 1.29), size=.15),
+                 A("head1", (1.70, .10, 1.40), size=.15), A("head2", (1.70, .10, 1.12), size=.15), A("feed_forward", (1.70, .10, .84), size=.15),
+                 A("shape_plate", (0, -.03, 1.71), size=.10)]
+    for h, key in enumerate(("head1", "head2")):           # a short bar in the colour of the head's threads, at the left of its plate
+        e = next(x for x in S.anchors if x.key == key).e
+        kit.box(f"{key} colour", .09, .014, .014, e, S.model.heads[h], (-.36, 0, -.007), .004)
     k_ = S.model.answer_k; a = -T.FAN_A + 2 * T.FAN_A * k_ / (T.SLOTS - 1)
     slot = T.FAN_C + Vector((math.sin(a), 0, math.cos(a))) * T.FAN_R
-    S.anchors.append(A("answer_slot", (slot.x - .30, slot.y - .1, slot.z + .24), size=.10))
+    S.anchors.append(A("answer_slot", (slot.x - .30, slot.y - .1, slot.z + .24), size=.15))
     kit.name("threads", S.model.threads[0][72 + 3 * 23].e)     # the long head 2 thread from the last bead of layer 1 to the trump card (MUST_SEE at 10 s)
 
     # the racks (STAND-IN for citydolls M10 at the reader's scale) and the played cards
@@ -125,25 +140,51 @@ def build(k):
     # the reader's walk: from its spot to the lane, along the lane, then the hop into the crate
     T_WALK = T_WAVE + .45; S.walk = [READER, LANE[0], LANE[1]]
     lens = [(S.walk[k + 1] - S.walk[k]).length for k in range(2)]
-    S.walk_t = (T_WALK, T_LID - .85)                           # about 2 m/s: it waddles while the sheets fall
+    S.walk_t = (T_WALK, T_LID - 1.1)                           # about 2 m/s: it waddles while the sheets fall
     S.walk_len = lens
-    S.hop = (S.walk_t[1], S.walk_t[1] + .7)                    # the lid starts at the mark "lid"
+    S.hop = (S.walk_t[1], S.walk_t[1] + 1.0)                   # a long hop (2.4 m); the lid starts at the mark "lid"
+    if CAM[-1][0] < 27: CAM.extend([(27.4, *_next_key()), (kit.s.len, *_next_key())])
 
     # the paper: 40 sheets for the model, 4 for the bench, 4 for the rack and the mat, 2 for the gauge
-    S.papers = shelf.Papers(kit.rng("B13.paper"), n=50)
+    S.papers = shelf.Papers(kit.rng("B13.paper"), n=50, big=1.35)
     spots = [(part, MODEL + p) for part, p in S.model.paper_spots(40)]
     spots += [(5, MODEL + Vector((x, .3, -.1))) for x in (-1.2, -.4, .4, 1.2)]
     spots += [(6, READER + Vector((dx, -.45, z))) for dx, z in ((-.25, .35), (.25, .35), (.55, .15), (.85, .15))]
     spots += [(7, GAUGE + Vector((x, -.05, .1))) for x in (-.3, .3)]
     S.spots = spots
-    S.part_t = [T_WAVE + k * .24 for k in range(5)] + [T_WAVE + 1.25, T_WAVE + .15, T_WAVE + 1.55]      # the rack goes first: the reader walks out through its place; when each part has gone
+    S.part_t = [T_WAVE + k * .24 for k in range(5)] + [T_WAVE + 1.25, T_WAVE + .15, T_WAVE + .30]      # the rack and the gauge go first: the reader walks through their places
     falls = []
     for n, (part, p) in enumerate(spots):
         t0 = S.part_t[part] + .05 + (n % 7) * .05
-        dur = 1.9                                   # one length for all, so a later sheet stays over an earlier one on the drop; in the air at 25.0 s; all down before the reader drops into the crate
+        dur = 2.6                                   # one length for all, so a later sheet stays over an earlier one on the drop; many in the air at 25.0 s; all down (26.0) before the reader drops into the crate (26.2)
         falls.append((t0 + dur, n, t0, dur))
     S.falls = {}
     for rank, (land, n, t0, dur) in enumerate(sorted(falls)): S.falls[n] = (t0, dur, rank)     # the pile goes up in the order of landing
+
+
+def _next(cache={}):
+    """The module of the next scene (its file in this folder), loaded once."""
+    if not cache:
+        import glob, importlib.util, os
+        f = glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), NEXT.lower() + "_*.py"))[0]
+        sp = importlib.util.spec_from_file_location("next_scene", f); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+        cache["m"] = m
+    return cache["m"]
+
+
+def _next_row():
+    """The row of the next scene as it renders: its stand-in ROW while story.py has no captions for it, else the story row."""
+    return getattr(_next(), "ROW", None) or importlib.import_module("story").scene(NEXT)
+
+
+def _next_board():
+    """(word, date) of the name board of the next scene: its row's table "board", else its BOARD."""
+    return (getattr(_next_row(), "tables", None) or {}).get("board") or _next().BOARD
+
+
+def _next_key():
+    """The first camera key of the next scene (az, el, dist, target, mm): B13 ends on it."""
+    return tuple(_next_row().keys[0])[1:6]
 
 
 def _kit_module(name):
@@ -174,7 +215,7 @@ def _reader(t):
 def pose(t):
     seg, sm, outb, bump, lerp = kit.seg, kit.sm, kit.outb, kit.bump, kit.lerp
     T = S.T; M = S.model
-    kit.stage(t, show=False, past=False)
+    kit.stage(t, show=False, past=False, **kit.world.air_kw(kit.s.air, t))      # the air of the row, as the trial scenes set it
 
     # ---- the paper wave: shares gone of the model parts (top first), then the bench, the reader, the gauge
     gone = M.vanish(seg(t, T_WAVE, T_WAVE + 1.2))
@@ -182,8 +223,12 @@ def pose(t):
     gone_all = list(gone) + extra
     M.put(); M.lamps_on(1.0 - gone[0])
     if extra[0] < 1: S.bench.put(s=max(1e-3, 1 - extra[0]))
-    S.table.put()
+    S.table.put(TABLE.lerp(Vector((0, 0, 0)), sm(seg(t, T_ROLL, T_ROLL + 1.5))))
     S.crate.put()
+    g = outb(seg(t, T_GROW, T_GROW + .6))                   # the trial stage of the next scene grows in
+    if g > 1e-3:
+        for o in S.trial.opponents: o.put(s=g)
+        S.trial.board.put(s=g); S.trial.shelf.put(s=g)
 
     # ---- the tiles: on their spots, on their ways, then on the rail
     for i, way in S.ways:
@@ -228,7 +273,7 @@ def pose(t):
         if gone[1] < .5: a.put()
 
     # ---- the camera of 0 to 15 s (story.py keys after it)
-    if t < CAM[-1][0]: kit.look(*kit.keyed(t, CAM))
+    kit.look(*kit.keyed(t, CAM))
 
     # ---- the sheets fall into the crate; the stencil stamps; the lid closes
     S.papers.show(t >= T_WAVE)

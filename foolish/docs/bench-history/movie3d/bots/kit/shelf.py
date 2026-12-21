@@ -123,7 +123,9 @@ class Papers:
     a side drift, a height of its arc, a flutter rate and a spin, all in metres and turns; the draws do not depend on the frame."""
     W, H = .21, .30
 
-    def __init__(self, g, n=40, parent=None, key="paper"):
+    def __init__(self, g, n=40, parent=None, key="paper", big=1.0):
+        """big: the scale of a sheet in the first half of its arc; it shrinks to 1 in the second half, before the ways of the sheets meet over the crate."""
+        self.big = big
         from .world import RIG
         M = _mats(); self.e = state.hidden(empty(key, parent or RIG)); self.n = n
         self.sheets = [quad(f"{key} {i}", self.W, self.H, self.e, M["paper"]) for i in range(n)]
@@ -155,7 +157,8 @@ class Papers:
         else:
             v = (u - self.ARC) / (1 - self.ARC); p = over.lerp(b, v * v); r = r1
         s.location = p; s.rotation_euler = tuple(r)
-        g = sm(pop); s.scale = (g, g, g)
+        k = lerp(self.big, 1.0, sm(seg(u, .5 * self.ARC, self.ARC)))      # back to 1 at the end of the arc, where the ways meet over the crate
+        g = sm(pop) * k; s.scale = (g, g, g)
 
 
 # ---------------------------------------------------------------- the shelf
@@ -445,7 +448,8 @@ class TrialStage:
                 the doll packs down to 0.35 on the way (a 1.20 doll does not fit a 0.50 crate), and the lid claps (outb, 0.3 s);
                 kind "shelf" slides the doll and the toy to the research shelf (0.7 s, sm). Returns True when the doll has left.
     The border: each scene starts and ends on KW with the trial doll's seat empty (call .leave so it has gone, or hide the doll)."""
-    def __init__(self, kit, sid, seats=4, word="", date="", mark=None, research="research only", ruler_n=None):
+    def __init__(self, kit, sid, seats=4, word="", date="", mark=None, research="research only", ruler_n=None, stamp=None):
+        """stamp: the stencil on the crate front; by default the date that B13 stamps (BF88.date), since B13 fills this crate."""
         from . import transformer as T, worlds
         self.kit = kit; self.sid = sid
         self.table = T.GameTable("trial_table", (0, 0, 0), seats=seats)
@@ -458,7 +462,10 @@ class TrialStage:
         self.rack = Rack("trial rack", (0, -SEAT_R, 0), 0.0)
         self.ruler = worlds.Ruler(ruler_n or seats, "trial ruler", sid)
         self.board = NameBoard(word, date)
-        self.crate = Crate(loc=CRATE_AT)
+        if stamp is None:
+            import importlib
+            stamp = importlib.import_module("facts").F["BF88.date"].text
+        self.crate = Crate(loc=CRATE_AT, stencils=[stamp] if stamp else [])
         self.shelf = ResearchShelf(research)
         l = D.lights.new("trial spot", "SPOT"); l.color = hexc("#FFF1D6"); l.energy = 0; l.spot_size = math.radians(30); l.shadow_soft_size = .2
         from .mesh import link
@@ -472,6 +479,7 @@ class TrialStage:
 
     def put(self, t, ruler=False, doll=True):
         self.table.put(); self.board.put(); self.crate.put(); self.shelf.put()
+        for k in range(len(self.crate.stencils)): self.crate.stencil(k, 1)
         for o in self.opponents: o.put()
         if doll: self.doll.put(); self.rack.put()
         if ruler: self.ruler.put(Vector(RULER_AT))

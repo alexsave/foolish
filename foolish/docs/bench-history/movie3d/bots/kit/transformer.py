@@ -116,24 +116,28 @@ def section_of(i):
     return max([w for w in WORDS if w <= i] or [CLS_AT])
 
 
+H2 = .6                         # the share of the head 2 thread radii (see _pattern)
+
+
 def _pattern():
     """The fixed thread pattern: PATTERN[layer][head][i] = [(j, radius)], 3 threads for each bead and head. It has no random draw.
     It is a drawing of the mechanism ("each position can read each other position, and two heads read in two ways"), not a trained net.
     Layer 1: head 1 reads tile i (0.012), tile i - 1 (0.007) and the section word of i (0.005); head 2 reads the trump card (0.010),
     the first TABLE card (0.008) and CLS (0.004); the CLS bead reads the six word tiles (0.008), three with each head.
-    Layer 2: head 1 reads beads i, i - 1 and i + 1 of layer 1; head 2 reads the CLS, trump and first TABLE beads."""
+    Layer 2: head 1 reads beads i, i - 1 and i + 1 of layer 1; head 2 reads the CLS, trump and first TABLE beads.
+    Head 2 threads are H2 times as thick as these radii: 72 of them meet at 3 tiles, and at full radius they read as one red mass."""
     l1 = [[], []]; l2 = [[], []]
     for i in range(N):
         if i == CLS_AT:
-            l1[0].append([(w, .008) for w in WORDS[:3]]); l1[1].append([(w, .008) for w in WORDS[3:]])
+            l1[0].append([(w, .008) for w in WORDS[:3]]); l1[1].append([(w, .008 * H2) for w in WORDS[3:]])
         else:
             third = section_of(i)
             if third in (i, i - 1): third = min(i + 1, N - 1)       # a word tile reads its next tile in place of itself
             l1[0].append([(i, .012), (i - 1, .007), (third, .005)])
-            l1[1].append([(TRUMP_AT, .010), (TABLE_AT, .008), (CLS_AT, .004)])
+            l1[1].append([(TRUMP_AT, .010 * H2), (TABLE_AT, .008 * H2), (CLS_AT, .004 * H2)])
         a, b = (i - 1, i + 1) if 0 < i < N - 1 else ((1, 2) if i == 0 else (N - 2, N - 3))
         l2[0].append([(i, .010), (a, .006), (b, .006)])
-        l2[1].append([(CLS_AT, .010), (TRUMP_AT, .008), (TABLE_AT, .004)])
+        l2[1].append([(CLS_AT, .010 * H2), (TRUMP_AT, .008 * H2), (TABLE_AT, .004 * H2)])
     return (l1, l2)
 
 
@@ -289,13 +293,14 @@ class Model(Actor):
                 obj("trump corner", prism("trump corner", [(x0, y1), (x0 + .032, y1), (x0, y1 - .032)], .002, .003), r, [GOLD])
             self.tiles.append(r); self.slot_of.append(self.slot(i))
             self.put_token(i)
-        # the place numbers: a brass plate 0.03 x 0.015 on the front of the rail under each tile, 2 mm off the rail face; it lights as its tile lands
+        # the place numbers: a brass plate 0.056 x 0.026 on the front face of the base under each tile, 2 mm off that face; it lights as its tile lands.
+        # The base front (y 0, z 0.003 to 0.033) is lower than the tiles' climb (their bottom edge stays over z 0.06), so a tile never meets a plate.
         self.num_es = []
         for i in range(N):
             m = mat(f"tf place {i + 1}", hexc("#B08D57"), 1, .3, emit=(1, .78, .40), es=0.0); self.num_es.append(m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"])
-            p = empty(f"place {i + 1}", g.e); p.location = g.at((x_of(i), RAIL_Y - .02 - .002, .0525)); p.rotation_euler = (math.pi / 2, 0, 0)
-            box("place plate", .030, .015, .003, p, m, (0, -.0075, 0), .0008)
-            text(str(i + 1), .011, p, INK, (0, -.0112, .0035), rot=(0, 0, 0), depth=.0005)
+            p = empty(f"place {i + 1}", g.e); p.location = g.at((x_of(i), -.002, .031)); p.rotation_euler = (math.pi / 2, 0, 0)
+            box("place plate", .056, .026, .003, p, m, (0, -.013, 0), .0008)
+            text(str(i + 1), .021, p, INK, (0, -.0135, .0035), rot=(0, 0, 0), depth=.0005)
 
     def slot(self, i):
         """The place of tile i on the rail, in the model frame."""
