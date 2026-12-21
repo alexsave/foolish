@@ -240,6 +240,8 @@ def g4(f):
                     if crosses(p, q): r.fault(t, f"{b} crosses label \"{a}\"")
                 for k, q in faces:
                     if crosses(p, q): r.fault(t, f"label \"{a}\" crosses the face of doll {k}")
+    k = list(r.faults); n_s = sum(x.startswith("plate ") for x in k)
+    r.notes.append(f"sum: {sum(x.endswith(' is small') for x in k) - n_s} small HUD lines, {n_s} small plates, {sum('the face of doll' in x for x in k)} crossings of a doll face, {len(k)} faults")
     for s, c in sorted(f.small_plates.items(), key=lambda x: x[1])[:6]: r.notes.append(f"plate \"{s}\": capital {c * PX:.0f} px at 1080 at its smallest")
     return r.close(f"{n_t} times, {len(f.row.texts)} texts")
 
@@ -384,10 +386,17 @@ def coplanar(A, B):
         for i in ia:
             for _p, j, _d in kd.find_range(A.P[i], PLANE):
                 if inb[j] and float(np.dot(A.N[i], B.N[j])) > .999: hits.setdefault(int(i), []).append(j)
-        for i, js in hits.items():                                 # the same plane: do the two faces overlap?
-            t = A.T[i]; c = t.mean(0); bvh = _bvh(B.T[js])
-            for p in [c] + [c + .7 * (q - c) for q in t]:
-                if bvh.find_nearest_range(Vector(p), PLANE): out = p; break
+        back = {}
+        for i, js in hits.items():
+            for j in js: back.setdefault(j, []).append(i)
+        # the same plane: do the two faces overlap? Points of each face against the other side, both ways: a small face inside a large one
+        # has no point of the large face over it (a top at a scale of .2 on a block, tests/g10_scene.py BAD=rest)
+        for X, Y, pairs in ((A, B, hits), (B, A, back)):
+            for i, js in pairs.items():
+                t = X.T[i]; c = t.mean(0); bvh = _bvh(Y.T[js])
+                for p in [c] + [c + .7 * (q - c) for q in t]:
+                    if bvh.find_nearest_range(Vector(p), PLANE): out = p; break
+                if out is not None: break
             if out is not None: break
     _pair[k] = out
     return out
@@ -405,8 +414,10 @@ def flat_gap(o, A, gs):
     if k in _flat: return _flat[k]
     P = np.unique(np.round(A.T.reshape(-1, 3)[:, :2], 5), axis=0)
     if len(P) > 200: P = P[np.linspace(0, len(P) - 1, 200).astype(int)]
-    P = np.concatenate([P, P * .9 + P.mean(0) * .1, P.mean(0)[None]])      # the corners, a little inside, and the middle
     best = None; z0 = float(A.hi[2]) + PLANE; reach = float(ext[2]) + REACH + 2 * PLANE
+    # the corners, then a little inside and the middle where the flat object is (the middle of a ring and the inner points of an arc are in its hole)
+    own = _bvh(A.T); I = np.concatenate([P * .9 + P.mean(0) * .1, P.mean(0)[None]])
+    P = list(P) + [xy for xy in I if own.ray_cast(Vector((float(xy[0]), float(xy[1]), z0)), Vector((0, 0, -1)), reach)[0] is not None]
     for x, B in under:
         ib = B.near(blo, bhi)
         if not len(ib): continue
