@@ -93,12 +93,12 @@ RUNS = [
                        Part("mo_06", ("B11", 10.4), 0.0, loop=16.4, why="the card is played, and Moscow goes live: the army climax")],
         "the fusion stage is Moscow's; each scene takes another Moscow clip"),
     # Rev 2 scenes (guarded: score.py skips a run whose scenes are not in story.py).
-    Run("B12a", "B12a", [Part("wa_24", ("B12a", 0.0), 19.0, why="the Oracle: warm strings that wait, the slow movement from 0:19")]),
+    Run("B12a", "B12a", [Part("wa_24", ("B12a", 0.0), 19.0, loop=19.0, why="the Oracle: warm strings that wait, the slow movement from 0:19")]),
     Run("B13", "B13", [Part("sp_19", ("B13", 0.0), 0.0, loop=16.3, why="the transformer has no city: celesta that darkens, for glass tones and a bot that was deleted")]),
     Run("B14", "B14", [Part("wa_11", ("B14", 0.0), 0.0, end=True, why="six bots that left: the last part of the elegy, to its own ending")]),
     # B14a to B14n: short trial scenes of bots with no city. One playful family (the celesta toy-box of St. Petersburg
     # and its ballet chase), cut on beats; each scene takes another clip or another bar range of one.
-    Run("B14a", "B14n", [Part(c, ("B14" + k, 0.0), s_, unit="beat", why="a bot with no city: the toy-box celesta, another piece each scene")
+    Run("B14a", "B14n", [Part(c, ("B14" + k, 0.0), s_, loop=s_, unit="beat", why="a bot with no city: the toy-box celesta, another piece each scene")
                          for k, (c, s_) in zip("abcdefghijklmn", TRIALS)]),
     # B15 to B18: tense, then resolving.
     Run("B15", "B18", [Part("vi_16", ("B15", 0.0), 0.0, why="quiet menace in pizzicato: the tension starts"),
