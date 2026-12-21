@@ -25,18 +25,21 @@ def _text(zone, t0, t1, s, label=None): return NS(zone=zone, t0=t0, t1=t1, text=
 
 # Camera keys (az, el, dist, target, lens). WP0: copy these into the row B03.
 CAM_A = (0, 24, 6.4, (-1.7, -0.2, 0.8), 34)          # Seoul, the game table and the deal cup
-CAM_B = (-8, 38, 1.75, (-2.02, 0.30, 0.26), 38)      # one world close: the open hands, the marble, the flag
-CAM_C = (0, 38, 4.7, (0, 0.10, 0.30), 32)            # both racks, the posts and the track
-CAM_D = (0, 38, 6.4, (0.3, -0.45, 0.45), 30)          # wide: the game table, the racks, the track and the ruler
-CAM_E = (16, 26, 7.8, (1.4, 0.4, 0.8), 34)           # Madrid comes in
+CAM_B = (-8, 38, 2.2, (-2.02, 0.26, 0.30), 38)      # one world close: the open hands, the marble, the flag
+CAM_C = (0, 42, 4.8, (0, 0.05, 0.30), 32)            # both racks, the posts and the track
+CAM_D = (0, 36, 5.6, (0.3, -0.25, 0.60), 30)          # wide: the game table, the racks, the track and the ruler
+CAM_E = (14, 24, 5.4, (2.6, 0.2, 0.85), 34)          # Madrid comes in: its fan, the ruler with both beads
+
+
+KEYS = [(0, *CAM_A), (3.5, *CAM_A), (4.5, *CAM_B), (7.0, *CAM_B), (8.2, *CAM_C), (12.2, *CAM_C), (13.4, *CAM_D), (24.0, *CAM_D),
+        (25.0, *CAM_E), (LEN, *CAM_E)]
 
 
 def _row():
     """The row of the storyboard, used only while story.py has no row B03."""
     import facts
     F = facts.F
-    keys = [_key(0, *CAM_A), _key(3.5, *CAM_A), _key(4.5, *CAM_B), _key(7.0, *CAM_B), _key(8.2, *CAM_C), _key(12.2, *CAM_C),
-            _key(13.4, *CAM_D), _key(24.0, *CAM_D), _key(25.0, *CAM_E), _key(LEN, *CAM_E)]
+    keys = [_key(*k) for k in KEYS]
     texts = [_text("TAG", 0, 24, "Seoul"), _text("DATE", 0, 24, F["BF22"].value), _text("TITLE", 0, 7, "Many worlds"),
              _text("CAP", .6, 3.5, "Seoul cannot see the other hands."),
              _text("CAP", 3.6, 7.0, "It deals one possible world and plays it to the end."),
@@ -72,11 +75,12 @@ def _kit_module(name):
 # ------------------------------------------------------------------ the fixed layout
 SEOUL, MADRID = (-3.65, 1.50), (3.75, 1.60)          # the plinths (radius 1.25) stay clear of the racks
 TABLE = Vector((0, -1.55, 0)); TABLE_R, TABLE_Z = .55, .55
-CUP = (-2.05, -0.60, 0)
-HEAP = Vector((-1.25, -1.30, 0))
-RULER = (2.60, -1.00, 0)
+CUP = (-1.75, -0.75, 0)
+HEAP = Vector((-2.40, -0.45, 0))           # left, above the caption band of the first keys
+RULER = (2.35, -1.45, 0)
+RULER_S = .65                               # the ruler at 65 %: at 8 places it stays under Madrid's face
 TRACK_S = .55
-TRACK = Vector((0, -0.66, .60))
+TRACK = Vector((0, -0.80, .32))           # low and forward, so that it hides no world of the racks
 W_S = 1.3                                   # the toy worlds at 140 %: they must read against the dolls
 COL, ROWY, STEP = .54, .56, .12             # rack grid: column gap, row gap, the height of the back step
 RACK_X, RACK_Y = (-1.20, 1.20), 0.22        # the middle of each rack, the y of its front row
@@ -91,13 +95,13 @@ ORD = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 6: "6th"}
 
 # Times of the beats.
 T_TURN = 3.6                    # Seoul's two quarter turns
-T_DEAL0, T_RUN0 = 4.4, 4.9      # the first world: deal, then one play-out of 1.0 s
-T_WAVE_A, T_WAVE_B = 7.4, 10.2  # the other seven of set A, then all eight of set B; 0.15 s apart
+T_DEAL0, T_RUN0 = 3.8, 4.2      # the first world: deal, then one play-out of 1.0 s (row marks first_deal, first_marble)
+T_WAVE_A, T_WAVE_B = 7.2, 10.0  # the other seven of set A, then all eight of set B; 0.15 s apart (marks set_a, set_b)
 WAVE_GAP, DEAL, RUN = .15, .4, 1.0
 T_PICK = 12.6                   # post 1 lifts its card and the card flies to the game table in two beats
 T_SIX, T_EIGHT = 14.0, 19.0     # the game table grows
-T_SHRINK = 17.0                 # the back row of each rack sinks
-T_RUN1, T_RESET, T_RUN2 = 19.4, 21.5, 21.9
+T_SHRINK = 16.0                 # the back row of each rack sinks (mark sets_shrink)
+T_RUN1, T_RESET, T_RUN2 = 19.4, 21.2, 21.6     # marks run1, run2; the horses go back 0.4 s before run 2
 T_MADRID = 24.0
 
 
@@ -155,7 +159,7 @@ def build(k):
     g = S.table = kit.actor("game table", TABLE, port=(0, 0, TABLE_Z + .02))
     kit.lathe("gt leg", [(.16, 0), (.18, .03), (.07, .08), (.05, .30), (.09, .45), (.10, TABLE_Z - .04), (1e-4, TABLE_Z - .04)], g.e, [m.WOOD], n=32)
     kit.lathe("gt top", [(1e-4, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z), (1e-4, TABLE_Z)], g.e, [m.WOOD], n=64)
-    kit.lathe("gt felt", [(1e-4, TABLE_Z + .001), (TABLE_R, TABLE_Z + .001), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], g.e, [m.FELT], n=64)
+    kit.lathe("gt felt", [(1e-4, TABLE_Z + .003), (TABLE_R, TABLE_Z + .003), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], g.e, [m.FELT], n=64)
     kit.ring("gt rim", TABLE_R + .02, .012, g.e, m.BRASS, (0, 0, TABLE_Z + .004))
     S.felt_z = TABLE_Z + .006
     S.marks, S.fans = [], []
@@ -187,7 +191,7 @@ def build(k):
         rk = kit.actor(f"rack {key}", (cx, 0, 0)); S.racks[key] = rk
         kit.box(f"rack {key} base", W, ROWY * 2 + .10, .05, rk.e, rack_m, (0, RACK_Y + ROWY / 2, 0), .012)
         kit.box(f"rack {key} step", W, ROWY + .04, STEP, rk.e, rack_m, (0, RACK_Y + ROWY + .04, .05 + .001), .012)
-        kit.box(f"rack {key} edge", W, .03, .045, rk.e, m.mat(f"rack {key} edge", m.hexc(LANE_HEX[s_]), 0, .35, .5), (0, RACK_Y - ROWY / 2 - .035, .0), .008)
+        kit.box(f"rack {key} edge", W, .03, .045, rk.e, m.mat(f"rack {key} edge", m.hexc(LANE_HEX[s_]), 0, .35, .5), (0, RACK_Y - ROWY / 2 - .05 - .016, .0), .008)       # in front of the base, not under it
         S.w2[key] = [worlds.World(2, f"world {key}{i}", hands(r_, 2, 6)) for i in range(8)]
         S.w6[key] = [[worlds.World(6, f"world {key}{i} run{r}", hands(r_, 6, 4)) for i in range(4)] for r in range(2)]
         # A flag of the place over each world: phase 1 for the 8 worlds, phase 2 for the 4 worlds of each run.
@@ -201,12 +205,18 @@ def build(k):
             if o.name.startswith("t_") or o.name.endswith(" disc"): bpy.data.objects.remove(o, do_unlink=True)
         S.posts.append((post, st))
     S.marbles = worlds.Marbles("b03 marbles", 40, .02)
+    kit.name("set_a", S.racks["A"]); kit.name("set_b", S.racks["B"])
+
+    S.w1 = kit.actor("world 1", _spot("A", 0), plate_at=(.10, -.42, .02), lsize=.10)       # the plates "a world", "a play-out" of the row
 
     # ---- the mini track (fusion.Track at 55 %)
     S.track = fusion.Track("quiet", 2, (0, 0, TRACK.z / TRACK_S), {"better": "better"}); S.track_len = fusion.LENGTH
 
     # ---- the place rulers: 2, 6 and 8 places; one shows at a time
     S.rulers = {n: worlds.Ruler(n, f"ruler {n}", "Seoul") for n in (2, 6, 8)}
+    kit.name("ruler", S.rulers[8]); kit.name("slider", S.rulers[8].bead)                  # MUST_SEE at 22.0: the ruler of 8 places
+    S.unseen = kit.actor("unseen", HEAP, plate_at=(0, -.30, 0), lsize=.12)                # the plate "about 40 cards unseen"
+    S.run_sign = kit.actor("run_sign", TRACK, plate_at=(0, 0, .40), lsize=.12)            # the plates "run 1", "run 2"
     S.madrid_bead = kit.hidden(kit.ball("madrid bead", .035, S.rulers[8].e, m.mat("madrid bead", m.hexc("#D7263D"), 0, .3, 1), (.075, .07, 0)))
 
     # ---- Madrid's fan with four toy tables on its ribs, and four firecrackers
@@ -215,33 +225,43 @@ def build(k):
         S.seoul.city.rack.hand(OUR_HAND)
         for j, k_ in enumerate((2, 4, 6, 8)):                  # four toy tables on the ribs of Madrid's fan (sheet M4): felt discs facing out
             rib = S.madrid.city.ribs[min(k_, len(S.madrid.city.ribs) - 1)]
-            d = kit.empty(f"madrid fan world {j}", rib); d.location = (0, -.012, .31)
+            d = kit.empty(f"madrid fan world {j}", rib); d.location = (0, -.012 - .004 * j, .31)      # apart in depth: the closed fan stacks the ribs
             kit.lathe(f"madrid fan world {j} felt", [(1e-4, 0), (.05, 0), (.05, .008), (1e-4, .008)], d, [m.FELT], n=24).rotation_euler = (math.pi / 2, 0, 0)
             kit.ring(f"madrid fan world {j} rim", .05, .003, d, m.BRASS, (0, -.004, 0), (math.pi / 2, 0, 0))
 
+    kit.name("firecracker", S.madrid.city.crackers[0].parent if S.cd is not None else S.fan.crackers[0][0])          # the whole string of crackers
+
     # ---- signs on the stage
-    S.signs = {w: kit.label(w, .09) for w in ("a world", "a play-out", "its place")}
-    S.signs.update({w: kit.label(w, .14) for w in ("about 40 unseen cards", "run 1", "run 2")})
+    S.signs = {"its place": kit.label("its place", .09)}
     S.signs["for A"] = kit.label("worlds for " + MOVE_NAME[0], .13)
     S.signs["for B"] = kit.label("worlds for " + MOVE_NAME[1], .13)
+
+    # WORKAROUND (gates.triangles should skip them): the templates of the point objects (the marble balls of worlds.Marbles, the cards "ci"
+    # of cards.Swarm) live in collections outside the scene. G10 reads every object of the file and sees them as stacked at the origin.
+    from kit import state
+    inside = set(bpy.context.scene.objects.keys())
+    for o in bpy.data.objects:
+        if o.name not in inside: state.GHOSTLY.add(o.name)
 
 
 def _flag(key, place):
     """The flag of a place: a brass pin from the middle of a world table and a plate with "1st" .. "6th". 1st has a gold plate."""
     m = kit.mats; e = kit.hidden(kit.empty(key))
     pin = kit.empty(key + " pin", e)
-    S.W.cylinder(key + " rod", .005, .20, pin, m.BRASS, (0, 0, 0), 8)
-    plate = kit.empty(key + " plate", pin); plate.location = (0, 0, .20)
+    S.W.cylinder(key + " rod", .005, .197, pin, m.BRASS, (0, 0, 0), 8)
+    plate = kit.empty(key + " plate", e); plate.location = (0, 0, .20)
     kit.box(key + " board", .22, .014, .11, plate, S.flag_m[place == 1], (0, 0, 0), .006)
     kit.text(ORD[place], .085, plate, m.INK, (0, -.009, .055), depth=.002)
-    return NS(e=e, pin=pin)
+    return NS(e=e, pin=pin, plate=plate)
 
 
 def _flag_pose(f, foot, t0, t):
     """The flag rises out of the middle of the table at foot in 0.3 s (outb). Its pin stands on the felt, 0.002 over it."""
     u = kit.seg(t, t0, t0 + .3)
     if u <= 0: kit.vis(f.e, False); return
-    f.e.location = foot + Vector((0, 0, S.W.World.HT * W_S + .002)); f.pin.scale = (1, 1, max(1e-3, kit.outb(u))); kit.vis(f.e, True)
+    k = max(1e-3, kit.outb(u))
+    f.e.location = foot + Vector((0, 0, S.W.World.HT * W_S + .002)); f.pin.scale = (1, 1, k); kit.vis(f.e, True)
+    f.plate.location = (0, 0, .20 * k); f.plate.scale = (k, k, k)              # the plate grows whole, so its words never cut into it
 
 
 # ================================================================== STAND-IN props (until BP-A's citydolls lands)
@@ -343,6 +363,7 @@ def pose(t):
     sm, seg, outb, lerp = kit.sm, kit.seg, kit.outb, kit.lerp
     import numpy as np
     kit.stage(t, air=0)
+    kit.look(*kit.keyed(t, KEYS))          # the keys of this layout; WP0 copies them into the row B03
 
     # Dolls. Seoul: its rack faces the camera with our hand, two quarter turns at T_TURN. Madrid: lamps low until 24 s, then its gesture.
     if S.seoul.city is not None:
@@ -384,7 +405,7 @@ def pose(t):
         mk.location = (math.sin(a) * (TABLE_R + .03 + out), -math.cos(a) * (TABLE_R + .03 + out), TABLE_Z + .012)      # on the wooden rim, outside the felt
         fan.location = (math.sin(a) * r, -math.cos(a) * r, S.felt_z + .003); fan.rotation_euler = (0, 0, a)
         for j, o in enumerate(cs):
-            qq = j - (len(cs) - 1) / 2; o.location = (qq * .055, 0, j * .003); o.rotation_euler = (0, 0, -qq * .10)
+            qq = j - (len(cs) - 1) / 2; o.location = (qq * .055, 0, j * .006); o.rotation_euler = (0, 0, -qq * .10)       # a card at 50 % is .003 thick: each lies .003 over the one under it
     # The 8 of hearts lies on the table; the picked card (post 1) covers it in two beats: up off the stand, then over to the table.
     fly = seg(t, T_PICK + .3, T_PICK + 1.0)
     st1 = Vector((RACK_X[0], POST_Y, POST_H + .14)) - TABLE
@@ -461,9 +482,9 @@ def pose(t):
     n = 2 if g6 < .5 else 6 if g8 < .5 else 8
     swap = 1 - kit.bump(g6) * .9 if n != 8 else 1 - kit.bump(g8) * .9
     for k_, R in S.rulers.items():
-        R.put(Vector(RULER), 0.0, 1.0, k_ == n)
+        R.put(Vector(RULER), 0.0, RULER_S, k_ == n)
         if k_ == n:
-            R.e.scale = (1, 1, max(1e-3, swap))
+            R.e.scale = (RULER_S, RULER_S, RULER_S * max(1e-3, swap))
             if n == 2: R.set(1.244, seg(t, T_PICK, T_PICK + .6), frm=1.5, digits=3)
             elif n == 6: R.set(3.653, seg(t, 20.0, 20.6), frm=3.5, digits=3)
             else: R.set(4.844, seg(t, 21.8, 22.4), frm=4.5, digits=3)
@@ -477,11 +498,8 @@ def pose(t):
 
     # Signs: each one while its caption is on.
     w0 = _spot("A", 0)
-    _sign("a world", w0 + Vector((-.42, -.05, .30)), 3.8 <= t < 7.0)
-    _sign("a play-out", w0 + Vector((.42, -.20, .16)), T_RUN0 <= t < 7.0)
+    S.w1.put(); S.unseen.put(); S.run_sign.put(show=T_RUN1 <= t < T_MADRID)
     _sign("its place", w0 + Vector((.40, .05, .52)), T_RUN0 + RUN + .2 <= t < 7.0)
     _sign("for A", Vector((RACK_X[0], RACK_Y + ROWY + .25, .75)), 7.2 <= t < T_SIX)
     _sign("for B", Vector((RACK_X[1], RACK_Y + ROWY + .25, .75)), T_WAVE_B - .3 <= t < T_SIX)
-    _sign("about 40 unseen cards", HEAP + Vector((0, -.15, .35)), 15.0 <= t < 19.0)
-    _sign("run 1", TRACK + Vector((0, 0, .32)), T_RUN1 <= t < T_RUN2 - .2)
-    _sign("run 2", TRACK + Vector((0, 0, .32)), T_RUN2 - .2 <= t < T_MADRID)
+
