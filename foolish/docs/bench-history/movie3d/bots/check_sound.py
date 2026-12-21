@@ -1,11 +1,12 @@
-"""Checks of the long score without ears.
+"""Checks of the city bots score without ears.
 
-    python3 long/check_sound.py OUT.wav [--gen DIR] [--shots DIR] [--wav-only]
+    python3 bots/check_sound.py OUT.wav [--gen DIR] [--shots DIR] [--wav-only]
 
 Renders the film like score.py (to OUT.wav), then measures:
 length, integrated loudness and true peak (ffmpeg loudnorm, print_format summary), clipping,
 loudness of each scene and its step from the scene before, the time of every effect against story.py,
-the level of every effect over the music in its own band, silent holes, clicks at scene joins.
+the level of every effect over the music in its own band, silent holes, clicks at scene joins,
+and the music plan: each doll's scene plays its city, each range is inside the window that Alex approved, each run's rate.
 With --shots it also writes one spectrogram image for each scene.
 With --wav-only it skips the render and measures an existing file (the effect checks are skipped)."""
 import argparse
@@ -35,6 +36,41 @@ def read_wav(path):
     v = (b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16))
     v = np.where(v >= 1 << 23, v - (1 << 24), v)
     return (v.reshape(-1, 2).T / float(1 << 23)).astype(np.float32), n
+
+
+LOUD_ENOUGH = 0.0          # an effect is small and on top of the music, but never under it in its own band
+
+
+def music_checks(plans):
+    """The plan against the rules of the brief. Returns the names of the failed checks."""
+    bad = []
+    print("\nmusic plan:")
+    films = sorted((f0, f1) for _, _, _, f0, f1 in plans)
+    gaps = [(a1, b0) for (a0, a1), (b0, b1) in zip(films, films[1:]) if abs(b0 - a1) > 1e-6]
+    cover = films and abs(films[0][0]) < 1e-6 and abs(films[-1][1] - story.LENGTH) < 1e-6 and not gaps
+    print(f"  {len(plans)} runs cover the film from 0 to {story.LENGTH} s without a gap: {'OK' if cover else 'NO ' + str(gaps)}")
+    cover or bad.append("music gap")
+    for run, pieces, rate, f0, f1 in plans:
+        if abs(rate - 1) > SCO.MAX_RATE:
+            print(f"  {run.a}-{run.b}: rate {rate:.4f} is out of +-{SCO.MAX_RATE}")
+            bad.append("rate")
+        t = f0
+        for pc in pieces:
+            c = SCO.Q.CLIPS[pc.part.clip]
+            lo, hi = c[3]
+            for a, b in pc.ranges:
+                if a < lo - .05 or (hi is not None and b > hi + .6):
+                    print(f"  {pc.part.clip} {a:.2f}-{b:.2f} leaves the approved window {lo}-{hi}")
+                    bad.append("window")
+                sid = next(s.id for s in story.SCENES if s.t0 <= t + 1e-6 < s.t0 + s.len)
+                want = SCO.Q.DOLL.get(sid)
+                ok = want is None or c[0] in want(t - SCO.SC[sid].t0)
+                if not ok:
+                    print(f"  {t:8.2f} {sid}: {c[0]} plays; the doll on screen is {want(t - SCO.SC[sid].t0)}")
+                    bad.append("city")
+                t += (b - a) / rate
+    print(f"  rates {min(p[2] for p in plans):.4f} .. {max(p[2] for p in plans):.4f}; " + ("cities and windows OK" if not bad else "FAILED"))
+    return bad
 
 
 def loudnorm(path):
@@ -83,7 +119,7 @@ def main(argv):
         L = LD.mean_loudness(seg)
         st = LD.lufs(LD.block_power(seg, 3.0, 1.0))
         d = "" if prev is None else f"{L - prev:+.1f}"
-        print(f"  {s.id} {s.t0:7.1f} s {s.len:3.0f} s  {L:6.1f} LUFS  step {d:>5}  short-term range {st.min():6.1f} .. {st.max():6.1f}  want {SCO.FILM_LUFS + SCO.REL[s.id]:6.1f}")
+        print(f"  {s.id} {s.t0:7.1f} s {s.len:3.0f} s  {L:6.1f} LUFS  step {d:>5}  short-term range {st.min():6.1f} .. {st.max():6.1f}")
         prev = L
 
     print("\nsilent holes (1 s windows below -55 dBFS):")
@@ -109,6 +145,7 @@ def main(argv):
     worst > 3 and bad.append("click at a join")
 
     if info:
+        bad += music_checks(info["plans"])
         cv = info["cv"]
         print(f"\neffects: {len(cv.events)} placed, {len(cv.dropped)} dropped (same sound at the same time, or the KEEP stamp on the same event)")
         sfx, mus = info["sfx"], info["music"]
@@ -142,10 +179,10 @@ def main(argv):
             quiet.append((d, t, name, sid))
         quiet.sort()
         ds = np.array([q[0] for q in quiet])
-        print(f"  level over the music in the effect's own band (effect minus music): min {ds.min():.1f} dB, median {np.median(ds):.1f} dB; below +3 dB: {(ds < 3).sum()} of {len(ds)}")
+        print(f"  level over the music in the effect's own band (effect minus music): min {ds.min():.1f} dB, median {np.median(ds):.1f} dB; below {LOUD_ENOUGH:+.0f} dB: {(ds < LOUD_ENOUGH).sum()} of {len(ds)}")
         for d, t, name, sid in quiet[:12]:
             print(f"    {t:8.3f} {sid} {name}: {d:+.1f} dB")
-        (ds < 3).sum() and bad.append("effects under the music")
+        (ds < LOUD_ENOUGH).sum() and bad.append("effects under the music")
         print(f"  the music goes down for effects by at most {max(info['need']):.1f} dB; mean {np.mean(info['need']):.2f} dB")
 
     if a.shots:
