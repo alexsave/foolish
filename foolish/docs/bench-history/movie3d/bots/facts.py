@@ -409,6 +409,17 @@ _TRICK = (
 for _fid, _v, _src, _st, _note in _TRICK:
     add(_fid, _v, "", _src, _st, note=_note)
 
+# The typed numbers of Act V: each one a number with a unit, read at its source (WP0e read each source again, 21 December 2026).
+_BA = "6dca797e6:foolish/server/impls/supabase/functions/_shared/adapter/bot_actions.ts"
+add("BF180.span", "2025 to 2026", "", "BF181 (28 June 2025, the first edge function) and BF202 (October 2026, one server)", "D",
+    note="the years of the edge functions")
+add("BF188.cold", 1.3, "s", "CBASE_SPEEDUPS.md 18 (\"over 1.3 s cold\")", "V", places=1, note="a cold call of an edge function; say \"over\" or \"about\"")
+add("BF188.warm", 0.45, "s", "CBASE_SPEEDUPS.md 18 (\"about 450 ms warm\")", "V", places=2, note="a warm call of an edge function")
+add("BF189.cpu", 2, "s", f"{_BA} 41 (\"Supabase caps CPU at ~2s per request\"); commit 8c1e973d body line 4", "V", note="the CPU limit of one call")
+add("BF190.s", 0.5, "s", "commit 093cb0bd body line 10 (\"cordite compute is <500ms/decision\")", "V", places=1, note="under 0.5 s for one decision")
+add("BF191.lease", 25, "s", f"{_BA} 52 (BOT_LEASE_TTL_MS = 25_000)", "V", note="the bot token of a game; renewed each cycle")
+add("BF135.clock", 10, "s", "commit 73b659b6 body line 5 (\"pinged every 10s by a pg_cron job\")", "V", note="the database clock wakes the bots")
+
 # ---- 6.6 size and speed: one stop of B19 for each commit --------------------------------------------------------
 # Each row shows one commit's own before and after; the machines and builds differ between rows.
 
