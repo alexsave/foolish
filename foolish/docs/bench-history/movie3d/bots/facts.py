@@ -229,12 +229,14 @@ add("BF81", "2 layers, 2 heads, width 64, feed-forward 128", "", NITRO + "src/nn
 add("BF81.layers", 2, "layers", NITRO + "src/nn.h 13-17")
 add("BF81.heads", 2, "heads", NITRO + "src/nn.h 13-17")
 add("BF82", 50000, "parameters", NITRO + "HANDOFF.md 8", note="about")
-add("BF83.kinds", 79, "kinds", NITRO + "src/tokenize.h 64 (VOCAB_SIZE)")
+add("BF83.kinds", 91, "kinds", NITRO + "src/tokenize.h 13, 63-64 (VOCAB_SIZE = TOK_CARD_BASE 39 + NUM_CARDS 52)", num="90",
+    note="about 90 (BF85b); the comment beside VOCAB_SIZE says 79, which is wrong")
 add("BF83.length", 192, "tokens", NITRO + "src/tokenize.h 73 (MAX_SEQ_LEN)")
 add("BF84", "one card (its suit set relative to trump), or a marker such as role, hand, table, history or seat", "",
     NITRO + "src/tokenize.h 20-37, 53-60, 93-95", note="corrected: the markers also hold size buckets, progress and battle")
 add("BF85", 54, "actions", NITRO + "src/tokenize.h 14-20; " + NITRO + "src/nn.h 112",
     note="52 cards, pickup, stop; the answer comes from the first position (CLS)")
+add("BF85.cards", 52, "cards", NITRO + "src/tokenize.h 13 (NUM_CARDS)")
 add("BF86.games", 80000, "games", NITRO + "HANDOFF.md 9-10", note="espresso self-play")
 add("BF86.epochs", 5, "epochs", NITRO + "HANDOFF.md 9-10")
 add("BF86.hours", 2.3, "h", NITRO + "HANDOFF.md 9-10", places=1, note="about")

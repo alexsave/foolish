@@ -37,7 +37,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 # the layers of the transformer, and a month with its year.
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
-         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\blayer [12]\b", rf"\b(?:{_MONTHS}) 2026\b"]
+         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", rf"\b(?:{_MONTHS}) 2026\b"]
 BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
@@ -47,7 +47,10 @@ FQ = (-10, 32, 6.2, (-1.75, 0.3, 0.5), 34)               # the quiet track
 FN = (10, 32, 6.2, (1.75, 0.3, 0.5), 34)                 # the noisy track
 FF = (0, 30, 5.6, (0, -1.5, 0.3), 36)                    # the front: the difference rail and the scale strip
 CRATE = (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34)            # the crate of B13 and B14
-REST = {"FW": FW, "FQ": FQ, "FN": FN, "FF": FF, "CRATE": CRATE}
+REST = {"FW": FW, "FQ": FQ, "FN": FN, "FF": FF, "CRATE": CRATE,
+        "KV": (-16, 24, 5.4, (-1.9, -0.4, 0.7), 34),             # the trial stage: the verdict (B14a to B14n)
+        "TW": (0, 36, 9.2, (0.3, 0.2, 0.6), 30),                 # the town: wide (B15 to B17)
+        "PROOF": (6, 28, 7.4, (0.4, -0.2, 0.7), 32)}             # B17 to B18
 
 # ---- the fixed tables ----------------------------------------------------------------------------------------
 # A table of places is a list of 12 worlds; each world gives the place of lane 1, 2 and 3. None: the lane was dropped.
@@ -119,7 +122,9 @@ for _name, _what in (
         ("dropped_shelf", "the shelf of dropped variants"), ("bench", "the workbench"), ("transformer", "the transformer cabinet"),
         ("reader", "the reader doll"), ("teacher", "the teacher doll"), ("win_ruler", "the win gauge"), ("crate", "the crate"),
         ("token_rail", "the token rail"), ("token_sign", "the token sign"), ("threads", "the attention threads"),
-        ("layer1", "layer 1 of the transformer"), ("layer2", "layer 2 of the transformer"), ("answer_slot", "the answer slot"),
+        ("layer1", "layer 1 of the transformer"), ("shape_plate", "the shape plate on the transformer cabinet"),
+        ("head1", "the plate of head 1 (cream threads)"), ("head2", "the plate of head 2 (red threads)"),
+        ("feed_forward", "the plate at one feed-forward ring"), ("layer2", "layer 2 of the transformer"), ("answer_slot", "the answer slot"),
         ("shelf", "the shelf of B14"), ("grpo", "the GRPO toy"), ("torpex", "the torpex toy"), ("distilled", "the distilled toy"),
         ("novichok", "the novichok toy"), ("cordite_max", "the cordite_max toy"), ("belief_knobs", "the belief knobs"),
         ("matchbox", "the matchbox"), ("side_shelf", "the side shelf"), ("time_rail", "the time rail"), ("free_stool", "the free stool")):
@@ -803,20 +808,20 @@ s.sound(15.6, "bright chord")
 s.sound(17.0, "card slap", 3, 0.6)
 s.lead(7, 0.0, 22.0)
 
-s = new("B12", "Measured, and live", 21, BLACK, BLACK, 3, doll=7, air="red-gold")
+s = new("B12", "Measured, and live", 20, BLACK, BLACK, 3, doll=7, air="red-gold")
 s.row("board", 0.0, 9.0)
 s.row("cost", 9.0, 14.0)
-s.row("live", 14.0, 21.0)
+s.row("live", 14.0, 20.0)
 s.key(0.0, (8, 24, 6.2, (1.6, 0.3, 0.9), 34))
 s.key(9.0, (8, 24, 5.9, (1.6, 0.3, 0.9), 34))
 s.key(10.0, (-10, 24, 6.2, (-2.4, -0.3, 0.9), 34))
 s.key(12.5, (6, 22, 5.0, (1.9, -1.1, 0.4), 36))
 s.key(14.0, (6, 22, 5.0, (1.9, -1.1, 0.4), 36))
 s.key(15.0, (-12, 22, 5.0, "fusion", 36))
-s.key(21.0, (-12, 22, 5.0, "fusion", 36))
+s.key(20.0, (-12, 22, 5.0, "fusion", 36))
 s.marks = {"beads": 0.8, "bead_gap": 0.8, "bead_fall": 0.6, "clocks": 9.4, "tape": 11.6, "tape_gap": 0.3, "post": 14.4, "stars": 14.6}
-s.tag(0.6, 20.6, 7)
-s.text("TITLE", 0.6, 20.6, "Measured")
+s.tag(0.6, 19.6, 7)
+s.text("TITLE", 0.6, 19.6, "Measured")
 s.cap(0.6, "Moscow against St. Petersburg, same deals, {BF65.pairs} for each table size.")
 s.plate(0.4, "result_board", "below the line: Moscow is better")
 s.text("NOTE", 1.0, 9.0, "mean place; the bracket is the {BF66.level} interval", colour="cream")
@@ -828,14 +833,20 @@ s.plate(11.0, "dropped_shelf", "tried and dropped")
 for _i, _w in enumerate(("own noise stream", "middle place for an unfinished game", "half the worlds", "more noise", "a tie band")):
     s.plate(11.6 + 0.3 * _i, f"drop{_i + 1}", _w)
 s.plate(14.4, "post fusion", "{BF02.fusion}")
-s.text("DATE", 14.0, 20.6, "{BF71}", colour="cream")
-s.cap(14.2, "Moscow went live on {BF71}.")
-s.cap(17.0, "The stick came {BF72.days} later. Then large tables gained too.")
+s.text("DATE", 14.0, 19.6, "{BF71}", colour="cream")
+s.cap(14.0, "Moscow went live on {BF71}.")
+s.cap(16.8, "{BF72.days} later the stick helped large tables too.")
 s.must((6.0, "result_board"), (12.8, "dropped_shelf"), (17.0, "fusion"), (17.0, "post fusion"))
 s.sound(1.4, "bead click", 7, 0.8)
 s.sound(9.4, "clock sweep", 2, 0.0)
 s.sound(11.6, "tape", 5, 0.3)
-s.lead(7, 0.0, 21.0)
+s.lead(7, 0.0, 20.0)
+
+s = new("B12a", "The Oracle", 24, BLACK, BLACK, 3, doll=7, air="red-gold")
+s.row("all", 0.0, 24.0)
+s.key(0.0, (-8, 26, 7.2, (0, 0.2, 1.2), 32))
+s.key(24.0, (4, 26, 8.0, (1.0, 0.0, 1.2), 30))
+s.lead(7, 0.0, 24.0)
 
 # ==== act IV: what left ================================================================================
 
@@ -845,32 +856,41 @@ s.row("layer1", 7.0, 11.0)
 s.row("layer2", 11.0, 15.0)
 s.row("teacher", 15.0, 21.0)
 s.row("crate", 21.0, 28.0)
-s.key(0.0, (-12, 22, 5.6, (-0.4, 0.4, 0.9), 36))
-s.key(7.0, (-12, 22, 5.6, (-0.4, 0.4, 0.9), 36))
-s.key(8.0, (-7, 26, 5.2, (0, 0.6, 1.5), 36))
-s.key(15.0, (7, 26, 5.2, (0, 0.6, 1.5), 36))
+# 0 to 15 s: the keys of scenes/b13_transformer.py CAM (the storyboard key cut off the game table and the fan).
+s.key(0.0, (-16, 24, 6.6, (-1.0, -0.1, 1.0), 34))
+s.key(3.2, (-16, 24, 6.6, (-1.0, -0.1, 1.0), 34))
+s.key(4.6, (-4, 14, 3.4, (-0.2, 0.15, 0.95), 36))
+s.key(7.0, (-4, 14, 3.4, (-0.2, 0.15, 0.95), 36))
+s.key(8.2, (-7, 24, 5.8, (0, 0.6, 1.75), 36))
+s.key(15.0, (7, 24, 5.8, (0, 0.6, 1.75), 36))
 s.key(16.0, (12, 24, 6.0, (2.6, -0.2, 0.7), 34))
 s.key(21.0, (12, 24, 6.0, (2.6, -0.2, 0.7), 34))
 s.key(22.0, CRATE)
 s.key(28.0, CRATE)
-s.marks = {"tokens": 0.4, "token_gap": 0.25, "attend1": 7.4, "attend2": 11.2, "answer": 13.0, "teacher": 15.6, "copies": 16.0,
-           "slack": 21.2, "paper": 21.8, "into_crate": 24.6, "lid": 26.6}
-s.tables.update(tokens=24, rng="B13.attention")
+s.marks = {"tokens": 0.4, "token_gap": 0.25, "attend1": 7.4, "ring1": 7.9, "attend2": 11.2, "answer": 13.0, "play": 13.6,
+           "teacher": 15.6, "copies": 16.0, "copy_gap": 1.4, "slack": 21.2, "paper": 21.8, "into_crate": 24.6, "lid": 26.6}
+# The token row: 24 tiles in this order (the model shows 24 of up to 192). "card" and "event" tiles carry no word.
+s.tables.update(tokens=("CLS", "ATTACK", "HAND", "card", "card", "card", "card", "card", "TRUMP", "card", "TABLE", "card", "card",
+                        "SIZES", "size", "size", "HISTORY", "event", "event", "event", "event", "event", "event", "event"),
+                answer="9H", ruler=facts.F["BF87.espresso"].value)
 s.tag(0.6, 27.6, None, "nitro", "#8FA6C8")
 s.text("DATE", 1.0, 21.0, "{BF80.date}", colour="cream")
 s.text("DATE", 21.0, 27.6, "{BF88.date}", colour="cream")
 s.text("TITLE", 0.6, 27.6, s.title)
+s.plate(0.0, "shape_plate", "The shape of the net. Not what it learned.")
 s.cap(0.6, "An early bot was a neural network: a small transformer.")
 s.plate(2.0, "token_rail", "tokens")
-s.cap(4.2, "It read the game as a row of tokens: cards and markers.", 7.6)
-s.plate(4.6, "token_sign", "up to {BF83.length} of {BF83.kinds}")
-s.cap(7.9, "Each position looks at each other position. That is attention.", 11.6)
-s.plate(8.4, "threads", "attention")
-s.plate(8.8, "layer1", "layer 1")
-s.cap(11.9, "Two layers, two heads. One card comes out.")
-s.num(1, 11.6, 15.0, "{BF82:n}", "parameters")
-s.plate(12.0, "layer2", "layer 2")
-s.plate(13.0, "answer_slot", "the answer")
+s.cap(4.2, "Input: the game as a row of tokens. A token is a card or a marker.", 8.1)
+s.plate(4.6, "token_sign", "up to {BF83.length}, about {BF83.kinds}")
+s.cap(8.4, "Attention: each position looks at each other position.", 11.7)
+s.plate(7.4, "layer1", "layer 1")
+s.plate(7.6, "head1", "head 1")
+s.plate(7.6, "head2", "head 2")
+s.plate(8.0, "feed_forward", "feed-forward")
+s.cap(12.0, "Two layers, two heads. Output: one of {BF85}.")
+s.num(1, 11.6, 15.0, "about {BF82:n}", "parameters")
+s.plate(11.2, "layer2", "layer 2")
+s.plate(13.0, "answer_slot", "{BF85.cards}, pick up, stop")
 s.cap(15.2, "It learned by copying another bot over {BF86.games}.")
 s.plate(15.6, "teacher", "the teacher: espresso")
 s.num(2, 17.0, 21.0, "{BF87.espresso}", "wins against its teacher, heads-up")
@@ -878,62 +898,92 @@ s.text("NOTE", 17.0, 21.0, "{BF87.random} against the dice bot", colour="cream")
 s.cap(21.2, "It stayed below the handwritten rules. Search did better.")
 s.plate(21.4, "crate", "{BF88.commit}")
 s.cap(24.9, "{BF88.date}: the code is deleted. {BF88.lines}.")
-s.must((5.0, "token_rail"), (10.0, "threads"), (13.5, "answer_slot"), (18.0, "win_ruler"), (25.0, "crate"))
+s.must((5.0, "token_rail"), (5.0, "shape_plate"), (10.0, "threads"), (10.0, "shape_plate"), (13.5, "answer_slot"),
+       (13.5, "shape_plate"), (18.0, "win_ruler"), (25.0, "crate"))
 s.sound(0.4, "soft tick", 24, 0.25)
 s.sound(7.4, "glass tone")
 s.sound(11.2, "glass tone")
 s.sound(13.6, "card place")
+s.sound(15.6, "low note")
 s.sound(21.8, "paper fall")
 s.sound(26.6, "lid close")
-s.lead(6, 0.0, 28.0)
+# cue SHELF (section 12.4): no city leads the music.
 
-s = new("B14", "Six more that left", 30, rest("CRATE"), BLACK, 4, air="grey-blue")
-s.row("grpo", 0.0, 5.0)
-s.row("torpex", 5.0, 10.0)
-s.row("distilled", 10.0, 15.0)
-s.row("novichok", 15.0, 20.0)
-s.row("cordite_max", 20.0, 23.5)
-s.row("belief_knobs", 23.5, 27.0)
-s.row("tiny", 27.0, 30.0)
-s.key(0.0, CRATE)
-s.key(1.0, (-14, 20, 5.2, "grpo", 36))
-s.key(5.0, (-8, 20, 5.2, "torpex", 36))
-s.key(10.0, (-2, 20, 5.2, "distilled", 36))
-s.key(15.0, (4, 20, 5.2, "novichok", 36))
-s.key(20.0, (10, 20, 5.2, "cordite_max", 36))
-s.key(23.5, (13, 20, 5.2, "belief_knobs", 36))
-s.key(27.0, (16, 20, 5.2, "matchbox", 36))
-s.key(30.0, (16, 20, 5.2, "matchbox", 36))
-s.marks = {"cloth": 0.4, "crate_stencil": 18.0, "knobs": 24.0, "knob_gap": 0.15, "matchbox": 27.4}
-s.text("TITLE", 0.6, 29.6, "More that left")
-s.cap(0.4, "A larger network that learned from its own results.")
-s.plate(1.0, "grpo", "GRPO, May 2026: {BF92.2} wins against New York, heads-up")
-s.cap(5.2, "A network that guessed how a play-out would end.")
-s.plate(6.0, "torpex", "torpex, July 2026: {BF93.worse} worse at 4 seats")
-s.cap(10.2, "A straight-line copy of Warsaw: {BF95.speed} faster, and much weaker.")
-s.plate(11.0, "distilled", "distilled, July 2026: mean place {BF95.place} where {BF95.level} is level")
-s.cap(15.2, "A bot that sees each hand still lost to St. Petersburg at {BF96.seats:n} or more seats.")
-s.plate(16.0, "novichok", "novichok: research only")
-s.plate(18.0, "crate", "{BF97.date}: {BF97.lines}")
-s.cap(20.2, "Max had about half the worlds at large tables.")
-s.plate(20.6, "cordite_max", "cordite_max: removed from the roster")
-s.cap(23.5, "Seven changes to the notebook; none moved the needle.")
-s.plate(24.0, "belief_knobs", "belief knobs, November 2026: {BF99.gains}")
-s.cap(27.1, "A contest for tiny bots waits on a shelf.")
-s.plate(27.4, "side_shelf", "parked")
-s.must((2.5, "grpo"), (7.5, "torpex"), (12.5, "distilled"), (17.5, "novichok"), (22.0, "cordite_max"), (25.0, "belief_knobs"),
-       (28.5, "matchbox"))
-s.sound(1.0, "whistle")
-s.sound(1.4, "token drop", 4, 0.2)
-s.sound(6.0, "glass hum")
-s.sound(11.0, "fast tick")
-s.sound(16.0, "mirror glint")
-s.sound(21.0, "paper rustle")
-s.sound(24.0, "knob click", 7, 0.15)
-s.sound(27.4, "slide")
-s.lead(5, 0.0, 30.0)
+# ---- the trial stage (B14a to B14n): one short scene for each bot with no city ---------------------------------
+KW = (-10, 24, 6.4, (0, -0.2, 0.7), 34)                    # the whole trial stage; each trial scene starts and ends here
+KH = (0, 30, 3.6, (0, -0.9, 0.8), 40)                      # the trial doll's hand and the table
+KV = (-16, 24, 5.4, (-1.9, -0.4, 0.7), 34)                 # the verdict: the ruler, the name board and the crate
 
-# ==== Act V (B15 to B18) goes here when Alex has rewritten it =========================================
+
+def KT(toy):
+    """The toy of a trial scene."""
+    return (14, 22, 4.0, toy, 40)
+
+
+TRIALS = (   # id, scene title, length, TITLE text, the toy object, how it ends ("crate": deleted; "shelf": research brain)
+    ("B14a", "The one-card bot", 8, "One card", "chute", "crate"),
+    ("B14b", "Hacker", 10, "Hacker", "periscope", "shelf"),
+    ("B14c", "Champion and Ultimate Champion", 10, "Champion", "switch_board", "shelf"),
+    ("B14d", "NEAT", 10, "NEAT", "jar", "crate"),
+    ("B14e", "The console bot", 10, "The console bot", "terminal", "crate"),
+    ("B14f", "The GPT bot", 10, "The GPT bot", "telephone", "crate"),
+    ("B14g", "Dynamite", 10, "Dynamite", "bars", "crate"),
+    ("B14h", "Fulminate", 10, "Fulminate", "masks", "shelf"),
+    ("B14i", "Semtex", 8, "Semtex", "small_clock", "crate"),
+    ("B14j", "Torpex", 10, "Torpex", "glass_ball", "crate"),
+    ("B14k", "Novichok", 10, "Novichok", "mirror", "crate"),
+    ("B14l", "Distilled", 8, "Distilled", "steel_ruler", "crate"),
+    ("B14m", "Cordite Max", 8, "Cordite Max", "seat_dial", "crate"),
+    ("B14n", "The last three", 8, "The last three", "knob_board", "crate"),
+)
+
+
+def trial(sid):
+    """The row of trial TRIALS[sid]: the scene, its toy and its end ("crate" or "shelf")."""
+    i = [x[0] for x in TRIALS].index(sid)
+    _, title, length, words, toy, end = TRIALS[i]
+    x = new(sid, title, length, rest("CRATE") if i == 0 else rest("KV"), BLACK if i == len(TRIALS) - 1 else rest("KV"), 4,
+            air="grey-blue")
+    x.tables.update(toy=toy, end=end)
+    x.text("TITLE", 0.4, length - 0.4 if i == len(TRIALS) - 1 else length, words)
+    return x
+
+
+for _sid in [x[0] for x in TRIALS]:
+    s = trial(_sid)
+    s.row("all", 0.0, s.len)
+    s.key(0.0, CRATE if _sid == "B14a" else KV)
+    s.key(s.len, KV)
+
+# ==== act V: the edge-function trick (B15 to B18) ======================================================
+
+TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)                     # the town: wide
+TD = (26, 28, 5.6, (3.3, 1.6, 0.9), 36)                    # the drum
+TT = (-20, 28, 5.4, (-2.2, 1.2, 0.6), 36)                  # the bots' table
+TF = (-6, 30, 5.0, (-0.2, -0.3, 1.0), 36)                  # the function doll, the crate and the step rail
+TP = (22, 28, 6.0, (3.3, -1.9, 0.9), 36)                   # the phones
+PROOF = (6, 28, 7.4, (0.4, -0.2, 0.7), 32)                 # the rest key of B17 to B18
+
+s = new("B15", "A table with nobody at it", 38, BLACK, rest("TW"), 5, air="town green")
+s.row("all", 0.0, 38.0)
+s.key(0.0, TW)
+s.key(38.0, TW)
+
+s = new("B16", "Where the turn broke", 34, rest("TW"), rest("TW"), 5, air="town green")
+s.row("all", 0.0, 34.0)
+s.key(0.0, TW)
+s.key(34.0, TW)
+
+s = new("B17", "Each break closed, then one server", 34, rest("TW"), rest("PROOF"), 5, air="town green")
+s.row("all", 0.0, 34.0)
+s.key(0.0, TW)
+s.key(34.0, PROOF)
+
+s = new("B18", "The proof", 26, rest("PROOF"), BLACK, 5, air="machine blue")
+s.row("all", 0.0, 26.0)
+s.key(0.0, PROOF)
+s.key(26.0, PROOF)
+
 
 # ==== act VI: smaller and faster ======================================================================
 
@@ -1071,7 +1121,8 @@ def loose_digits(src):
     return re.findall(r"\d[\d.,]*", src)
 
 
-IDS = [f"B{i:02d}" for i in range(1, 15)] + ["B19", "B20"]        # the film order; Act V (B15 to B18) is not written yet
+IDS = ([f"B{i:02d}" for i in range(1, 13)] + ["B12a", "B13"] + [f"B14{c}" for c in "abcdefghijklmn"]
+       + [f"B{i}" for i in range(15, 21)])        # the film order
 
 
 def check():
@@ -1091,7 +1142,7 @@ def check():
         rows = sorted(x.rows.values())
         if rows[0][0] != 0 or rows[-1][1] != x.len or any(a[1] != b[0] for a, b in zip(rows, rows[1:])):
             r["rows"].append(f"{x.id}: the rows do not join up: {rows}")
-        if x.air not in ("amber", "red-gold", "grey-blue", "violet", "machine blue"):
+        if x.air not in ("amber", "red-gold", "grey-blue", "town green", "violet", "machine blue"):
             r["rows"].append(f"{x.id}: no air {x.air!r}")
 
         for a, b in zip(x.keys, x.keys[1:]):
@@ -1161,7 +1212,8 @@ def check():
         times += [(n.t + (n.n - 1) * n.gap, f"sound {n.name}") for n in x.sounds]
         r["events"] += [f"{x.id}: {what} at {at} is outside the scene" for at, what in times if not 0 <= at <= x.len]
 
-        if not x.leads or x.leads[0].t0 != 0 or x.leads[-1].t1 != x.len:
+        # A scene with no city in its music (the cues SHELF, TOWN and MACHINE) has no leads; a scene with leads fills its time.
+        if x.leads and (x.leads[0].t0 != 0 or x.leads[-1].t1 != x.len):
             r["leads"].append(f"{x.id}: the leads do not run from 0 to {x.len}")
         for a, b in zip(x.leads, x.leads[1:]):
             if b.t0 < a.t1 - 1e-9:
