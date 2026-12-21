@@ -194,7 +194,7 @@ class Rack:
     SEC = .05
 
     def __init__(self, key, parent, color="#B87A3C"):
-        self.key = key; self.e = empty(key + " rack", parent); self.e.location = (0, 0, PH + LIFT)
+        self.key = key; self.e = empty(key + " rack", parent); self.e.location = (0, 0, PH + LIFT + .0035)
         m = lac(color, .55, .2); half = math.radians(50); s = self.SEC; g = .008
         arc_box(key + " rack rail in", RACK_R - (g + (s - g) / 2) / 2, (s - g) / 2, s, -half, half, self.e, m)
         arc_box(key + " rack rail out", RACK_R + (g + (s - g) / 2) / 2, (s - g) / 2, s, -half, half, self.e, m)
@@ -267,7 +267,7 @@ class CityDoll:
     def _plinth(self):
         c = self.city; e = empty(c + " plinth", self.base)
         lathe(c + " plinth body", [(1e-4, 0), (PR - .02, 0), (PR, .02), (PR, PH - .02), (PR - .02, PH), (1e-4, PH)], e, [lac("#141012", .25, 1)], n=96, smooth=False)
-        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH - .002), n=96)
+        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH + .0135), n=96)
         ring(c + " plinth foot", PR - .005, .008, e, mats.GOLD, (0, 0, .03), n=96)
         # the city name as raised gold letters along the front rim: one letter at a time, so each sits on the curve
         name = c.upper(); size = .085; ws = []
@@ -285,12 +285,15 @@ class CityDoll:
     def _drop_base(self):
         """make(i, plinth=False): the doll alone. Removes the landmark, the prop and the rack after BUILD, and their names from state.
         Then .land, .prop and .rack are None, and the parts that sit on them (.baton, .keys, .stands, .ribs, .tiers, .clock, .worlds, .bridge) are empty."""
+        def nm(o):                      # the name of o, or None when o was removed before (a stale pointer raises ReferenceError)
+            try: return o.name
+            except ReferenceError: return None
         gone = list(self.base.children_recursive); names = {o.name for o in gone}
         state.HIDDEN.difference_update(names); state.GHOSTLY.difference_update(names)
-        for k in [k for k, v in state.NAMED.items() if getattr(v, "name", None) in names]: del state.NAMED[k]
-        for k in [k for k, a in state.ACTORS.items() if getattr(getattr(a, "e", None), "name", None) in names]: del state.ACTORS[k]
-        state.LABELS[:] = [x for x in state.LABELS if x[0].name not in names]
-        self.swing = {k: v for k, v in self.swing.items() if v.name not in names}
+        for k in [k for k, v in state.NAMED.items() if nm(v) in names or nm(v) is None]: del state.NAMED[k]
+        for k in [k for k, a in state.ACTORS.items() if nm(getattr(a, "e", None)) in names]: del state.ACTORS[k]
+        state.LABELS[:] = [x for x in state.LABELS if nm(x[0]) not in names and nm(x[0]) is not None]
+        self.swing = {k: v for k, v in self.swing.items() if nm(v) not in names and nm(v) is not None}
         for o in gone: D.objects.remove(o)
         self.land = self.prop = self.rack = None
         self.baton = self.bridge = self.clock = None
@@ -453,7 +456,7 @@ def _miami(d):
     straw = lac("#E8C98A", .8, .1); aqua = lac("#19D3C5", .5, .3); pink = lac("#FF5FA2", .35, .6)
     hat = lathe(c + " hat", [(.445, 1.985), (.70, 1.978), (.78, 1.985), (.79, 2.0), (.78, 2.012), (.70, 2.018), (.505, 2.02), (.502, 2.17), (.47, 2.215), (.3, 2.235), (1e-4, 2.238)], tz, [straw], n=72)
     d.hat = hat; d.part("hat", hat)
-    d.part("hat band", lathe(c + " hat band", [(.508, 2.02 + LIFT), (.509, 2.075)], tz, [aqua], n=72, smooth=False))
+    d.part("hat band", lathe(c + " hat band", [(.520, 2.02 + LIFT + .012), (.521, 2.085)], tz, [aqua], n=72, smooth=False))
     g = empty(c + " sunglasses", tz); g.location = (0, -.60, 2.02 + .02); g.rotation_euler = (math.radians(-28), 0, 0)
     dark = lac("#1B1B26", .1, 1)
     for s in (-1, 1): cyl(c + " lens", .11, .015, g, dark, (s * .125, 0, 0), 32)
@@ -721,13 +724,13 @@ def _vienna(d):
 
 def _warsaw(d):
     c = d.city; tz = d.tz
-    wr = empty(c + " wreath", tz); wr.location = (0, 0, 1.96); d.hat = wr; d.part("wreath", wr)
+    wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.03); d.hat = wr; d.part("wreath", wr)
     torus(c + " wreath ring", .50, .025, wr, lac("#2E8B57", .7, .1), n=72)
     cols = ["#D9292F", "#F08A24", "#FFFDF8", "#7A3E9D"]
     for k in range(14):
         a = k / 14 * math.tau; ball(c + " flower", .045, wr, lac(cols[k % 4], .6, .3), pol(.50, a, .03))
     for k in range(10):
-        a = (k + .5) / 10 * math.tau; lf = ball(c + " leaf", .03, wr, lac("#2E8B57", .6, .2), pol(.53, a, .0)); lf.scale = (1.6, .6, .5); lf.rotation_euler = (0, 0, a + math.pi / 2)
+        a = (k + .5) / 10 * math.tau; lf = ball(c + " leaf", .03, wr, lac("#2E8B57", .6, .2), pol(.575, a, .0)); lf.scale = (1.6, .6, .5); lf.rotation_euler = (0, 0, a + math.pi / 2)
     d.ribbons = []
     rc = ["#F08A24", "#2E8B57", "#7A3E9D", "#D9292F", "#F08A24", "#FFFDF8"]
     for k in range(6):
@@ -781,11 +784,11 @@ def _petersburg(d):
     import bmesh
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < .35], context="FACES"); bm.to_mesh(me); bm.free()
     # the tutu ring at the waist seam
-    tu = empty(c + " tutu", d.bot); tu.location = (0, 0, SEAM - .03); d.swing["tutu"] = tu
+    tu = empty(c + " tutu", d.bot); tu.location = (0, 0, SEAM - .026); d.swing["tutu"] = tu
     tulle = lac("#FFFFFF", .85, 0, alpha=.7)
-    for k in range(3):
-        lathe(c + " tutu layer", [(.74 + k * .02, .012 * k), (1.02 - k * .03, .012 * k), (1.02 - k * .03, .012 * k + .008), (.74 + k * .02, .012 * k + .008)], tu, [tulle], n=72, smooth=False)
-    ring(c + " tutu edge", 1.02, .006, tu, mats.STEEL, (0, 0, .004), n=72)
+    # the three tulle layers are one stepped lathe: layers that are separate objects and tilt with the swing would share planes (G10)
+    lathe(c + " tutu layer", [(.74, 0), (1.02, 0), (1.02, .008), (.99, .008), (.99, .016), (.96, .016), (.96, .024), (.78, .024), (.78, .016), (.76, .016), (.76, .008), (.74, .008)], tu, [tulle], n=72, smooth=False)
+    ring(c + " tutu edge", 1.03, .006, tu, mats.STEEL, (0, 0, .004), n=72)
     # landmark: the Church of the Savior on Spilled Blood, five onion domes, and a drawbridge leaf in front
     L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#9C3B2E", .7, .1); white = lac("#F7F7FA", .5, .3); teal = lac("#1E8C8C", .4, .5)

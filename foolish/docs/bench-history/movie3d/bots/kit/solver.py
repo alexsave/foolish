@@ -43,7 +43,7 @@ class Clock(Actor):
         white = mat(key + " face", hexc("#F6F1E6"), 0, .35, .4)
         body = empty(key + " body", e); body.scale = (size, size, size); self.body = body
         box(key + " case", W, DP, HT, body, walnut, (0, 0, 0), .012)
-        box(key + " top", W - .03, DP - .03, .008, body, walnut, (0, 0, HT - .002), .004)
+        box(key + " top", W - .03, DP - .03, .008, body, walnut, (0, 0, HT + .003), .004)       # 3 mm over the case (G10)
         self.hands, self.buttons = [], []
         for i, x in enumerate((-.11, .11)):
             f = empty(f"{key} face{i}", body); f.location = (x, -DP / 2 - .002, .095); f.rotation_euler = (math.pi / 2, 0, 0)

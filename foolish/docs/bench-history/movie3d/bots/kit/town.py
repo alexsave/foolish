@@ -298,7 +298,7 @@ def pg(at, tilt=TILT):
     a.slots = []
     for i, nm in enumerate(TABLES):
         q = math.radians(-51 + 34 * i); d = empty("drawer", e); d.rotation_euler = (0, 0, q); a.slots.append((q, d))
-        box("db", .29, .30, .22, d, WOOD, (0, .155, .01), .006); box("dp", .25, .26, .012, d, PAPER, (0, .155, .224), .002); box("dg", .335, .026, .285, d, WGOLD, (0, .006, -.015), .010); box("df", .30, .030, .25, d, DEEP, (0, -.008, 0), .012)
+        box("db", .29, .30, .22 + .0015 * i, d, WOOD, (0, .155, .01 + .0025 * i), .006); box("dp", .25, .26, .012, d, PAPER, (0, .155, .224 + .004 * i), .002)    # each drawer a little different in height: two bodies share no plane; box("dg", .335, .026, .285, d, WGOLD, (0, .006, -.015), .010); box("df", .30, .030, .25, d, DEEP, (0, -.008, 0), .012)
         box("dt", .24, .010, .070, d, INK, (0, -.027, .155), .004); text(nm, .048, d, LABEL, (0, -.034, .189), depth=.002); ring("dr", .032, .008, d, GOLD, (0, -.036, .075), (math.pi / 2, 0, 0), 24); ball("dk", .014, d, GOLD, (0, -.030, .106)); no_rim(fuse(d)); a.drawer(i, 0)
     fuse(e, [d for _, d in a.slots]); return a
 
