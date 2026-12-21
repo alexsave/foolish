@@ -58,8 +58,8 @@ _ADV = [int(v) for v in """23 21 27 49 49 89 61 13 30 26 40 42 19 30 19 37 52 38
 
 
 def width(s, size):
-    """The width of a line in units, from the advance table; a character outside it counts as an "M"."""
-    return size * sum(_ADV[ord(c) - 32] if 32 <= ord(c) < 127 else 66 for c in s) / 100
+    """The width of a line in units, from the advance table; a no-break space is a space; another character outside it counts as an "M"."""
+    return size * sum(_ADV[ord(c) - 32] if 32 <= ord(c) < 127 else 23 if c == "\u00a0" else 66 for c in s) / 100
 
 
 def wrap(s, size, wide):
@@ -68,12 +68,12 @@ def wrap(s, size, wide):
     out = []
     for para in s.split("\n"):
         line = ""
-        for w in para.split(" "):
+        for w in para.replace("St. ", "St.\u00a0").split(" "):         # "St. Petersburg" stays on one line
             t = f"{line} {w}" if line else w
             if line and width(t, size) > wide: out.append(line); line = w
             else: line = t
         out.append(line)
-    return out
+    return [x.replace("\u00a0", " ") for x in out]
 
 
 def step(size): return size * LEAD
