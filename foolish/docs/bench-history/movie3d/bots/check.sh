@@ -1,10 +1,10 @@
 #!/bin/bash
-# Runs the gates of STORYBOARD section 10 and prints one line a gate: check.sh [SCENE ...]
+# Runs the gates of STORYBOARD section 10 (and G10, no z-fighting) and prints one line a gate: check.sh [SCENE ...]
 # SCENE is an id, as S07 or I01, or the path of a scene file. Without a scene: every file in scenes/. Places: BH_TEX, BH_WORK.
 # GATES="G3 G4" runs only those. The stage gates need about 10 to 60 s a scene; G1 needs about 10 s.
 H=$(cd "$(dirname "$0")" && pwd); B=/Applications/Blender.app/Contents/MacOS/Blender
 RAW=/Users/alex/Dev/foolish-bench-history-raw; TEX=${BH_TEX:-$RAW/movie3d/tex}; W=${BH_WORK:-$RAW/movie3d-bots}/check/$(basename "${1:-all}" .py)      # a folder for each scene, so parallel runs stay apart
-GATES=${GATES:-G1 G2 G3 G4 G5 G6 G7 G8}; SC=${BH_SCENES:-$H/scenes}; bad=0; mkdir -p "$W"
+GATES=${GATES:-G1 G2 G3 G4 G5 G6 G7 G8 G10}; SC=${BH_SCENES:-$H/scenes}; bad=0; mkdir -p "$W"
 want() { [[ " $GATES " == *" $1 "* ]]; }
 film() { "$B" -b --factory-startup -P "$H/film.py" -- "$TEX" "$@"; }        # OUTDIR SCENE FROM TO options
 say() { echo "$*"; case "$2" in FAIL) bad=1;; esac; }
@@ -23,7 +23,7 @@ if want G5 || want G7 || want G8; then python3 "$H/story.py" > "$W/story.txt" 2>
 
 [ $# = 0 ] && for f in "$SC"/[si][0-9]*.py; do n=$(basename "$f"); set -- "$@" "$(echo "${n%%_*}" | tr a-z A-Z)"; done
 for s in "$@"; do
-    L=; for g in G2 G3 G4 G5 G8; do want $g && L+=",$g"; done
+    L=; for g in G2 G3 G4 G5 G8 G10; do want $g && L+=",$g"; done
     if [ -n "$L" ]; then
         film "$W" "$s" 0 0 --gates "${L#,}" > "$W/log" 2>&1 || bad=1
         grep -E '^(G[0-9]|    )' "$W/log" | grep -v '^    main\|^    \^' || { say "$s" FAIL; tail -8 "$W/log"; }
