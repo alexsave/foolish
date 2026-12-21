@@ -15,8 +15,8 @@ ID = "B02"
 # The camera of story.py is too close for this stage (the dolls fill the frame, the cards and the table are cut). This scene keeps the times of the
 # story keys and sets its own places (az, el, dist, target, lens): the dolls, the stands and the game table stay in the frame.
 CAM_A = (0, 24, 6.6, (0, 0, .8), 34)
-CAM_M = (-12, 27, 5.9, (-1.15, -.45, .6), 34)
-CAM_N = (12, 27, 5.9, (1.15, -.3, .6), 34)
+CAM_M = (-12, 27, 6.5, (-1.15, -.45, .6), 34)
+CAM_N = (12, 27, 6.5, (1.15, -.55, .6), 34)
 
 
 def _push(c, k=.94): return (c[0], c[1], c[2] * k, c[3], c[4])
@@ -35,7 +35,8 @@ ATTACK = "6H"
 STAND_S = 1.6                           # the stands at 130 %: they must read against the dolls
 STAND_R, STAND_ANG = 1.12, (-20.0, 0.0, 20.0)   # the stands stand on the plinth in front of the rack (rack radius .98): radius, angles
 DIE_FACE, DIE_S = 2, 2.0                # the die shows face 2; scale of the die (a die of .05 is too small for the film)
-BOOK_S, BOOK_YAW = 1.3, -35.0             # the rulebook at 130 %, turned toward the table and the camera (on the plinth: its ends stay clear of the doll and the rim)
+BOOK_S, BOOK_YAW = 2.0, -35.0             # the rulebook at 200 %, turned toward the table and the camera
+BOOK_XY = (1.05, -1.75)                 # on the floor, right of the game table and in front of the New York stands: no doll or stand hides it
 GOLD = "#F2C14E"
 
 # Times. The marks of story.py (kit.s.marks) give the main beats; the rest follows from them.
@@ -69,7 +70,7 @@ def build(k):
     # ---- the dice cup, the die and the rulebook (kit/dice.py)
     S.cup = dice.Cup("dice cup", tuple(pol(MIAMI, YAW_M, 1.0, 80, PH + LIFT)), math.radians(-90), 1.5)
     S.die = dice.Die("die body", kit.RIG)
-    S.book = dice.Book("rulebook", (.88, .10, PH + LIFT), math.radians(BOOK_YAW))
+    S.book = dice.Book("rulebook", (*BOOK_XY, LIFT), math.radians(BOOK_YAW))
     S.book.lsize, S.book.plate_at, S.book.tilt = .09, (0, -.14, .02), .3
 
     # ---- the stands: three for each doll. Stand 1 holds the 7 of hearts, stand 2 the king of spades, stand 3 no card (a plate names it).
@@ -82,7 +83,7 @@ def build(k):
     S.anc = {}
     for key, kw in (("song random", dict(plate_at=(0, 0, 0), lsize=.075)), ("song handwritten", dict(plate_at=(0, 0, 0), lsize=.075)),
                     ("stands", dict(plate_at=(0, 0, 0), lsize=.11, tilt=.2)), ("stand3", dict(plate_at=(0, 0, 0), lsize=.08, tilt=.2)),
-                    ("die", dict(plate_at=(0, 0, 0), lsize=.10, tilt=.2)), ("pencil", dict(plate_at=(-.34, -.05, .02), lsize=.10, tilt=.3))):
+                    ("die", dict(plate_at=(0, 0, 0), lsize=.10, tilt=.2)), ("pencil", dict(plate_at=(.50, -.05, .08), lsize=.10, tilt=.3))):
         S.anc[key] = kit.actor(key, (0, 0, 0), **kw)
 
     # ---- the hand that slides to New York: five cards in a fan, each in its own layer (a card is 0.006 thick)
