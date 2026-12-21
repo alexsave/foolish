@@ -53,6 +53,19 @@ LEATHER = mat("leather", hexc("#6b3a17"), 0, .5, .2)
 FELT = mat("felt", hexc("#0c5c3a"), 0, .8)
 
 
+# The paint of the city bots film. make_textures.sh of bots/ writes it; BOTS_TEX overrides the place.
+BOTS_TEX = os.environ.get("BOTS_TEX") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(boot.TEX or "."))), "movie3d-bots", "tex")
+
+
+def bots_img(name, data=False):
+    """An image of BOTS_TEX, or None when the file is not there."""
+    p = os.path.join(BOTS_TEX, name)
+    if not os.path.exists(p): return None
+    i = D.images.load(p)
+    if data: i.colorspace_settings.name = "Non-Color"
+    return i
+
+
 def img(name, data=False):
     i = D.images.load(os.path.join(boot.TEX, name))
     if data:

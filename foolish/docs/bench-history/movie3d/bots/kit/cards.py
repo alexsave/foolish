@@ -81,6 +81,18 @@ def small(c, w=.17, h=.232, d=.006, cache={}):
     return cache[c, w]
 
 
+# ---------------------------------------------------------------- the micro cards of the toy world tables (STORYBOARD_BOTS M12)
+MICRO_W, MICRO_H = .045, .062
+
+
+def micro_mat(cache={}):
+    """The micro card atlas: 9 ranks x 4 suits as cards.index() counts them, a plain face that reads at a small size.
+    It is micro.png of the bots textures (mats.BOTS_TEX); without that file it falls back to the atlas of the long cut, which has the same layout."""
+    if "m" not in cache:
+        cache["m"] = mats.tex_mat("micro", mats.bots_img("micro.png") or "atlas.png", .3)
+    return cache["m"]
+
+
 # ---------------------------------------------------------------- the swarm and the stacks
 CW, CH, CT = .20, .28, .20 * .3 / 63          # a real card is 63 x 88 x 0.3 mm
 NC = 6                                          # cards per layer, 3 x 2
