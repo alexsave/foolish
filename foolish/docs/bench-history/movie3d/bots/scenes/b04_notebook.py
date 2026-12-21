@@ -61,6 +61,15 @@ def _has_row():
 
 
 if not _has_row(): ROW = _row()
+else:
+    # WORKAROUND until handoff/patches/BP-D3_story_b04_keys.patch is in story.py: the row's keys 5 to 28 s show the notebook
+    # 4.2 away (the pins do not read) and world 4 too far away. While the row has the old notebook key, the keys of the patch replace them.
+    _st = importlib.import_module("story"); _r = next(s for s in _st.SCENES if s.id == ID)
+    if any(k.target == "notebook" for k in _r.keys):
+        A, Bk = (-10, 28, 7.2, (-1.0, -0.6, 0.8), 34), (10, 18, 2.4, (-1.6, -0.3, 0.8), 40)
+        C, Dk, E = (-4, 30, 3.4, (0.85, 0.55, 0.85), 34), (0, 40, 4.2, (1.85, 0.35, 0.75), 32), (14, 24, 5.4, (2.8, -0.7, 0.8), 34)
+        _new = [(0.0, A), (4.0, A), (5.0, Bk), (9.0, Bk), (10.5, C), (15.0, C), (16.0, Dk), (24.0, Dk), (25.0, E), (28.0, E)]
+        _r.keys[:] = [_st.Key(t, *p) for t, p in _new] + [k for k in _r.keys if k.t > 28.0]
 
 
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
@@ -237,7 +246,7 @@ def pose(t):
     bow = math.radians(12) * kit.bump(seg(t, T_BOW, T_BOW + .8))
     # STAND-IN handover (citydolls.handover(4) replaces it): Vienna goes to the ghost place of B05; Warsaw comes in from the right.
     w = sm(seg(t, T_OUT + .2, LEN - .4)); waddle = .02 * abs(math.sin(t * math.pi * 3)) * (0 < w < 1)
-    S.vienna.set((lerp(VIENNA[0], GHOST[0], w), lerp(VIENNA[1], GHOST[1], w), waddle), math.radians(VIENNA_YAW), 1.0, breath, True)
+    S.vienna.set((lerp(VIENNA[0], GHOST[0], w), lerp(VIENNA[1], GHOST[1], w), waddle), math.radians(VIENNA_YAW), 1.0, 1 + (breath - 1) * (1 - w), True)      # the breath ends with the walk: B05 starts the ghost at squash 1 (G2)
     S.warsaw.set((lerp(4.2, WARSAW_IN[0], w), WARSAW_IN[1], waddle), 0.0, 1.0, 1.0, w > 0)
     S.vienna.e.rotation_euler.x = bow
 

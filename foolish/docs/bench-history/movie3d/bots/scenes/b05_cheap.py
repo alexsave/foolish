@@ -64,7 +64,7 @@ WARSAW = (0, 1.00)
 PIANO = Vector((0, -0.60, 0)); PS = 2.4                    # the toy piano of sheet M6 at 2.4 times: 1.20 wide
 KEY_W, KEY_D, KEY_H = .085 * PS, .14 * PS, .02 * PS        # one white key
 KEY_TOP = .72                                               # the top of a white key over the floor
-TABLE = (-2.60, -1.20); TABLE_R = .65
+TABLE = (-2.05, -1.00); TABLE_R = .65                       # x -2.60 put the left part out of the 9-14 s camera (G3)
 RAIL = Vector((2.45, 1.40, 1.00)); RAIL_TILT = math.radians(40); PITCH = .44   # storyboard x -1.75 to 1.75, z 1.6: there the doll hid the middle
                                                                                 # worlds and the story camera cut the top, so the rail stands at the doll's left
 SLIDERS = [Vector((2.10, -0.90, 0)), Vector((2.70, -0.90, 0))]                  # storyboard 2.30 and 2.60: the plates need the room
@@ -119,7 +119,6 @@ def _hands(r):
 def build(k):
     global kit, S
     kit = k; S = Stage(); m = kit.mats; _times(getattr(kit.s, "marks", None))
-    kit.k0 = None       # WORKAROUND: facade.stage() makes the long cut's unpack move at a handover start and needs a k; the city rows have k None
     from kit import gametable, worlds
     S.W = worlds
 

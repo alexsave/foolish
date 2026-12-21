@@ -25,9 +25,11 @@ class Kit:
         self.s, self.story, self.facts, self.k = row, story, facts, getattr(row, "k", None)
         self._one, self._dolls, self._under, self.t = {}, {}, [], 0.0
         s, e = self._border("start"), self._border("end")
-        self.k0 = s[1] if s[0] == "handover" else None      # the build of the scene before, at a handover
+        # A city row (k None) has the handover of its own scene (citydolls.handover): the long cut's unpack and phones are only for a row with a k.
+        lc = self.k is not None
+        self.k0 = s[1] if lc and s[0] == "handover" else None      # the build of the scene before, at a handover
         for b in (s, e):
-            if b[0] == "handover":
+            if lc and b[0] == "handover":
                 self._parts(b[1]); self.phone("A"); self.phone("B")
         if self.k is not None:
             for j in range(self.k + 1): self.doll(j)
