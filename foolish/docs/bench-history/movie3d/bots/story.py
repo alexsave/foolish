@@ -39,7 +39,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 # the layers of the transformer, and a month with its year.
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
-         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", rf"\b(?:{_MONTHS}) 2026\b"]
+         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", r"^Break [1-6]: ", rf"\b(?:{_MONTHS}) 2026\b"]
 BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
@@ -148,6 +148,11 @@ for _name, _what in (
         ("wind key", "the wind-up key on the function doll's back"), ("lease token", "the brass token of a game"),
         ("post horn", "the post horn of the clock post"), ("sand timer", "the sand timer beside the function doll"),
         ("row card", "the row card of the game drawer"), ("moscow", "the Moscow doll of the fusion stage (B07 to B12a)")):
+    OBJECTS[_name] = _what
+for _name, _what in (
+        ("baton", "the paper baton of B16"), ("baton peg", "the peg of the paper baton"), ("paper lock", "the paper padlock of B16"),
+        ("warm doll", "the small function doll with used dice (warm)"), ("fresh doll", "the clean small function doll (fresh)"),
+        ("dead table", "the far table of four Miami shells in B16"), ("coin meter", "the coin meter beside the clock post")):
     OBJECTS[_name] = _what
 for _i in range(1, 9):
     OBJECTS[f"stud {_i}"] = f"stud {_i} of the step rail: step {_i}"
@@ -1507,9 +1512,73 @@ s.sound(33.0, "small bell")
 s.sound(34.0, "post horn")
 
 s = new("B16", "Where the turn broke", 34, rest("TW"), rest("TW"), 5, air="town green")
-s.row("all", 0.0, 34.0)
-s.key(0.0, TW)
-s.key(34.0, TW)
+for _n, (_a, _b) in enumerate(((0.0, 5.5), (5.5, 11.0), (11.0, 17.0), (17.0, 23.0), (23.0, 29.4), (29.4, 34.0)), 1):
+    s.row(f"break{_n}", _a, _b)
+# The keys of the builder (scenes/b16_broke.py): each beat moves to its key in about 1 s and holds.
+_B16 = dict(TAB=(8, 28, 6.0, (3.3, -2.0, 0.2), 34), PEG=(-10, 30, 5.0, (1.6, 1.6, 0.8), 36), DRUM=(10, 30, 7.4, (2.2, 0.9, 0.9), 34),
+            TABLE=(-20, 52, 5.0, (-2.2, 1.3, 0.5), 36), PHONE=(22, 26, 8.4, (3.0, -1.9, -0.2), 36), TWINS=(10, 30, 5.2, (1.4, 2.6, 0.7), 36),
+            DEAD=(-18, 32, 5.4, (-3.8, 3.0, 0.7), 34))
+for _t, _k in ((0.0, TW), (1.4, TW), (2.6, _B16["TAB"]), (5.2, _B16["TAB"]), (6.2, _B16["PEG"]), (10.8, _B16["PEG"]), (11.8, _B16["DRUM"]),
+               (14.4, _B16["DRUM"]), (15.4, _B16["TABLE"]), (16.6, _B16["TABLE"]), (17.6, _B16["PHONE"]), (22.6, _B16["PHONE"]),
+               (23.6, _B16["TABLE"]), (25.8, _B16["TABLE"]), (26.8, _B16["TWINS"]), (28.6, _B16["TWINS"]), (29.6, _B16["DEAD"]),
+               (32.6, _B16["DEAD"]), (34.0, TW)):
+    s.key(_t, _k)
+# breakN: the bead jumps to the stud of tables["studs"][N - 1] and that stud turns red.
+s.tables["studs"] = (1, 2, (4, 6), 7, 5, 8)
+s.marks = {"break1": 0.0, "clock_run": 1.0, "bump": 4.0, "break2": 5.5, "fade": 6.6, "baton_drop": 7.0, "new_doll": 9.0, "break3": 11.0,
+           "writes": 11.4, "write_gap": 0.5, "reader": 12.4, "twin_card": 15.0, "tear": 16.0, "break4": 17.0, "twin_kite": 17.6, "kites": 20.0,
+           "phantom": 21.0, "break5": 23.0, "trump": 24.6, "split": 26.0, "two_cards": 27.4, "break6": 29.0, "days": 29.5, "days_end": 32.0}
+s.text("TITLE", 0.5, 5.2, s.title)
+s.text("DATE", 0.5, 5.2, "{BF110.span}", colour="cream")
+s.text("DATE", 5.5, 10.7, "fixed {BF114.date}", colour="cream")
+s.text("DATE", 11.0, 16.7, "{BF115.span}", colour="cream")
+s.text("DATE", 17.0, 22.7, "June 2026", colour="cream")
+s.text("DATE", 23.0, 25.7, "{BF121}", colour="cream")
+s.text("DATE", 26.0, 28.7, "{BF138}", colour="cream")
+s.text("DATE", 29.0, 34.0, "{BF199}", colour="cream")
+# The storyboard's eleven captions need about 43 s; the scene is 34 s. Each break gets one caption; break 5 gets two (two dates).
+s.cap(0.5, "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still.")
+s.cap(5.7, "Break 2: the service stopped the function after about {BF114.kill}. Its lock stayed {BF114.stale}.")
+s.cap(11.2, "Break 3: a save took five writes. A second function read a half-saved game.")
+s.cap(17.2, "Break 4: pushes had no number. A move showed two times, and a gone card came back.")
+s.cap(23.2, "Break 5: the bots got an empty log and played blind.")
+s.cap(26.6, "One row, two functions, two moves.")
+s.cap(29.4, "Break 6: for {BF198.days} the clock woke a dead table. Each wake-up kept it alive.")
+s.num(1, 20.6, 23.0, "{BF119.runs}", "test games with a phantom card")
+s.text("NOTE", 23.6, 25.7, "with the log and without it, {BF01.octogen} chose another move in {BF197.part} of positions", colour="cream")
+s.num(2, 31.0, 34.0, "about {BF198.runs}", "wake-ups a day")
+s.plate(1.0, "realtime", "{BF117}")
+s.plate(1.0, "phoneB", "a browser tab")
+s.plate(4.0, "phoneA", "bump")
+s.plate(6.0, "baton", "bot_locks")
+s.plate(7.6, "baton peg", "{BF114.stale}")
+s.plate(12.2, "postgres", "write two of five")
+s.plate(14.0, "paper lock", "game_locks")
+s.plate(15.0, "bots table", "the 10 of spades, two times")
+s.plate(21.0, "phoneB", "a phantom card")
+s.plate(23.4, "notebook", "the notebook: blank")
+s.plate(26.4, "warm doll", "warm")
+s.plate(26.4, "fresh doll", "fresh")
+s.plate(26.4, "row card", "the same row")
+s.plate(31.0, "coin meter", "{BF198.free} of the month's free calls")
+s.must((3.0, "phoneB"), (3.0, "realtime"), (8.5, "baton peg"), (8.5, "sand timer"), (15.5, "postgres"), (15.5, "bots table"),
+       (21.5, "phoneB"), (24.5, "notebook"), (28.0, "warm doll"), (28.0, "fresh doll"), (32.0, "dead table"), (32.0, "coin meter"))
+s.sound(1.0, "clock run")
+s.sound(4.0, "paper flap")
+s.sound(6.6, "string breath")
+s.sound(7.6, "sand")
+s.sound(9.4, "soft bounce", 2, 0.4)
+s.sound(11.4, "drawer click", 5, 0.5)
+s.sound(16.0, "paper tear")
+s.sound(16.4, "wrong chord")
+s.sound(17.6, "bell", 2, 0.5)
+s.sound(20.0, "bell", 3, 0.3)
+s.sound(21.0, "wrong chord")
+s.sound(23.4, "page flutter")
+s.sound(24.6, "dry card")
+s.sound(27.4, "tritone")
+s.sound(29.5, "quick tick", 8, 0.3)
+s.sound(31.0, "coins")
 
 s = new("B17", "Each break closed, then one server", 34, rest("TW"), rest("PROOF"), 5, air="town green")
 s.row("all", 0.0, 34.0)

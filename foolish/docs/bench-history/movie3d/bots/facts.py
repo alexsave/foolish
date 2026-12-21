@@ -419,6 +419,20 @@ add("BF189.cpu", 2, "s", f"{_BA} 41 (\"Supabase caps CPU at ~2s per request\"); 
 add("BF190.s", 0.5, "s", "commit 093cb0bd body line 10 (\"cordite compute is <500ms/decision\")", "V", places=1, note="under 0.5 s for one decision")
 add("BF191.lease", 25, "s", f"{_BA} 52 (BOT_LEASE_TTL_MS = 25_000)", "V", note="the bot token of a game; renewed each cycle")
 add("BF135.clock", 10, "s", "commit 73b659b6 body line 5 (\"pinged every 10s by a pg_cron job\")", "V", note="the database clock wakes the bots")
+# B16: the breaks.
+add("BF110.span", "July 2025 to June 2026", "", "BF186 (20 July 2025, the bump of a browser) and BF192 (16 June 2026, the database clock)", "D",
+    note="the time of break 1, a lost wake-up")
+add("BF114.date", "16 June 2026", "", "commit 093cb0bd (author date 2026-06-16)", "V", note="the fix of break 2")
+add("BF114.kill", 15, "s", "commit 093cb0bd body line 5 (\"reaped the isolate ~15s in\")", "V", note="say \"about\"")
+add("BF114.stale", 150, "s", "commit 093cb0bd body line 7 (\"150s stale window\")", "V", note="the lock row of a dead loop")
+add("BF115.span", "July 2025 to 16 June 2026", "", "BF111 (19 July 2025, game_locks) and BF130 (16 June 2026, the version number)", "D",
+    note="the time of break 3, five separate writes")
+add("BF119.runs", "80 of 80", "", "caaa41d5:tests/stress/FINDINGS_CLIENT.md 17, 23 (reordered: phantom card 80/80)", "V",
+    note="real test games with the pushes out of order")
+add("BF197.part", "about 31%", "", "commit 3b6b6fd1 body 26-27 (~31%; 258/668)", "V", note="octogen with the log against without it")
+add("BF198.days", 67, "days", "commit ae2f7d603 body line 21", "V", note="the dead table had no move in 67 days")
+add("BF198.runs", 8600, "", "commit ae2f7d603 body line 8 (8,622 runs in 24 h), rounded down to the hundred", "D", note="say \"about\"")
+add("BF198.free", 93, "%", "commit ae2f7d603 body line 4", "V", note="of the project's free-tier edge invocations")
 
 # ---- 6.6 size and speed: one stop of B19 for each commit --------------------------------------------------------
 # Each row shows one commit's own before and after; the machines and builds differ between rows.
