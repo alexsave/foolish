@@ -220,7 +220,7 @@ def build(k):
     S.mother = kit.actor("mother doll", (MOTHER[0], MOTHER[1], 0), centre=(0, 0, 1.2))
     red, gold = m.mat("mother red", m.hexc("#C8102E"), 0, .25, 1), m.mat("mother gold", m.hexc("#E2B33C"), .6, .3, .5)
     for me, nm in ((dolls.BOT, "mother bot"), (dolls.TOP, "mother top")):
-        c = me.copy(); c.materials.append(red); c.materials.append(m.WOOD); o = kit.obj(nm, c, S.mother.e)
+        c = me.copy(); c.materials.append(red); c.materials.append(m.WOOD); o = kit.mesh.obj(nm, c, S.mother.e)
         if nm == "mother top": S.mother_top = o
     kit.ring("mother band", .85, .012, S.mother.e, gold, (0, 0, .5))
 
@@ -230,7 +230,7 @@ def build(k):
     kit.lathe("ct top", [(1e-4, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z), (1e-4, TABLE_Z)], g.e, [m.WOOD], n=64)
     kit.lathe("ct felt", [(1e-4, TABLE_Z), (TABLE_R, TABLE_Z), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], g.e, [m.FELT], n=64)
     kit.ring("ct rim", TABLE_R + .02, .012, g.e, m.BRASS, (0, 0, TABLE_Z + .002))
-    S.fan = [kit.obj(f"ct card {j}", kit.cards.small(c), g.e, loc=(0, -.05, TABLE_Z + .009 + .003 * j)) for j, c in enumerate(["6H", "9S", "JD", "QC", "KH", "AS"])]
+    S.fan = [kit.mesh.obj(f"ct card {j}", kit.cards.small(c), g.e, loc=(0, -.05, TABLE_Z + .009 + .003 * j)) for j, c in enumerate(["6H", "9S", "JD", "QC", "KH", "AS"])]
 
     # The strength table: a toy world of 4 seats at 3 times its size, three small New York dolls, the candidates, the ruler.
     S.world = WD.World(4, "strength table"); kit.name("strength table", S.world.e)
