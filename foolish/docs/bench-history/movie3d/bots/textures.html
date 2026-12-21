@@ -1,0 +1,258 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><canvas id="c"></canvas><script>
+// Draws the paint of one doll of the city bots film. ?kind=city&n=0..7 | ?kind=plain&n=reader|teacher|greyblue|cream|wine | ?kind=micro; &mask=1 = gold mask (white = gold leaf).
+// The paint wraps the lathe of kit/dolls.py: u goes around and the face is at u 0.5, v = z / 2.2 in model sheet metres (the doll is 2.20 high).
+const q = new URLSearchParams(location.search), kind = q.get("kind"), N = q.get("n") || "0", MASK = q.get("mask") === "1";
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+let seed = 1;
+const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const col = (c, gold) => MASK ? (gold ? "#fff" : "#000") : c;
+const W = 2048, H = 1024, HT = 2.2, PV = H / HT, K = 2.2 / 2.4;
+// The lathe profile of kit/dolls.py (PROF then TOPP), in its own units (2.4 high).
+const PR = [[.0, .0], [.58, .0], [.62, .03], [.66, .08], [.74, .2], [.80, .34], [.845, .5], [.86, .66], [.855, .82], [.835, .95], [.82, 1.0], [.80, 1.07], [.765, 1.16], [.71, 1.27], [.64, 1.39], [.595, 1.48], [.58, 1.55], [.59, 1.63], [.61, 1.73], [.615, 1.83], [.60, 1.94], [.555, 2.06], [.48, 2.18], [.37, 2.28], [.24, 2.35], [.1, 2.39], [.0, 2.4]];
+function rad(z) { const p = z / K; for (let i = 2; i < PR.length; i++) if (PR[i][1] >= p) { const [r0, z0] = PR[i - 1], [r1, z1] = PR[i]; return K * (r0 + (r1 - r0) * (p - z0) / (z1 - z0)); } return .05; }
+const Y = z => H * (1 - z / HT), X = a => W / 2 + a / 360 * W;
+// Draw fn in a frame at angle a (degrees, + is screen right) and height z where one unit is one metre on the surface, y up.
+function at(a, z, fn) {
+    for (const w of [-W, 0, W]) {
+        const x = X(a) + w; if (x < -W * .3 || x > W * 1.3) continue;
+        g.save(); g.translate(x, Y(z)); g.scale(W / (6.2832 * rad(z)), -PV); fn(); g.restore();
+    }
+}
+function band(z0, z1, c, gold) { g.fillStyle = col(c, gold); g.fillRect(0, Y(z1), W, Y(z0) - Y(z1)); }
+function ell(x, y, rx, ry, c, gold, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(rx, 1e-4), Math.max(ry, 1e-4), rot, 0, 7); g.fillStyle = col(c, gold); g.fill(); }
+function circ(x, y, r, c, gold) { ell(x, y, r, r, c, gold); }
+function poly(p, c, gold) { g.beginPath(); g.moveTo(...p[0]); for (const v of p.slice(1)) g.lineTo(...v); g.closePath(); g.fillStyle = col(c, gold); g.fill(); }
+function line(p, w, c, gold) { g.beginPath(); g.moveTo(...p[0]); for (const v of p.slice(1)) g.lineTo(...v); g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = col(c, gold); g.stroke(); }
+function curve(p, w, c, gold) { g.beginPath(); g.moveTo(...p[0]); g.bezierCurveTo(...p[1], ...p[2], ...p[3]); g.lineWidth = w; g.lineCap = "round"; g.strokeStyle = col(c, gold); g.stroke(); }
+function leaf(x, y, ang, L, Wd, c, gold) {
+    g.save(); g.translate(x, y); g.rotate(ang); g.beginPath(); g.moveTo(0, 0);
+    g.bezierCurveTo(L * .25, Wd, L * .7, Wd * .9, L, 0); g.bezierCurveTo(L * .75, -Wd * .55, L * .3, -Wd * .75, 0, 0);
+    g.fillStyle = col(c, gold); g.fill(); g.restore();
+}
+function flower5(x, y, R, c, mid, gold) {
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ell(x + Math.cos(a) * R * .55, y + Math.sin(a) * R * .55, R * .5, R * .32, c, gold, a); }
+    circ(x, y, R * .3, mid, !gold);
+}
+function rows(n, fn) { for (let i = 0; i < n; i++) fn(-180 + (i + .5) * 360 / n); }
+// The common face (model sheet 5.0): a skin oval, almond eyes with one white dot, thin brows, a small closed smile, two round blush marks.
+function face(o) {
+    at(0, 1.70, () => {
+        ell(0, 0, .265, .2, o.skin, 0);
+        for (const d of [-1, 1]) {
+            const ex = d * .088, ey = .01;
+            g.beginPath(); g.moveTo(ex - .035, ey); g.quadraticCurveTo(ex, ey + .028, ex + .035, ey); g.quadraticCurveTo(ex, ey - .024, ex - .035, ey); g.fillStyle = col("#FFFDF7", 0); g.fill();
+            circ(ex, ey + .002, .016, "#4A2E1C", 0); circ(ex, ey + .002, .009, "#100806", 0); circ(ex - .006, ey + .009, .0055, "#FFFFFF", 0);
+            g.beginPath(); g.moveTo(ex - .037, ey); g.quadraticCurveTo(ex, ey + .03, ex + .037, ey); g.lineWidth = .006; g.strokeStyle = col("#1A0D08", 0); g.stroke();
+            curve([[ex - .04, ey + .052], [ex - .015, ey + .068], [ex + .015, ey + .068], [ex + .04, ey + .055]], .007, o.brow || o.hair, 0);
+            if (!MASK) { const gr = g.createRadialGradient(d * .15, -.07, .004, d * .15, -.07, .045); gr.addColorStop(0, o.blush); gr.addColorStop(.6, o.blush + "aa"); gr.addColorStop(1, o.blush + "00"); g.fillStyle = gr; g.fillRect(d * .15 - .05, -.12, .1, .1); }
+        }
+        curve([[-.006, -.035], [0, -.045], [.004, -.045], [.009, -.037]], .004, "#B8703F", 0);
+        g.beginPath(); g.moveTo(-.03, -.095); g.quadraticCurveTo(0, -.118, .03, -.095); g.quadraticCurveTo(0, -.104, -.03, -.095); g.fillStyle = col("#C4303A", 0); g.fill();
+    });
+    fringe(o);
+}
+// Hair: the whole head above the collar. face() draws the hair over the forehead last, so that it lies on the skin.
+function hair(o) { band(1.47, 2.21, o.hair, 0); }
+// The hair over the forehead: "part" (default), "wig" or "helm".
+function fringe(o) {
+    at(0, 1.70, () => {
+        const c = o.hair, s = o.style || "part";
+        if (s === "helm") { poly([[-.31, .1], [.31, .1], [.31, .3], [-.31, .3]], c, 0); return; }
+        for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, .21); if (s === "wig") g.bezierCurveTo(d * .1, .24, d * .26, .2, d * .28, .02); else g.bezierCurveTo(d * .03, .11, d * .19, .14, d * .27, -.07); g.lineTo(d * .34, .3); g.lineTo(0, .3); g.closePath(); g.fillStyle = col(c, 0); g.fill(); }
+        if (s !== "wig" && !MASK) for (const d of [-1, 1]) for (let k = 0; k < 4; k++) curve([[d * .005, .2], [d * (.04 + k * .03), .14 + k * .01], [d * (.19 + k * .015), .16 + k * .01], [d * (.27 + k * .01), -.04 + k * .04]], .003, "#00000040", 0);
+    });
+}
+// The painted arms: two sleeves from the shoulders, mitten hands that meet at the belly (z 0.75 to 1.30).
+function arms(o) {
+    const zh = o.hz || .88;
+    for (const d of [-1, 1]) at(d * 46, 1.12, () => {
+        const p = [[0, .2], [d * -.02, .02], [d * -.16, -.14], [d * -.33, zh - 1.12 + .02]];
+        curve(p, .15, o.sleeve, 0);
+        if (o.cuff) curve([[d * -.27, zh - 1.12 + .06], [d * -.30, zh - 1.12 + .045], [d * -.32, zh - 1.12 + .03], [d * -.34, zh - 1.12 + .02]], .16, o.cuff, 0);
+        if (o.trim) curve(p, .012, o.trim, 1);
+    });
+    if (!o.noHands) at(0, zh, () => { for (const d of [-1, 1]) ell(d * .085, 0, .07, .055, o.skin, 0, d * .3); });
+}
+function vstripes(z0, z1, list) {
+    let x = 0, i = 0;
+    while (x < W) { const [c, w] = list[i % list.length]; g.fillStyle = col(c, 0); g.fillRect(x, Y(z1), w * W / 5.0 + 1, Y(z0) - Y(z1)); x += w * W / 5.0; i++; }
+}
+const SKIN = ["#F2D2B4", "#E9C3A0", "#F4D9BE", "#E6BE98", "#F3D6BA", "#F0D0B0", "#F5DCC4", "#EFCFAE"];      // dolls 1 to 8, model sheet 5.0
+
+const CITY = [
+// M1 Miami: an aqua shirt with white palm leaves and flamingo hibiscus, white trousers, sun-bleached hair, a slice of lime pie.
+() => {
+    const o = { skin: SKIN[0], hair: "#D9B06A", blush: "#FF8FB8", sleeve: "#19D3C5", cuff: SKIN[0] };
+    band(0, .55, "#FFF7EC"); band(0, .035, "#E8C98A");
+    at(0, .27, () => line([[0, .28], [0, -.25]], .006, "#D8CFC0", 0));
+    band(.55, 1.47, "#19D3C5");
+    for (const pass of [0, 1]) {
+        seed = 11;
+        for (let k = 0; k < 70; k++) {
+            const a = -180 + rnd() * 360, z = .6 + rnd() * .82, r = rnd() * 6.28;
+            at(a, z, () => {
+                for (let j = 0; j < 5; j++) {
+                    if (!pass) leaf(0, 0, r + j * .35 - .7, .13, .03, "#FFF7EC", 0);
+                    else { g.save(); g.rotate(r + j * .35 - .7); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(.03, .03, .09, .027, .13, 0); g.lineWidth = .004; g.strokeStyle = col("#E0A93B", 1); g.stroke(); g.restore(); }
+                }
+                if (!pass && k % 3 === 0) flower5(.05, .05, .04, "#FF5FA2", "#FFC94D", 0);
+            });
+        }
+    }
+    at(0, 1.43, () => { poly([[-.13, .05], [.13, .05], [0, -.16]], "#FFF7EC", 0); poly([[-.10, .05], [.10, .05], [0, -.12]], SKIN[0], 0); });
+    arms(o);
+    at(0, .88, () => { poly([[-.06, -.03], [.07, -.03], [.0, .07]], "#F6E7A8", 0); poly([[-.06, -.03], [.07, -.03], [.065, -.01], [-.055, -.01]], "#C9A065", 0); line([[-.05, .0], [0, .062]], .012, "#7BC043", 0); });
+    hair(o); face(o);
+},
+// M2 New York: a navy coat with two rows of gold buttons, a brick scarf, a cream sash with a subway map, a coffee cup.
+() => {
+    const o = { skin: SKIN[1], hair: "#2A1A14", blush: "#E58E7A", sleeve: "#1F2A44", cuff: "#16203A" };
+    band(0, .35, "#3A2C28"); band(0, .04, "#17141A");
+    band(.35, 1.40, "#1F2A44"); band(.35, .38, "#16203A");
+    at(0, .9, () => { for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { circ(d * .07, .38 - i * .16, .022, "#C9A03F", 1); circ(d * .07, .38 - i * .16, .011, "#8A6A20", 0); } });
+    at(0, 1.30, () => { for (const d of [-1, 1]) poly([[0, -.02], [d * .28, .1], [d * .30, -.05], [d * .05, -.28]], "#2A3758", 0); });
+    band(1.30, 1.47, "#B4533C"); at(0, 1.36, () => { poly([[-.06, .05], [.06, .05], [.05, -.32], [-.05, -.30]], "#B4533C", 0); for (let i = 0; i < 5; i++) line([[-.05, -.27 + i * .015], [.05, -.27 + i * .015]], .004, "#F3E2BD", 0); });
+    g.save(); g.beginPath(); const sa = [[X(-62), Y(1.36)], [X(-44), Y(1.42)], [X(42), Y(.50)], [X(26), Y(.42)]];
+    g.moveTo(...sa[0]); for (const p of sa.slice(1)) g.lineTo(...p); g.closePath(); g.fillStyle = col("#F3E2BD", 0); g.fill(); g.clip();
+    ["#4FA89B", "#B4533C", "#1F2A44", "#8E949E", "#7A4B3A"].forEach((c, i) => { const off = (i - 2) * 11; line([[X(-54) + off, Y(1.39)], [X(-22) + off * 1.3, Y(1.03)], [X(12) + off, Y(.80)], [X(34) + off, Y(.45)]], 5, c, 0); for (let j = 1; j < 4; j++) circ(X(-54 + j * 22) + off, Y(1.39 - j * .23), 6, "#FFFFFF", 0); });
+    g.restore();
+    arms(o);
+    at(0, .88, () => { poly([[-.045, -.05], [.045, -.05], [.055, .08], [-.055, .08]], "#F3E2BD", 0); g.fillStyle = col("#1F2A44", 0); g.fillRect(-.052, .0, .104, .035); poly([[-.058, .08], [.058, .08], [.058, .095], [-.058, .095]], "#FFFFFF", 0); });
+    hair(o);
+    at(180, 1.55, () => circ(0, .02, .09, "#20140F", 0));
+    face(o);
+},
+// M3 Seoul: a hanbok: a white jeogori with jade cuffs and a peach ribbon tie, a full peach skirt with gold flowers near the hem, a braid with a red ribbon.
+() => {
+    const o = { skin: SKIN[2], hair: "#1E1716", blush: "#F5A3A3", sleeve: "#FFFDF7", cuff: "#3FB6A8", hz: .90 };
+    band(0, 1.05, "#F7A8B8"); band(0, .03, "#E58FA2");
+    rows(18, a => at(a, .14, () => { flower5(0, 0, .035, "#D9A441", "#D93A3A", 1); leaf(.05, -.01, -.3, .05, .015, "#D9A441", 1); leaf(-.05, -.01, 3.4, .05, .015, "#D9A441", 1); }));
+    band(.07, .08, "#D9A441", 1); band(.21, .22, "#D9A441", 1);
+    band(1.05, 1.47, "#FFFDF7");
+    at(0, 1.32, () => { poly([[-.02, .15], [.02, .15], [.16, -.20], [.10, -.24]], "#F0EDE2", 0); line([[-.02, .15], [.13, -.22]], .006, "#3FB6A8", 0); });
+    band(1.38, 1.47, "#3FB6A8");
+    arms(o);
+    at(10, 1.10, () => { ell(0, 0, .045, .03, "#F08AA0", 0); poly([[-.01, -.01], [.02, -.01], [.04, -.30], [.0, -.29]], "#F7A8B8", 0); poly([[.0, -.01], [.03, -.01], [.09, -.27], [.05, -.29]], "#F7A8B8", 0); });
+    hair(o);
+    at(180, 1.35, () => { poly([[-.06, .35], [.06, .35], [.05, -.25], [-.05, -.25]], "#1E1716", 0); for (let i = 0; i < 8; i++) line([[-.05, .3 - i * .07], [.05, .26 - i * .07]], .006, "#00000060", 0); poly([[-.035, -.25], [.035, -.25], [.03, -.42], [-.03, -.42]], "#D93A3A", 0); });
+    face(o);
+},
+// M4 Madrid: a red dotted flamenco dress, a fringed black shawl with gold roses, a carnation painted at the ear.
+() => {
+    const o = { skin: SKIN[3], hair: "#1B1210", blush: "#E9838A", sleeve: "#D7263D", cuff: "#FFF8F0" };
+    band(0, 1.47, "#D7263D");
+    for (let r = 0; r < 26; r++) { const z = .04 + r * .055; rows(40, a => at(a + (r % 2) * 4.5, z, () => circ(0, 0, .022, "#FFF8F0", 0))); }
+    band(1.18, 1.47, "#17141A");
+    for (const a0 of [0, 180]) at(a0, 1.18, () => { poly([[-.75, 0], [.75, 0], [0, -.42]], "#17141A", 0); for (let i = -30; i <= 30; i++) { const x = i * .025, y = -.42 * (1 - Math.abs(x) / .75); line([[x, y + .01], [x, y - .09]], .006, "#17141A", 0); } });
+    rows(9, a => at(a, 1.30, () => { flower5(0, 0, .045, "#E0A93B", "#D7263D", 1); leaf(.06, -.02, -.4, .06, .018, "#E0A93B", 1); }));
+    arms(o);
+    hair(o);
+    at(180, 1.62, () => circ(0, 0, .1, "#140C0A", 0));
+    at(36, 1.70, () => flower5(0, 0, .045, "#D7263D", "#8A1020", 0));
+    face(o);
+},
+// M5 Vienna: a black court tailcoat with wine facings and gold edges, a cream waistcoat, a lace jabot, white stockings, a sheet of music.
+() => {
+    const o = { skin: SKIN[4], hair: "#F4F1EA", blush: "#E7A7A0", style: "wig", sleeve: "#1C1A1F", cuff: "#F4F1EA", trim: "#C9A03F" };
+    band(0, .30, "#F4F1EA"); band(0, .05, "#1C1A1F"); at(0, .03, () => { for (const d of [-1, 1]) { g.fillStyle = col("#C9A03F", 1); g.fillRect(d * .1 - .03, -.012, .06, .024); } });
+    band(.30, 1.47, "#1C1A1F");
+    at(0, .9, () => {
+        poly([[-.17, .45], [.17, .45], [.14, -.38], [-.14, -.38]], "#7B1E3B", 0);
+        poly([[-.13, .45], [.13, .45], [.10, -.36], [-.10, -.36]], "#EFE3C2", 0);
+        for (let i = 0; i < 6; i++) circ(0, .32 - i * .12, .014, "#C9A03F", 1);
+        for (const d of [-1, 1]) { line([[d * .16, .45], [d * .14, -.38]], .012, "#C9A03F", 1); for (let i = 0; i < 12; i++) leaf(d * .155, .42 - i * .07, d > 0 ? -.5 : 3.6, .05, .015, "#C9A03F", 1); }
+    });
+    at(0, 1.37, () => { for (let i = 0; i < 4; i++) ell(0, -i * .05, .075 - i * .008, .035, "#FFFFFF", 0); for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(0, -i * .05, .075 - i * .008, .035, 0, 0, 3.14, true); g.lineWidth = .003; g.strokeStyle = col("#D8D2C4", 0); g.stroke(); } });
+    arms(o);
+    at(0, .87, () => { poly([[-.07, -.05], [.07, -.05], [.07, .07], [-.07, .07]], "#F7F2E2", 0); for (let i = 0; i < 5; i++) line([[-.06, .05 - i * .02], [.06, .05 - i * .02]], .002, "#27314F", 0); for (let i = 0; i < 6; i++) circ(-.05 + i * .02, .04 - (i % 3) * .02, .004, "#27314F", 0); });
+    hair(o); face(o);
+},
+// M6 Warsaw: a Lowicz skirt of wool stripes, a black velvet bodice with flowers, a white blouse, red beads, two braids, folded piano music.
+() => {
+    const o = { skin: SKIN[5], hair: "#8A5A30", blush: "#F0958C", sleeve: "#FFFDF8", cuff: "#FFFDF8" };
+    vstripes(0, .95, [["#F08A24", .07], ["#2E8B57", .05], ["#7A3E9D", .04], ["#D9292F", .06], ["#F08A24", .09], ["#1B181C", .04], ["#FFFDF8", .008], ["#2E8B57", .04], ["#D9292F", .05]]);
+    band(0, .03, "#1B181C");
+    band(.95, 1.30, "#1B181C");
+    rows(10, a => at(a, 1.12, () => { flower5(0, 0, .04, "#D9292F", "#D4A53A", 0); for (const d of [-1, 1]) leaf(d * .04, 0, d > 0 ? 0 : 3.14, .07, .02, "#D4A53A", 1); circ(0, .09, .012, "#D4A53A", 1); }));
+    band(1.30, 1.47, "#FFFDF8");
+    arms(o);
+    for (const d of [-1, 1]) at(d * 46, 1.12, () => { for (let i = 0; i < 6; i++) { const t = i / 6; circ(d * -.33 * t * t - d * .02, .2 - .3 * t, .016, ["#D9292F", "#2E8B57", "#7A3E9D"][i % 3], 0); } });
+    at(0, 1.36, () => { for (let s = 0; s < 3; s++) for (let i = -11; i <= 11; i++) { const x = i * .022, y = -s * .035 - .012 * (1 - Math.cos(x * 6)); circ(x, y, .012, "#D9292F", 0); } });
+    at(0, .88, () => { poly([[-.07, -.05], [.07, -.05], [.075, .07], [-.065, .07]], "#FFFDF8", 0); line([[0, -.05], [0, .07]], .003, "#BDB6A8", 0); for (let i = 0; i < 4; i++) line([[-.06, .05 - i * .025], [-.01, .05 - i * .025]], .002, "#1B181C", 0); });
+    hair(o);
+    for (const d of [-1, 1]) at(d * 28, 1.30, () => { for (let i = 0; i < 7; i++) ell(0, .12 - i * .05, .028, .03, "#8A5A30", 0, (i % 2 ? .4 : -.4)); ell(0, -.24, .025, .015, "#D9292F", 0); });
+    face(o);
+},
+// M7 St. Petersburg: a blue surcoat with a gold griffin, a white hem with a wave band, painted mail, a sword that points down.
+() => {
+    const o = { skin: SKIN[6], hair: "#5A3A22", blush: "#E3A1A8", style: "helm", sleeve: "#AEB6C2", cuff: "#AEB6C2", hz: .92, noHands: 1 };
+    band(0, 1.47, "#1F4E9A");
+    band(0, .26, "#F7F7FA"); band(0, .02, "#141B33");
+    for (let i = 0; i < 40; i++) at(-180 + i * 9, .13, () => { g.beginPath(); g.moveTo(-.07, 0); g.bezierCurveTo(-.03, .05, .03, -.05, .07, 0); g.lineWidth = .028; g.strokeStyle = col("#1F4E9A", 0); g.stroke(); });
+    band(.255, .265, "#D8A93A", 1);
+    band(1.33, 1.47, "#AEB6C2");
+    for (let r = 0; r < 4; r++) rows(90, a => at(a + r * 2, 1.35 + r * .03, () => { g.beginPath(); g.arc(0, 0, .009, 0, 7); g.lineWidth = .003; g.strokeStyle = col("#6E7682", 1); g.stroke(); }));
+    at(0, 1.30, () => poly([[-.45, .04], [.45, .04], [.40, -.02], [-.40, -.02]], "#F7F7FA", 0));
+    at(0, 1.12, () => {
+        g.beginPath(); g.moveTo(0, .16); g.bezierCurveTo(.05, .14, .06, .08, .03, .05); g.lineTo(.12, .10); g.bezierCurveTo(.14, .02, .10, -.03, .05, -.02); g.lineTo(.07, -.12); g.lineTo(.02, -.07); g.lineTo(0, -.14); g.lineTo(-.02, -.07); g.lineTo(-.07, -.12); g.lineTo(-.05, -.02); g.bezierCurveTo(-.10, -.03, -.14, .02, -.12, .10); g.lineTo(-.03, .05); g.bezierCurveTo(-.06, .08, -.05, .14, 0, .16); g.closePath(); g.fillStyle = col("#D8A93A", 1); g.fill();
+        circ(.012, .12, .008, "#141B33", 0);
+    });
+    arms(o);
+    for (const d of [-1, 1]) at(d * 46, 1.12, () => { for (let i = 0; i < 10; i++) { const t = i / 10; for (let j = -2; j <= 2; j++) { g.beginPath(); g.arc(d * -.33 * t * t - d * .02 + j * .022, .2 - .3 * t, .008, 0, 7); g.lineWidth = .003; g.strokeStyle = col("#6E7682", 1); g.stroke(); } } });
+    at(0, .62, () => { poly([[-.02, .24], [.02, .24], [.016, -.3], [0, -.34], [-.016, -.3]], "#C8CED8", 0); line([[0, .22], [0, -.28]], .004, "#8C949F", 0); g.fillStyle = col("#D8A93A", 1); g.fillRect(-.09, .23, .18, .025); g.fillRect(-.012, .25, .024, .03); });
+    at(0, .92, () => { for (const d of [-1, 1]) ell(d * .05, 0, .06, .05, SKIN[6], 0, d * .3); circ(0, -.04, .02, "#D8A93A", 1); });
+    hair(o); face(o);
+},
+// M8 Moscow: a red sarafan with khokhloma, a white blouse with red embroidery, a shawl with a gold and emerald border, a fair braid, a small blue doll.
+() => {
+    const o = { skin: SKIN[7], hair: "#D8B26A", blush: "#E88A8A", sleeve: "#FFF9F0", cuff: "#C8102E", hz: .90, noHands: 1 };
+    band(0, 1.47, "#C8102E");
+    for (let k = 0; k < 16; k++) at(-180 + k * 22.5, .45, () => {
+        const p = []; for (let i = 0; i <= 20; i++) { const t = i / 20; p.push([Math.sin(t * 6 + k) * .07, -.42 + t * .82]); }
+        line(p, .012, "#141012", 0);
+        for (let i = 1; i < 20; i += 2) { const [x, y] = p[i]; leaf(x, y, (i % 4 === 1 ? .6 : 2.5), .1, .035, "#E2B33C", 1); }
+        for (let i = 3; i < 20; i += 5) { const [x, y] = p[i]; for (let j = 0; j < 3; j++) { circ(x + .04 + j * .02, y + .03 - j * .025, .018, "#E0182D", 0); circ(x + .036 + j * .02, y + .035 - j * .025, .005, "#FFC0B0", 0); } }
+    });
+    band(.85, .88, "#E2B33C", 1);
+    band(.92, 1.47, "#FFF9F0");
+    for (let r = 0; r < 2; r++) rows(60, a => at(a, .97 + r * .04, () => { line([[-.012, -.012], [.012, .012]], .004, "#C8102E", 0); line([[-.012, .012], [.012, -.012]], .004, "#C8102E", 0); }));
+    band(1.18, 1.47, "#C8102E");
+    for (const a0 of [0, 180]) at(a0, 1.18, () => { poly([[-.78, 0], [.78, 0], [0, -.36]], "#C8102E", 0); g.beginPath(); g.moveTo(-.78, 0); g.lineTo(0, -.36); g.lineTo(.78, 0); g.lineWidth = .04; g.strokeStyle = col("#1F7A4D", 0); g.stroke(); g.lineWidth = .012; g.strokeStyle = col("#E2B33C", 1); g.stroke(); for (let i = -8; i <= 8; i++) { const x = i * .085, y = -.36 * (1 - Math.abs(x) / .78) + .05; flower5(x, y, .025, "#E2B33C", "#1F7A4D", 1); } });
+    rows(12, a => at(a, 1.33, () => { flower5(0, 0, .04, "#E2B33C", "#C8102E", 1); leaf(.05, 0, -.3, .05, .016, "#1F7A4D", 0); leaf(-.05, 0, 3.4, .05, .016, "#1F7A4D", 0); }));
+    arms(o);
+    at(0, .93, () => { ell(0, -.03, .055, .07, "#1F4E9A", 0); ell(0, .06, .04, .042, "#1F4E9A", 0); ell(0, .062, .025, .028, "#F5DCC4", 0); circ(-.008, .065, .003, "#141B33", 0); circ(.008, .065, .003, "#141B33", 0); circ(0, -.03, .02, "#D8A93A", 1); for (const d of [-1, 1]) ell(d * .07, -.05, .04, .032, SKIN[7], 0, d * .3); });
+    hair(o);
+    at(34, 1.35, () => { for (let i = 0; i < 8; i++) ell(i * .004, .14 - i * .055, .03, .032, "#D8B26A", 0, (i % 2 ? .4 : -.4)); ell(.03, -.32, .03, .018, "#C8102E", 0); });
+    face(o);
+},
+];
+
+const PLAIN = {
+    reader: { base: "#D9B88A", skin: "#EFD7B6", hair: "#8A6A44", blush: "#E8A890", grain: 1 },
+    teacher: { base: "#F3E2BD", skin: "#F2D2B4", hair: "#6B3A17", blush: "#E8A890", cup: 1 },
+    greyblue: { base: "#6F86A6", skin: "#F0D0B0", hair: "#3A3030", blush: "#E8A0A0" },
+    cream: { base: "#F3E2BD", skin: "#F2D2B4", hair: "#6B4A2A", blush: "#E8A0A0" },
+    wine: { base: "#7B1E3B", skin: "#EFCFAE", hair: "#2A1A14", blush: "#E8A0A0" },
+};
+function plain(p) {
+    band(0, 2.21, p.base, 0);
+    if (p.grain && !MASK) { seed = 5; for (let i = 0; i < 260; i++) { const y = rnd() * H; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= W; x += 64) g.lineTo(x, y + Math.sin(x / 140 + i) * 6); g.lineWidth = 1 + rnd() * 2; g.strokeStyle = "rgba(120,80,40,.18)"; g.stroke(); } }
+    if (p.cup) at(0, .62, () => { poly([[-.16, .14], [.16, .14], [.12, -.16], [-.12, -.16]], "#FFFDF7", 0); g.fillStyle = col("#6B3A17", 0); g.fillRect(-.15, .0, .3, .06); g.beginPath(); g.arc(.18, 0, .06, -1.4, 1.4); g.lineWidth = .025; g.strokeStyle = col("#FFFDF7", 0); g.stroke(); ell(0, .14, .16, .03, "#6B3A17", 0); });
+    const o = { skin: p.skin, hair: p.hair, blush: p.blush };
+    hair(o); face(o);
+}
+
+if (kind === "city" || kind === "plain") {
+    cv.width = W; cv.height = H;
+    g.fillStyle = col("#141012", 0); g.fillRect(0, 0, W, H);
+    if (kind === "city") CITY[+N](); else plain(PLAIN[N]);
+} else if (kind === "micro") {
+    // The micro card atlas of the toy tables: 9 ranks x 4 suits in the order of cards.index(), a plain face that reads at a small size.
+    const R = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"], SU = ["♠", "♥", "♦", "♣"], w = 90, h = 124; cv.width = 9 * w; cv.height = 4 * h;
+    for (let s = 0; s < 4; s++) for (let r = 0; r < 9; r++) {
+        const x = r * w, y = s * h; g.fillStyle = "#FFFDF6"; g.fillRect(x, y, w, h); g.strokeStyle = "#B98A2A"; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, w - 4, h - 4);
+        g.fillStyle = s === 1 || s === 2 ? "#D01818" : "#101010"; g.textAlign = "center";
+        g.font = `bold ${r === 4 ? 40 : 50}px Georgia`; g.fillText(R[r], x + w / 2, y + 52); g.font = "52px Georgia"; g.fillText(SU[s] + "\ufe0e", x + w / 2, y + 108);
+    }
+}
+</script></body></html>
