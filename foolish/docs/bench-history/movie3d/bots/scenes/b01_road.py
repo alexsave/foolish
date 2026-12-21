@@ -5,9 +5,9 @@ The camera rides the road. Then a toy table shows what strength means: the mean 
 Last, the two top dolls play the same deal from the same seat, and a rail of tiles shows which one placed better in each pair.
 
 Two kinds of numbers are on stage, and they stay apart:
-  - on the road, the rung plate under each km post: the rough strength of that doll against the doll before it (facts BF13).
-    Each text names its own kind (Elo, mean place, places against the rung below). story.py gives no plate when the value is None.
-  - at the two toy tables: the mean place at one fixed table (BF06 to BF09) and the paired difference of the top two (BF10).
+  - the line of equal play (BF06) at the strength table, and the paired difference of the top two (BF10) at the pair table.
+Rev 2 (decision 15.1): the paired number is the one strength number on the road. The slider plate of the ruler names the city
+and shows no number; the height of the bead follows BF07 to BF09. The rung actors stay for the rung plates of story.py (none now).
 
 The times come from the marks of story.py. Changes against the storyboard table, for gate safety:
   - the hops have a top height of 1.6, not 1.2: at 1.2 the flight to Moscow passes through the St. Petersburg doll;
@@ -41,6 +41,7 @@ WS = 3.0                                    # the toy world tables of this scene
 SEAT_R = .66                                # small dolls stand on the floor around a toy table
 SMALL = .35                                 # the height of a small copy
 HOP_H = 1.6
+PLATE_S = 2.4                               # the name plate of the slider, so that it reads at the distance of the strength shot
 def SEAT0(c): return Vector((c.x, c.y - SEAT_R, 0))
 
 
@@ -56,10 +57,10 @@ def own_keys():
     for i in range(8):
         x, y = XY[i]; ride.append(_key(PASS[i], kit.lerp(-28, 24, i / 7), 18, 6.0, (x, y, .75), 34))
     ride.append(_key(CUTS[1], 24, 18, 6.0, (XY[7][0], XY[7][1], .75), 34))
-    SK = (-4.15, -1.40, .35)
-    strength = [_key(0, -22, 34, 4.4, SK, 36), _key(CUTS[1], -22, 34, 4.4, SK, 36), _key(CUTS[2], -18, 34, 4.2, SK, 36)]
-    PK = (4.7, -1.55, .35)
-    pair = [_key(0, 20, 30, 4.6, PK, 36), _key(CUTS[2], 20, 30, 4.6, PK, 36), _key(LEN, 16, 30, 4.4, PK, 36)]
+    SK = (-3.95, -1.35, .85)                # the toy table and the whole ruler with its sign "better"
+    strength = [_key(0, -20, 20, 4.5, SK, 36), _key(CUTS[1], -20, 20, 4.5, SK, 36), _key(CUTS[2], -16, 20, 4.3, SK, 36)]
+    PK = (4.75, -1.95, .25)                 # the pair table, the rail and its legend
+    pair = [_key(0, 18, 32, 4.5, PK, 36), _key(CUTS[2], 18, 32, 4.5, PK, 36), _key(LEN, 14, 32, 4.3, PK, 36)]
     return wide, ride, strength, pair
 
 
@@ -134,11 +135,12 @@ def road_stage(k):
     return S
 
 
-def post_pose(i, az, rise, turn):
-    """The km post and the rung plate of doll i: they rise with the plinth; the post turns to the camera by turn (0 to 1)."""
-    po = S.posts[i]; yaw = YAW[i] + ((math.radians(az) - YAW[i] + math.pi) % math.tau - math.pi) * turn
-    po.put(rot=(0, 0, yaw), s=(po.s, po.s, po.s * max(rise, 2e-3)), show=rise > 1e-3)
-    S.rungs[i].put(rot=(0, 0, math.radians(az)), show=rise > 1e-3)
+def post_pose(i, cam, rise, turn, rung=True):
+    """The km post and the rung plate of doll i: they rise with the plinth; the post board turns to the camera of this frame (cam, the
+    key that the scene gives kit.look) by turn (0 to 1). rung False hides the rung plate."""
+    po = S.posts[i]
+    po.put(s=(po.s, po.s, po.s * max(rise, 2e-3)), show=rise > 1e-3); po.aim(turn, cam)
+    S.rungs[i].put(rot=(0, 0, math.radians(cam[0])), show=rise > 1e-3 and rung)
 
 
 def card_table(e):
@@ -193,6 +195,7 @@ def build(k):
     S.ny = [_city(1, f"small handwritten {j + 1}", SMALL, False) for j in range(3)]
     S.cand = {i: _city(i, "small " + NAMES[i], SMALL, False) for _, i, _ in SWAP}
     S.ruler = WD.Ruler(4, "ruler", ""); kit.name("ruler", S.ruler.e); kit.name("slider", S.ruler.bead)
+
     kit.own_plates("slider")
 
     # The pair table: St. Petersburg and Moscow at one toy world, and the rail of 12 tiles.
@@ -261,7 +264,7 @@ def pose(t):
             p, sq, g = hop(t, LAUNCH[i], MOTHER_OUT, land_top(i), HOP_H, grow=(.45, 1.0))
             _road_doll(d, land(i), p, YAW[i], g, sq, rise)
             d.idle(t); d.gesture(t, PASS[i] + .2)
-        post_pose(i, az, rise, sm(seg(t, PASS[i], PASS[i] + .3)))
+        post_pose(i, cam, rise, sm(seg(t, PASS[i], PASS[i] + .3)), t < CUTS[1])   # the rung plate: the ride only
         S.songs[i].put(rot=(0, 0, math.radians(az)))
 
     strength(t); pair(t)
@@ -285,14 +288,14 @@ def strength(t):
     if cur and on:
         t0 = cur[0]; S.world.deal(seg(t, t0 + .5, t0 + .9)); u = seg(t, t0 + .9, t0 + 1.9)
         if u > 0: S.marble.location = S.world.marble(u, 2 if cur[1] == "BF07" else 1); kit.vis(S.marble, True)
-    # The slider: equal play first, then each candidate; the name on its plate comes from the slider plates of story.py.
-    names = [p.text for p in kit.s.plates if p.obj == "slider"]
-    v, frm, u, k = FACTS.F["BF06"].value, None, 1.0, 0
+    # The slider: equal play first, then each candidate. Its plate shows the last slider plate of story.py (a city name, no number).
+    names = [p.text for p in kit.s.plates if p.obj == "slider" and p.t <= t + 1e-6]
+    v, frm, u = FACTS.F["BF06"].value, None, 1.0
     for n, (t0, _, fid) in enumerate(SWAP):
-        if t >= t0 + 1.3: frm, v, u, k = v, FACTS.F[fid].value, seg(t, t0 + 1.3, t0 + 1.9), n + 1
-    S.ruler.set(v, u, frm, digits=3)
-    w = names[k].rsplit(" ", 1) if k < len(names) else [""]
-    S.ruler.label.data.body = w[0] if len(w) == 2 else " "
+        if t >= t0 + 1.3: frm, v, u = v, FACTS.F[fid].value, seg(t, t0 + 1.3, t0 + 1.9)
+    S.ruler.set(v, u, frm, digits=3); S.ruler.value.data.body = " "          # rev 2: the slider plate gives a name and no number
+    S.ruler.label.data.body = names[-1] if names else " "
+    S.ruler.plate.scale = (PLATE_S,) * 3 if names else (1e-3,) * 3          # no empty plate before the first name
 
 
 def pair(t):
