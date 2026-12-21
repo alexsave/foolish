@@ -163,7 +163,7 @@ class Notebook(Actor):
         lathe(key + " pole", [(.012, 0), (.012, top - z0)], e, [BRASS], (0, .06, z0), n=12)
         for i in range(3):
             a = i / 3 * math.tau + math.pi / 2
-            leg = box(key + " foot", .018, .30, .012, e, BRASS, (math.cos(a) * .14, .06 + math.sin(a) * .14, z0), .004)
+            leg = box(key + " foot", .018, .30, .012, e, BRASS, (math.cos(a) * .14, .06 + math.sin(a) * .14, z0 + .003), .004)      # 0.003 over the floor plane of the toe (G10)
             leg.rotation_euler = (0, 0, a - math.pi / 2)
             lathe(key + " toe", [(1e-4, 0), (.02, 0), (.02, .015), (1e-4, .02)], e, [INK], (math.cos(a) * .28, .06 + math.sin(a) * .28, z0), n=10)
 

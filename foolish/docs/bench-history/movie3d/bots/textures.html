@@ -1,5 +1,5 @@
 <!DOCTYPE html><html><body style="margin:0;background:#000"><canvas id="c"></canvas><script>
-// Draws the paint of one doll of the city bots film. ?kind=city&n=0..7 | ?kind=plain&n=reader|teacher|greyblue|cream|wine | ?kind=micro; &mask=1 = gold mask (white = gold leaf).
+// Draws the paint of one doll of the city bots film. ?kind=city&n=0..7 | ?kind=oracle | ?kind=plain&n=reader|teacher|greyblue|cream|wine | ?kind=micro; &mask=1 = gold mask (white = gold leaf).
 // The paint wraps the lathe of kit/dolls.py: u goes around and the face is at u 0.5, v = z / 2.2 in model sheet metres (the doll is 2.20 high).
 const q = new URLSearchParams(location.search), kind = q.get("kind"), N = q.get("n") || "0", MASK = q.get("mask") === "1";
 const cv = document.getElementById("c"), g = cv.getContext("2d");
@@ -40,9 +40,14 @@ function face(o) {
         ell(0, 0, .265, .2, o.skin, 0);
         for (const d of [-1, 1]) {
             const ex = d * .088, ey = .01;
+            if (o.closed) {     // closed, calm eyes: one arc each, with three short lashes
+                g.beginPath(); g.moveTo(ex - .036, ey + .004); g.quadraticCurveTo(ex, ey - .026, ex + .036, ey + .004); g.lineWidth = .007; g.strokeStyle = col("#1A0D08", 0); g.stroke();
+                for (const k of [-1, 0, 1]) line([[ex + k * .022, ey - .008 - (k ? 0 : .003)], [ex + k * .028, ey - .022 - (k ? 0 : .004)]], .003, "#1A0D08", 0);
+            } else {
             g.beginPath(); g.moveTo(ex - .035, ey); g.quadraticCurveTo(ex, ey + .028, ex + .035, ey); g.quadraticCurveTo(ex, ey - .024, ex - .035, ey); g.fillStyle = col("#FFFDF7", 0); g.fill();
             circ(ex, ey + .002, .016, "#4A2E1C", 0); circ(ex, ey + .002, .009, "#100806", 0); circ(ex - .006, ey + .009, .0055, "#FFFFFF", 0);
             g.beginPath(); g.moveTo(ex - .037, ey); g.quadraticCurveTo(ex, ey + .03, ex + .037, ey); g.lineWidth = .006; g.strokeStyle = col("#1A0D08", 0); g.stroke();
+            }
             curve([[ex - .04, ey + .052], [ex - .015, ey + .068], [ex + .015, ey + .068], [ex + .04, ey + .055]], .007, o.brow || o.hair, 0);
             if (!MASK) { const gr = g.createRadialGradient(d * .15, -.07, .004, d * .15, -.07, .045); gr.addColorStop(0, o.blush); gr.addColorStop(.6, o.blush + "aa"); gr.addColorStop(1, o.blush + "00"); g.fillStyle = gr; g.fillRect(d * .15 - .05, -.12, .1, .1); }
         }
@@ -227,6 +232,26 @@ const CITY = [
 },
 ];
 
+// M26 the Oracle: midnight blue with 40 gold-leaf stars and a crescent on the chest, a Kremlin red hem with gold leaves, closed calm eyes,
+// blue sleeves with a gold trim, and the hands at the belly that hold the painted lower end of the wooden pole.
+function oracle() {
+    const BL = "#141B4A", o = { skin: "#F5DCC4", hair: BL, blush: "#E88A8A", sleeve: "#1B2560", trim: "#E2B33C", hz: .88, closed: 1, style: "helm" };
+    band(0, 2.21, BL);
+    band(0, .24, "#C8102E"); band(.24, .26, "#E2B33C", 1); band(.02, .03, "#E2B33C", 1);
+    rows(26, a => at(a, .13, () => { leaf(0, 0, .5, .07, .025, "#E2B33C", 1); leaf(0, 0, 2.64, .07, .025, "#E2B33C", 1); circ(0, 0, .012, "#E2B33C", 1); }));
+    const star = (x, y, R) => { const p = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 - 1.5708, r = i % 2 ? R * .42 : R; p.push([x + Math.cos(a) * r, y - Math.sin(a) * r]); } poly(p, "#E2B33C", 1); };
+    seed = 26; let n = 0;
+    for (let k = 0; n < 40 && k < 400; k++) {
+        const a = -180 + rnd() * 360, z = .34 + rnd() * 1.08;
+        if (Math.abs(a) < 40 && z > .70 && z < 1.32) continue;           // the arms, the hands and the crescent keep their place
+        n++; at(a, z, () => star(0, 0, .022 + rnd() * .018));
+    }
+    at(0, 1.16, () => { circ(0, 0, .085, "#E2B33C", 1); circ(.035, .02, .075, BL, 0); star(-.01, .0, .018); });
+    arms(o);
+    at(0, .70, () => { g.fillStyle = col("#8A5A34", 0); g.fillRect(-.012, -.10, .024, .30); ell(0, -.10, .016, .008, "#6B4226", 0); });
+    hair(o); face(o);
+}
+
 const PLAIN = {
     reader: { base: "#D9B88A", skin: "#EFD7B6", hair: "#8A6A44", blush: "#E8A890", grain: 1 },
     teacher: { base: "#F3E2BD", skin: "#F2D2B4", hair: "#6B3A17", blush: "#E8A890", cup: 1 },
@@ -242,10 +267,10 @@ function plain(p) {
     hair(o); face(o);
 }
 
-if (kind === "city" || kind === "plain") {
+if (kind === "city" || kind === "plain" || kind === "oracle") {
     cv.width = W; cv.height = H;
     g.fillStyle = col("#141012", 0); g.fillRect(0, 0, W, H);
-    if (kind === "city") CITY[+N](); else plain(PLAIN[N]);
+    if (kind === "city") CITY[+N](); else if (kind === "oracle") oracle(); else plain(PLAIN[N]);
 } else if (kind === "micro") {
     // The micro card atlas of the toy tables: 9 ranks x 4 suits in the order of cards.index(), a plain face that reads at a small size.
     const R = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"], SU = ["♠", "♥", "♦", "♣"], w = 90, h = 124; cv.width = 9 * w; cv.height = 4 * h;

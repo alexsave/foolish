@@ -17,6 +17,7 @@ PLATE_KINDS = {
     "stencil": dict(ink="INK", depth=.0005),            # sprayed letters on a crate or a shelf: nearly flat
 }
 TITLE_X3 = -5.62                        # the title starts here when the tag has three characters, as "M10"
+TAG_EM, TITLE_GAP = .66, .35            # a city tag ("Warsaw", 6 letters at size 1.15) is wider: the title starts after it
 LABEL_SIZE, LABEL_DROP = .30, .72       # the label under a number
 CAP_STEP = .52                          # from the first caption line to the second
 CARD_BOX = (2.4, -2.4, 7.45, 2.6)
@@ -29,7 +30,9 @@ CAP_CHARS = 60
 
 def lines(x, tag=""):
     """One Text of story.py as [(string, x, y, size, align)]: what hud.py draws, and what gate G4 measures."""
-    z = ZONES[x.zone]; px = TITLE_X3 if x.zone == "TITLE" and len(tag) > 2 else z["x"]
+    z = ZONES[x.zone]; px = z["x"]
+    if x.zone == "TITLE" and len(tag) > 3: px = ZONES["TAG"]["x"] + ZONES["TAG"]["size"] * TAG_EM * len(tag) + TITLE_GAP
+    elif x.zone == "TITLE" and len(tag) > 2: px = TITLE_X3
     out = [(s, px, z["y"] - i * CAP_STEP, z["size"], z["align"]) for i, s in enumerate(x.text.split("\n"))]
     if x.label: out.append((x.label, px, z["y"] - LABEL_DROP, LABEL_SIZE, z["align"]))
     return out

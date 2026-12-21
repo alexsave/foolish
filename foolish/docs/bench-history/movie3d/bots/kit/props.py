@@ -183,7 +183,7 @@ class Board(Actor):
         super().__init__(key, (0, 0, 0), (0, 0, 0), (0, 0, 0)); e = self.e
         state.FLYERS.append(e); e.rotation_mode = "QUATERNION"
         f = box("bf", .50, .66, .02, e, GOLD, (0, 0, -.012), .008); box("bg", .46, .62, .02, e, FELT, (0, 0, -.006), .006); f.name = key + "_f"
-        def lay(c, x, y, s, i): o = obj("bm", cards.small(c), e, loc=(x, y, .018 + i * .002)); o.scale = (s, s, s * .5)
+        def lay(c, x, y, s, i): o = obj("bm", cards.small(c), e, loc=(x, y, .018 + i * .0045)); o.scale = (s, s, s * .5)      # a card is .003 thick here: .0015 of air between two
         for i, c in enumerate(table): lay(c, (i - (len(table) - 1) / 2) * .15, .02, .78, i)
         for i, c in enumerate(own): lay(c, (i - (len(own) - 1) / 2) * .095, -.20, .62, i)
         for i in range(other): lay(None, (i - (other - 1) / 2) * .07, .23, .45, i)

@@ -317,7 +317,7 @@ _geo = {}
 def geos(dg):
     """{object: Geo} of each solid object that the camera sees."""
     out = {}
-    for o in bpy.data.objects:
+    for o in bpy.context.scene.objects:          # the scene only: the lane templates of worlds.Marbles are in no scene (geometry nodes instance them)
         if o.type not in ("MESH", "FONT", "CURVE") or o.hide_render or not o.visible_camera or o.name in state.GHOSTLY: continue
         e = o.evaluated_get(dg); me = e.to_mesh()
         if me is None: continue

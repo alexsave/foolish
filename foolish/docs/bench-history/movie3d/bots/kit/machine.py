@@ -282,7 +282,7 @@ class Punch(Actor):
     def __init__(self, st):
         super().__init__("punch", M["punch"], (0, -.02, .22), (0, 0, .16), parent=st.e, lsize=.062, plate_at=(0, -.24, 0), tilt=.6); e = self.e
         st.mesh("pw", N_PUNCH, PUNCH_A, STEEL, spokes=4, bore=.016)
-        box("ub", .15, .27, .030, e, STEEL, (0, 0, 0), .006); box("ud", .05, .16, .004, e, INK, (0, 0, .030), 0)
+        box("ub", .15, .27, .030, e, STEEL, (0, 0, 0), .006); box("ud", .05, .16, .004, e, INK, (0, 0, .033), 0)
         for y in (-.115, .115): lathe("uc", [(.022, .03), (.022, .04), (.013, .05), (.013, .30)], e, [GOLD], (0, y, 0), 20)
         box("ut", .060, .28, .036, e, BLUE, (0, 0, .290), .010); box("utg", .064, .285, .007, e, GOLD, (0, 0, .304), .002)
         g = self.head = empty("uh", e); lathe("us", [(1e-4, 0), (.020, 0), (.020, .30), (1e-4, .30)], g, [STEEL], (0, 0, .085), 28); box("uf", .080, .170, .040, g, GOLD, (0, 0, .060), .007)
