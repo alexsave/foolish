@@ -177,10 +177,13 @@ def crown(parent, r, z, n, w, h, m, tilt=.12):
         arch("kg", w, h, .035, t, WGOLD, point=h * .28); arch("ki", w * .72, h * .76, .012, t, m, (0, -.033, h * .07), point=h * .22, bev=0)
 
 
-def onion(parent, z, r, m, cross=True):
+def onion(parent, z, r, m, cross=True, air=.0035):
+    """An onion dome of radius r with its foot at z. air: the gap (in parent units) under each gold band, so that a band never lies on or cuts
+    into the drum or the dome under it (G10). The base band (radius .6 r, tube .09 r) stands air over z; the top band (radius .17 r, tube
+    .035 r) stands air over the dome where its hole is (the dome is .135 r wide at 1.86 r)."""
     p = [(.55, 0), (.62, .06), (.86, .25), (1.0, .55), (.93, .9), (.66, 1.25), (.34, 1.55), (.14, 1.85), (.05, 2.1), (.0, 2.2)]
     o = lathe("onion", [(a * r, b * r) for a, b in smooth_prof(p, 3)], parent, [m], (0, 0, z), 48)
-    ring("ob", r * .6, r * .09, parent, WGOLD, (0, 0, z)); ring("ot", r * .17, r * .035, parent, GOLD, (0, 0, z + 1.80 * r), n=24)
+    ring("ob", r * .6, r * .09, parent, WGOLD, (0, 0, z + r * .09 + air)); ring("ot", r * .17, r * .035, parent, GOLD, (0, 0, z + 1.895 * r + air), n=24)
     if cross: ball("ok", r * .13, parent, GOLD, (0, 0, z + 2.22 * r)); lathe("os", [(r * .035, 0), (r * .02, r * .6)], parent, [GOLD], (0, 0, z + 2.25 * r), 12); ball("ot", r * .05, parent, GOLD, (0, 0, z + 2.87 * r))
     return o
 

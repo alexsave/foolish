@@ -36,14 +36,14 @@ class Clock(Actor):
     """A chess clock of walnut: two faces, two brass buttons on top, a counter window between the faces. Origin: the bottom centre."""
     W, DP, HT, R = .36, .12, .18, .065
 
-    def __init__(self, key="double clock", loc=(0, 0, 0), rot=(0, 0, 0), size=1.0, digits=6, lsize=.10):
+    def __init__(self, key="double clock", loc=(0, 0, 0), rot=(0, 0, 0), size=1.0, digits=6, lsize=.10, air=.003):
         super().__init__(key, loc, (0, -.07 * size, .10 * size), (0, 0, .09 * size), rot=rot, lsize=lsize, plate_at=(0, -.16 * size, -.02))
         self.size = size; e = self.e; W, DP, HT, R = self.W, self.DP, self.HT, self.R
         walnut = mat(key + " walnut", hexc(WALNUT), 0, .42, .6)
         white = mat(key + " face", hexc("#F6F1E6"), 0, .35, .4)
         body = empty(key + " body", e); body.scale = (size, size, size); self.body = body
         box(key + " case", W, DP, HT, body, walnut, (0, 0, 0), .012)
-        box(key + " top", W - .03, DP - .03, .008, body, walnut, (0, 0, HT + .003), .004)       # 3 mm over the case (G10)
+        box(key + " top", W - .03, DP - .03, .008, body, walnut, (0, 0, HT + air), .004)       # air (clock units) over the case (G10)
         self.hands, self.buttons = [], []
         for i, x in enumerate((-.11, .11)):
             f = empty(f"{key} face{i}", body); f.location = (x, -DP / 2 - .002, .095); f.rotation_euler = (math.pi / 2, 0, 0)

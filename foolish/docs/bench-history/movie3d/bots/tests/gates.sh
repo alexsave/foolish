@@ -15,6 +15,7 @@ must "hidden behind doll3" G3 "the doll of the short cut hides the town" run BAD
 must "crosses card 9D" G4 "a number of the short cut crosses a flying card" run BAD=hud G4 bad_scene.py
 must "crosses phoneC" G4 "lettering of the short cut crosses a tablet" run BAD=hud G4 bad_scene.py
 must "crosses label" G4 "the finale labels of the short cut collide" run LABELS=legacy G4 finale_scene.py
+must "plate \"a small sign\" is small" G4 "a stage plate under the size rule" run BAD=small G4 bad_scene.py
 must "the fact is" G5 "one block too many" run BAD=blocks G5 bad_scene.py
 must "__import__" G6 "a stray random" run BAD=draw G6 bad_scene.py
 must "does not fly" G8 "a trip that is left out" run BAD=trip G8 bad_scene.py
@@ -22,6 +23,9 @@ must "does not fly" G8 "a trip that is left out" run BAD=trip G8 bad_scene.py
 run BAD=none G10 g10_scene.py > "$BH_WORK/good10" 2>&1 && echo "passes      $(grep -m1 '^G10 ' "$BH_WORK/good10")" || { echo "THE GOOD G10 SCENE IS RED"; cat "$BH_WORK/good10"; bad=1; }
 must "share a plane" G10 "two block tops in one plane" run BAD=plane G10 g10_scene.py
 must "lies on g10 block" G10 "a card 0.0005 over a block" run BAD=near G10 g10_scene.py
+# G10 looks under a flat object only where it is: a ring round a post in its hole passes. GROW: a thing that grows at .2 is skipped; at rest it is red
+for c in ring grow; do run BAD=$c G10 g10_scene.py > "$BH_WORK/g10$c" 2>&1 && echo "passes      G10 BAD=$c" || { echo "THE G10 $c SCENE IS RED"; grep -A3 '^G10' "$BH_WORK/g10$c"; bad=1; }; done
+must "share a plane" G10 "a block at rest at a scale of .2" run BAD=rest G10 g10_scene.py
 # G3 hides things for its rays; G4 after G3 must still see them in their right places, so the example stays green
 B=/Applications/Blender.app/Contents/MacOS/Blender; TEX=${BH_TEX:-/Users/alex/Dev/foolish-bench-history-raw/movie3d/tex}
 "$B" -b --factory-startup -P "$L/film.py" -- "$TEX" "$BH_WORK" S00 0 0 --gates G3,G4 2>&1 | grep -q "^G4 PASS" && echo "passes      G4 after G3 on the example" || { echo "G4 IS RED AFTER G3"; bad=1; }

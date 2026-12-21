@@ -203,14 +203,17 @@ class Sand(Actor):
         e = self.e; g = mats.glass(key + " glass", alpha=.2); sand = mat("sand", hexc("#D9A441"), 0, .9)
         for z in (0, .22): lathe("sand cap", [(1e-4, 0), (.07, 0), (.07, .012), (1e-4, .012)], e, [mats.WOOD], (0, 0, z + LIFT), 20)
         lathe("sand glass", [(1e-4, .012), (.05, .02), (.008, .11), (.05, .20), (1e-4, .21)], e, [g], (0, 0, LIFT), 20)
+        # Each pile of sand grows and shrinks with one scale on all axes about a point of the glass (the neck, the floor): it keeps its shape
+        # and stays .003 inside the cones of the glass at any amount (a scale in z alone puts the rim of the top pile out of the glass, and
+        # makes a flat disc that G10 reads under the wall of the glass, 8.2 s).
         self.top = empty("sand top", e); self.top.location = (0, 0, .11 + LIFT)
-        lathe("sand t", [(1e-4, 0), (.042, .07), (1e-4, .07)], self.top, [sand], (0, 0, 0), 16)
+        lathe("sand t", [(1e-4, .002), (.005, .002), (.040, .075), (1e-4, .075)], self.top, [sand], (0, 0, 0), 16)
         self.bot = empty("sand bottom", e); self.bot.location = (0, 0, .022 + LIFT)
         lathe("sand b", [(1e-4, 0), (.042, 0), (1e-4, .07)], self.bot, [sand], (0, 0, 0), 16)
         self.run(0.0)
 
     def run(self, u):
-        u = cl(u); self.top.scale = (1, 1, max(1 - u, 2e-3)); self.bot.scale = (1, 1, max(u, 2e-3))
+        u = cl(u); a, b = max(1 - u, 2e-3), max(u, 2e-3); self.top.scale = (a, a, a); self.bot.scale = (b, b, b)
         state.vis(self.top, u < .995); state.vis(self.bot, u > .005)
 
 

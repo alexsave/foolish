@@ -368,10 +368,12 @@ class FusionStage:
         for sx in (-1, 1): rod(f"rail post{sx}", .02, RAIL_Z - .05, self.shelf, BRASS, (sx * 3.0, RAIL_Y + .05, 0))
         self.slots, self.blinks, self.blinkv, self.deals = [], [], [], {}
         for i in range(WORLDS):
-            s = empty(f"world slot {i + 1}", self.shelf); s.location = self.world_at(i)       # the rail holds its worlds (the rail is at 0); s.rotation_euler = (math.radians(RAIL_TILT), 0, 0)
+            # A slot is a child of RIG, not of the rail: G3 names the top kit parent of a hidden thing, and a tray on a world must not read as "behind the rail".
+            s = empty(f"world slot {i + 1}", RIG); s.location = self.world_at(i)
             frustum(f"world wedge {i + 1}", .12, .12, .12, .02, .07, s, WOOD, (0, 0, -.072), .004)       # its top stays .002 under the foot of the world
             m = mat(f"blink {i + 1}", (1, .66, .26), 1, .2, emit=(1, .62, .18), es=0.0); self.blinkv.append(mats.dial(m))
-            self.blinks.append(lathe(f"world blink {i + 1}", [(.168, .118), (.178, .118), (.178, .128), (.168, .128)], s, [m], n=48))
+            # the blink band rings the rim of the world (rim tube .154 to .166, top of the felt .12): its foot is .0035 over the felt (G10)
+            self.blinks.append(lathe(f"world blink {i + 1}", [(.168, .1235), (.178, .1235), (.178, .1335), (.168, .1335)], s, [m], n=48))
             self.slots.append(state.name(f"world {i + 1}", s))
         for d in deals: self.deals[d] = self._deal(worlds, d)
         self.deal = deals[0]

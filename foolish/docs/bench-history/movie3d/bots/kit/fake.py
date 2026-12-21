@@ -25,6 +25,7 @@ from .ease import cl, sm
 from .mats import BRASS, CREAM, GOLD, INK, hexc, mat
 from .mesh import ball, box, empty, lathe, letter, obj, ring, text
 from .town import on_wall
+from .transformer import tube_mesh
 
 LIFT = .003
 PAPER = mat("fake paper", hexc("#EFE3C2"), 0, .9)
@@ -79,7 +80,9 @@ class PaperLock(Actor):
         for s in (-1, 1):
             h = empty(f"lock half {s}", e); h.location = (0, 0, -.30); self.halves.append(h)
             box("lock body", .15, .004, .26, h, PAPER, (s * .075, 0, -.42), .0)
-            arc = ring("lock shackle", .10, .008, h, PAPER, (0, 0, -.16), (math.pi / 2, 0, 0), 24); arc.scale = (1, 1, 1)
+            # each half has its own half of the shackle (a closed lock is one arc): two full rings in one place share every face (G10, 14 s)
+            q = [(s * (.10 * math.sin(a) + .003), 0, -.16 + .10 * math.cos(a)) for a in [k * math.pi / 12 for k in range(13)]]
+            obj("lock shackle", tube_mesh("lock shackle", q, .008, 8), h, [PAPER])
         text("game_locks", .035, e, INK, (0, -.004, -.60), (math.pi / 2, 0, 0), depth=.0005)
         self.word = e.children[-1]
 
@@ -148,9 +151,12 @@ class Frost:
         for part in (doll.bot, doll.top):
             me = part.data; c = me.copy()                                         # the mesh of the doll itself: the skin follows the pawn shape; c.materials.clear(); c.materials.append(self.m)
             o = obj("frost " + part.name, c, part); o.scale = S; self.parts.append(o)
-            z = [v.co.z for v in me.vertices]; lo, mid = min(z), (min(z) + max(z)) / 2
-            o.location = (0, 0, mid * (1 - S.z))                                  # the skin grows about the middle of the part: no face of it is a face of the doll
-            if part is doll.bot: o.location.z += (S.z - 1) * (mid - lo) + .004    # the foot of the skin stands .004 inside the foot of the doll (G10)
+            # The skin grows about the height p0 in the middle of the widest gap between two vertex heights of the part: no vertex lies at p0, so
+            # each flat face of the skin moves off the face of the doll under it (the middle of the part can be a seam face: d3 at 6.55 s, G10).
+            z = sorted({round(v.co.z, 6) for v in me.vertices}); lo = z[0]
+            p0 = max(((b - a, (a + b) / 2) for a, b in zip(z, z[1:])), default=(0, lo))[1]
+            o.location = (0, 0, p0 * (1 - S.z))
+            if part is doll.bot: o.location.z += (S.z - 1) * (p0 - lo) + .004     # the foot of the skin stands .004 inside the foot of the doll (G10)
         self.set(0.0)
 
     def set(self, alpha):

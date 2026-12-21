@@ -196,8 +196,11 @@ def g3(f):
 
 
 def g4(f):
-    """Lettering is inside the margin, text does not cross text, and no flying card, phone or label crosses it."""
-    r = Report("G4", f); n_t = 0; texts_at(f, 0)
+    """Lettering is inside the margin, text does not cross text, no flying card, phone, label or doll face crosses it, and every
+    HUD line and stage plate keeps the size rule of zones.GLYPH."""
+    import hudplan
+    r = Report("G4", f); n_t = 0; texts_at(f, 0); f.small_plates = {}; last = {}
+    for what, c, need in hudplan.small(f.row): r.fault(0.0, f"{what} is small", f"(capital {c * PX:.0f} px at 1080, {need * PX:.0f} needed)")
     for n in range(0, f.frames, STEP):
         t = n / boot.FPS; f.pose(n); bpy.context.view_layer.update(); T = texts_at(f, t); n_t += 1
         for i, (a, p, x) in enumerate(T):
@@ -216,13 +219,18 @@ def g4(f):
             for a, p, _ in T:
                 k = int(((q[:, 0] > p[0]) & (q[:, 0] < p[2]) & (q[:, 1] > p[1]) & (q[:, 1] < p[3])).sum())
                 if k: r.fault(t, f"{a} crosses the swarm {c.e.name}", f"({k} cards)")
-        L = []
+        L = []; seen = []
         for o, s, root in state.LABELS:
             if o.hide_render: continue
             m = np.array(o.matrix_world); q = project(np.array(o.bound_box) @ m[:3, :3].T + m[:3, 3])
             if q[:, 2].min() < .01: continue
             b = (*q[:, :2].min(0), *q[:, :2].max(0))
-            if area(cut(b, FRAME)) > .5 * area(b): L.append((s, b, root))
+            if area(cut(b, FRAME)) > .5 * area(b): L.append((s, b, root)); seen.append((o, s, root))
+        size_rule(f, r, t, seen, last)
+        faces = [(d.k, q) for d in f.kit._dolls.values() for q in [None if d.e.hide_render else face_box(d)] if q]
+        for a, p, _ in T:
+            for k, q in faces:
+                if crosses(p, q): r.fault(t, f"{a} crosses the face of doll {k}")
         for i, (a, p, ra) in enumerate(L):
             for b, q, rb in L[i + 1:]:
                 if ra is not None and rb is not None: continue        # two plates on two objects may pass in depth
@@ -230,10 +238,36 @@ def g4(f):
             if ra is None:
                 for b, q, _ in T:
                     if crosses(p, q): r.fault(t, f"{b} crosses label \"{a}\"")
-                for d in f.kit._dolls.values():
-                    q = None if d.e.hide_render else face_box(d)
-                    if q and crosses(p, q): r.fault(t, f"label \"{a}\" crosses the face of doll {d.k}")
+                for k, q in faces:
+                    if crosses(p, q): r.fault(t, f"label \"{a}\" crosses the face of doll {k}")
+    for s, c in sorted(f.small_plates.items(), key=lambda x: x[1])[:6]: r.notes.append(f"plate \"{s}\": capital {c * PX:.0f} px at 1080 at its smallest")
     return r.close(f"{n_t} times, {len(f.row.texts)} texts")
+
+
+PX = 1080 / 9                           # pixels at 1080 in one lettering unit
+EDGE_ON = .34                           # G4 does not size a plate seen at more than 70 degrees from its front: it is a side, not a plate
+GROWS = .02                             # G4 does not size a plate whose world scale changed by more than this part since its last look: it grows in
+
+
+def plate_cap(o):
+    """(capital height on the screen in units, the cosine of the angle from its front) of a text object; None behind the camera."""
+    m = o.matrix_world; h = zones.cap(o.data.size)
+    p = np.array([m @ Vector((0, 0, 0)), m @ Vector((0, h, 0))]); q = project(p)
+    if q[:, 2].min() < .01: return None
+    n = (m.to_3x3() @ Vector((0, 0, 1))).normalized(); v = (cam.CAM.location - m.translation).normalized()
+    return float(np.hypot(*(q[1, :2] - q[0, :2]))), abs(n.dot(v))
+
+
+def size_rule(f, r, t, L, last):
+    """The size rule of zones.GLYPH for the stage plates in sight at t (L of g4). last: name -> world scale at the last look."""
+    for o, s, root in L:
+        if o.type != "FONT": continue
+        sc = o.matrix_world.to_scale().length; was = last.get(o.name); last[o.name] = sc
+        if was is None or abs(sc - was) > GROWS * max(sc, was): continue
+        c = plate_cap(o)
+        if c is None or c[1] < EDGE_ON: continue
+        lo = f.small_plates.get(s); f.small_plates[s] = c[0] if lo is None else min(lo, c[0])
+        if c[0] < zones.GLYPH["body"]: r.fault(t, f"plate \"{s}\" is small", f"(capital {c[0] * PX:.0f} px at 1080, {zones.GLYPH['body'] * PX:.0f} needed)")
 
 
 def face_box(d):
@@ -350,10 +384,17 @@ def coplanar(A, B):
         for i in ia:
             for _p, j, _d in kd.find_range(A.P[i], PLANE):
                 if inb[j] and float(np.dot(A.N[i], B.N[j])) > .999: hits.setdefault(int(i), []).append(j)
-        for i, js in hits.items():                                 # the same plane: do the two faces overlap?
-            t = A.T[i]; c = t.mean(0); bvh = _bvh(B.T[js])
-            for p in [c] + [c + .7 * (q - c) for q in t]:
-                if bvh.find_nearest_range(Vector(p), PLANE): out = p; break
+        back = {}
+        for i, js in hits.items():
+            for j in js: back.setdefault(j, []).append(i)
+        # the same plane: do the two faces overlap? Points of each face against the other side, both ways: a small face inside a large one
+        # has no point of the large face over it (a top at a scale of .2 on a block, tests/g10_scene.py BAD=rest)
+        for X, Y, pairs in ((A, B, hits), (B, A, back)):
+            for i, js in pairs.items():
+                t = X.T[i]; c = t.mean(0); bvh = _bvh(Y.T[js])
+                for p in [c] + [c + .7 * (q - c) for q in t]:
+                    if bvh.find_nearest_range(Vector(p), PLANE): out = p; break
+                if out is not None: break
             if out is not None: break
     _pair[k] = out
     return out
@@ -371,8 +412,10 @@ def flat_gap(o, A, gs):
     if k in _flat: return _flat[k]
     P = np.unique(np.round(A.T.reshape(-1, 3)[:, :2], 5), axis=0)
     if len(P) > 200: P = P[np.linspace(0, len(P) - 1, 200).astype(int)]
-    P = np.concatenate([P, P * .9 + P.mean(0) * .1, P.mean(0)[None]])      # the corners, a little inside, and the middle
     best = None; z0 = float(A.hi[2]) + PLANE; reach = float(ext[2]) + REACH + 2 * PLANE
+    # the corners, then a little inside and the middle where the flat object is (the middle of a ring and the inner points of an arc are in its hole)
+    own = _bvh(A.T); I = np.concatenate([P * .9 + P.mean(0) * .1, P.mean(0)[None]])
+    P = list(P) + [xy for xy in I if own.ray_cast(Vector((float(xy[0]), float(xy[1]), z0)), Vector((0, 0, -1)), reach)[0] is not None]
     for x, B in under:
         ib = B.near(blo, bhi)
         if not len(ib): continue

@@ -486,6 +486,8 @@ class TrialStage:
         if doll: self.doll.put(); self.rack.put()
         if ruler: self.ruler.put(Vector(RULER_AT))
 
+    TOY_SIDE = .6           # a toy that leaves with the doll rides this far (times the doll scale) at its right: the toy (up to .5 wide) clears the doll (.29 in radius)
+
     def leave(self, t, t0, kind, toy=None):
         """The end of the scene from t0. toy: an Actor that goes with the doll (it rides at the doll's right)."""
         if t < t0: return False
@@ -496,13 +498,13 @@ class TrialStage:
             p = d0.lerp(c, sm(seg(u, 0, .7))) + Vector((0, 0, .9 * sm(seg(u, 0, .35)) - .85 * sm(seg(u, .7, 1)))); s = lerp(1, .35, sm(seg(u, 0, .6)))
             self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - sm(seg(u, 0, .4))))
             for r in self.rack.cards: state.vis(r, False)
-            if toy is not None: toy.put(p + Vector((.25 * s, 0, .1)), s=s)
+            if toy is not None: toy.put(p + Vector((self.TOY_SIDE * s, 0, .1)), s=s)
             return False
         u = seg(t, t0, t0 + .7); dst = self.shelf.top()
         if u >= 1: return True
         p = d0.lerp(dst, sm(u)); s = lerp(1, .5, sm(u))
         self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - u))
-        if toy is not None: toy.put(p + Vector((.6 * s, 0, 0)), s=s)      # .6 s: the toy (up to .5 s wide) clears the doll (.29 s in radius); .3 at the shelf
+        if toy is not None: toy.put(p + Vector((self.TOY_SIDE * s, 0, 0)), s=s)
         return False
 
 

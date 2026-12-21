@@ -34,6 +34,7 @@ K = 2.2 / H                     # the scale of the long cut's doll to a city dol
 SEAM = K                        # the waist seam, z 0.917
 PH, PR = .12, 1.40              # plinth height and radius
 LIFT = .003                     # a flat part above the surface under it
+AIR = .0022                     # the world gap under a part that sits on a part (G10 needs over .001); CityDoll.air is it in doll units
 RACK_R = .98
 CITY = ["Miami", "New York", "Seoul", "Madrid", "Vienna", "Warsaw", "St. Petersburg", "Moscow"]
 BOTNAME = ["random", "handwritten", "robusta", "firecracker", "blackpowder", "cordite", "octogen", "fusion"]
@@ -258,6 +259,7 @@ class Rack:
 class CityDoll:
     def __init__(self, i, scale=1.0, plinth=True, parent=None):
         self.i, self.city, self.scale = i, CITY[i], scale; c = self.city
+        self.air = max(.0035, AIR / scale)      # the gap under a part that sits on another part, in doll units: AIR in the world at any doll scale
         self.unit = state.hidden(empty(c + " unit", parent))
         self.base = empty(c + " base", self.unit)
         self.e = empty(c + " doll", self.unit); self.e.location = (0, 0, PH + LIFT if plinth else 0)
@@ -297,7 +299,7 @@ class CityDoll:
     def _plinth(self):
         c = self.city; e = empty(c + " plinth", self.base)
         lathe(c + " plinth body", [(1e-4, 0), (PR - .02, 0), (PR, .02), (PR, PH - .02), (PR - .02, PH), (1e-4, PH)], e, [lac("#141012", .25, 1)], n=96, smooth=False)
-        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH + .01 + max(.0035, .0022 / self.scale)), n=96)      # .0022 world of air at any doll scale (G10)
+        ring(c + " plinth rim", PR - .03, .01, e, mats.GOLD, (0, 0, PH + .01 + self.air), n=96)
         ring(c + " plinth foot", PR - .005, .008, e, mats.GOLD, (0, 0, .03), n=96)
         # the city name as raised gold letters along the front rim: one letter at a time, so each sits on the curve
         name = c.upper(); size = .085; ws = []
@@ -331,7 +333,7 @@ class CityDoll:
 
     def place(self, root, r, ang, yaw=None):
         """Puts a root on the plinth top at radius r and angle ang (degrees, 0 front, + right). yaw None: turned along the rim."""
-        a = math.radians(ang); root.location = pol(r, a, PH + LIFT if self.plinth_on else 0)
+        a = math.radians(ang); root.location = pol(r, a, PH + self.air if self.plinth_on else 0)
         root.rotation_euler = (0, 0, a + math.pi if yaw is None else math.radians(yaw))
 
     def lamp(self, m, es):
@@ -887,7 +889,7 @@ def _petersburg(d):
     brick = lac("#9C3B2E", .7, .1); white = lac("#F7F7FA", .5, .3); teal = lac("#1E8C8C", .4, .5)
     box(c + " church", .34, .16, .50, L, brick, (0, 0, 0), .006)
     for z in (.16, .34): box(c + " church trim", .345, .165, .02, L, white, (0, 0, z), .003)
-    box(c + " church trim teal", .345, .165, .02, L, teal, (0, 0, .48), .003)
+    box(c + " church trim teal", .345, .165, .02, L, teal, (0, 0, .46), .003)      # its top stays .02 under the roof of the church (G10)
     from .town import onion
     dm = [(0, 0, .07, mats.striped(c + " blue dome", hexc("#1F4E9A"), hexc("#F7F7FA"), 10, 3), .75),
           (-.12, -.03, .045, mats.S_TG, .62), (.12, -.03, .045, mats.S_GG, .62), (-.10, .05, .04, mats.S_GD, .58), (.10, .05, .04, mats.GOLD, .58)]
@@ -895,7 +897,7 @@ def _petersburg(d):
         e = empty(c + " dome", L); e.location = (x, y, 0)
         h = top - .50 - 2.9 * r
         cyl(c + " drum", r * .65, max(.02, h), e, white, (0, 0, .50), 16)
-        onion(e, .50 + max(.02, h), r, m)
+        onion(e, .50 + max(.02, h), r, m, air=d.air)
     br = empty(c + " drawbridge", d.base); d.place(br, 1.14, -80, 0)
     hinge = empty(c + " bridge leaf", br); hinge.location = (-.15, 0, 0); d.bridge = hinge
     box(c + " bridge deck", .30, .10, .02, hinge, lac("#5A4A3A", .7, .1), (.15, 0, 0), .003)
@@ -903,7 +905,7 @@ def _petersburg(d):
     # the prop: octogen's double chess clock of solver.py at the right front, its faces to the front; d.clock is the Clock (hands, buttons, wheels)
     from .solver import Clock
     P = d.prop; d.place(P, *PROP[d.i])
-    ck = Clock(key=f"{c} double clock", size=.8); ck.e.parent = P; ck.e.location = (0, 0, 0); ck.e.rotation_euler = (0, 0, 0)
+    ck = Clock(key=f"{c} double clock", size=.8, air=d.air / .8); ck.e.parent = P; ck.e.location = (0, 0, 0); ck.e.rotation_euler = (0, 0, 0)
     state.HIDDEN.discard(ck.e.name); d.clock = ck
 
 
@@ -939,7 +941,7 @@ def _moscow(d):
             for m in range(3): slab(c + " merlon", [(-.018, 0), (.018, 0), (.018, .05), (.006, .035), (-.006, .035), (-.018, .05)], -.03, .03, L, brick, (s * .20 + (m - 1) * .05, .02, .20))
     from .town import onion
     for x, m in ((-.13, mats.S_RC), (.13, mats.S_GG)):
-        e = empty(c + " dome", L); e.location = (x, .18, 0); cyl(c + " drum", .035, .55, e, white, (0, 0, 0), 16); onion(e, .55, .05, m)
+        e = empty(c + " dome", L); e.location = (x, .18, 0); cyl(c + " drum", .035, .55, e, white, (0, 0, 0), 16); onion(e, .55, .05, m, air=d.air)
     # the measuring stick on a red velvet cushion
     P = d.prop; d.place(P, *PROP[d.i])
     box(c + " cushion", .50, .10, .03, P, felt("#7A0E1E"), (0, 0, 0), .012)
