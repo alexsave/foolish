@@ -1,0 +1,387 @@
+"""M19: the transformer of B13 (the small policy network `nitro`), its workbench, the reader doll and the win gauge.
+
+Make all of these in build(). Every motion is a pure function of its arguments.
+Units are metres. The model frame: x goes right, y goes away from the camera, z goes up; the origin is the centre of the front edge of the bench top.
+The cabinet stands in the model frame from x -1.30 to 1.30, y 0 to 0.60 and z 0 to 1.80; the answer fan stands on its roof.
+
+All words and numbers on the model come from the caller (story.py and facts.py): the token list, the answer card and the counter plate text.
+The thread pattern comes from pattern(g, ...), where g is the generator of the named draw kit.nrng("B13.attention")."""
+import math
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+from . import cards, dolls, state
+from .actor import Actor
+from .ease import bump, cl, lerp, seg, sm
+from .mats import BRASS, CREAM, GOLD, INK, WOOD, glass, hexc, mat
+from .mesh import ball, box, empty, link, obj, ring, text
+from .world import RIG
+
+D = bpy.data
+
+N = 24                          # token positions that the model shows
+PITCH = .10                     # the distance between two tokens
+TILE = (.085, .116)             # a token tile: width, height
+TILT = math.radians(75)         # a tile on the rail leans back by 15 degrees
+RAIL_Y, RAIL_Z = .06, .03       # the bottom edge of each tile on the rail
+LAYER_Z = (.70, 1.25)           # the tops of the two glass shelves
+BEAD_R, BEAD_Y = .035, .22
+RING_Y = BEAD_Y + .07           # the feed-forward rings stand behind the beads
+FAN_C, FAN_R, FAN_A = Vector((0, .40, 1.25)), 1.10, math.radians(60)    # the answer fan: centre, radius, half the angle
+SLOTS = 54                      # 52 cards, then "PICK UP" and "STOP"
+SLOT = (.040, .055)
+THREAD_R = (.004, .012)         # the thinnest and the thickest attention thread
+GOLD_R = .014                   # the answer thread
+
+LIGHT_WOOD = hexc("#D9B88A")
+HEAD = (hexc("#F3E2BD"), hexc("#C8102E"))         # head 1 cream, head 2 red
+
+
+def flat(name, c, es=1.5):
+    """Flat emissive paint: the threads read the same at 1 sample, and they cast no shadow."""
+    return mat(name, (0, 0, 0), 0, 1.0, emit=c, es=es)
+
+
+def x_of(i): return (i - (N - 1) / 2) * PITCH
+
+
+def is_card(c):
+    """Is c a card of the atlas (6 to ace), as "9H" or "10H"?"""
+    try: cards.index(c); return len(c) in (2, 3) and c[-1] in cards.SUITS
+    except ValueError: return False
+
+
+def tube_mesh(name, pts, r=1.0, sides=6, cap=True):
+    """A tube with `sides` sides along the points pts (at least two). Each ring is square to the mean direction there."""
+    P = [Vector(p) for p in pts]; V, F = [], []
+    up = Vector((0, 0, 1))
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+        a = d.cross(up if abs(d.dot(up)) < .95 else Vector((1, 0, 0))).normalized(); b = d.cross(a)
+        for k in range(sides):
+            w = k / sides * math.tau; V.append(p + (a * math.cos(w) + b * math.sin(w)) * r)
+    for i in range(len(P) - 1):
+        for k in range(sides): F.append((i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k))
+    if cap: F += [tuple(range(sides - 1, -1, -1)), tuple(range((len(P) - 1) * sides, len(P) * sides))]
+    me = D.meshes.new(name); me.from_pydata([tuple(v) for v in V], [], F); me.update()
+    return me
+
+
+UNIT = None
+def unit_tube():
+    """One tube of radius 1 from the origin to (0, 0, -1). A thread is this mesh with the scale (r, r, length)."""
+    global UNIT
+    if UNIT is None: UNIT = tube_mesh("thread", [(0, 0, 0), (0, 0, -1)])
+    return UNIT
+
+
+class Thread:
+    """A straight thread from a (the top end) to b, in the frame of its parent. grow(s): 0 to 1 from a toward b. slack(s): the top end drops toward b."""
+    def __init__(self, name, parent, a, b, r, m):
+        self.a, self.b, self.r = Vector(a), Vector(b), r; d = self.b - self.a; self.L = d.length
+        me = unit_tube(); self.e = obj(name, me, parent, [m], self.a); self.e.visible_shadow = False
+        sl = self.e.material_slots[0]; sl.link = "OBJECT"; sl.material = m          # all threads share one mesh, so the colour sits on the object
+        self.e.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); self.e.scale = (r, r, self.L)
+
+    def set(self, grow=1.0, slack=0.0):
+        """grow: the share that has come out of the top end. slack: the share of the top that has dropped to the bottom end."""
+        g, s = cl(grow), cl(slack); n = g * (1 - s)
+        state.vis(self.e, n > 1e-3)
+        if n <= 1e-3: return
+        self.e.location = self.a + (self.b - self.a) * s
+        self.e.scale = (self.r, self.r, self.L * n)
+
+
+def pattern(g, n=N, focus=(), k=3):
+    """The fixed attention pattern: for each layer, head and bead, the k strongest targets as [(j, weight)], weight 0 to 1.
+    g is a numpy generator (kit.nrng("B13.attention")). focus lists the token places that get the thick threads (the trump and the card to cover).
+    Head 1 looks near its own place; head 2 looks at the focus tiles. Layer 2 points at the layer 1 beads in the same way."""
+    out = []
+    for layer in range(2):
+        heads = []
+        for h in range(2):
+            z = g.normal(0, 1, (n, n))
+            i, j = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+            z += -.35 * abs(i - j) if h == 0 else -.05 * abs(i - j)
+            for f in focus: z[:, f] += 2.6 if h == 1 else 1.4
+            w = np.exp(z - z.max(1, keepdims=True)); w /= w.sum(1, keepdims=True)
+            rows = []
+            for r in range(n):
+                top = np.argsort(-w[r], kind="stable")[:k]; mx = w[r, top[0]]
+                rows.append([(int(t), float(w[r, t])) for t in top])          # the real share of the softmax: most threads are thin
+            heads.append(rows)
+        out.append(heads)
+    return out
+
+
+class Group:
+    """One part of the model that turns into paper as a whole: an empty at the centre of the part, so that it shrinks to its own middle."""
+    def __init__(self, name, parent, centre):
+        self.c = Vector(centre); self.e = empty(name, parent); self.e.location = self.c
+
+    def at(self, p): return Vector(p) - self.c
+
+
+class Model(Actor):
+    """The transformer cabinet. tokens: N entries, each a card ("9H"), a word for a cream marker tile ("HAND"), or "CLS" for the gold tile.
+    answer: the card whose fan slot lights. counter: the words of the brass plate on the right wall. weights: pattern(...)."""
+    def __init__(self, tokens, answer, counter, weights, key="transformer", loc=(0, 0, 0), plate_at=(-1.62, -.05, 1.0)):
+        super().__init__(key, loc, port=(0, RAIL_Y, .10), centre=(0, .30, .95), lsize=.12, plate_at=plate_at)
+        if len(tokens) != N: raise ValueError(f"the model shows {N} tokens, not {len(tokens)}")
+        e = self.e; self.tokens = list(tokens)
+        self.wood, self.dark = mat("tf wood", LIGHT_WOOD, 0, .5, .3), mat("tf back", hexc("#1C1A22"), 0, .45, .6)
+        self.glass = glass("tf glass", (.80, .90, 1), .25)
+        self.heads = [flat("head1", HEAD[0], 1.0), flat("head2", HEAD[1], 2.5)]        # the red needs more strength to read as red next to the cream
+        self.goldm = flat("answer thread", (1, .62, .14), 2.4)
+
+        # the parts, top to bottom: the order of the paper wave
+        self.groups = [Group("tf top", e, (0, .30, 1.80)), Group("tf layer 2", e, (0, .30, LAYER_Z[1])), Group("tf layer 1", e, (0, .30, LAYER_Z[0])),
+                       Group("tf frame", e, (0, .30, .90)), Group("tf tokens", e, (0, RAIL_Y, .08))]
+        top, l2, l1, fr, tk = self.groups
+        self._frame(fr, top)
+        self.beads, self.rings, self.ff_rest = [], [], []
+        for li, g in enumerate((l1, l2)):
+            z = LAYER_Z[li]
+            box(f"shelf{li}", 2.50, .50, .012, g.e, self.glass, g.at((0, .30, z - .012)), .004)
+            box(f"shelf{li} edge", 2.52, .014, .022, g.e, BRASS, g.at((0, .05, z - .018)), .004)
+            bs, rs = [], []
+            for i in range(N):
+                p = Vector((x_of(i), BEAD_Y, z + BEAD_R))
+                bs.append(ball(f"bead{li}.{i}", BEAD_R, g.e, GOLD if i == 0 else WOOD, g.at(p)))
+                rs.append(ring(f"ring{li}.{i}", .05, .006, g.e, BRASS, g.at((p.x, RING_Y, p.z)), (math.pi / 2, 0, 0), n=24))
+            self.beads.append(bs); self.rings.append(rs)
+        self.ff_rest = [[Vector(b.location) for b in bs] for bs in self.beads]
+        self._tokens(tk)
+        self._threads(weights, l1, l2)
+        self._fan(top, answer)
+        self._counter(fr, counter)
+
+    # ------------------------------------------------------------ parts
+    def _frame(self, g, top):
+        """The base, four posts, the dark back, two glass side walls; the roof and its two warm lamps belong to the top part."""
+        box("tf base", 2.54, .60, .03, g.e, self.wood, g.at((0, .30, .003)), .008)      # 3 mm over the bench top, inside the posts
+        for sx in (-1, 1):
+            for y in (.025, .575): box("tf post", .05, .05, 1.80, g.e, self.wood, g.at((sx * 1.275, y, 0)), .008)
+            box("tf side", .012, .55, 1.74, g.e, self.glass, g.at((sx * 1.28, .30, .03)), .003)
+        box("tf back", 2.50, .02, 1.74, g.e, self.dark, g.at((0, .59, .03)), .004)
+        box("tf rail", 2.50, .04, .02, g.e, BRASS, g.at((0, RAIL_Y, .005)), .006)
+        box("tf roof", 2.64, .64, .05, top.e, self.wood, top.at((0, .30, 1.75)), .012)
+        box("tf roof edge", 2.66, .02, .03, top.e, BRASS, top.at((0, -.015, 1.76)), .005)
+        self.lamps = []
+        for x in (-.65, .65):
+            l = D.lights.new("tf lamp", "POINT"); l.color = (1, .85, .66); l.energy = 18; l.shadow_soft_size = .12; l.use_shadow = False
+            o = link(D.objects.new("tf lamp", l), top.e); o.location = top.at((x, .30, 1.70)); self.lamps.append(o)
+
+    def _tokens(self, g):
+        """The tiles. Each tile root has its middle at the bottom edge, so that it stands on the rail; a tile is built flat with its face up (+z)."""
+        self.tiles, self.slot_of = [], []
+        ink_word = mat("tf word", (.01, .01, .01), 0, .5)
+        for i, tok in enumerate(self.tokens):
+            r = empty(f"token{i}", g.e)
+            if tok == "CLS":
+                box("tile", TILE[0], TILE[1], .006, r, GOLD, (0, TILE[1] / 2, -.006), .002)
+                text("CLS", .026, r, INK, (0, TILE[1] / 2, .0035), rot=(0, 0, 0), depth=.001)
+            elif is_card(tok):
+                obj("tile", cards.small(tok, *TILE, d=.004), r, loc=(0, TILE[1] / 2, -.002))
+            else:
+                box("tile", TILE[0], TILE[1], .006, r, CREAM, (0, TILE[1] / 2, -.006), .002)
+                text(tok, min(.034, .078 / (.48 * len(tok))), r, ink_word, (0, TILE[1] / 2, .0035), rot=(0, 0, 0), depth=.001)
+            self.tiles.append(r); self.slot_of.append(self.slot(i))
+            self.put_token(i, 1.0)
+
+    def slot(self, i):
+        """The place of tile i on the rail, in the model frame."""
+        return Vector((x_of(i), RAIL_Y, RAIL_Z))
+
+    def tile_top(self, i):
+        """The top edge of tile i on the rail, in the model frame: where the layer 1 threads end."""
+        return self.slot(i) + Vector((0, math.cos(TILT), math.sin(TILT))) * TILE[1] * .92
+
+    def put_token(self, i, u, frm=None):
+        """Tile i on its way from frm (a point in the model frame, on the game table) to the rail. u runs 0 to 1:
+        it lies flat and slides to the floor in front of the bench, slides along the floor, climbs the bench front and stands up on the rail.
+        Without frm the tile is on the rail (u is ignored)."""
+        g = self.groups[4]; r = self.tiles[i]; dst = self.slot(i)
+        if frm is None or u >= 1:
+            r.location = g.at(dst); r.rotation_euler = (TILT, 0, 0); state.vis(r, True); return
+        state.vis(r, u > 0)
+        if u <= 0: return
+        frm = Vector(frm); fl = -.70 + .003                       # the floor in the model frame
+        pts = [frm, Vector((frm.x, frm.y, fl)), Vector((dst.x, -.12, fl)), Vector((dst.x, -.12, RAIL_Z)), dst]
+        seglen = [(b - a).length for a, b in zip(pts, pts[1:])]; total = sum(seglen); d = sm(u) * total
+        k = 0
+        while k < len(seglen) - 1 and d > seglen[k]: d -= seglen[k]; k += 1
+        p = pts[k].lerp(pts[k + 1], d / max(seglen[k], 1e-9))
+        rot = 0.0 if k < 2 else TILT * (1 if k == 3 else sm(d / max(seglen[k], 1e-9)))
+        r.location = g.at(p); r.rotation_euler = (rot, 0, 0)
+
+    def _threads(self, weights, l1, l2):
+        """Layer 1 threads go from the layer 1 beads down to the tile tops; layer 2 threads go from the layer 2 beads down to the layer 1 beads.
+        Head 1 leaves a bead on its left side and head 2 on its right side, so that two threads to one target do not merge."""
+        self.threads = [[], []]
+        for li, g in enumerate((l1, l2)):
+            for h in range(2):
+                dx = (-.014, .014)[h]
+                for i in range(N):
+                    for j, w in weights[li][h][i]:
+                        a = Vector((x_of(i) + dx, BEAD_Y, LAYER_Z[li] + BEAD_R)); a.z += BEAD_R * .2
+                        b = self.tile_top(j) if li == 0 else Vector((x_of(j), BEAD_Y, LAYER_Z[0] + 2 * BEAD_R))
+                        b.x += dx * .5
+                        r = lerp(THREAD_R[0], THREAD_R[1], cl((w - .15) / .6) ** 1.5)
+                        self.threads[li].append(Thread(f"thread{li}.{h}.{i}.{j}", g.e, g.at(a), g.at(b), r, self.heads[h]))
+
+    def _fan(self, g, answer):
+        """54 tiny slots on an arc over the roof: 52 cards by suit and rank, then "PICK UP" and "STOP". The atlas holds 6 to ace; 2 to 5 are cream tiles with the rank."""
+        self.fan = []
+        names = [r + s for s in "SHDC" for r in ("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A")] + ["PICK UP", "STOP"]
+        if answer not in names: raise ValueError(f"no fan slot for {answer!r}")
+        red = mat("tf red rank", hexc("#B5160A"), 0, .4); black = mat("tf black rank", (.01, .01, .01), 0, .4)
+        arc = [FAN_C + Vector((math.sin(a), .03, math.cos(a))) * FAN_R for a in np.linspace(-FAN_A - .03, FAN_A + .03, 40)]
+        obj("fan rail", tube_mesh("fan rail", [g.at(p) for p in arc], .008), g.e, [BRASS])
+        for k, nm in enumerate(names):
+            a = -FAN_A + 2 * FAN_A * k / (SLOTS - 1); p = FAN_C + Vector((math.sin(a), 0, math.cos(a))) * FAN_R
+            r = empty(f"slot{k}", g.e); r.location = g.at(p); r.rotation_euler = (math.pi / 2, a, 0)
+            if is_card(nm):
+                obj("slot card", cards.small(nm, *SLOT, d=.003), r)
+            else:
+                box("slot tile", SLOT[0], SLOT[1], .003, r, CREAM, (0, 0, -.0015), .001)
+                word = nm if nm in ("PICK UP", "STOP") else nm[:-1]
+                text(word, .006 if len(word) > 2 else .018, r, red if nm[-1] in "HD" else black, (0, 0, .003), rot=(0, 0, 0), depth=.0005)
+            self.fan.append(r)
+        k = names.index(answer); self.answer_k = k
+        self.glowm = mat("fan glow", (0, 0, 0), emit=(1, .62, .14), es=0.0)
+        self.glow = box("fan glow", SLOT[0] + .016, SLOT[1] + .016, .002, self.fan[k], self.glowm, (0, 0, -.006), 0); self.glow.visible_shadow = False
+        tip = FAN_C + Vector((math.sin(-FAN_A + 2 * FAN_A * k / (SLOTS - 1)), 0, math.cos(-FAN_A + 2 * FAN_A * k / (SLOTS - 1)))) * (FAN_R - SLOT[1] / 2 - .01)
+        cls = Vector((x_of(0), BEAD_Y, LAYER_Z[1] + 2 * BEAD_R))
+        # the answer thread starts at the CLS bead of layer 2, which belongs to the layer 2 part; it is in the top part so that it goes with the fan
+        self.answer = Thread("answer thread", g.e, g.at(tip), g.at(cls), GOLD_R, self.goldm)
+        self.answer_from, self.answer_to = cls, tip
+
+    def _counter(self, g, words):
+        p = empty("tf counter", g.e); p.location = g.at((1.53, -.01, 1.05)); p.rotation_euler = (math.pi / 2, 0, 0)
+        box("counter plate", .40, .12, .012, p, BRASS, (0, 0, -.012), .004)
+        text(words, .036, p, INK, (0, 0, .004), rot=(0, 0, 0), depth=.002)
+        box("counter arm", .22, .03, .03, self.groups[3].e, self.wood, self.groups[3].at((1.40, .02, 1.035)), .005)
+        self.counter = p
+
+    # ------------------------------------------------------------ motions
+    def attend(self, layer, u, slack=0.0):
+        """The threads of one layer (1 or 2) grow from the beads down in u (0 to 1; the scene gives 0.5 s). slack drops their top ends."""
+        for th in self.threads[layer - 1]: th.set(sm(u), sm(slack))
+
+    def ring_pass(self, layer, i, u):
+        """Bead i of a layer goes 0.08 back through its ring and returns 10% larger; u runs 0 to 1 in 0.3 s."""
+        b = self.beads[layer - 1][i]
+        b.location = self.ff_rest[layer - 1][i] + Vector((0, .08 * bump(u), 0))
+        s = 1 + .10 * sm(u); b.scale = (s, s, s)
+
+    def ff_wave(self, layer, t, t0, gap=.08, dur=.3):
+        """A wave of ring passes from left to right: bead i starts at t0 + i * gap."""
+        for i in range(N): self.ring_pass(layer, i, seg(t, t0 + i * gap, t0 + i * gap + dur))
+
+    def answer_glow(self, u, glow):
+        """The gold thread rises from the CLS bead to the fan (u, 0 to 1), then the slot of the answer glows (glow, 0 to 1)."""
+        self.answer.set(1.0, 1 - sm(u)) if u < 1 else self.answer.set(1.0, 0.0)
+        state.vis(self.answer.e, u > 1e-3)
+        self.glowm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 6 * cl(glow)
+        state.vis(self.glow, glow > 1e-3)
+
+    def lamps_on(self, x):
+        for o in self.lamps: o.data.energy = 18 * x
+
+    def vanish(self, u, each=.3):
+        """The paper wave: the parts shrink one after the other from the top to the bottom. u runs 0 to 1 over the whole wave.
+        Returns the share 0 to 1 that each part has gone, top first, so that the paper twins of a part come up as it goes."""
+        n = len(self.groups); out = []
+        for k, g in enumerate(self.groups):
+            a = k / n * (1 - each); x = sm(seg(u, a, a + each)); out.append(x)
+            state.grow(g.e, 1 - x)
+        return out
+
+    def paper_spots(self, n=40):
+        """n points where the paper sheets start, as (part, point) in the model frame, top part first: the paper twins of the parts.
+        Each part gets a share of n by its size; inside a part the points go from left to right at two heights."""
+        span = [((-1.2, 1.2), (1.95, 2.25)), ((-1.2, 1.2), (1.27, 1.40)), ((-1.2, 1.2), (.72, .85)), ((-1.25, 1.25), (.30, 1.60)), ((-1.2, 1.2), (.03, .15))]
+        share = [8, 9, 9, 8, 6]
+        out = []
+        for k, ((x0, x1), (z0, z1)) in enumerate(span):
+            m = share[k]
+            for i in range(m): out.append((k, Vector((lerp(x0, x1, (i + .5) / m), .05, (z0, z1)[i % 2]))))
+        return out[:n]
+
+
+class Bench(Actor):
+    """The workbench: a top of light wood 3.2 x 0.9 x 0.06 on four legs. Its origin is the same as the model's: the centre of the top's front edge."""
+    def __init__(self, key="bench", loc=(0, 0, 0), size=(3.2, .9, .70)):
+        super().__init__(key, loc, centre=(0, size[1] / 2, -size[2] / 2))
+        w, d, h = size; m = mat("bench wood", LIGHT_WOOD, 0, .5, .2); e = self.e
+        box("bench top", w, d, .06, e, m, (0, d / 2, -.06), .012)
+        box("bench apron", w - .2, .03, .10, e, m, (0, .06, -.16), .006)
+        for sx in (-1, 1):
+            for y in (.08, d - .08): box("bench leg", .07, .07, h - .06, e, m, (sx * (w / 2 - .10), y, -h), .01)
+
+
+class Reader(Actor):
+    """The reader doll: the kit lathe at scale 0.5 (1.20 high), unpainted light wood, round brass glasses, a calm face.
+    paint = (material) gives the face texture of BP-A; without it the face is a few flat painted shapes on the head.
+    It has no card rack of its own: the scene puts the rack of citydolls (M10) in front of it."""
+    S = .5
+
+    def __init__(self, key="reader", loc=(0, 0, 0), yaw=0.0, paint=None):
+        super().__init__(key, loc, rot=(0, 0, yaw), centre=(0, 0, .6), port=(0, -.45, .55), lsize=.12, plate_at=(0, -.5, 1.4))
+        self.body = empty("reader body", self.e); self.body.scale = (self.S, self.S, self.S)
+        m = paint or mat("reader wood", LIGHT_WOOD, 0, .6, .25)
+        self.halves = []
+        for nm, me in (("reader bot", dolls.BOT), ("reader top", dolls.TOP)):
+            c = me.copy(); c.materials.clear(); c.materials.append(m); c.materials.append(m)
+            self.halves.append(obj(nm, c, self.body))
+        self.bot, self.top = self.halves
+        hz, hr = 1.83, .615                         # the head, in lathe units (the lathe is 2.4 high)
+        def on_head(x, z, out=0.0):
+            y = -math.sqrt(max(hr * hr - x * x - (z - hz) ** 2 * .3, .01)) - out
+            return Vector((x, y, z))
+        if paint is None:
+            ink = mat("reader ink", hexc("#3A2618"), 0, .5); blush = mat("reader blush", hexc("#E8A08C"), 0, .6)
+            for sx in (-1, 1):
+                e = ball("reader eye", .045, self.top, ink, on_head(sx * .17, 1.86, -.01)); e.scale = (1.0, .35, .45)
+                b = ball("reader blush", .07, self.top, blush, on_head(sx * .30, 1.70, -.01)); b.scale = (1.0, .25, .7)
+                br = ball("reader brow", .06, self.top, ink, on_head(sx * .17, 1.99, -.005)); br.scale = (1.0, .25, .16)
+            sm_ = [on_head(.10 * math.sin(a), 1.68 - .035 * math.cos(a), .004) for a in np.linspace(-1.2, 1.2, 9)]
+            obj("reader smile", tube_mesh("reader smile", sm_, .012), self.top, [ink])
+        for sx in (-1, 1):
+            p = on_head(sx * .17, 1.86, .05); ring("reader glass", .12, .012, self.top, BRASS, p, (math.pi / 2, 0, 0), n=32)
+        a, b = on_head(-.05, 1.88, .07), on_head(.05, 1.88, .07)
+        obj("reader bridge", tube_mesh("reader bridge", [a, b + Vector((0, 0, 0))], .01), self.top, [BRASS])
+
+    def tilt(self, x):
+        """A tilt toward the card rack, 8 degrees at x = 1."""
+        self.body.rotation_euler = (math.radians(8) * x, 0, 0)
+
+
+class Gauge(Actor):
+    """The win gauge: a horizontal brass bar from 0 to 100% with a line at 50% and a slider. set(p) moves the slider to p (0 to 1)."""
+    def __init__(self, key="gauge", loc=(0, 0, 0), length=1.2):
+        super().__init__(key, loc, centre=(0, 0, 0), lsize=.10, plate_at=(0, -.05, .14))
+        self.L = length; e = self.e
+        box("gauge bar", length, .05, .04, e, self.dark(), (0, 0, -.02), .008)
+        box("gauge rim", length + .04, .06, .012, e, BRASS, (0, .005, -.032), .004)
+        for p in (0, .5, 1):
+            box("gauge mark", .008 if p != .5 else .014, .02, .07 if p == .5 else .05, e, GOLD if p == .5 else CREAM, (lerp(-length / 2, length / 2, p), -.03, -.025), .002)
+        self.fill_m = mat("gauge fill", hexc("#C8102E"), 0, .35, 1, emit=(1, .1, .06), es=.6)
+        self.fill = box("gauge fill", 1.0, .052, .02, e, self.fill_m, (-length / 2, -.002, -.008), 0)
+        self.slider = box("gauge slider", .035, .08, .10, e, BRASS, (-length / 2, 0, -.04), .008)
+        self.set(0)
+
+    @staticmethod
+    def dark(cache={}):
+        if "m" not in cache: cache["m"] = mat("gauge dark", hexc("#1C1A22"), 0, .4, .8)
+        return cache["m"]
+
+    def set(self, p):
+        p = cl(p); x = lerp(-self.L / 2, self.L / 2, p)
+        self.slider.location = (x, 0, -.04)
+        # the red fill runs from 0 to the slider; a mesh of width 1 with its left edge at the origin of its box
+        self.fill.location = (-self.L / 2 + p * self.L / 2, -.002, -.008); self.fill.scale = (max(p * self.L, 1e-4), 1, 1)
+        state.vis(self.fill, p > 1e-3)
