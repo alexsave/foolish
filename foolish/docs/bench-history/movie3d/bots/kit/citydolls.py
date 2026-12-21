@@ -246,6 +246,7 @@ class CityDoll:
         self.rack = Rack(c, self.base)
         self.glows = []                 # (Principled input, base strength) of the lamps that a pose may dim
         BUILD[i](self)
+        if not plinth: self._drop_base()
         SHEETS[i] |= {o.name for o in self.e.children_recursive}
         state.name(c.lower(), self.unit); state.name(f"doll {BOTNAME[i]}", self.e)
         self._acc = None
@@ -280,6 +281,20 @@ class CityDoll:
             t.location = pol(PR + .004, a, PH / 2); t.rotation_euler = (math.pi / 2, 0, a)
         return e
 
+    def _drop_base(self):
+        """make(i, plinth=False): the doll alone. Removes the landmark, the prop and the rack after BUILD, and their names from state.
+        Then .land, .prop and .rack are None, and the parts that sit on them (.baton, .keys, .stands, .ribs, .tiers, .clock, .worlds, .bridge) are empty."""
+        gone = list(self.base.children_recursive); names = {o.name for o in gone}
+        state.HIDDEN.difference_update(names); state.GHOSTLY.difference_update(names)
+        for k in [k for k, v in state.NAMED.items() if getattr(v, "name", None) in names]: del state.NAMED[k]
+        for k in [k for k, a in state.ACTORS.items() if getattr(getattr(a, "e", None), "name", None) in names]: del state.ACTORS[k]
+        state.LABELS[:] = [x for x in state.LABELS if x[0].name not in names]
+        self.swing = {k: v for k, v in self.swing.items() if v.name not in names}
+        for o in gone: D.objects.remove(o)
+        self.land = self.prop = self.rack = None
+        self.baton = self.bridge = self.clock = None
+        self.keys, self.stands, self.ribs, self.tiers, self.worlds = [], [], [], [], []
+
     def place(self, root, r, ang, yaw=None):
         """Puts a root on the plinth top at radius r and angle ang (degrees, 0 front, + right). yaw None: turned along the rim."""
         a = math.radians(ang); root.location = pol(r, a, PH + LIFT if self.plinth_on else 0)
@@ -295,7 +310,8 @@ class CityDoll:
         self.unit.location = loc; self.unit.rotation_euler = (0, 0, yaw); self.unit.scale = (g, g, g)
         state.vis(self.unit, show and g > 2e-3)
         self._acc = dict(x=0.0, y=0.0, z=0.0, pitch=0.0, roll=0.0, yaw=0.0, sq=sq, top=Vector((0, 0, 0)), top_rot=Euler((0, 0, 0)))
-        self.rack.face(0.0); self._apply()
+        if self.rack: self.rack.face(0.0)
+        self._apply()
         return self
 
     def put(self, loc, yaw_deg=0.0, t=None, show=True):
@@ -365,9 +381,12 @@ class CityDoll:
     def open(self, t, t0, up=1.2, back=.6, close=None):
         """The top half lifts and goes back in 0.7 s (smer); with close, it comes back from that time."""
         if t < t0: return 0.0
-        op = smer(seg(t, t0, t0 + .7)) * (1 - smer(seg(t, close, close + .7)) if close is not None else 1)
-        v, r = opened(op, t, up, back); self._acc["top"] += v; self._acc["top_rot"] = Euler(tuple(a + b for a, b in zip(self._acc["top_rot"], r))); self._apply()
-        return op
+        return self.open_u(smer(seg(t, t0, t0 + .7)) * (1 - smer(seg(t, close, close + .7)) if close is not None else 1), t, up, back)
+
+    def open_u(self, u, t=0.0, up=1.2, back=.6):
+        """The top half stands open by u (0 shut, 1 open: up and back), for a scene that drives the open itself. t gives the small sway."""
+        u = cl(u); v, r = opened(u, t, up, back); self._acc["top"] += v; self._acc["top_rot"] = Euler(tuple(a + b for a, b in zip(self._acc["top_rot"], r))); self._apply()
+        return u
 
     def idle(self, t, w=1.0):
         """The signature idle of the sheet, a loop in t. w scales it (0 stops it)."""
@@ -381,6 +400,7 @@ class CityDoll:
     def play(self, t, j, t0, to, face_up=True):
         """Card j of the rack goes to the world point `to` (on a surface): the doll tilts 8 degrees (0.2 s), the card rises 0.12 (0.25 s),
         flies in the doll's style and lies flat on `to` at LIFT. Returns the landing time."""
+        if self.rack is None: raise ValueError(f"{self.city}: play() needs the rack; make(i, plinth=False) has none")
         h, T, spin, flip, kind = STYLE[self.i]; c = self.rack.card(j); slot = c.parent
         t1 = t0 + .2; t2 = t1 + .25; t3 = t2 + T
         if t >= t0: self.tilt(t, t0, 8, max(0, T + .25), .2, .3)
@@ -556,7 +576,7 @@ def _seoul(d):
     cyl(c + " tassel silk", .028, .16, sw, red, (0, 0, -.19), 16, .006)
     # the light stick on the plinth
     P = d.prop; d.place(P, *PROP[d.i])
-    ls = empty(c + " light stick", P); ls.location = (.12, .05, .006); ls.rotation_euler = (0, math.radians(18), 0)
+    ls = empty(c + " light stick", P); ls.location = (.12, -.03, .006); ls.rotation_euler = (0, math.radians(18), 0)
     cyl(c + " stick handle", .012, .12, ls, lac("#FFFDF7", .4, .4), (0, 0, 0), 12)
     m = glow("#3FB6A8", 3); d.lamp(m, 3); d.stick = mats.dial(m, "Emission Strength")
     ball(c + " stick ball", .045, ls, m, (0, 0, .16))
@@ -566,11 +586,16 @@ def _seoul(d):
     lathe(c + " cup", [(1e-4, .010 + LIFT), (.035, .010 + LIFT), (.045, .078), (.040, .078), (.031, .02), (1e-4, .02)], cp, [lac("#FFFDF7", .3, .8)], n=32)
     ball(c + " bean", .01, cp, lac("#5A3A22", .4, .5), (0, -.041, .05)).scale = (1, .35, 1.4)
     # a small tiered rack for four toy world tables (the tables come from worlds.py; d.tiers gives the four seats)
-    tr = empty(c + " tiers", P); tr.location = (0, .16, 0); d.tiers = []
+    # a table at scale .6 reaches .114 (its groove ring), so the seats stand .25 apart and the back tier is higher than a front table (.072)
+    tr = empty(c + " tiers", P); tr.location = (0, .20, 0); d.tiers = []
     for k in range(2):
-        box(c + " tier", .40, .10, .06 + k * .10, tr, mats.WOOD, (0, k * .10, 0), .004)
+        box(c + " tier", .52, .25, .04 + k * .09, tr, mats.WOOD, (0, k * .25, 0), .004)
     for k in range(4):
-        h = empty(f"{c} tier seat {k}", tr); h.location = ((k % 2 - .5) * .20, (k // 2) * .10, .06 + (k // 2) * .10 + LIFT); d.tiers.append(h)
+        h = empty(f"{c} tier seat {k}", tr); h.location = ((k % 2 - .5) * .25, (k // 2) * .25, .04 + (k // 2) * .09 + LIFT); d.tiers.append(h)
+    from . import worlds
+    d.worlds = []
+    for k, h in enumerate(d.tiers):
+        w = worlds.World(4, f"{c} world {k + 1}", None, parent=h); w.e.scale = (.6, .6, .6); state.HIDDEN.discard(w.e.name); d.worlds.append(w)
     # landmark: the N Seoul Tower on its hill, and a palace gate roof
     L = d.land; d.place(L, *LAND[d.i])
     lathe(c + " hill", [(1e-4, 0), (.20, 0), (.15, .10), (.06, .22), (1e-4, .25)], L, [lac("#2E7D5B", .8, 0)], n=40).location = (.12, .02, 0)
@@ -714,11 +739,15 @@ def _warsaw(d):
     box(c + " piano case", .50, .18, .22, P, blk, (0, .02, 0), .006)
     box(c + " piano top", .50, .10, .08, P, blk, (0, .06, .22), .006)
     box(c + " gold line", .50, .004, .01, P, mats.GOLD, (0, -.07 - LIFT - .002, .15), 0)
-    d.keys = []
+    d.keys, d.stands = [], []
+    from . import worlds
     for k in range(5):
         h = empty(f"{c} key {k}", P); h.location = ((k - 2) * .09, -.06, .22); d.keys.append(h)
         box(c + " white key", .085, .14, .02, h, lac("#FFFDF8", .3, .6), (0, -.02, 0), .003)
         d.key_seat = getattr(d, "key_seat", []) + [h]
+        # a stand of worlds.py at scale .40 on each white key (.08 wide on a key of .085): it rides the key down
+        st = worlds.Stand(k + 1, (None,), f"{c} stand {k + 1}", h); st.e.location = (0, -.03, .02 + LIFT); st.e.scale = (.4, .4, .4)
+        state.HIDDEN.discard(st.e.name); d.stands.append(st)
     for k in range(4): box(c + " black key", .04, .08, .02, P, blk, ((k - 1.5) * .09, .0, .24 + LIFT), .003)
     box(c + " fallboard", .50, .03, .03, P, blk, (0, .055, .30), .004)
     # landmark: the Palace of Culture as a stepped tower, the spire, three Old Town houses in front
@@ -774,6 +803,11 @@ def _petersburg(d):
     hinge = empty(c + " bridge leaf", br); hinge.location = (-.15, 0, 0); d.bridge = hinge
     box(c + " bridge deck", .30, .10, .02, hinge, lac("#5A4A3A", .7, .1), (.15, 0, 0), .003)
     for x in (.05, .25): cyl(c + " lamp post", .005, .10, hinge, lac("#1B1B26", .4, .3), (x, .045, .02), 8); ball(c + " lamp", .012, hinge, glow("#FFE6A8", 3), (x, .045, .125))
+    # the prop: octogen's double chess clock of solver.py at the right front, its faces to the front; d.clock is the Clock (hands, buttons, wheels)
+    from .solver import Clock
+    P = d.prop; d.place(P, *PROP[d.i])
+    ck = Clock(key=f"{c} double clock", size=.8); ck.e.parent = P; ck.e.location = (0, 0, 0); ck.e.rotation_euler = (0, 0, 0)
+    state.HIDDEN.discard(ck.e.name); d.clock = ck
 
 
 def _moscow(d):
@@ -852,13 +886,13 @@ def _i_madrid(d, t, w):
 def _i_vienna(d, t, w):
     d.add(sq=1 + .015 * w * (.5 - .5 * math.cos(t / 4 * math.tau)))
     x = (t % 2) / 2; b = [(0, -40), (-35, 0), (35, 0), (0, 40)][int(x * 4) % 4]
-    d.baton.rotation_euler = (math.radians(b[1] * .4 * w), math.radians(b[0] * .4 * w), 0)
+    if d.baton: d.baton.rotation_euler = (math.radians(b[1] * .4 * w), math.radians(b[0] * .4 * w), 0)
 
 
 def _i_warsaw(d, t, w):
     for k, r in enumerate(d.ribbons): r.rotation_euler = (math.radians(8) * w * math.sin(t * 1.6 + k * .7), 0, r.rotation_euler[2])
     x = t % 3; k = int(t // 3) % 5
-    d.keys[k].location.z = .22 - .006 * w * math.sin(math.pi * seg(x, 0, .3))
+    if d.keys: d.keys[k].location.z = .22 - .006 * w * math.sin(math.pi * seg(x, 0, .3))
 
 
 def _i_petersburg(d, t, w):
@@ -894,7 +928,7 @@ def _g_madrid(d, t, t0):
 
 def _g_vienna(d, t, t0):
     d.bow(t, t0); x = t - t0 - .9
-    if x > 0: d.baton.rotation_euler = (math.radians(35) * abs(math.sin(math.pi * cl(x / .5) * 2)), 0, 0)
+    if x > 0 and d.baton: d.baton.rotation_euler = (math.radians(35) * abs(math.sin(math.pi * cl(x / .5) * 2)), 0, 0)
 
 
 def _g_warsaw(d, t, t0):

@@ -34,9 +34,35 @@ _story()
 def build(k):
     global kit, dolls
     from kit import citydolls
-    kit = k; dolls = [citydolls.make(i) for i in range(8)]
+    kit = k
+    if os.environ.get("CD_BARE"):           # CD_BARE=1: the eight dolls of make(i, plinth=False) only; bare() prints CD_BARE ok or the faults
+        dolls = [citydolls.make(i, plinth=False) for i in range(8)]; return bare(citydolls)
+    dolls = [citydolls.make(i) for i in range(8)]
     for d in dolls: d.rack.hand(HAND)        # the card meshes are made here, not in pose()
     if os.environ.get("CD_CHECK"): check()
+
+
+def bare(cd):
+    """make(i, plinth=False): nothing under .base, no state name of a removed object, the idles and gestures run, open_u(1) lifts the top."""
+    import bpy
+    bad = []
+    names = {o.name for o in bpy.data.objects}
+    for d in dolls:
+        if d.base.children: bad.append(f"{d.city}: {len(d.base.children_recursive)} objects under base")
+        if d.land or d.prop or d.rack: bad.append(f"{d.city}: land, prop or rack kept")
+        try:
+            for t in (0.0, 1.3, 2.9, 3.4, 6.2, 7.7):
+                d.set((0, 0, 0)); d.idle(t); d.gesture(t, 0.0)
+            d.set((0, 0, 0)); u = d.open_u(1.0, 0.0)
+            z = d.top.location.z - cd.SEAM
+            if u != 1.0 or not 1.1 < z < 1.3: bad.append(f"{d.city}: open_u(1) lifts the top {z:.3f}")
+        except Exception as x: bad.append(f"{d.city}: {type(x).__name__} {x}")
+        d.set((0, 0, 0), show=False)
+    from kit import state
+    gone = [n for n in state.HIDDEN if n not in names] + [k for k, v in state.NAMED.items() if v.name not in names]
+    gone += [k for k, a in state.ACTORS.items() if a.e.name not in names]
+    if gone: bad.append(f"state names of removed objects: {gone[:4]}")
+    print("CD_BARE ok" if not bad else "CD_BARE " + " | ".join(bad[:6]), flush=True)
 
 
 def _tree(objs, dg):
@@ -75,11 +101,12 @@ def check():
 
 def pose(t):
     n = round(t / FR)
-    kit.stage(t, show=False, past=False)
+    kit.stage(t, show=False, past=False, dust=False)
+    if os.environ.get("CD_BARE"): return
     if n == 0:
         for i, d in enumerate(dolls):
-            d.set(((i - 3.5) * 2.75, 0, 0), 0.0); d.rack.hand(HAND[:4]); d.idle(1.3 + i * .37)
-        kit.look(0, 9, 22.5, (0, 0, 1.05), 50, blur=.2)
+            d.set(((i - 3.5) * 3.0, 0, 0), 0.0); d.rack.hand(HAND[:4]); d.idle(1.3 + i * .37)
+        kit.look(0, 9, 36, (0, 0, 1.05), 50, blur=.2)
         return
     if n > 16: return motion(n)
     i, v = (n - 1) // 2, (n - 1) % 2
@@ -90,7 +117,9 @@ def pose(t):
 
 
 def motion(n):
-    """Frames 17 to 20 try the motions: Moscow opens, Madrid spins and snaps the fan, Miami hops off its plinth, New York plays a card."""
+    """Frames 17 to 20 try the motions: Moscow opens, Madrid spins and snaps the fan, Miami hops off its plinth, New York plays a card.
+    Frames 21 to 23: close views of the props of Seoul (the world tables), Warsaw (the stands on the keys), St. Petersburg (the double clock)."""
+    if n >= 21: return prop_view({21: 2, 22: 5, 23: 6}[n])
     i = {17: 7, 18: 3, 19: 0, 20: 1}[n]
     for j, d in enumerate(dolls): d.set((0, 0, 0), 0.0, show=j == i)
     d = dolls[i]; d.rack.hand(HAND)
@@ -99,3 +128,12 @@ def motion(n):
     if n == 19: d.hop(.45, 0.0, (0, -1.9, -.123))
     if n == 20: d.play(.9, 2, 0.0, (.3, -2.0, 0.0))
     kit.look(-25, 12, 9.5, (0, -.4, 1.1), 50, blur=.2)
+
+
+def prop_view(i):
+    for j, d in enumerate(dolls): d.set((0, 0, 0), 0.0, show=j == i)
+    d = dolls[i]; d.rack.hand(HAND); d.idle(1.0, 0.0)
+    import bpy
+    bpy.context.view_layer.update(); p = d.prop.matrix_world.translation
+    az = 25 if p.x > 0 else -25
+    kit.look(az, 28, 2.2, (p.x, p.y, p.z + .18), 50, blur=.2)
