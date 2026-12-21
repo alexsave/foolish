@@ -97,7 +97,7 @@ class Crate(Actor):
             box("stencil plate", .50, .14, .008, p, M["stencil"], (0, 0, -.008), .003)
             lines = s.split("\n")
             for i, ln in enumerate(lines):
-                text(ln, .042 if len(lines) > 1 else .05, p, INK, (0, (.03 - i * .055) if len(lines) > 1 else 0, .004), rot=(0, 0, 0), depth=.002)
+                text(ln, .05 if len(lines) > 1 else .07, p, INK, (0, (.03 - i * .055) if len(lines) > 1 else 0, .004), rot=(0, 0, 0), depth=.002)
             self.stencils.append(state.hidden(p))
 
     def lid(self, u):

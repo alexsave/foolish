@@ -227,7 +227,7 @@ class Model(Actor):
         e = self.e; self.tokens = list(tokens)
         self.wood, self.dark = mat("tf wood", LIGHT_WOOD, 0, .5, .3), mat("tf back", hexc("#1C1A22"), 0, .45, .6)
         self.glass = glass("tf glass", (.80, .90, 1), .25)
-        self.heads = [flat("head1", HEAD[0], 1.0), flat("head2", HEAD[1], 2.5)]        # the red needs more strength to read as red next to the cream
+        self.heads = [flat("head1", HEAD[0], 1.2), flat("head2", HEAD[1], 1.6)]        # the red needs more strength to read as red next to the cream
         self.goldm = flat("answer thread", (1, .62, .14), 2.4)
 
         # the parts, top to bottom: the order of the paper wave

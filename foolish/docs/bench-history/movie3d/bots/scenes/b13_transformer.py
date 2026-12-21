@@ -106,7 +106,7 @@ def build(k):
     A = lambda key, p, at=(0, 0, 0), size=.07: kit.actor(key, MODEL + Vector(p), plate_at=at, lsize=size)
     S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.10), A("token_sign", (0, -.18, -.26), size=.10),
                  A("layer1", (-1.70, .10, .74), size=.10), A("layer2", (-1.70, .10, 1.29), size=.10),
-                 A("head1", (1.70, .10, 1.12), size=.10), A("head2", (1.70, .10, .96), size=.10), A("feed_forward", (1.70, .10, .80), size=.10),
+                 A("head1", (1.70, .10, 1.40), size=.10), A("head2", (1.70, .10, 1.12), size=.10), A("feed_forward", (1.70, .10, .84), size=.10),
                  A("shape_plate", (0, -.03, 1.71), size=.065)]
     k_ = S.model.answer_k; a = -T.FAN_A + 2 * T.FAN_A * k_ / (T.SLOTS - 1)
     slot = T.FAN_C + Vector((math.sin(a), 0, math.cos(a))) * T.FAN_R
