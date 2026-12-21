@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Live renders</title>
+<style>body{margin:0;background:#120c0a;color:#e8d9b8;font:15px -apple-system,sans-serif}header{padding:10px 16px}#big{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}#strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px}figure{margin:0}img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;display:block}figcaption{padding:4px 2px;font-variant-numeric:tabular-nums}</style>
+<header id="h">Waiting for the first picture...</header><div id="big"></div><div id="strip"></div>
+<script>
+const at=x=>x[2]+', '+(x[3]/60).toFixed(1)+' s into the scene';
+function put(id,L,now){const b=document.getElementById(id);L.forEach((x,i)=>{let f=b.children[i];if(!f){f=document.createElement('figure');f.innerHTML='<img><figcaption></figcaption>';b.append(f)}const u='file://'+encodeURI(x[1])+'?'+x[0];if(f.dataset.u!==u){f.dataset.u=u;const n=new Image;n.onload=()=>{if(f.dataset.u===u)f.firstChild.src=u};n.src=u}f.lastChild.textContent=at(x)+(id==='big'?' - '+Math.max(0,Math.round(now-x[0]))+' s ago':'')})}
+function show(d){document.getElementById('h').textContent=d.blenders+' Blender running. New pictures appear here by themselves.';put('big',d.big,d.now);put('strip',d.strip,d.now)}
+setInterval(()=>{const s=document.createElement('script');s.src='list.js?'+Date.now();s.onload=()=>s.remove();document.body.append(s)},2000);
+</script>

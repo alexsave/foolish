@@ -1,0 +1,30 @@
+#!/bin/bash
+# Proves each gate: the good scene passes, and each bad layout is red in its own gate. gates.sh [WORKDIR]
+H=$(cd "$(dirname "$0")" && pwd); L=$H/..; export BH_WORK=${1:-/tmp/bh_gates}; T=$BH_WORK/scenes; rm -rf "$T"; mkdir -p "$T"; bad=0
+must() { # WORD of the fault, gate, name, command: the gate must be red, and for that fault
+    local o; o=$("${@:4}" 2>&1) && { echo "NOT CAUGHT  $2 $3"; bad=1; return; }
+    echo "$o" | grep -q "^$2 FAIL" && echo "$o" | grep -q -- "$1" && echo "caught      $2 $3: $(echo "$o" | grep -m1 -- "$1" | sed 's/^ *//' | sed "s#[^ ]*/tests/##" | cut -c1-130)" || { echo "WRONG RED   $2 $3"; echo "$o" | head -5; bad=1; }
+}
+run() { env "$1" GATES="$2" "$L/check.sh" "$H/$3"; }
+run BAD=none "G1 G2 G3 G4 G8" bad_scene.py > "$BH_WORK/good" 2>&1 && echo "passes      the good scene" || { echo "THE GOOD SCENE IS RED"; cat "$BH_WORK/good"; bad=1; }
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P "$H/digest_test.py" 2>&1 | grep -E "^(MISSING|digest_test)" | sed "s/^/G1 digest: /"; [ "${PIPESTATUS[0]}" = 0 ] || bad=1
+must "scenes that differ: 0" G1 "a pose that counts its calls" run BAD=leak G1 bad_scene.py
+must "camera jumps" G2 "a camera jump" run BAD=jump G2 bad_scene.py
+must "start border" G2 "a camera that moves at a border" run BAD=border G2 bad_scene.py
+must "hidden behind doll3" G3 "the doll of the short cut hides the town" run BAD=town G3 bad_scene.py
+must "crosses card 9D" G4 "a number of the short cut crosses a flying card" run BAD=hud G4 bad_scene.py
+must "crosses phoneC" G4 "lettering of the short cut crosses a tablet" run BAD=hud G4 bad_scene.py
+must "crosses label" G4 "the finale labels of the short cut collide" run LABELS=legacy G4 finale_scene.py
+must "the fact is" G5 "one block too many" run BAD=blocks G5 bad_scene.py
+must "__import__" G6 "a stray random" run BAD=draw G6 bad_scene.py
+must "does not fly" G8 "a trip that is left out" run BAD=trip G8 bad_scene.py
+# G3 hides things for its rays; G4 after G3 must still see them in their right places, so the example stays green
+B=/Applications/Blender.app/Contents/MacOS/Blender; TEX=${BH_TEX:-/Users/alex/Dev/foolish-bench-history-raw/movie3d/tex}
+"$B" -b --factory-startup -P "$L/film.py" -- "$TEX" "$BH_WORK" S00 0 0 --gates G3,G4 2>&1 | grep -q "^G4 PASS" && echo "passes      G4 after G3 on the example" || { echo "G4 IS RED AFTER G3"; bad=1; }
+# G7: an em dash in a scene file
+printf 'A = "a \xe2\x80\x94 b"\n' > "$L/tests/zz_dash.py"; must zz_dash G7 "an em dash" run BAD=none G7 bad_scene.py; rm -f "$L/tests/zz_dash.py"
+# G2 between two scenes: the same handover on both sides, then one thing moved on one side
+two() { for s in S05 S06; do k=1; printf 'ID = "%s"\ndef build(k):\n    global kit; kit = k\ndef pose(t):\n    kit.handover(t, 1)\n    if %s: kit.town("gotrue").e.location.x += .25\n' $s "$([ $s = S06 ] && echo "$1" || echo False)" > "$T/$(echo $s | tr S s)_x.py"; done; BH_SCENES=$T GATES=G2 "$L/check.sh" S05; }
+two False > "$BH_WORK/good" 2>&1; grep -q "^G2 PASS S05 to S06" "$BH_WORK/good" && echo "passes      $(grep "S05 to S06" "$BH_WORK/good")" || { echo "THE GOOD BORDER IS RED"; cat "$BH_WORK/good"; bad=1; }
+must "G2 FAIL S05 to S06" G2 "a tower that moves over a border" two True
+exit $bad
