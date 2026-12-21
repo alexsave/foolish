@@ -500,7 +500,7 @@ class TrialStage:
         if u >= 1: return True
         p = d0.lerp(dst, sm(u)); s = lerp(1, .5, sm(u))
         self.doll.put(p, s=s); self.rack.a.put(s=max(1e-3, 1 - u))
-        if toy is not None: toy.put(p + Vector((.3, 0, 0)), s=s)
+        if toy is not None: toy.put(p + Vector((.6 * s, 0, 0)), s=s)      # .6 s: the toy (up to .5 s wide) clears the doll (.29 s in radius); .3 at the shelf
         return False
 
 
@@ -534,6 +534,7 @@ class Rack:
             o.rotation_euler = (math.pi / 2, 0, 0); o.location = (0, 0, .116); self.cards.append(root)
             self.rest.append((a, Vector((self.R * math.sin(a), -self.R * math.cos(a), self.Z + .012))))
         self.loc, self.yaw = Vector(loc), yaw
+        for i in range(len(self.cards)): self.pose_card(i, 0.0, 1.0, (0, 0, 0))      # each card starts in its slot: five cards at one point share planes (G10)
 
     def put(self, s=1.0, alpha=1.0):
         self.a.put(s=s)

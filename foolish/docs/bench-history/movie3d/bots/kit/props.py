@@ -79,9 +79,10 @@ class Seed(Actor):
         k = .5 / 2.4
         p = [(1e-4, 0)] + [(r * k, z * k) for r, z in smooth_prof(PROF[1:]) + smooth_prof(TOPP)[1:]]
         lathe("seed", p, self.e, [SEEDM], n=64)
-        ring("seedr", .824 * k, .0045, self.e, SEEDM, (0, 0, 1.0 * k)); ring("seedn", .60 * k, .0035, self.e, SEEDM, (0, 0, 1.5 * k))
-        ring("seedf", .40 * k, .004, self.e, SEEDM, (0, -.50 * k, 1.86 * k), (math.pi / 2 - .12, 0, 0), 40)
-        m = empty("medal", self.e); m.location = (0, -.842 * k, .60 * k); m.rotation_euler = (math.pi / 2 + .04, 0, 0)
+        ring("seedr", .8536 * k, .0045, self.e, SEEDM, (0, 0, 1.0 * k)); ring("seedn", .62 * k, .0035, self.e, SEEDM, (0, 0, 1.5 * k))      # both clear the body (G10)
+        ring("seedf", .38 * k, .004, self.e, SEEDM, (0, -.50 * k, 1.94 * k), (math.pi / 2 - .12, 0, 0), 40)      # .005 over the neck ring (G10)
+        m = empty("medal", self.e); m.location = (0, -.842 * k, .54 * k); m.rotation_euler = (math.pi / 2 + .04, 0, 0)
+        m.scale = (.88, .88, .88)                                                                      # the medal top stays .005 under the waist ring (G10)
         lathe("seedd", [(1e-4, .004), (.082, .004), (.090, 0), (.090, -.03)], m, [INK], n=48); ring("seedo", .090, .0075, m, SEEDM, n=48)
         text("C", .15, m, LABEL, (0, 0, .010), (0, 0, 0), depth=.008)
 

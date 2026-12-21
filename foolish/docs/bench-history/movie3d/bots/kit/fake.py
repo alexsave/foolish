@@ -144,9 +144,13 @@ class Frost:
     def __init__(self, doll):
         self.m = mat("frost", (.92, .95, 1), 0, .9); self.m.surface_render_method = "BLENDED"
         self.a = mats.dial(self.m, "Alpha"); self.parts = []
+        S = Vector((1.012, 1.012, 1.006))
         for part, me in ((doll.bot, dolls.BOT), (doll.top, dolls.TOP)):
             c = me.copy(); c.materials.clear(); c.materials.append(self.m)
-            o = obj("frost " + part.name, c, part); o.scale = (1.012, 1.012, 1.004); self.parts.append(o)
+            o = obj("frost " + part.name, c, part); o.scale = S; self.parts.append(o)
+            z = [v.co.z for v in me.vertices]; lo, mid = min(z), (min(z) + max(z)) / 2
+            o.location = (0, 0, mid * (1 - S.z))                                  # the skin grows about the middle of the part: no face of it is a face of the doll
+            if part is doll.bot: o.location.z += (S.z - 1) * (mid - lo) + .004    # the foot of the skin stands .004 inside the foot of the doll (G10)
         self.set(0.0)
 
     def set(self, alpha):
@@ -168,7 +172,7 @@ class TownStage:
         self.crate = turn.Crate("bots.wasm", (-.95, -.55, 0))
         self.rail = turn.rail(kit)
         d = kit.doll(3)
-        self.meter = turn.Meter("cpu meter", (0, .63, 1.75), parent=d.top)
+        self.meter = turn.Meter("cpu meter", (0, .675, 1.75), parent=d.top)     # the clips clear the head and its frost (G10)
         self.key = turn.Key("wind key", (0, .80, 1.20), parent=d.top)
         self.frost = Frost(d)
         self.horn = turn.PostHorn("post horn", (self.cron.loc.x + .20, self.cron.loc.y - .05, 1.05))

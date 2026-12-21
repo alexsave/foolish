@@ -120,6 +120,8 @@ class World:
     .deal(u) flies the fans from the deal cup to the seats; .marble(u, place, lane) gives the place of a marble in the frame of the table;
     .grey(on) gives the rim of a world where a belief rule is off."""
     R, TOP, HT, GR = .16, .02, .12, .19
+    CR = .225               # the cups stand just outside the groove ring: a marble rolls off the ring into its cup and never passes through the ring (G10)
+    MR = .012               # the world radius of a marble (kit.ball .012, Marbles r): it rolls .002 over the top of the groove ring
     FAN_R = .06             # the fans start here and point out: the tip of a card (0.126) stays inside the seat marks (0.136) and the rim (0.154)
 
     def __init__(self, seats, key, hands=None, parent=None):
@@ -135,7 +137,7 @@ class World:
         hands = hands or [[None] * 4 for _ in range(seats)]
         for i in range(seats):
             a = self.seat_angle(i)
-            c = cylinder(f"{key} cup {i + 1}", .018, .018, self.e, mats.BRASS, (math.sin(a + math.pi / seats) * self.GR, -math.cos(a + math.pi / seats) * self.GR, self.HT - .042), 16)
+            c = cylinder(f"{key} cup {i + 1}", .018, .018, self.e, mats.BRASS, (math.sin(a + math.pi / seats) * self.CR, -math.cos(a + math.pi / seats) * self.CR, self.HT - .042), 16)
             text(str(i + 1), .022, c, mats.CREAM, (0, -.02, .03), depth=.002).rotation_euler = (math.pi / 2, 0, 0)
             self.cups.append(c)
             f = obj(f"{key} fan {i}", _micro_mesh(f"{key} fan {i}", hands[i]), self.e)
@@ -173,10 +175,12 @@ class World:
     def marble(self, u, place):
         """A play-out: the marble makes 1.5 turns in the groove at a constant rate and drops into the cup of `place` (1 to N). u 0 to 1. In the frame of the table."""
         cup = place - 1; end = (cup + .5) / self.n * math.tau
+        s = max(abs(self.e.scale.z), 1e-3); top = self.HT - .012 + .007; ride = top + (self.MR + .002) / s      # on the ring, at any table scale
         if u < .85:
-            a = end - 1.5 * math.tau * (1 - u / .85); r = self.GR; z = self.HT - .004
-        else:
-            k = sm(seg(u, .85, 1)); a = end; r = self.GR; z = self.HT - .004 - .016 * k
+            a = end - 1.5 * math.tau * (1 - u / .85); r = self.GR; z = ride
+        else:                                                                   # off the ring to the outside, then down into the cup
+            a = end; r = self.GR + (self.CR - self.GR) * sm(seg(u, .85, .92))
+            z = ride + (self.HT - .024 + .002 / s + self.MR / s - ride) * sm(seg(u, .9, 1))
         return Vector((math.sin(a) * r, -math.cos(a) * r, z))
 
 

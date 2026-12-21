@@ -157,8 +157,8 @@ class Meter(Actor):
         super().__init__(key, loc, (0, 0, .15), parent=parent)
         e = self.e
         lathe("meter glass", [(1e-4, 0), (.035, 0), (.035, .30), (1e-4, .30)], e, [mats.glass("meter glass", alpha=.18)], (0, 0, 0), 24)
-        self.liq = empty("meter level", e)
-        lathe("meter liquid", [(1e-4, 0), (.029, 0), (.029, 1.0), (1e-4, 1.0)], self.liq, [mat("meter red", hexc("#E0182D"), 0, .2, 1, emit=hexc("#E0182D"), es=.8)], (0, 0, .004), 20)
+        self.liq = empty("meter level", e); self.liq.location = (0, 0, .004)       # the liquid stands .004 over the glass bottom and ends .006 under its top (G10)
+        lathe("meter liquid", [(1e-4, 0), (.029, 0), (.029, 1.0), (1e-4, 1.0)], self.liq, [mat("meter red", hexc("#E0182D"), 0, .2, 1, emit=hexc("#E0182D"), es=.8)], (0, 0, 0), 20)
         for z in (.04, .26): ring("meter clip", .040, .008, e, BRASS, (0, 0, z))
         for i in range(1, 4): box("meter mark", .02, .004, .004, e, INK, (0, -.037, .30 * i / 4))
         letter("board plate", "CPU", .05, e, (0, -.05, -.05))

@@ -249,7 +249,8 @@ class Masks(Actor):
         self.rest = [Vector(((i - 1.5) * .12, 0, .06)) for i in range(4)]
         self.m = []
         for i, w in enumerate(words):
-            r = empty(f"mask {w}", e); st = box("mask stick", .008, .008, .20, r, WOOD, (0, 0, 0), .001)
+            r = empty(f"mask {w}", e); r.location = self.rest[i]           # each mask starts in its hole: four masks at one point share planes (G10)
+            st = box("mask stick", .008, .008, .20, r, WOOD, (0, 0, 0), .001)
             f = empty(f"mask {w} face", r); f.location = (0, 0, .20)
             box("mask paper", .12, .004, .14, f, paper, (0, -.003, -.02), .003)
             ink = mat("mask ink", hexc("#2A241F"), 0, .6)
@@ -297,7 +298,7 @@ class Strip(Actor):
     def __init__(self, key="log_strip"):
         super().__init__(key, (0, 0, 0), lsize=.05)
         box("strip", .20, .08, .003, self.e, mat("strip paper", hexc("#F3E8CF"), 0, .7), (0, 0, 0), .0005)
-        for i in range(6): ball("strip hole", .008, self.e, INK, (-.075 + i * .03, 0, .0035)).scale = (1, 1, .2)
+        for i in range(6): ball("strip hole", .008, self.e, INK, (-.075 + i * .03, 0, .0066)).scale = (1, 1, .2)      # .002 of air over the tape top (.003; G10)
 
 
 class Die(Actor):

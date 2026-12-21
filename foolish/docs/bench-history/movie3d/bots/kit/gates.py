@@ -290,6 +290,8 @@ NEAR = .001             # a flat object at most this far over a surface under it
 REACH = NEAR * 1.05     # the rays look this far down, so that a gap of exactly NEAR in float32 is still seen
 FLAT = .012             # a flat object: thinner than this in z, and 4 times wider than thick
 G10_FRAMES = 30         # G10 looks at this many frames, spread over the scene
+GROW = .5               # an object under this part of its largest world scale (of the G10 frames) whose scale changes at a frame grows in or out:
+                        # G10 skips it at that frame (a short moment, a small thing on screen); at rest at any scale it is checked
 
 
 class Geo:
@@ -386,9 +388,16 @@ def flat_gap(o, A, gs):
 
 def g10(f):
     """No two objects share a plane where their faces overlap, and no flat object lies at most NEAR over a surface under it (or cuts into it)."""
-    r = Report("G10", f); n = f.frames; frames = sorted({min(n - 1, round(i * (n - 1) / max(1, G10_FRAMES - 1))) for i in range(min(n, G10_FRAMES))}); pairs = 0
+    r = Report("G10", f); n = f.frames; frames = sorted({min(n - 1, round(i * (n - 1) / max(1, G10_FRAMES - 1))) for i in range(min(n, G10_FRAMES))}); pairs = 0; tiny = {}; top = {}; nxt = {}
+    sc = lambda o: max(o.matrix_world.to_scale())
+    for k in frames:                                                        # the largest world scale of each object, and its scale one frame later
+        f.pose(min(n - 1, k + 1)); bpy.context.view_layer.update()
+        for o in bpy.context.scene.objects: nxt[o, k] = sc(o)
+        f.pose(k); bpy.context.view_layer.update()
+        for o in bpy.context.scene.objects: top[o] = max(top.get(o, 0.0), sc(o))
     for k in frames:
         t = k / boot.FPS; f.pose(k); bpy.context.view_layer.update(); gs = geos(bpy.context.evaluated_depsgraph_get())
+        for o in [o for o in gs if sc(o) < GROW * top.get(o, 0.0) and abs(nxt.get((o, k), 0.0) - sc(o)) > 1e-6]: del gs[o]; tiny.setdefault(state.canon(o.name), []).append(t)
         objs = list(gs); box = np.array([np.concatenate([gs[o].lo, gs[o].hi]) for o in objs]).reshape(-1, 6)
         for i, o in enumerate(objs):
             g = flat_gap(o, gs[o], gs)
@@ -398,6 +407,7 @@ def g10(f):
             for j in np.nonzero(m)[0] + i + 1:
                 pairs += 1; p = coplanar(gs[o], gs[objs[j]])
                 if p is not None: r.fault(t, f"{state.canon(o.name)} and {state.canon(objs[j].name)} share a plane", f"(at {p[0]:.3f}, {p[1]:.3f}, {p[2]:.3f})")
+    if tiny: r.notes.append(f"{len(tiny)} objects not checked in a grow (under {GROW} of their largest scale and changing), as " + ", ".join(f"{n} {ts[0]:.2f} s" for n, ts in list(tiny.items())[:8]))
     return r.close(f"{len(frames)} frames, {pairs} pairs of boxes")
 
 

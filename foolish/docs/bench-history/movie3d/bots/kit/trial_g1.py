@@ -470,7 +470,7 @@ class Phone(Actor):
         self.z = .55
         box("phone stand", .12, .12, .02, e, M["walnut"], (0, 0, .53), .004)
         for sx in (-1, 1):
-            for sy in (-1, 1): box("phone stand leg", .02, .02, .53, e, M["walnut"], (sx * .045, sy * .045, 0), .003)
+            for sy in (-1, 1): box("phone stand leg", .02, .02, .527, e, M["walnut"], (sx * .045, sy * .045, 0), .003)      # .003 under the stand: the two faces share no plane (G10)
         self.base = empty("phone head", e); self.base.location = (0, 0, .55 + GAP)
         b = self.base
         lathe("phone foot", [(1e-4, 0), (.05, 0), (.05, .014), (.02, .03), (1e-4, .03)], b, [M["black"]], (0, 0, 0), n=32)
