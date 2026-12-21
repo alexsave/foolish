@@ -738,7 +738,7 @@ def _warsaw(d):
     c = d.city; tz = d.tz
     # the flower wreath on the head, with ribbons down the back
     wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.02); d.hat = wr; d.part("wreath", wr)
-    torus(c + " wreath ring", radius(1.99) + .03, .025, wr, lac("#2E8B57", .7, .1), n=72)
+    torus(c + " wreath ring", radius(1.99) + .04, .035, wr, lac("#2E8B57", .7, .1), n=72, rz=.05)     # .10 high: G10 does not take it for a flat thing at a small scale
     cols = ["#D9292F", "#FFD23F", "#FFFDF8", "#7A3E9D"]
     for k in range(14):
         a = k / 14 * math.tau; ball(c + " flower", .07, wr, lac(cols[k % 4], .6, .3), pol(radius(2.02) + .045, a, .035))
