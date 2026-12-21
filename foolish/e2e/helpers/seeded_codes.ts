@@ -18,6 +18,12 @@
 // re-record the match history golden. When the replay format went to 11 (the
 // trump symbol's alphabet gained the Aces) they were transcoded instead, the
 // same games with their version and trump symbols re-radixed, so nothing built on them moved.
+// At 12 (a cover says whether it is the same move as the cover before) they were
+// transcoded again: each decoded by the version 11 kernel into encode input, which
+// re-encodes to the old code byte for byte, then encoded by the version 12 kernel.
+// A version 11 code never said which covers were one move, so every cover is coded
+// as its own move. That is what a version 11 code without send times replayed as,
+// so the step indices built on them did not move.
 
 import { readFileSync } from 'node:fs';
 import { replaySummary } from '../../sdk/ts/wasm/bots.ts';

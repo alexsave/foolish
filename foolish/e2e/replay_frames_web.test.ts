@@ -268,62 +268,69 @@ test('a replay\'s seats are named by its extras, and carry no invented player id
     }
 });
 
-test('a cover run is merged only when its pairs were one send', async () => {
+test('a cover is one step per move, and only the code says which covers were one move', async () => {
     // A run of consecutive covers by one seat is NOT always one move. A
-    // defender may cover, send, and cover again later - and the replay wire
-    // codes a cover one pair at a time, so both shapes arrive as the same
-    // consecutive steps. The clock is what separates them: the extras hold a
-    // gap per timed step, pairs committed together carry 0.000, and a second
-    // send carries however long the sender took.
+    // defender may cover two, send, and cover one more, and the replay wire
+    // codes a cover one pair at a time, so both shapes arrive as consecutive
+    // steps. Since replay version 12 a cover that follows a cover codes one
+    // more symbol, the same move or not (c/src/replay.c atom_cover), and the
+    // steps are joined from that alone (c/src/replay_steps.h
+    // ReplayPlayStep.joins). The extras' send times join nothing.
     //
-    // Merging on adjacency alone invented a triple cover out of three separate
-    // sends (gaps 8.434s and 3.662s) on a real 2p game, and the Oracle then
-    // reported a move nobody played.
-    const { code } = playSeeded(2, 500 + 2);
-    const frames = buildReplayFrames(code, 'g', null);
-    const runs: number[] = [];
-    for (let i = 1; i < frames.length; i++) {
-        if (frames[i].kind === REPLAY_ATOM_COVER && frames[i - 1].kind === REPLAY_ATOM_COVER
-            && frames[i].seat === frames[i - 1].seat) runs.push(i);
-    }
+    // Merging on adjacency once invented a triple cover out of three separate
+    // sends on a real 2p game, and the Oracle then reported a move nobody played.
+    //
+    // Bots never cover twice in a row as separate moves, so two humans play it
+    // on a seeded deal: the attacker leads three of a rank, the defender covers
+    // two of them in one move and then the third in a move of its own. Nothing
+    // happens between the two covers.
+    const { dealTable, tableMove } = await import('./helpers/kernel_board.ts');
+    const { residentBoard, legalMoves } = await import('./helpers/table_play.ts');
+    const { replayCodeOf } = await import('./helpers/bot_table.ts');
+    const { replaySummary } = await import('../sdk/ts/wasm/bots.ts');
 
-    // With NO gaps, nothing is merged: an unknown send boundary must not be
-    // guessed at, because inventing a move is worse than showing two real ones.
-    for (const f of frames) {
-        if (f.kind !== REPLAY_ATOM_COVER) continue;
-        assert.equal(f.pairs?.length ?? 0, 1,
-            'without the extras\' times, a cover step stays one pair');
-    }
+    const seed = seedBytes(2, 47);
+    let row = dealTable([{ id: 'a', name: 'A', brain: '' }, { id: 'b', name: 'B', brain: '' }], seed);
+    const move = (kind: string, n: number) => {
+        const m = legalMoves(residentBoard('g', row.state, row.roster)).find((x) => x.kind === kind && x.cards.length === n);
+        assert.ok(m, `seed 2:47 has a legal ${kind} of ${n} cards`);
+        const next = tableMove(row, m!.playerId, m!.wire);
+        assert.ok(typeof next !== 'number', `the ${kind} of ${n} applies`);
+        row = next as typeof row;
+        return m!;
+    };
+    move('attack', 3);
+    const two = move('cover', 2);
+    const one = move('cover', 1);
+    const code = replayCodeOf(row, seed);
 
-    // Same code, but every adjacent pair declared same-send: now they merge.
-    // `number[]`, not the literal union an inline array infers: the generated
-    // constants are literals, so [ATTACK, COVER, PASS, PICKUP] types as
-    // (2|3|4|5)[] and .includes refuses a plain `kind`. tsc catches it, the
-    // test runner does not, and `npm run typecheck` is a CI lane of its own.
-    const TIMED: number[] = [REPLAY_ATOM_ATTACK, REPLAY_ATOM_COVER, REPLAY_ATOM_PASS, REPLAY_ATOM_PICKUP];
-    const nTimed = frames.filter((f) => TIMED.includes(f.kind)).length;
-    const together = buildReplayFrames(code, 'g', null, { moveGaps: new Array(nTimed).fill(0) });
-    const merged = together.filter((f) => f.kind === REPLAY_ATOM_COVER && (f.pairs?.length ?? 0) > 1);
-    assert.ok(runs.length === 0 || merged.length > 0,
-        'with every gap at zero, an adjacent cover run is one move');
+    const coverSteps = (frames: ReturnType<typeof buildReplayFrames>) => frames
+        .filter((f) => f.kind === REPLAY_ATOM_COVER)
+        .map((f) => (f.pairs ?? []).map((p) => `${key(p.card)}>${key(p.target)}`));
+    const played = [two, one].map((m) => m.cards.map((c, i) => `${key(c)}>${key(m.attack_cards![i])}`));
 
-    // And declared far apart: never merged, however adjacent.
-    const apart = buildReplayFrames(code, 'g', null, { moveGaps: new Array(nTimed).fill(30) });
-    for (const f of apart) {
-        if (f.kind !== REPLAY_ATOM_COVER) continue;
-        assert.equal(f.pairs?.length ?? 0, 1, 'a 30s gap is two sends, never one move');
+    assert.deepEqual(coverSteps(buildReplayFrames(code, 'g', null)), played,
+        'two cards in one move are one step, and the one card after them stays a step of its own');
+
+    // The send times say nothing about it either way: every gap zero (one
+    // instant) or thirty seconds (far apart) gives the same steps.
+    const moves = replaySummary(code)!.moves;
+    for (const gap of [0, 30]) {
+        const timed = buildReplayFrames(code, 'g', null, { startTime: 1_700_000_000, moveGaps: new Array(moves).fill(gap) });
+        assert.ok(timed.every((f) => f.time !== null), `the ${gap}s gaps were read`);
+        assert.deepEqual(coverSteps(timed), played, `with every gap at ${gap}s, the covers are still the moves played`);
     }
 });
 
 test('one committed operation is one clock stamp, which is what the merge reads', async () => {
-    // THE INVARIANT THE COVER MERGE STANDS ON, pinned where it can be seen.
-    // The kernel joins a run of cover steps only when the gap between them is
-    // exactly zero (c/src/replay_steps.h ReplayPlayStep.joins), and that is only meaningful because table_commit_products
-    // stamps every record of ONE committed operation with the same now_ms
-    // (c/src/table.c) and table_replay_extras derives one gap per record from
-    // those stamps. Nothing in replay_steps.c can see that, and if table.c ever
-    // stamped per record instead of per commit the merge would quietly join
-    // every cover run again. So the rule is checked here, against a real table.
+    // THE INVARIANT THE EXTRAS' CLOCK STANDS ON, pinned where it can be seen.
+    // table_commit_products stamps every record of ONE committed operation with
+    // the same now_ms (c/src/table.c) and table_replay_extras derives one gap
+    // per record from those stamps, so a multi-pair cover's later pairs carry a
+    // zero gap and nothing else does. The cover merge used to read those zeros;
+    // since replay version 12 it reads the code (the test above), and this
+    // still pins what the times say. So the rule is checked here, against a
+    // real table.
     const { dealBotTable, botCycle, seedBytes } = await import('./helpers/bot_table.ts');
     const { fixtureTable } = await import('./helpers/table_fixture.ts');
     const { clientTable } = await import('../sdk/ts/table/client_table.ts');

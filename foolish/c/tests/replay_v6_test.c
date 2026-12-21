@@ -119,7 +119,10 @@ static int build_v6_input(const GameLog *logs, int num_logs, int np,
         }
         if (info) {
             out[q++] = (unsigned char)l->log_type;
-            out[q++] = (unsigned char)l->player_idx;
+            // A cover in the same move as the cover before it says so in its
+            // seat byte (replay.h ENCODE input).
+            const bool joins = l->log_type == LOG_COVER && l->defender_index == COVER_JOINS_MARK;
+            out[q++] = (unsigned char)(l->player_idx | (joins ? REPLAY_ATOM_JOINS : 0));
             out[q++] = (unsigned char)l->num_pairs;
             for (int j = 0; j < l->num_pairs; j++) {
                 out[q++] = wire_of(l->pairs[j].primary);
@@ -287,8 +290,9 @@ static void run_one(int np, int strat, uint32_t seed) {
             bool info = cur.type == LOG_ATTACK || cur.type == LOG_COVER
                      || cur.type == LOG_PASS || cur.type == LOG_PICKUP;
             if (info) {
+                const bool joins = cur.type == LOG_COVER && cur.def_idx == COVER_JOINS_MARK;
                 g_in2[q++] = (unsigned char)cur.type;
-                g_in2[q++] = (unsigned char)cur.seat;
+                g_in2[q++] = (unsigned char)(cur.seat | (joins ? REPLAY_ATOM_JOINS : 0));
                 g_in2[q++] = (unsigned char)cur.n_pairs;
                 memcpy(g_in2 + q, cur.pairs, (size_t)(2 * cur.n_pairs));
                 q += 2 * cur.n_pairs;
