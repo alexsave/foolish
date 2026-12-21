@@ -1635,12 +1635,12 @@ The three score flags are example values (BF213e, status D).
 ### B14e The console bot (7:04, 10 s) - Sonnet, BP-G1
 
 **Strategy in one sentence:** it had no strategy: it printed the hand and the legal moves on a terminal, and a person typed the choice (BF214).
-**Stage:** trial table with 3 seats; the toy is a speaking tube with a small terminal (M20e): a brass tube from the trial doll's mouth height to a desk at (2.30, -0.60), where a human chair stands with a painted wooden hand on a keyboard; mark on the doll: a painted round hole at the mouth.
+**Stage:** trial table with 3 seats; the toy is a speaking tube with a small terminal (M20e): a brass tube from the trial doll's mouth height to a desk at (2.30, -0.60), where a human chair stands with a human hand on a keyboard; mark on the doll: a painted round hole at the mouth.
 
 | t | motion | camera | text | sound |
 |---|---|---|---|---|
 | 0.0 to 3.5 | It is the doll's turn. The doll opens at the waist (`open`, 0.5 s): it is empty inside. Its rack shows 5 cards. The same 5 cards appear as text lines on the terminal, one each 0.15 s, with numbers 1 to 5 in the order "best first". | KW, to (12, 24, 5.2, (1.2, -0.5, 0.8), 36) by 1.0 | TITLE: "The console bot"; board: "console", "5 January 2026"; CAP 0.4: "This bot was empty. It showed its cards on a terminal." | a hollow wooden knock; terminal ticks |
-| 3.5 to 7.5 | The wooden hand presses the key "2" (0.3 s). A brass ball rolls through the tube from the desk to the doll (0.8 s). The doll closes; card 2 of its rack rises and flies to the table. The grey dolls at the table turn toward the desk. | hold; push 6% to the tube by 6.0 | CAP 3.7: "A person typed a number. The doll played that card."; terminal plate: "your turn: 1 to 5"; tube plate: "a person" | a key; a rolling ball; a card |
+| 3.5 to 7.5 | The human hand presses the key "2" (0.3 s). A brass ball rolls through the tube from the desk to the doll (0.8 s). The doll closes; card 2 of its rack rises and flies to the table. The grey dolls at the table turn toward the desk. | hold; push 6% to the tube by 6.0 | CAP 3.7: "A person typed a number. The doll played that card."; terminal plate: "your turn: 1 to 5"; tube plate: "a person" | a key; a rolling ball; a card |
 | 7.5 to 10.0 | The chair turns away. The doll and the tube hop into the crate. | to KV by 8.0 | plate: "a test tool for the developer. Dropped 16 July 2026." | a lid claps |
 
 **Stills:** 2.5 (the open empty doll and the terminal lines), 5.5 (the ball in the tube). **Sources:** BF214.
