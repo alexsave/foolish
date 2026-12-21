@@ -31,6 +31,8 @@ PER_PLACE = 3.00                        # metres on the strip for 1 place
 R = fusion.RAIL17                       # y -1.30, z .20 (the top of the rail), x -3.00 to 3.00
 S = fusion.STRIP17                      # y -1.85, z .12 (the top of the strip), zero at x -1.50, 4.00 long
 SLOTS = fusion.WORLDS
+RING_SY = .85                           # the pin ring is an ellipse: its inner wall (.13 * RING_SY) clears the stand block (.10 deep)
+GLYPH_D = .002                          # the half depth of a "+" or "-" glyph (_text_data extrudes both ways)
 TILE, TILE_H = .26, .09                 # a tile is 0.26 x 0.26, 0.09 high for each place of difference (sheet: 0.12; too small in FW and FF)
 RAIL_D, STRIP_D = .34, .40
 SLEN = 2.40                             # the strip: 0.8 places (STRIP17 says 4.00; the longest bar is 0.67 places, and FF sees x -2.6 to 2.6)              # the depth of the difference rail and of the scale strip
@@ -38,6 +40,7 @@ ROW_DY, ROW_DZ = .14, .02               # B11: row k of tiles sits 0.14 behind a
 ROWS = 6                                # B11 shows six rows of 12 worlds; the sign gives the real count
 BAR_Y, STICK_Y = S["y"] + .09, S["y"] - .09
 BAR_W, BAR_H, STICK_W, STICK_H = .12, .06, .12, .035
+ON_STRIP = FLAT + .002 + FLAT           # the foot of the bar and the stick: FLAT over the top of the strip ticks (.002 high, their foot FLAT over the strip)
 CUSHION_LEN = .50                       # the stick on the cushion is this long
 CUSHION_R, CUSHION_ANG = 1.12, -68.0    # on Moscow's plinth (citydolls: radius 1.25 at scale 1), left of the card rack (which ends at 50 degrees)
 
@@ -89,8 +92,8 @@ class Pin:
     def base(self, foot, u):
         """The gold ring round the foot of the stand, FLAT over the step."""
         if u <= 0: return
-        self.ring.location = Vector(foot) + Vector((0, 0, FLAT)); self.ring.scale = (1, .72, 1); state.grow(self.ring, outb(u))
-        self.ring.scale = (outb(u), .72 * outb(u), 1)
+        self.ring.location = Vector(foot) + Vector((0, 0, FLAT)); self.ring.scale = (1, RING_SY, 1); state.grow(self.ring, outb(u))
+        self.ring.scale = (outb(u), RING_SY * outb(u), 1)
 
     def lift(self, at, u, depth=.02):
         """It comes out and goes up 0.6 (u 0 to 1 over 0.3 s), then hides."""
@@ -103,9 +106,8 @@ class Tile:
     def __init__(self, key, parts):
         self.e = state.hidden(empty(key, RIG)); gm, bm, dm, plus, minus = parts
         self.gold = obj(key + " g", gm, self.e); self.black = obj(key + " b", bm, self.e); self.disc = obj(key + " d", dm, self.e)
-        self.plus = link(D.objects.new(key + " +", plus), self.gold); self.minus = link(D.objects.new(key + " -", minus), self.black)
-        for o in (self.plus, self.minus): o.location = (0, 0, TILE_H + FLAT)
-        for o in (self.gold, self.black, self.disc): state.hidden(o)
+        self.plus = link(D.objects.new(key + " +", plus), self.e); self.minus = link(D.objects.new(key + " -", minus), self.e)
+        for o in (self.gold, self.black, self.disc, self.plus, self.minus): state.hidden(o)
 
     def set(self, d, loc, s=1.0, fade=1.0):
         """Shows the tile of difference d at loc. d > 0: gold, d places high; d < 0: black; 0: the cream disc."""
@@ -114,6 +116,8 @@ class Tile:
         elif d < 0: o = self.black
         else: o = self.disc
         o.scale = (1, 1, abs(d) if d else 1); state.vis(o, True)
+        g = self.plus if d > 0 else self.minus if d < 0 else None
+        if g is not None: g.location = (0, 0, TILE_H * abs(d) + FLAT + GLYPH_D); state.vis(g, True)      # the glyph foot is FLAT over the box top
         self.e.scale = (k, k, k); state.vis(self.e, fade > 1e-3)
 
 
@@ -147,7 +151,7 @@ class M17:
         self.legend_text = {}
         for j, (m, key) in enumerate(((gm, "better"), (cm, "same"), (bm, "worse"))):
             box(f"legend chip {key}", .09, .09, .03, self.legend, m, (-LEG / 2 + .1, -.13 * (j - 1), S["z"] + FLAT), .006)
-            self.legend_text[key] = text(w[key], .075, self.legend, LABEL, (-LEG / 2 + .18, -.13 * (j - 1), S["z"] + FLAT), rot=(0, 0, 0), depth=.003, align="LEFT")
+            self.legend_text[key] = text(w[key], .075, self.legend, LABEL, (-LEG / 2 + .18, -.13 * (j - 1), S["z"] + FLAT + .005), rot=(0, 0, 0), depth=.003, align="LEFT")
         # The sign "an example with 12 worlds": upright, at the left end of the rail, inside the frame of FF.
         self.sign = state.hidden(empty("diff sign", RIG)); self.sign.location = (fusion.RAIL_X0 - .02, R["y"] - RAIL_D / 2 - .05, 0)
         rod("diff sign post", .015, z + .12, self.sign, BRASS, (0, .03, 0))
@@ -218,7 +222,7 @@ class M17:
 
     def at_rest(self):
         """The stick on its cushion: CUSHION_LEN long, centred on the cushion top."""
-        p, rz = self.rest_start(); self.lay_stick(CUSHION_LEN, p); self.stick.rotation_euler = (0, 0, rz)
+        p, rz = self.rest_start(); self.lay_stick(CUSHION_LEN, p, top=True); self.stick.rotation_euler = (0, 0, rz)
 
     def rise(self, u):
         """The rail, the strip and the signs come up out of the floor (0.5 s, outb)."""
@@ -233,19 +237,21 @@ class M17:
         if x <= 0: return False
         self.tiles[j].set(d, self.slot(i, row) + Vector((0, 0, .30 * (1 - outb(x)))), s=min(1.0, 4 * x)); return True
 
-    def lay_stick(self, length, at, u=1.0, glow=0.0):
-        """The stick from `at` along +x, `length` long. glow lights the notch cream (0 to 1)."""
+    def lay_stick(self, length, at, u=1.0, glow=0.0, top=False):
+        """The stick from `at` along +x, `length` long. glow lights the notch cream (0 to 1). top: the words lie on the stick even when it is short
+        (on the cushion, where the strip after the cap is Moscow's body)."""
         L = max(1e-3, length); self.stick.location = at
         self.stick_body.scale = (L, 1, 1); self.stick_body.location.x = L / 2; self.cap.location = (L, 0, 0)      # box() is centred on its origin
         # The words lie on the stick when they fit; on a short stick they lie on the strip after the cap.
-        if L >= .8: self.stick_words.location = (L / 2, 0, STICK_H + FLAT); self.stick_words.data.align_x = "CENTER"
-        else: self.stick_words.location = (L + .06, 0, FLAT); self.stick_words.data.align_x = "LEFT"
+        k = .8 if L < .8 else 1.0; self.stick_words.scale = (k, k, k)          # on the short stick of the cushion the words stay inside its ends
+        if L >= .8 or top: self.stick_words.location = (L / 2, 0, STICK_H + FLAT + .003); self.stick_words.data.align_x = "CENTER"
+        else: self.stick_words.location = (L + .06, 0, FLAT + .003); self.stick_words.data.align_x = "LEFT"
         self.notch_glow.default_value = 3.0 * glow
         state.vis(self.stick, True)
 
     def stick_on_strip(self, length, u=1.0, frm=None, glow=0.0):
         """The stick flies from `frm` (or 0.6 over its place) and lies on the strip from zero (outb). frm is the start of its left end."""
-        dst = Vector((S["zero"], STICK_Y, S["z"] + FLAT)); turn = frm is not None
+        dst = Vector((S["zero"], STICK_Y, S["z"] + ON_STRIP)); turn = frm is not None
         if frm is None: frm = dst + Vector((0, 0, .6))
         frm = Vector(frm); x = cl(u)
         p = frm.lerp(dst, sm(x)) + Vector((0, 0, .45 * math.sin(math.pi * x) * (frm - dst).length / 6))
@@ -257,8 +263,8 @@ class M17:
     def show_bar(self, length, glow=0.0, u=1.0):
         """The gold bar from zero, `length` places long (length * 3.00 m); glow lights its tip red. u grows it from zero."""
         L = max(1e-3, PER_PLACE * length * u)
-        self.bar.location = (S["zero"], BAR_Y, S["z"] + FLAT); self.bar_body.scale = (L, 1, 1); self.bar_body.location.x = L / 2
-        self.tip.location = (L - .015, 0, .0015); self.arrow.location = (L, 0, 0); self.tip_glow.default_value = 4.0 * glow
+        self.bar.location = (S["zero"], BAR_Y, S["z"] + ON_STRIP); self.bar_body.scale = (L, 1, 1); self.bar_body.location.x = L / 2
+        self.tip.location = (L - .013, 0, .0015); self.arrow.location = (L, 0, 0); self.tip_glow.default_value = 4.0 * glow
         state.vis(self.bar, L > 2e-3)
 
 

@@ -22,6 +22,7 @@ LANES = 3                       # candidates 0 to 2 of game_b11.CANDIDATES race;
 PLATE_W, PLATE_H, PITCH = .22, .008, .011     # one world's plate in a stack; PITCH - PLATE_H is the gap between two plates
 TABLE_R = .70
 T_B10 = 4.5                     # until here the stage keeps B10's last state
+T_SWAP = 1.0                    # B10's small board and card go in the 0.3 s before this; the real table (story: "game_table", "hand" at 3.0) is there from it
 
 
 class Stage:
@@ -80,6 +81,8 @@ def build(k):
     # The game table of the real position, at the stage's board place (the small board of fusion.py hides in this scene).
     S.table = gametable.Table("b11 game table", fusion.BOARD_AT, r=TABLE_R, seats=4)
     state.name("game_table", S.table.a.e)
+    # kit.obj() reads state.ACTORS first, where B10's small board (gone at T_SWAP) has the key "game_table": from here on it is the real table.
+    state.ACTORS["game_table"] = S.table.a; kit.own_plates("game_table")
     T = S.table; e = T.a.e
     S.hand = []                                     # Moscow's hand, face up in a fan at seat 0 (toward the camera)
     hand = [_card(c) for c in S.tb["hand"]]
@@ -171,8 +174,13 @@ def pose(t):
         m.rise(1.0)
         m.stick_on_strip(1e-3, 1.0, None)
     _real(t, st, m, F, mk, g)
-    kit.vis(st.board.e if hasattr(st.board, "e") else st.board, False)
-    S.table.put()
+    # The small game board of B10 and B10's card on it go in 0.3 s; the real table grows in its place.
+    gone = kit.sm(kit.seg(t, T_SWAP - .3, T_SWAP)); bd = st.board.e if hasattr(st.board, "e") else st.board
+    if gone < 1:
+        for o in (bd, S.b10.S.card.e):
+            if kit.rest.wanted(o): o.scale = tuple(max(1e-3, x * (1 - gone)) for x in o.scale)
+    else: kit.vis(bd, False); kit.vis(S.b10.S.card.e, False)
+    S.table.put(show=t >= T_SWAP)          # whole at once: its rim is not under its root, so a growing table would cut its cards
     S.signs.show(t)
 
 
@@ -200,7 +208,7 @@ def _real(t, st, m, F, mk, g):
     for j, tr in enumerate((q, n)):
         if t < T_LIFT: m.pins[j].drive(_pin_at(tr, S.pinned), kit.seg(t, T_PIN + .2 * j, T_PIN + .2 * j + .25)); ring = kit.seg(t, T_PIN + .2 * j + .2, T_PIN + .2 * j + .5)
         else: m.pins[j].lift(_pin_at(tr, S.pinned), kit.seg(t, T_LIFT, T_LIFT + .3)); ring = 1 - kit.seg(t, T_LIFT, T_LIFT + .3)
-        m.pins[j].base(tr.gate(S.pinned) - Vector((0, 0, .003)), ring)
+        m.pins[j].base(tr.gate(S.pinned), ring)          # the ring lies FLAT over the stand top
     # Both picks stand at the front.
     f = .15 * kit.sm(kit.seg(t, T_N + 12 * DT + .5, T_N + 12 * DT + .9))
     if f > 0:
@@ -213,9 +221,12 @@ def _real(t, st, m, F, mk, g):
         for w, o in enumerate(S.plates):
             x = kit.seg(t, T_T + gap * w, T_T + gap * w + .15)
             if x <= 0: break
-            o.location = _stack_place(w) + Vector((0, 0, .30 * (1 - kit.outb(x))))
-            o.scale = (1, 1, max(1e-3, 1 - sink)); o.location.z = S.m.slot(w % 12).z + (o.location.z - S.m.slot(w % 12).z) * (1 - sink)
-            kit.vis(o, True)
+            # outc, not outb: an ease that overshoots would put the plate into the plate under it.
+            o.location = _stack_place(w) + Vector((0, 0, .30 * (1 - kit.outc(x))))
+            # The stacks drain into the rail: each stack goes down by its own height, and a plate goes out of sight when its foot
+            # reaches the slot plate. The plates keep their PITCH, so no two plates touch.
+            o.location.z -= sink * PITCH * (len(S.plates) // 12 + 1)
+            kit.vis(o, o.location.z >= S.m.slot(w % 12).z - 1e-6)
     # The bar: the real mean difference; the stick: two standard errors. The tip passes the notch and glows red.
     if t >= T_BAR: m.show_bar(diff * kit.sm(kit.seg(t, T_BAR, T_BAR + .8)), glow=kit.seg(t, T_BAR + 1.2, T_BAR + 1.4))
     if t >= T_BAR + .8: m.stick_on_strip(max(1e-3, PER * bar2 * kit.outb(kit.seg(t, T_BAR + .8, T_BAR + 1.2))), 1.0, None)

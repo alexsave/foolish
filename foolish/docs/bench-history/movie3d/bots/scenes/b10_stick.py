@@ -139,7 +139,7 @@ def pose(t):
         else:
             t1 = t0 if t < T_C else T_C + .1 + .3 * j
             pin.drive(_pin_at(tr), kit.seg(t, t1, t1 + .25)); ring = kit.seg(t, t1 + .2, t1 + .5)
-        pin.base(tr.gate(0) - Vector((0, 0, .003)), ring)
+        pin.base(tr.gate(0), ring)          # the ring lies FLAT over the stand top
     # Step 3: the noisy race on the same worlds; the tops spin at the world that plays; lane 3 is dropped after world 4.
     T_N, DT_N = mk["noisy_race"], mk["noisy_dt"]
     if t >= T_N - .2:
