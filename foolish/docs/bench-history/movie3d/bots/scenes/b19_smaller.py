@@ -402,7 +402,7 @@ def pose(t):
     St.track.run(gain, t, moving=(0, 1, 2) if S[2] + .7 < t < tw[2] + .5 else ())
     fall = kit.outb(kit.seg(t, tw[2] + .6, tw[2] + 1.0))
     kit.vis(St.flag.e, sh2 > 1e-3); St.flag.e.scale = (1.8 * max(1e-3, kit.outb(sh2)),) * 3
-    St.flag_h.rotation_euler = (0, math.radians(-100) * fall, 0)
+    St.flag_h.rotation_euler = (0, math.radians(90) * fall, 0)      # the cloth drops to hang down the pole, over the track and clear of the clock
     St.clk2.pose(t, SIGN_T["clock2"], show=sh2, sign=_su("clock2"), dim=_dim(2))
 
     # stop 3
