@@ -15,12 +15,16 @@ Changes against the storyboard table, for gate safety:
   - the hops have a top height of 1.6, not 1.2: at 1.2 the flight to Moscow passes through the St. Petersburg doll;
   - the dolls start at 0.45 of their size inside the large doll and grow in the air, so they never cross its shell;
   - the ride starts at 7.2 s (6.6 in the table): 0.6 s from the wide shot to the first doll was a whip;
-  - two hard cuts (16.0 and 26.0 s): the camera moved 10 m in 1 s at both places in the table."""
+  - two hard cuts (16.0 and 26.0 s): the camera moved 10 m in 1 s at both places in the table;
+  - the dolls leave 0.45 s apart from 1.9 s, and the large doll closes 5.4 to 5.9 and sinks by 6.4: at 0.40 s two dolls in the air
+    touched on screen, and Moscow left while the top half came down;
+  - the top half of the large doll goes 2.4 up and 1.4 back, so the hops pass under it.
+With BP-A's dolls the plinth (with the landmark and the prop) stays in its place and rises; only the doll flies (_road_doll)."""
 import importlib
 import math
 from types import SimpleNamespace as NS
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ID = "B01"
 LEN = 34.0
@@ -40,12 +44,13 @@ STRENGTH = Vector((-4.50, -1.30, 0)); RULER = Vector((-3.55, -1.30, 0)); RULER_S
 PAIR = Vector((4.40, -1.30, 0)); RAIL = Vector((5.00, -2.30, 0)); RAIL_L = 2.40
 WS = 3.0                                    # the toy world tables of this scene, against sheet M12
 SEAT_R = .66                                # small dolls stand on the floor around a toy table
-POST_AT = (.80, -.70)                       # the km post on the plinth, at sheet size 2.20
+POST_AT = (.95, -1.10)                      # the km post on the floor beside the plinth (radius 0.80), at sheet size 2.20
 PATTERN = "G.GB.GG.BG.B"                    # the 12 pairs of the rail: G Moscow better, B worse, . the same (5, 3, 4)
 def SEAT0(c): return Vector((c.x, c.y - SEAT_R, 0))
 
-T_FAN = (0.0, 0.6); T_OPEN = (1.5, 2.2); T_CLOSE = (5.1, 5.5); T_SINK = (5.5, 6.0)
-LAUNCH = [2.0 + .40 * i for i in range(8)]; FLY = .9; HOP_H = 1.6
+MOTHER_UP, MOTHER_BACK = 2.4, 1.4           # the top half of the large doll goes high and far back: the hops pass under it
+T_FAN = (0.0, 0.6); T_OPEN = (1.5, 2.2); T_CLOSE = (5.4, 5.9); T_SINK = (5.9, 6.4)
+LAUNCH = [1.9 + .45 * i for i in range(8)]; FLY = .9; HOP_H = 1.6
 PASS = [7.2 + 1.2 * i for i in range(8)]   # the camera is at doll i
 NAMES = ["miami", "new york", "seoul", "madrid", "vienna", "warsaw", "st petersburg", "moscow"]
 SWAP = [(18.0, 2, "Seoul", "BF07"), (20.2, 4, "Vienna", "BF08"), (22.4, 5, "Warsaw", "BF09")]
@@ -107,7 +112,8 @@ def own_keys():
     for i in range(8):
         x, y = XY[i]; ride.append(_key(PASS[i], kit.lerp(-28, 24, i / 7), 18, 6.0, (x, y, .75), 34))
     ride.append(_key(16.0, 24, 18, 6.0, (XY[7][0], XY[7][1], .75), 34))
-    strength = [_key(0, -22, 26, 5.2, (-4.2, -1.3, .5), 36), _key(16.0, -22, 26, 5.2, (-4.2, -1.3, .5), 36), _key(26.0, -20, 26, 5.0, (-4.2, -1.3, .5), 36)]
+    SK = (-4.15, -1.40, .35)
+    strength = [_key(0, -22, 34, 4.4, SK, 36), _key(16.0, -22, 34, 4.4, SK, 36), _key(26.0, -18, 34, 4.2, SK, 36)]
     pair = [_key(0, 20, 24, 5.0, (4.7, -1.4, .4), 36), _key(26.0, 20, 24, 5.0, (4.7, -1.4, .4), 36), _key(LEN, 18, 25, 4.8, (4.7, -1.4, .4), 36)]
     return ride, strength, pair
 
@@ -135,11 +141,32 @@ class _Stand:
         self.e.scale = (s / math.sqrt(sq), s / math.sqrt(sq), s * sq); kit.vis(self.e, show and s > 1e-3)
 
 
-def _city(i, key, h):
-    """Doll i of BP-A at height h, or a STAND-IN."""
+def _city(i, key, h, plinth=True):
+    """Doll i of BP-A at height h, or a STAND-IN. A small copy (plinth False) shows no plinth, landmark, prop or rack."""
     if CD is not None:
-        d = CD.make(i); d.h = h; kit.name(key, d.e); return d
+        d = CD.make(i, plinth=plinth); d.h = h; kit.name(key, d.e)
+        if not plinth: kit.hidden(d.base)
+        return d
     return _Stand(i, key, h)
+
+
+def _road_doll(d, i, land, p, yaw, grow, sq, rise):
+    """Doll i of the road: its plinth stands at land and rises by rise (0 to 1); the doll is at the world point p (its foot), at grow
+    of its size. With BP-A's dolls the unit stays on the plinth and the doll moves inside it, so the plinth does not fly with the doll."""
+    if isinstance(d, _Stand):
+        d.set(p, yaw, grow, sq); return
+    g = d.scale * d.h / 2.20
+    d.set(land, yaw, d.h / 2.20, 1.0, True)
+    off = Matrix.Rotation(-yaw, 3, "Z") @ (Vector(p) - Vector(land)) / g
+    d.add(off.x, off.y, off.z - CD.PH, sq=sq)
+    d.e.scale = d.e.scale * grow
+    d.base.scale = (1, 1, max(rise, 2e-3)); kit.vis(d.base, rise > 1e-3)
+
+
+def land_top(i):
+    """The foot of road doll i on its plinth top."""
+    x, y = XY[i]; z = PLAZA_H if i == 7 else 0
+    return Vector((x, y, z + (CD.PH * S_ROAD if CD is not None else .08)))
 
 
 def _set(d, loc, yaw, s=1.0, sq=1.0, show=True):
@@ -165,7 +192,7 @@ def _post(i):
     """STAND-IN for road.post(i): a white post with a red top band and a cream board with the km to Moscow. Under the board, when the
     rung has a number, a dark sign with the rough strength against the doll before (facts.LADDER, BF13); the text names its kind."""
     m = kit.mats; key = "post " + NAMES[i]; px, py = POST_AT
-    a = kit.actor(key, (XY[i][0] + px * S_ROAD, XY[i][1] + py * S_ROAD, (PLAZA_H if i == 7 else 0) + .08))
+    a = kit.actor(key, (XY[i][0] + px * S_ROAD, XY[i][1] + py * S_ROAD, PLAZA_H if i == 7 else 0))
     white = m.mat(key + " white", m.hexc("#FFF7EC"), 0, .45, .3)
     kit.box(key + " pole", .035, .035, .70, a.e, white, (0, 0, 0), .004)
     kit.box(key + " band", .039, .039, .08, a.e, m.RED, (0, 0, .62), .004)
@@ -185,7 +212,7 @@ def _post(i):
 def _road():
     """STAND-IN for road.make(points): cream tiles 0.50 x 0.30 x 0.02 with gaps of 0.04 through the plinth fronts, the brick plaza at Moscow."""
     m = kit.mats; a = kit.actor("road"); cream = m.mat("road tile", m.hexc("#F3E2BD"), 0, .5, .2)
-    pts = [Vector((x, y - .90, 0)) for x, y in XY[:7]] + [Vector((XY[7][0] - PLAZA_R + .05, XY[7][1] - .10, 0))]
+    pts = [Vector((x, y - 1.02, 0)) for x, y in XY[:7]] + [Vector((XY[7][0] - PLAZA_R + .05, XY[7][1] - .10, 0))]
     L = [0.0]
     for p, q in zip(pts, pts[1:]): L.append(L[-1] + (q - p).length)
     s = .27
@@ -198,21 +225,36 @@ def _road():
 
 
 # ------------------------------------------------------------------ build
+def card_table(e):
+    """The card table under e: a turned leg, a wooden top, green felt and a brass rim. The felt starts 0.002 inside the wood, so no two faces share a plane."""
+    m = kit.mats
+    kit.lathe("ct leg", [(.18, 0), (.20, .03), (.08, .08), (.05, .30), (.09, .45), (.10, TABLE_Z - .04), (1e-4, TABLE_Z - .04)], e, [m.WOOD], n=32)
+    kit.lathe("ct top", [(1e-4, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z), (1e-4, TABLE_Z)], e, [m.WOOD], n=64)
+    kit.lathe("ct felt", [(1e-4, TABLE_Z - .002), (TABLE_R, TABLE_Z - .002), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], e, [m.FELT], n=64)
+    kit.ring("ct rim", TABLE_R + .02, .012, e, m.BRASS, (0, 0, TABLE_Z + .002))
+
+
 class Stage:
     """All objects of B01. Made once in build()."""
 
 
-def build(k):
-    global kit, S, CD, RD, WD, FACTS, KEYS
-    kit = k; S = Stage(); m = kit.mats
+def road_stage(k):
+    """The road, the eight dolls, their plinths and km posts: the stage that B01 and B20 share. B20 calls it on its own copy of this module."""
+    global kit, S, CD, RD, WD, FACTS
+    kit = k; S = Stage()
     CD, RD, WD = _kit_module("citydolls"), _kit_module("road"), _kit_module("worlds")
     import facts as FACTS
-    KEYS = own_keys()
-
     S.road = RD.make([(x, y) for x, y in XY]) if RD is not None else _road()
     S.dolls = [_city(i, "doll " + NAMES[i], 1.40) for i in range(8)]
     S.plinths = [_plinth(i) for i in range(8)] if CD is None else [None] * 8
     S.posts = [RD.post(i) if RD is not None else _post(i) for i in range(8)]
+    return S
+
+
+def build(k):
+    global KEYS
+    road_stage(k); m = kit.mats
+    KEYS = own_keys()
     S.songs = [kit.actor("song " + NAMES[i], (XY[i][0], XY[i][1], 1.80), plate_at=(0, 0, 0), lsize=.075) for i in range(8)]
 
     # The large doll: the two halves of the long cut at 2.40, painted as Moscow without the hat (STAND-IN until BP-A paints it).
@@ -226,23 +268,20 @@ def build(k):
 
     # The card table: a turned leg, green felt, a fan of six cards that opens. Each card is 0.003 above the one under it.
     g = S.table = kit.actor("card table", (TABLE[0], TABLE[1], 0), port=(0, 0, TABLE_Z + .02))
-    kit.lathe("ct leg", [(.18, 0), (.20, .03), (.08, .08), (.05, .30), (.09, .45), (.10, TABLE_Z - .04), (1e-4, TABLE_Z - .04)], g.e, [m.WOOD], n=32)
-    kit.lathe("ct top", [(1e-4, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z - .04), (TABLE_R + .03, TABLE_Z), (1e-4, TABLE_Z)], g.e, [m.WOOD], n=64)
-    kit.lathe("ct felt", [(1e-4, TABLE_Z), (TABLE_R, TABLE_Z), (TABLE_R, TABLE_Z + .006), (1e-4, TABLE_Z + .006)], g.e, [m.FELT], n=64)
-    kit.ring("ct rim", TABLE_R + .02, .012, g.e, m.BRASS, (0, 0, TABLE_Z + .002))
+    card_table(g.e)
     S.fan = [kit.mesh.obj(f"ct card {j}", kit.cards.small(c), g.e, loc=(0, -.05, TABLE_Z + .009 + .003 * j)) for j, c in enumerate(["6H", "9S", "JD", "QC", "KH", "AS"])]
 
     # The strength table: a toy world of 4 seats at 3 times its size, three small New York dolls, the candidates, the ruler.
     S.world = WD.World(4, "strength table"); kit.name("strength table", S.world.e)
     S.marble = kit.hidden(kit.ball("strength marble", .012, S.world.e, m.BRASS))
-    S.ny = [_city(1, f"small new york {j}", .35) for j in range(3)]
-    S.cand = {i: _city(i, f"small {NAMES[i]}", .35) for _, i, _, _ in SWAP}
+    S.ny = [_city(1, f"small new york {j}", .35, False) for j in range(3)]
+    S.cand = {i: _city(i, f"small {NAMES[i]}", .35, False) for _, i, _, _ in SWAP}
     S.ruler = WD.Ruler(4, "ruler", "equal play"); kit.name("ruler", S.ruler.e)
 
     # The pair table: St. Petersburg and Moscow at one toy world, and the rail of 12 tiles.
     S.pworld = WD.World(4, "pair table"); kit.name("pair table", S.pworld.e)
     S.pmarble = kit.hidden(kit.ball("pair marble", .012, S.pworld.e, m.BRASS))
-    S.sp, S.mo = _city(6, "small st petersburg", .35), _city(7, "small moscow", .35)
+    S.sp, S.mo = _city(6, "small st petersburg", .35, False), _city(7, "small moscow", .35, False)
     _rail()
 
 
@@ -304,15 +343,16 @@ def pose(t):
 
     from kit import dolls
     op = sm(seg(t, *T_OPEN)) * (1 - sm(seg(t, *T_CLOSE)))
-    tp, tr = dolls.opened(op, t); S.mother_top.location = tp; S.mother_top.rotation_euler = tr
+    tp, tr = dolls.opened(op, t, MOTHER_UP, MOTHER_BACK); S.mother_top.location = tp; S.mother_top.rotation_euler = tr
     s = 1 - kit.smer(seg(t, *T_SINK))
     S.mother.put(s=s, show=s > 1e-3)
 
     for i, d in enumerate(S.dolls):
-        x, y = XY[i]; land = Vector((x, y, (PLAZA_H if i == 7 else 0) + .08))
-        if t < LAUNCH[i]: _set(d, land, YAW[i], show=False); continue
-        p, sq, g = hop(t, LAUNCH[i], MOTHER_OUT, land, HOP_H, grow=(.45, 1.0))
-        _set(d, p, YAW[i] + gesture(i, t), g, sq * (1 + .006 * math.sin(t * (1.6 + .13 * i) + i)))
+        x, y = XY[i]; land = Vector((x, y, PLAZA_H if i == 7 else 0)); top = land_top(i)
+        rise = outb(seg(t, LAUNCH[i] + FLY - .3, LAUNCH[i] + FLY))
+        if t < LAUNCH[i]: _set(d, top, YAW[i], show=False); continue
+        p, sq, g = hop(t, LAUNCH[i], MOTHER_OUT, top, HOP_H, grow=(.45, 1.0))
+        _road_doll(d, i, land, p, YAW[i] + gesture(i, t), g, sq * (1 + .006 * math.sin(t * (1.6 + .13 * i) + i)), rise)
     for i in range(8):
         rise = outb(seg(t, LAUNCH[i] + FLY - .3, LAUNCH[i] + FLY))
         if S.plinths[i] is not None: S.plinths[i].put(s=(1, 1, max(rise, 2e-3)), show=rise > 1e-3)
