@@ -3,7 +3,7 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 from . import mats, state
 from .ease import lerp
@@ -79,6 +79,46 @@ def small(c, w=.17, h=.232, d=.006, cache={}):
         for m in (mats.ATLAS if c else mats.BACK, mats.EDGE, mats.BACK): me.materials.append(m)
         cache[c, w] = me
     return cache[c, w]
+
+
+# ---------------------------------------------------------------- flat things on a surface (RULES_FOR_BUILDERS: no z-fighting, gate G10)
+GAP = .003          # a flat object sits this far over the surface under it, and each layer of a stack adds this again
+FAR_GAP = .006      # the same for an object that the camera sees from far away (depth precision falls with distance)
+FAN_STEP = .002     # between two cards of one fan mesh (the cards of one object do not fight in G10, but they do on screen)
+
+
+def world_of(o):
+    """The world matrix of o from its own values, so that it is correct in build() before Blender updates matrix_world."""
+    m = Matrix.Identity(4) if o.parent is None else world_of(o.parent) @ o.matrix_parent_inverse
+    return m @ o.matrix_basis
+
+
+def _corners(o):
+    """Points of o in its own frame: the vertices of a mesh, else the corners of its box."""
+    if o.type == "MESH" and len(o.data.vertices):
+        a = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", a); return a.reshape(-1, 3)
+    return np.array(o.bound_box, np.float32)
+
+
+def top(surface, frame=None):
+    """The highest z of surface (with the meshes under it) in the frame `frame`, a world matrix (None: the world). A flat top is assumed."""
+    inv = np.array(frame.inverted()) if frame is not None else np.eye(4)
+    best = -math.inf
+    for x in [surface] + list(surface.children_recursive):
+        if x.type not in ("MESH", "FONT", "CURVE"): continue
+        m = inv @ np.array(world_of(x)); p = _corners(x) @ m[:3, :3].T + m[:3, 3]; best = max(best, float(p[:, 2].max()))
+    if best == -math.inf: raise ValueError(f"lay: {surface.name} has no mesh")
+    return best
+
+
+def lay(o, surface, layer=0, gap=GAP):
+    """Puts the flat object o so that its lowest point is gap * (layer + 1) over the top of surface: layer 0 is the first card on the table,
+    layer 1 the card on it, and so on. Use gap=FAR_GAP for a thing seen from far. Only o.location.z changes, in the frame of o's parent, which must
+    have z up. Returns the new o.location.z, so that a pose can move o in x and y and keep this height."""
+    pf = (world_of(o.parent) @ o.matrix_parent_inverse) if o.parent else Matrix.Identity(4)
+    b = np.array(o.matrix_basis); low = float((_corners(o) @ b[:3, :3].T)[:, 2].min()) if o.type in ("MESH", "FONT", "CURVE") else 0.0
+    o.location.z = top(surface, pf) + gap * (layer + 1) - low
+    return o.location.z
 
 
 # ---------------------------------------------------------------- the micro cards of the toy world tables (STORYBOARD_BOTS M12)

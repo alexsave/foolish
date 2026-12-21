@@ -96,13 +96,14 @@ class Arm:
 
 # ---------------------------------------------------------------- M12 the toy world table
 def _micro_mesh(name, hand, w=cards.MICRO_W, h=cards.MICRO_H):
-    """One fan of micro cards as one mesh of quads, face up, flat: [rank suit] from the atlas. The fan opens over 50 degrees."""
+    """One fan of micro cards as one mesh of quads, face up, flat: [rank suit] from the atlas. The fan opens over 50 degrees.
+    Card i lies cards.FAN_STEP * i over card 0, so that two cards never share a plane."""
     V, F, UV = [], [], []
     n = len(hand)
     for i, c in enumerate(hand):
         r, s = cards.index(c) if c else (0, 0)
         a = math.radians(50) * ((i - (n - 1) / 2) / max(1, n - 1)) if n > 1 else 0
-        ca, sa = math.cos(a), math.sin(a); b = len(V); z = .0006 * i
+        ca, sa = math.cos(a), math.sin(a); b = len(V); z = cards.FAN_STEP * i
         for x, y in ((-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)):
             V.append((x * ca - y * sa, x * sa + y * ca, z))
         F.append((b, b + 1, b + 2, b + 3))
@@ -119,6 +120,7 @@ class World:
     .deal(u) flies the fans from the deal cup to the seats; .marble(u, place, lane) gives the place of a marble in the frame of the table;
     .grey(on) gives the rim of a world where a belief rule is off."""
     R, TOP, HT, GR = .16, .02, .12, .19
+    FAN_R = .06             # the fans start here and point out: the tip of a card (0.126) stays inside the seat marks (0.136) and the rim (0.154)
 
     def __init__(self, seats, key, hands=None, parent=None):
         self.n, self.key = seats, key
@@ -129,6 +131,7 @@ class World:
         leg = lathe(key + " leg", [(1e-4, 0), (.06, 0), (.06, .012), (.025, .02), (.018, .05), (.028, .07), (.016, .09), (.03, self.HT - self.TOP), (1e-4, self.HT - self.TOP)], self.e, [mats.WOOD], n=20, smooth=True)
         groove = ring(key + " groove", self.GR, .007, self.e, mats.DARKG, (0, 0, self.HT - .012), n=48)
         self.cups, self.fans = [], []
+        self.fan_z = 0.0                # the height of the fans over the foot: cards.lay sets it from the top with the first fan
         hands = hands or [[None] * 4 for _ in range(seats)]
         for i in range(seats):
             a = self.seat_angle(i)
@@ -136,7 +139,8 @@ class World:
             text(str(i + 1), .022, c, mats.CREAM, (0, -.02, .03), depth=.002).rotation_euler = (math.pi / 2, 0, 0)
             self.cups.append(c)
             f = obj(f"{key} fan {i}", _micro_mesh(f"{key} fan {i}", hands[i]), self.e)
-            f.location = self.seat_point(i); f.rotation_euler = (0, 0, a + math.pi); self.fans.append(f)
+            f.location = self.seat_point(i, self.FAN_R); f.rotation_euler = (0, 0, a + math.pi); self.fans.append(f)
+            self.fan_z = cards.lay(f, top)
             mark = ball(f"{key} seat {i}", .008 if i else .012, self.e, mats.GOLD if i == 0 else mats.CREAM, self.seat_point(i, .148))
             mark.location.z = self.HT + .002
         for o in [rim, leg, groove] + self.cups + self.fans: _noshadow(o)
@@ -149,7 +153,7 @@ class World:
         return i / self.n * math.tau
 
     def seat_point(self, i, r=.10):
-        a = self.seat_angle(i); return Vector((math.sin(a) * r, -math.cos(a) * r, self.HT + .001))
+        a = self.seat_angle(i); return Vector((math.sin(a) * r, -math.cos(a) * r, self.fan_z))
 
     def put(self, loc, yaw=0.0, s=1.0, show=True):
         self.e.location = loc; self.e.rotation_euler = (0, 0, yaw); self.e.scale = (s, s, s); state.vis(self.e, show and s > 1e-3)
@@ -158,8 +162,8 @@ class World:
     def deal(self, u):
         """u 0 to 1 over 0.4 s: each fan arcs from the deal cup at the centre to its seat, seat 0 first."""
         for i, f in enumerate(self.fans):
-            w = .5 * i / max(1, self.n - 1); x = sm(seg(u, w, w + .5)); p = self.seat_point(i)
-            f.location = Vector((0, 0, self.HT + .001)).lerp(p, x) + Vector((0, 0, .08 * 4 * x * (1 - x)))
+            w = .5 * i / max(1, self.n - 1); x = sm(seg(u, w, w + .5)); p = self.seat_point(i, self.FAN_R)
+            f.location = Vector((0, 0, self.fan_z)).lerp(p, x) + Vector((0, 0, .08 * 4 * x * (1 - x)))
             f.scale = (max(1e-3, x),) * 3; state.vis(f, x > 1e-3)
 
     def grey(self, on):
