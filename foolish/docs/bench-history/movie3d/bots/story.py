@@ -557,9 +557,10 @@ s.marks = {"dolls_leave": 0.6, "notebook_opens": 3.6, "cards_fly": 4.0, "card_ga
            "level1": 7.5, "level2": 9.0, "level3": 10.5, "level4": 12.0, "gold_path": 14.0, "card_plays": 15.4, "tree_folds": 16.0,
            "handover": 20.6}
 s.decor = ["double_clock counter"]       # the digit wheels are a picture of work; the caption and NUM2 give the real budget
-s.tag(0.6, 21.6, 6)
+# The TITLE shows first and the long TAG "St. Petersburg" after it: the two cross on screen (G4).
+s.tag(3.4, 21.6, 6)
 s.text("DATE", 1.0, 15.0, "{BF41}", colour="cream")
-s.text("TITLE", 0.6, 21.6, s.title)
+s.text("TITLE", 0.6, 3.2, s.title)
 s.plate(1.0, "deck_stand", "empty deck")
 s.cap(0.6, "Two players left, and the deck is empty.")
 s.cap(3.6, "Now each unseen card is in the other hand.")
@@ -568,6 +569,7 @@ s.cap(7.2, "It tries each move and each reply, to the end.")
 s.plate(7.6, "double_clock", "the exact solver")
 s.num(1, 9.0, 15.0, "{BF37:n}", "cards or fewer")
 s.num(2, 10.6, 15.0, "{BF38.a:n}", "positions it may search")
+s.plate(16.6, "double_clock", "searched to the end")
 s.cap(15.2, "A proven win is taken. A proven loss is avoided.")
 s.cap(18.4, "It changes few games, and it never plays worse than before.")
 s.text("NOTE", 18.4, 21.6, "better in {BF39.lo} to {BF39.hi} of deals; about {BF40} the time at 2 seats", colour="cream")
