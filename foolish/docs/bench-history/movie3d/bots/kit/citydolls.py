@@ -453,8 +453,8 @@ def _miami(d):
     for x, w, h in ((-.17, .16, .60), (0, .18, .80), (.17, .16, .60)):
         box(c + " hotel bay", w, .12, h, L, white, (x, 0, 0), .006)
         for z in (h * .45, h * .62):
-            box(c + " hotel stripe", w * .96, .004, .03, L, aqua if z < h * .5 else pink, (x, -.06 - LIFT, z), 0)
-    for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT, .18 + k * .10), 0)
+            box(c + " hotel stripe", w * .96, .004, .03, L, aqua if z < h * .5 else pink, (x, -.06 - LIFT - .002, z), 0)
+    for k in range(3): box(c + " hotel window", .10, .004, .05, L, lac("#19D3C5", .2, .6), (0, -.06 - LIFT - .002, .18 + k * .10), 0)
     neon = glow("#FF5FA2", 4); d.lamp(neon, 4)
     wire(c + " neon", [(-.07 + .14 * k / 16, -.072, .70 + .025 * math.sin(k / 16 * math.tau * 1.5)) for k in range(17)], .008, L, neon)
     palm = empty(c + " palm", L); palm.location = (-.36, .04, 0)
@@ -495,7 +495,7 @@ def _newyork(d):
     L = d.land; d.place(L, *LAND[d.i])
     box(c + " brownstone", .46, .13, .85, L, brown, (0, 0, 0), .006)
     for row in range(3):
-        for x in (-.12, .12): box(c + " window", .09, .004, .13, L, lac("#F3D79A", .3, .2, es=.6), (x, -.065 - LIFT, .18 + row * .22), 0)
+        for x in (-.12, .12): box(c + " window", .09, .004, .13, L, lac("#F3D79A", .3, .2, es=.6), (x, -.065 - LIFT - .002, .18 + row * .22), 0)
     for zz in (.30, .52):
         box(c + " fire landing", .30, .10, .012, L, dark, (0, -.065 - .05 - .004, zz), 0)
     for x in (-.08, .08): rod(c + " ladder rail", (x, -.14, .30), (x, -.14, .52), .008, L, dark)
@@ -563,7 +563,7 @@ def _seoul(d):
     # the coffee cup on its saucer
     cp = empty(c + " coffee", P); cp.location = (-.12, -.06, 0)
     lathe(c + " saucer", [(1e-4, 0), (.07, 0), (.075, .012), (1e-4, .008)], cp, [lac("#FFFDF7", .3, .8)], n=32)
-    lathe(c + " cup", [(1e-4, .008 + LIFT), (.035, .008 + LIFT), (.045, .078), (.040, .078), (.031, .02), (1e-4, .02)], cp, [lac("#FFFDF7", .3, .8)], n=32)
+    lathe(c + " cup", [(1e-4, .010 + LIFT), (.035, .010 + LIFT), (.045, .078), (.040, .078), (.031, .02), (1e-4, .02)], cp, [lac("#FFFDF7", .3, .8)], n=32)
     ball(c + " bean", .01, cp, lac("#5A3A22", .4, .5), (0, -.041, .05)).scale = (1, .35, 1.4)
     # a small tiered rack for four toy world tables (the tables come from worlds.py; d.tiers gives the four seats)
     tr = empty(c + " tiers", P); tr.location = (0, .16, 0); d.tiers = []
@@ -582,7 +582,7 @@ def _seoul(d):
     for k in range(2):
         z0 = .26 + k * .14; w = .40 - k * .10
         slab(c + " gate roof", [(-w / 2 - .03, .03), (-w / 2 + .03, 0), (w / 2 - .03, 0), (w / 2 + .03, .03), (w / 2 - .04, .05), (-w / 2 + .04, .05)], -.10, .10, L, navy, (-.18, 0, z0))
-        box(c + " gate eave", w, .004, .015, L, lac("#D93A3A", .4, .4), (-.18, -.10 - LIFT, z0), 0)
+        box(c + " gate eave", w, .004, .015, L, lac("#D93A3A", .4, .4), (-.18, -.10 - LIFT - .002, z0), 0)
     for x in (-.31, -.05): box(c + " gate post", .04, .04, .26, L, lac("#D93A3A", .4, .4), (x, 0, 0), .004)
     box(c + " gate beam", .30, .06, .04, L, lac("#3FB6A8", .4, .4), (-.18, 0, .22), .004)
 
@@ -616,8 +616,9 @@ def _madrid(d):
     piv = empty(c + " fan pivot", fan); piv.location = (0, -.045, .06); d.fan, d.ribs = piv, []
     leaf = lac("#D7263D", .5, .3)
     for k in range(11):
-        r = empty(f"{c} fan rib {k}", piv); box(c + " rib", .02, .004, .30, r, black, (0, 0, 0), .001)
-        box(c + " fan leaf", .05, .002, .16, r, leaf, (0, -.004, .13), 0); d.ribs.append(r)
+        # the ribs lie one behind the other (0.0045 apart), so that no two faces share a plane at the pivot
+        r = empty(f"{c} fan rib {k}", piv); r.location = (0, (k - 5) * .0045, 0); box(c + " rib", .02, .004, .30, r, black, (0, 0, 0), .001)
+        box(c + " fan leaf", .05, .002, .16, r, leaf, (0, -.002 - LIFT - .001, .13), 0); d.ribs.append(r)
     _fan_set(d, 1.0)
     # the string of eight paper firecrackers on a fuse
     fs = empty(c + " firecrackers", d.base); d.place(fs, 1.22, -76); d.crackers = []
@@ -639,7 +640,7 @@ def _madrid(d):
         P2 = [(-.07, 0)] + [(.07 * math.cos(a / 12 * math.pi), .18 + .07 * math.sin(a / 12 * math.pi)) for a in range(13)][::-1] + [(.07, 0)]
         P2 = [(-.07, 0), (.07, 0)] + [(.07 * math.cos(a / 12 * math.pi), .18 + .07 * math.sin(a / 12 * math.pi)) for a in range(13)]
         slab(c + " arch", P2, -.071 - LIFT, -.065, L, dark, (x, 0, .0), bev=0)
-    for x in (-.29, .29): box(c + " side gate", .07, .004, .16, L, dark, (x, -.07 - LIFT, 0), 0)
+    for x in (-.29, .29): box(c + " side gate", .07, .004, .16, L, dark, (x, -.07 - LIFT - .002, 0), 0)
     for k in range(4):
         a = math.radians((-40, -31, 31, 40)[k]); t = box(c + " tile", .14, .006, .07, d.base, lac("#2F6DB5" if k % 2 else "#FFF8F0", .3, .8), pol(PR + .003 + LIFT, a, PH / 2 - .035), 0)
         t.rotation_euler = (0, 0, a)
@@ -712,7 +713,7 @@ def _warsaw(d):
     blk = lac("#141012", .2, 1)
     box(c + " piano case", .50, .18, .22, P, blk, (0, .02, 0), .006)
     box(c + " piano top", .50, .10, .08, P, blk, (0, .06, .22), .006)
-    box(c + " gold line", .50, .004, .01, P, mats.GOLD, (0, -.07 - LIFT, .15), 0)
+    box(c + " gold line", .50, .004, .01, P, mats.GOLD, (0, -.07 - LIFT - .002, .15), 0)
     d.keys = []
     for k in range(5):
         h = empty(f"{c} key {k}", P); h.location = ((k - 2) * .09, -.06, .22); d.keys.append(h)
@@ -789,8 +790,8 @@ def _moscow(d):
     for s in (-1, 1): ball(c + " flap bow", .022, tz, lac("#1B1B26", .6, 0), (s * .03, 0, 2.252))
     ff = box(c + " front flap", .30, .04, .14, tz, fur, (0, -.60, 1.80), .02); ff.rotation_euler = (math.radians(-12), 0, 0)
     ruby = lac("#E0182D", .1, 1, es=.6); d.lamp(ruby, .6); d.star = mats.dial(ruby, "Emission Strength")
-    st = slab(c + " star", star_pts(.07), -.01, .01, tz, ruby, (0, -.64, 1.88), (math.radians(-12), 0, 0), bev=.002)
-    slab(c + " star edge", star_pts(.078), -.006, .006, tz, mats.GOLD, (0, -.632, 1.88), (math.radians(-12), 0, 0), bev=.001)
+    st = slab(c + " star", star_pts(.07), -.01, .01, ff, ruby, (0, -.02 - LIFT - .016, .075), bev=.002)
+    slab(c + " star edge", star_pts(.078), -.006, .006, ff, mats.GOLD, (0, -.02 - LIFT - .006, .075), bev=.001)
     # landmark: the Spasskaya Tower with its clock, the green tent spire, the red star; two wall pieces and two striped domes
     L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#A32A22", .7, .1); white = lac("#FFF9F0", .5, .2)
@@ -800,7 +801,7 @@ def _moscow(d):
     cf = cyl(c + " clock face", .07, .006, L, lac("#141012", .3, .6), (0, -.09 - .006 - LIFT, .65), 32); cf.rotation_euler = (-math.pi / 2, 0, 0)
     d.hands = []
     for k, (ln, w) in enumerate(((.06, .008), (.04, .01))):
-        h = empty(f"{c} clock hand {k}", L); h.location = (0, -.09 - .012 - LIFT * 2 - k * .003, .65); d.hands.append(h)
+        h = empty(f"{c} clock hand {k}", L); h.location = (0, -.099 - LIFT - .001 - k * .003, .65); d.hands.append(h)
         box(c + " hand", w, .002, ln, h, mats.GOLD, (0, 0, 0), 0)
     lathe(c + " octagon", [(.08, 0), (.08, .12), (1e-4, .12)], L, [white], n=8, smooth=False).location = (0, 0, .74)
     cyl(c + " tent spire", .08, .35, L, lac("#1F7A4D", .4, .4), (0, 0, .86), 8, .006)
