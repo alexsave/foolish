@@ -70,6 +70,10 @@ else:
         C, Dk, E = (-4, 30, 3.4, (0.85, 0.55, 0.85), 34), (0, 40, 4.2, (1.85, 0.35, 0.75), 32), (14, 24, 5.4, (2.8, -0.7, 0.8), 34)
         _new = [(0.0, A), (4.0, A), (5.0, Bk), (9.0, Bk), (10.5, C), (15.0, C), (16.0, Dk), (24.0, Dk), (25.0, E), (28.0, E)]
         _r.keys[:] = [_st.Key(t, *p) for t, p in _new] + [k for k in _r.keys if k.t > 28.0]
+    else:
+        # WORKAROUND (G3): at 5 to 9 s the stand and its sign fall below the action area. The target drops 0.12 so that the stand rises into it.
+        # The exact change for story.py: B04 keys at 5.0 and 9.0 get target (-1.6, -0.3, 0.68).
+        _r.keys[:] = [_k._replace(target=(-1.6, -0.3, 0.68)) if 5.0 <= _k.t <= 9.0 else _k for _k in _r.keys]
 
 
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
