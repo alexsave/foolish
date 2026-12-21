@@ -243,13 +243,13 @@ def pick(lst, *key):
 
 
 END_TAIL = 1.0              # seconds of the last chord ring kept after the last beat of an ending part
-SLOW = ("whistle", "hum", "paper", "wind", "slide", "flutter", "roll", "whoosh", "rustle", "tear", "comb", "sweep")   # the sound grows after its start
+SLOW = ("whistle", "hum", "paper", "wind", "slide", "flutter", "roll", "whoosh", "rustle", "tear", "comb", "sweep", "sliding", "glint")   # the sound grows after its start
 # The words of the storyboard's music cues: the clips play the music, so the effects skip these.
 MUSIC_WORDS = ("motif", "tune", "chord", "note", "tone", "song", "anthem", "bell", "silence", "run", "music", "chime")
 KINDS = ((("card", "slap"), "card"), (("deal",), "deal"), (("dice", "die"), "dice"), (("pencil", "tick", "baton"), "tick"),
          (("marble", "roll"), "roll"), (("horse", "gallop"), "gallop"), (("bead",), "bead"), (("stamp", "heel"), "stamp"),
          (("rail",), "rail"), (("top", "spin"), "top"), (("coin",), "coin"), (("pin", "knock"), "knock"), (("tile", "click"), "tile"),
-         (("rule", "slide", "sliding"), "slide"), (("paper", "tear", "page", "rustle", "flutter", "kite"), "paper"),
+         (("rule", "slide", "sliding", "sweep"), "slide"), (("paper", "tear", "page", "rustle", "flutter", "kite"), "paper"),
          (("drawer", "lid"), "drawer"), (("ratchet", "dial"), "ratchet"), (("punch",), "punch"), (("mallet", "wood"), "mallet"),
          (("comb",), "comb"), (("pop", "fan", "snap"), "pop"), (("whistle", "wind", "glint", "hum", "whoosh"), "air"))
 
@@ -273,14 +273,14 @@ def fx(cv, sid, name, t, i):
     g0 = 10 ** (FX_DB / 20)
     add = lambda x, g, pan=0.0, wet=.2, dt=0.0: cv.add("sfx", x, t + dt, g * g0, pan, wet)
     if k in ("card", "deal"):
-        add(pick(SAMPLES()["place" if k == "card" else "deal"], sid, t), .9, 0, .15)
+        add(pick(SAMPLES()["place" if k == "card" else "deal"], sid, t), 2.2 if k == "deal" or "deal" in name.lower() else 1.3, 0, .15)
     elif k == "dice":
         for j, f in enumerate((1250, 910, 1250)):
             add(I.wood(f, .08), .5, .2, .2, j * .07)
     elif k == "tick":
-        add(I.wood(1760, .05), .7, 0, .15)
+        add(I.wood(1760, .05), 1.2, 0, .15)
     elif k == "roll":
-        add(I.reel(), .6, 0, .2)
+        add(I.reel(), 1.2, 0, .2)
     elif k == "gallop":
         for j in range(3):
             add(I.wood(660, .08), .55, .1, .2, j * .09)
@@ -291,7 +291,7 @@ def fx(cv, sid, name, t, i):
     elif k == "rail":
         add(I.wood(2200, .05), .5, .3, .2)
     elif k == "top":
-        add(I.wheel(), .5, 0, .2)
+        add(I.wheel(), 1.4, 0, .2)
     elif k == "coin":
         add(I.bell(2640, .4), .35, 0, .3)
     elif k == "knock":
@@ -299,7 +299,7 @@ def fx(cv, sid, name, t, i):
     elif k == "tile":
         add(I.wood(1250, .08), .5, .2 * np.sin(i), .15)
     elif k == "slide":
-        add(I.swish(.4, 800, 3000), 1.0, 0, .2)
+        add(I.swish(.4, 800, 3000), 2.2, 0, .2)
     elif k == "paper":
         add(I.pen(), 1.0, 0, .2)
     elif k == "drawer":
@@ -318,7 +318,7 @@ def fx(cv, sid, name, t, i):
     elif k == "pop":
         add(I.pop(), .8, 0, .2)
     elif k == "air":
-        add(I.swish(.6, 1500, 6000, .2), 1.0, 0, .4)
+        add(I.swish(.6, 1500, 6000, .2), 1.8, 0, .4)
     return True
 
 
