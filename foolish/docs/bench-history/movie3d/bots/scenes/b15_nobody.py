@@ -10,20 +10,16 @@ import math
 
 from mathutils import Vector
 
-import facts
 import story
 
-# kit.doll(k) reads the necklace counts from facts.TRIPS, which the bots film does not have. The town dolls wear no beads here.
-# Film manager: put TRIPS = {j: ((), ()) for j in range(8)} in facts.py (or let kit.doll() take 0 and 0), then remove these two lines.
-if not hasattr(facts, "TRIPS"): facts.TRIPS = {j: ((), ()) for j in range(8)}
 
 ID = "B15"
 LEN = 38.0
 
 TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)
 TF = (-6, 30, 5.0, (-0.2, -0.3, 1.0), 36)
-TFP = (-6, 30, 4.7, (-0.4, -0.4, 0.9), 36)          # TF pushed 6% to the crate
-CLOSE = (-2, 34, 3.8, (-0.1, -0.4, 1.3), 40)
+TFP = (-6, 32, 5.6, (-0.4, -0.4, 0.9), 36)          # TF pushed 6% to the crate
+CLOSE = (-2, 40, 5.6, (-0.1, -0.2, 1.0), 36)       # the doll whole, with the four worlds on its stage
 PHONES = (0, 30, 7.0, (0, -2.2, 0.7), 30)
 KEYS = [(0, TW), (4.4, TW), (5.8, TF), (14.2, TF), (15.6, TFP), (18.0, TFP), (19.4, CLOSE), (21.6, CLOSE), (23.0, TW), (33.6, TW), (35.0, PHONES), (36.4, PHONES), (LEN, TW)]
 
@@ -125,7 +121,7 @@ def pose(t):
     row_card.put(show=False)
     if 7.1 <= t < 8.7:
         u = kit.seg(t, 7.1, 7.6) if t < 8.2 else 1 - kit.seg(t, 8.2, 8.7)
-        row_card.put(fake.fly(kit.sm(u), drawer, front, .3)); row_card.show("42", 0)
+        row_card.put(fake.fly(kit.sm(u), drawer, front, .3)); row_card.show("42", kit.seg(t, 7.6, 7.8) * (1 - kit.seg(t, 8.0, 8.2)))
     if 16.5 <= t < 22.6:
         u = kit.seg(t, 16.5, 17.0) if t < 22.0 else 1 - kit.seg(t, 22.0, 22.6)
         p = fake.fly(kit.sm(u), drawer, kit.Vector((0, -.55, 1.30)), .3)

@@ -5,45 +5,45 @@ that stud red. story.py has only a skeleton row for B16: ROW below copies it and
 import copy
 import math
 
-import facts
 import story
 
-if not hasattr(facts, "TRIPS"): facts.TRIPS = {j: ((), ()) for j in range(8)}      # see b15_nobody.py
 
 ID = "B16"
 LEN = 34.0
 TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)
-TD = (26, 28, 5.6, (3.3, 1.6, 0.9), 36)
-TT = (-20, 28, 5.4, (-2.2, 1.2, 0.6), 36)
+TD = (10, 30, 7.4, (2.2, 0.9, 0.9), 34)           # the rows from the doll to the drum, and the small doll
+TT = (-20, 52, 5.0, (-2.2, 1.3, 0.5), 36)          # high, over Kong, who stands on the line to the table
 TP = (22, 26, 8.4, (3.0, -1.9, -0.2), 36)          # phone B stays clear of the CAP (G4)
-K2 = (10, 30, 6.2, (1.0, 0.8, 1.0), 34)
+K2 = (-10, 30, 5.0, (1.6, 1.6, 0.8), 36)          # the baton, the peg and the sand timer
+PH = (8, 28, 6.0, (3.3, -2.0, 0.2), 34)            # the sleeping tab of phone B
 K5 = (10, 30, 5.2, (1.4, 2.6, 0.7), 36)
-K6 = (-18, 30, 6.4, (-3.6, 3.0, 0.7), 34)
-KEYS = [(0, TW), (5.2, TW), (6.2, K2), (10.8, K2), (11.8, TD), (14.4, TD), (15.4, TT), (16.6, TT), (17.6, TP), (22.6, TP), (23.6, TT), (25.8, TT),
+K6 = (-18, 32, 5.4, (-3.8, 3.0, 0.7), 34)
+KEYS = [(0, TW), (1.4, TW), (2.6, PH), (5.2, PH), (6.2, K2), (10.8, K2), (11.8, TD), (14.4, TD), (15.4, TT), (16.6, TT), (17.6, TP), (22.6, TP), (23.6, TT), (25.8, TT),
         (26.8, K5), (28.6, K5), (29.6, K6), (LEN, K6)]
 BEATS = [(0.6, 1), (5.5, 2), (11.0, 4), (14.0, 6), (17.0, 7), (23.0, 5), (29.0, 8)]
 TEXTS = [("TITLE", 0.0, 5.2, "Where the turn broke"), ("DATE", 0.0, 5.2, "July 2025 to June 2026"),
-         ("CAP", 0.5, 5.4, "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still."),
+         ("CAP", 2.6, 5.4, "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still."),
          ("DATE", 5.5, 10.7, "fixed 16 June 2026"), ("CAP", 5.7, 8.3, "Break 2: the service stopped the function after about 15 seconds."),
          ("CAP", 8.4, 10.9, "Its baton was a row. The row stayed for 150 seconds, and no bot played."),
          ("DATE", 11.0, 16.7, "July 2025 to 16 June 2026"), ("CAP", 11.2, 13.7, "Break 3: a game was saved in five separate writes."),
          ("CAP", 13.8, 16.9, "A second function read a half-saved game and played the move again."),
-         ("DATE", 17.0, 22.7, "June 2026"), ("CAP", 17.2, 19.9, "Break 4: a push carried no number. One bot move showed two times."),
+         ("DATE", 17.0, 22.7, "June 2026"), ("CAP", 17.7, 19.9, "Break 4: a push carried no number. One bot move showed two times."),
          ("CAP", 20.0, 22.9, "Pushes that arrived in another order left a card that was gone."),
          ("DATE", 23.0, 25.7, "8 July 2026"), ("CAP", 23.2, 26.1, "Break 5: the bots got an empty log. They played blind."),
          ("DATE", 26.0, 28.7, "17 September 2026"), ("CAP", 26.2, 28.9, "One row, a warm function and a fresh one: two different moves."),
          ("DATE", 29.0, LEN, "18 September 2026"), ("CAP", 29.2, 31.5, "Break 6: the clock woke one dead table of bots for 67 days."),
          ("CAP", 31.6, LEN, "Each wake-up reset the timer that must stop it.")]
-LABELS = [("about 7 min", (2.7, -1.2, 2.3), 1.0, 5.5), ("a browser tab", (3.9, -2.2, 2.0), 1.0, 4.0), ("bump", (-2.2, -2.0, 2.0), 4.0, 5.5),
-          ("150 s", (2.9, 2.2, 1.5), 7.6, 11.0), ("write 2 of 5", (2.4, 1.0, 1.6), 12.2, 14.0), ("game_locks", (3.3, .9, 1.9), 14.0, 15.4),
-          ("the 10 of spades, two times", (-2.2, 1.4, 1.5), 15.0, 17.0), ("a phantom card", (3.0, -2.0, 2.0), 21.0, 23.0),
-          ("the notebook: blank", (-3.4, 1.0, 1.4), 23.4, 26.0), ("warm", (.9, 2.6, 1.6), 26.4, 29.0), ("fresh", (1.9, 3.0, 1.6), 26.4, 29.0),
-          ("93% of the month's free calls", (-3.3, 2.0, 2.2), 31.0, LEN)]
+LABELS = [("about 7 min", (2.7, -1.2, 2.3), 2.6, 5.5), ("a browser tab", (3.9, -2.2, 2.0), 2.6, 4.0), ("bump", (-2.2, -2.0, 2.0), 4.0, 5.5),
+          ("150 s", (2.05, 2.30, .75), 7.6, 11.0), ("write 2 of 5", (2.4, 1.0, 1.6), 12.2, 14.0), ("game_locks", (3.3, .9, 1.9), 14.0, 15.4),
+          ("the 10 of spades, two times", (-2.2, 1.4, 1.5), 15.0, 17.0), ("a phantom card", (3.0, -2.0, 1.5), 21.0, 22.6),
+          ("the notebook: blank", (-1.3, 1.0, 1.1), 23.4, 26.0), ("warm", (.9, 2.6, 1.6), 26.4, 29.0), ("fresh", (1.9, 3.0, 1.6), 26.4, 29.0),
+          ("93% of the month's free calls", (-4.4, 2.3, 1.7), 31.0, LEN)]
 
 
 def _row():
     s = copy.copy(story.scene(ID))
     s.k, s.keys, s.texts, s.plates, s.sounds, s.hops, s.demo, s.see, s.marks = 3, [], [], [], [], [], [], [], {}
+    s.rows, s.tables = {"all": (0.0, LEN)}, {}      # the stand-in keeps the old row; story.py's break rows and tables are for the switch to the real row
     for t, k in KEYS: s.key(t, k)
     for z, t0, t1, c in TEXTS: s.text(z, t0, t1, c)
     s.text("NUM1", 20.6, 23.0, "80 of 80", "test runs with a phantom card"); s.text("NUM2", 31.0, LEN, "about 8,600", "wake-ups a day")
@@ -69,7 +69,7 @@ def build(k):
     kit = k
     from kit import fake, turn, worlds as W
     T = fake.stage(kit, old=True)
-    labs = {s: kit.label(s, .13) for s, *_ in LABELS}
+    labs = {s: kit.label(s, .18) for s, *_ in LABELS}
     cards_ = {n: kit.card(c, n, kit.mats.RED if n.startswith("twin") else None) for n, c in
               (("twin 1", "TS"), ("twin 2", "TS"), ("madrid", "7S"), ("phantom", "8H"), ("trump", "KS"), ("six", "6H"), ("c7", "7C"), ("cj", "JC"))}
     kites = [fake.Kite(f"b16 kite {i}") for i in range(5)]
@@ -84,16 +84,16 @@ def build(k):
 
 
 def _from_b15(t):
-    """B15's end state, kept to 5.5 s: dial 43, 7S and 8H on the bots' table and on both screens, a full sand timer. Then the
-    screens clear, the tab of phone B dims (break 1) and the two cards shrink off the table."""
+    """B15's end state at 0 s: dial 43, 7S and 8H on the bots' table and on both screens, a full sand timer. Then the
+    two cards shrink off the table by 1.4 s, the tab of phone B dims (break 1) and the screens clear at 5.5 s."""
     from kit import fake
     seg, sm = kit.seg, kit.sm
     T.dial.show(43); T.dial.lamps(ok=0.0)
     old = ["9D", "7S", "8H"] if t < 5.5 else []
     T.phones["A"].show(table=old); T.phones["B"].show(table=old, glow=-.9 * sm(seg(t, .6, 1.2)) * (1 - sm(seg(t, 5.2, 5.5))))
     for n, i, sl in (("madrid", 3, 1), ("phantom", 4, 3)):
-        u = 1 - sm(seg(t, 5.0, 5.5))
-        if t < 5.5: kit.face(cards_[n], T.table.seat(sl, .25) + kit.Vector((0, 0, .11)), s=.3 * u)
+        u = 1 - sm(seg(t, 1.0, 1.4))
+        if t < 1.4: kit.face(cards_[n], T.table.seat(sl, .25) + kit.Vector((0, 0, .11)), s=.3 * u)
         else: kit.vis(cards_[n].e, False)
 
 
@@ -117,8 +117,8 @@ def pose(t):
     hold = kit.Vector((0, -.95, 1.3)); peg = kit.Vector((2.40, 2.22, .93))
     T.peg.put(s=sm(seg(t, 6.0, 6.4)), show=t >= 6.0)
     if t < 7.6: T.baton.put(fake.fly(sm(seg(t, 7.0, 7.6)), hold, peg, .4), s=sm(seg(t, 5.5, 5.8)), show=t >= 5.5)
-    home = T.sand.loc; side = kit.Vector((2.75, 2.25, 0))
-    T.sand.put(fake.fly(sm(seg(t, 7.0, 7.6)), home, side, .3) if t < 10.4 else fake.fly(sm(seg(t, 10.4, 11.0)), side, home, .3))
+    home = T.sand.loc; side = kit.Vector((2.05, 2.30, 0))
+    T.sand.put(fake.fly(sm(seg(t, 7.0, 7.6)), home, side, 1.6) if t < 10.4 else fake.fly(sm(seg(t, 10.4, 11.0)), side, home, 1.6))
     T.sand.run(seg(t, 7.6, 10.1) if t >= 7.6 else 1.0)
     # 3: five writes, a small doll reads after write 2, two tens of spades, the paper lock tears
     ends = [T.drawer_at(i, 1.0) for i in range(4)] + [T.logs.port]
