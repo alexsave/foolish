@@ -39,7 +39,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 # the layers of the transformer, and a month with its year.
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
-         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", rf"\b(?:{_MONTHS}) 2026\b"]
+         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", r"\bSteps? [1-8](?: and [1-8])?: ", rf"\b(?:{_MONTHS}) 2026\b"]
 BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
@@ -139,6 +139,18 @@ for _name, _what in (
         ("novichok", "the novichok toy"), ("cordite_max", "the cordite_max toy"), ("belief_knobs", "the belief knobs"),
         ("matchbox", "the matchbox"), ("side_shelf", "the side shelf"), ("time_rail", "the time rail"), ("free_stool", "the free stool")):
     OBJECTS[_name] = _what
+for _name, _what in (
+        ("doll", "the function doll of the town (kit.doll(3), green)"), ("kong", "Kong, the gateway arch"), ("postgres", "Postgres, the drum"),
+        ("realtime", "Realtime, the bell tower"), ("bells", "the three bells on one bar"), ("cron", "pg_cron, the clock post"),
+        ("phoneA", "Player A's phone"), ("phoneB", "Player B's phone"), ("seed", "the gold kernel doll"), ("game_logs", "the paper stack"),
+        ("bots table", "the bots' table of the town, with the three bot shells"), ("kernel crate", "the crate bots.wasm"),
+        ("step rail", "the step rail of the town"), ("cpu meter", "the CPU meter on the function doll's back"),
+        ("wind key", "the wind-up key on the function doll's back"), ("lease token", "the brass token of a game"),
+        ("post horn", "the post horn of the clock post"), ("sand timer", "the sand timer beside the function doll"),
+        ("row card", "the row card of the game drawer"), ("moscow", "the Moscow doll of the fusion stage (B07 to B12a)")):
+    OBJECTS[_name] = _what
+for _i in range(1, 9):
+    OBJECTS[f"stud {_i}"] = f"stud {_i} of the step rail: step {_i}"
 for _i in range(1, 13):
     OBJECTS[f"world {_i}"] = f"world {_i} of a world rail"
 for _i in range(1, 5):
@@ -1131,7 +1143,7 @@ s.key(1.4, KW)
 s.key(2.6, KT("switch_board"))
 s.key(4.0, KT("switch_board"))
 s.key(4.4, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
-s.key(7.5, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
+s.key(7.0, (10, 24, 4.6, (1.2, -0.5, 0.8), 38))
 s.key(8.0, KV)
 s.key(8.5, KV)
 s.key(9.1, KW)
@@ -1429,10 +1441,70 @@ TF = (-6, 30, 5.0, (-0.2, -0.3, 1.0), 36)                  # the function doll, 
 TP = (22, 28, 6.0, (3.3, -1.9, 0.9), 36)                   # the phones
 PROOF = (6, 28, 7.4, (0.4, -0.2, 0.7), 32)                 # the rest key of B17 to B18
 
+TFP = (-6, 32, 5.6, (-0.4, -0.4, 0.9), 36)                 # TF pushed 6% to the crate
+TC = (-2, 40, 5.6, (-0.1, -0.2, 1.0), 36)                  # the function doll whole, with the four worlds on its stage
+TPH = (0, 30, 7.0, (0, -2.2, 0.7), 30)                     # both phones in one frame
+
+# The storyboard's captions of B15 need about 49 s; the scene is 38 s. The eight steps go in pairs where two are short (WP0d plan).
 s = new("B15", "A table with nobody at it", 38, BLACK, rest("TW"), 5, air="town green")
-s.row("all", 0.0, 38.0)
-s.key(0.0, TW)
-s.key(38.0, TW)
+s.row("rest", 0.0, 5.0)
+s.row("player_move", 5.0, 10.0)
+s.row("bot_turn", 10.0, 29.2)
+s.row("budget", 29.2, 35.3)
+s.row("screens", 35.3, 38.0)
+for _t, _k in ((0.0, TW), (4.4, TW), (5.8, TF), (14.2, TF), (15.6, TFP), (18.0, TFP), (19.4, TC), (21.6, TC), (23.0, TW), (33.6, TW),
+               (35.0, TPH), (36.4, TPH), (38.0, TW)):
+    s.key(_t, _k)
+# step N: the bead reaches stud N. vienna: steps 4 to 8 again, fast, from vienna to vienna_end. wake_*: the three wake-ups, 0.6 s each.
+s.marks = {"move": 5.0, "rise": 5.6, "rise_end": 6.9, "row_out": 7.4, "dial": 8.4, "bell": 8.8, "answer": 9.3,
+           "step1": 10.0, "step2": 12.2, "step3": 14.4, "step4": 16.5, "step5": 18.6, "step6": 22.0, "step7": 25.5, "step8": 26.6,
+           "vienna": 27.2, "vienna_end": 28.6, "stop": 29.2, "sink": 29.6, "sink_end": 30.1,
+           "wake_move": 32.0, "wake_tab": 33.0, "wake_clock": 34.0}
+s.text("TITLE", 0.6, 5.0, s.title)
+s.text("DATE", 0.6, 5.0, "{BF180.span}", colour="cream")
+s.cap(0.6, "No program stayed awake for a game.")
+s.cap(5.2, "A move woke a function: load the row, play, write it back.")
+s.cap(10.0, "Step 1: the function stays awake. Step 2: it takes the game's token.")
+s.cap(14.4, "Steps 3 and 4: it loads the kernel and the game's row.")
+s.cap(18.6, "Step 5: the kernel thinks for Madrid.")
+s.cap(22.0, "Step 6: the row goes back if its version is unchanged.")
+s.cap(25.5, "Step 7: a push to each screen. Step 8: it waits a moment.")
+s.cap(29.2, "After {BF189.cpu} of CPU the function stops.")
+s.cap(32.0, "A move, a browser tab or a database clock woke it.")
+s.cap(35.3, "Each screen showed one live table.")
+s.plate(0.6, "bots table", "a bot: no process")
+s.plate(5.6, "doll", "cold start: about {BF188.cold}")
+s.plate(7.8, "doll", "a warm call: about {BF188.warm}")
+s.plate(10.2, "doll", "still running after the answer")
+s.plate(12.4, "lease token", "one loop for each game, {BF191.lease}")
+s.plate(14.4, "kernel crate", "bots.wasm")
+s.plate(18.8, "seed", "under {BF190.s} of thought")
+s.plate(19.6, "cpu meter", "CPU budget: {BF189.cpu} for each call")
+for _i, (_w, _t) in enumerate((("WAKE", 10.0), ("TOKEN", 12.2), ("KERNEL", 14.4), ("ROW", 16.5), ("THINK", 18.6), ("WRITE", 22.0),
+                                ("PUSH", 25.5), ("WAIT", 26.6)), 1):
+    s.plate(_t, f"stud {_i}", _w)
+s.plate(32.0, "phoneA", "a move")
+s.plate(33.0, "phoneB", "a browser tab")
+s.plate(34.0, "cron", "each {BF135.clock}")
+s.must((2.5, "bots table"), (7.0, "doll"), (13.0, "lease token"), (13.0, "step rail"), (16.0, "kernel crate"), (20.0, "seed"),
+       (20.0, "cpu meter"), (24.0, "postgres"), (34.0, "cron"), (36.0, "phoneA"), (36.0, "phoneB"))
+s.sound(5.0, "wind rise")
+s.sound(7.4, "drawer")
+s.sound(8.4, "ratchet")
+s.sound(8.8, "bell")
+s.sound(10.0, "key ratchet")
+s.sound(12.2, "coin ring")
+s.sound(14.4, "crate lid")
+s.sound(16.5, "paper unfold")
+s.sound(18.6, "marble roll", 4, 0.25)
+s.sound(22.0, "ratchet")
+s.sound(25.5, "bell")
+s.sound(26.6, "sand")
+s.sound(27.2, "quick tick", 5, 0.3)
+s.sound(29.6, "wind fall")
+s.sound(32.0, "ping")
+s.sound(33.0, "small bell")
+s.sound(34.0, "post horn")
 
 s = new("B16", "Where the turn broke", 34, rest("TW"), rest("TW"), 5, air="town green")
 s.row("all", 0.0, 34.0)
