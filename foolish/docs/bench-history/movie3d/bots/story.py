@@ -1460,8 +1460,12 @@ s.row("player_move", 5.0, 10.0)
 s.row("bot_turn", 10.0, 29.2)
 s.row("budget", 29.2, 35.3)
 s.row("screens", 35.3, 38.0)
-for _t, _k in ((0.0, TW), (4.4, TW), (5.8, TF), (14.2, TF), (15.6, TFP), (18.0, TFP), (19.4, TC), (21.6, TC), (23.0, TW), (33.6, TW),
-               (35.0, TPH), (36.4, TPH), (38.0, TW)):
+# B15 own keys: the step rail (13 s), the meter and four worlds (20 s) and both phones (36 s) are whole in the frame.
+_B15 = dict(RAIL=(-6, 34, 6.4, (-0.2, -1.0, 0.5), 36), PUSH=(-6, 34, 6.2, (-0.4, -0.8, 0.7), 36), WORLDS=(-2, 44, 6.4, (-0.1, -0.2, 1.1), 36),
+            PHONES=(0, 36, 9.0, (0, -2.2, -0.1), 30), WAKE=(0, 34, 7.2, (0, -1.2, 0.8), 34))
+for _t, _k in ((0.0, TW), (4.4, TW), (5.8, TF), (11.6, TF), (12.6, _B15["RAIL"]), (15.0, _B15["RAIL"]), (16.2, _B15["PUSH"]),
+               (18.0, _B15["PUSH"]), (19.2, _B15["WORLDS"]), (21.8, _B15["WORLDS"]), (23.0, TW), (30.6, TW),
+               (31.8, _B15["WAKE"]), (34.6, _B15["WAKE"]), (35.2, _B15["PHONES"]), (36.4, _B15["PHONES"]), (38.0, TW)):
     s.key(_t, _k)
 # step N: the bead reaches stud N. vienna: steps 4 to 8 again, fast, from vienna to vienna_end. wake_*: the three wake-ups, 0.6 s each.
 s.marks = {"move": 5.0, "rise": 5.6, "rise_end": 6.9, "row_out": 7.4, "dial": 8.4, "bell": 8.8, "answer": 9.3,

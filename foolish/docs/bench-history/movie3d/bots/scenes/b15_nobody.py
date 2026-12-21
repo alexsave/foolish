@@ -7,7 +7,7 @@ story.py has only a skeleton row for B15 (no doll, no texts). ROW below copies i
 storyboard; WP0c copies them into story.py, then ROW goes."""
 import math
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 ID = "B15"
@@ -20,15 +20,16 @@ RISE = (5.6, 6.9)           # the cold start, shown at its real length
 GONE = (29.6, 30.1)         # the function doll sinks
 WAKES = [(32.0, "phone A"), (33.0, "phone B"), (34.0, "cron")]
 MOVE, ANSWER, MADRID, VIENNA = "9D", "QS", "7S", "8H"
+WS, WR = 1.6, .56          # the four toy worlds: scale, and the ring they stand on
 
 
 def build(k):
     global kit, T, trips, cards_, stage_disc, hatch, worlds, marbles, kites, row_card, letter
     kit = k
-    kit.k = 3           # the row of story.py has no doll number (change for the story owner: s.k = 3)
     from kit import fake, turn, worlds as W
     T = fake.stage(kit)
     kit.own_plates("stud")
+    for a_ in (*T.phones.values(), T.cron): a_.lsize = a_.lsize * 1.8       # the wake-up labels are read from the town camera
     for n, o in (("lease token", T.token), ("kernel crate", T.crate), ("step rail", T.rail), ("bots table", T.table)): kit.name(n, o)
     cards_ = {c: kit.card(c) for c in (MOVE, ANSWER, MADRID, VIENNA, "6C", "JH")}
     trips = dict(move=[kit.trip("phone A", "doll", "kong", t0=5.0, t1=5.6, back=False)],
@@ -36,7 +37,7 @@ def build(k):
                  wake_a=[kit.trip("phone A", "doll", "kong", t0=32.0, t1=32.6, back=False)],
                  wake_b=[kit.trip("phone B", "doll", t0=33.0, t1=33.6, back=False, color="amber")])
     a = kit.actor("open stage"); stage_disc = a
-    kit.lathe("open stage wood", [(1e-4, .975), (.70, .975), (.70, .985), (1e-4, .985)], a.e, [kit.mats.WOOD], n=64)
+    kit.lathe("open stage wood", [(1e-4, .975), (.98, .975), (.98, .985), (1e-4, .985)], a.e, [kit.mats.WOOD], n=64)
     h = kit.actor("floor hatch"); hatch = h
     kit.ring("hatch ring", .90, .02, h.e, kit.mats.BRASS, (0, 0, .004), n=96)
     kit.lathe("hatch hole", [(1e-4, .002), (.88, .002), (.88, .003), (1e-4, .003)], h.e, [kit.mats.INK], n=96)
@@ -51,6 +52,12 @@ def _snap(t, t0, dur=.9):
     """The function doll snaps in at t0 and goes after dur: its scale."""
     if not t0 <= t < t0 + dur: return 0.0
     return kit.outb(kit.seg(t, t0, t0 + .15)) * (1 - kit.sm(kit.seg(t, t0 + dur - .12, t0 + dur)))
+
+
+def _token(u):
+    """The token turns its face to the camera (yaw 0) and grows to 1.8 while it is held; u 0 at the hook, 1 at the doll."""
+    T.token.e.rotation_euler = (0, 0, T.token.yaw * (1 - u))
+    T.token.disc.scale = (1 + .8 * u,) * 3
 
 
 def _doll(t):
@@ -72,6 +79,7 @@ def pose(t):
     kw, hover = _doll(t)
     kit.stage(t, past=False, beads=False, **kw, **world.air_kw("town green", t))
     T.rest(t)
+    T.meter.e.location = (1.0, -.45, -.2); T.meter.e.scale = (1.5, 1.5, 1.5)         # beside the doll, in front of the camera (it was on the back)
 
     # 0 to 5: the town at rest, the shells dark
     hatch.put(show=-2.45 < hover < -.01)
@@ -97,7 +105,7 @@ def pose(t):
     top = T.bells.port + kit.Vector((0, 0, 1.0))
     for i, (t0, ph) in enumerate(((9.0, "A"), (9.0, "B"), (25.5, "A"), (25.5, "B"))):
         k_ = kites[i]; on = t0 <= t < t0 + .9
-        if on: k_.fly(kit.seg(t, t0, t0 + .8), top, T.phones[ph].port + kit.Vector((0, 0, .5)), .8)
+        if on: k_.fly(kit.seg(t, t0, t0 + .8), top, T.phones[ph].port + kit.Vector((0, 0, .5)), .8); k_.e.scale = (2.4, 2.4, 2.4)       # the packet of the push: big enough to follow
         else: k_.put(show=False)
     if 9.3 <= t < 9.9: kit.fly(cards_[ANSWER], trips["answer"], t, s=.35)
     else: kit.vis(cards_[ANSWER].e, False)
@@ -105,9 +113,9 @@ def pose(t):
     # 10 to 14.4: WAKE and TOKEN
     T.rail.pose(t, STEPS)
     T.key.turn(max(0, min(t, 29.2) - 10.0))
-    neck = kit.Vector((0, -.66, 1.50))
-    if 12.2 <= t < 29.2: T.token.take(neck, kit.seg(t, 12.2, 12.7)); T.token.timer(25 * kit.seg(t, 12.7, 29.2))
-    elif 29.2 <= t < 29.6: T.token.home(kit.seg(t, 29.2, 29.6), neck)
+    neck = kit.Vector((-.95, -.75, 1.55))       # beside the doll, clear of its body, face to the camera
+    if 12.2 <= t < 29.2: T.token.take(neck, kit.seg(t, 12.2, 12.7)); T.token.timer(25 * kit.seg(t, 12.7, 29.2)); _token(kit.sm(kit.seg(t, 12.2, 12.7)))
+    elif 29.2 <= t < 29.6: u = kit.seg(t, 29.2, 29.6); T.token.home(u, neck); _token(1 - kit.sm(u))
 
     # 14.4 to 18.6: KERNEL and ROW
     T.crate.open(kit.seg(t, 14.4, 14.7) * (1 - kit.seg(t, 29.2, 29.6)))
@@ -120,11 +128,11 @@ def pose(t):
     # 18.6 to 22: THINK, four toy worlds and their marbles
     rise = kit.sm(kit.seg(t, 18.8, 19.3)) * (1 - kit.sm(kit.seg(t, 22.0, 22.5)))
     for i, w in enumerate(worlds):
-        a = math.radians(45 + 90 * i); p = kit.Vector((math.sin(a) * .47, -math.cos(a) * .47, .988))
-        w.put(p, a, rise, rise > .01)
+        a = math.radians(45 + 90 * i); p = kit.Vector((math.sin(a) * WR, -math.cos(a) * WR, .988))
+        w.put(p, a, WS * rise, rise > .01)
         if rise > .01:
             q = w.marble(kit.seg(t, 19.3 + .1 * i, 20.3 + .1 * i), 1 + (i * 3) % 4)
-            marbles[i].location = p + q * rise; kit.vis(marbles[i], True)
+            marbles[i].location = p + Matrix.Rotation(a, 3, "Z") @ q * (WS * rise); marbles[i].scale = (WS * rise,) * 3; kit.vis(marbles[i], True)
         else: kit.vis(marbles[i], False)
     T.meter.fill(.25 * kit.sm(kit.seg(t, 18.8, 21.5)) + .75 * kit.sm(kit.seg(t, 27.0, 29.2)))
 
@@ -134,7 +142,7 @@ def pose(t):
     table = []
     for i, t0, c, sl in ((3, 25.7, MADRID, 1), (4, 28.0, VIENNA, 3)):
         a = T.seat_of(i) + kit.Vector((0, 0, .75)); b = T.table.seat(sl, .25) + kit.Vector((0, 0, .11))
-        if t >= t0: kit.face(cards_[c], fake.fly(kit.sm(kit.seg(t, t0, t0 + .6)), a, b, .3), s=.3)
+        if t >= t0: kit.face(cards_[c], fake.fly(kit.sm(kit.seg(t, t0, t0 + .6)), a, b, .3), s=.3 + .35 * kit.bump(kit.seg(t, t0, t0 + 1.2)))
         if t >= t0 + .2: table.append(c)
     if t >= 26.6: T.sand.put(); T.sand.run(kit.seg(t, 26.6, 27.1) if t < 27.5 else kit.seg(t, 28.25, 28.6))
     for p in T.phones.values(): p.show(table=[MOVE] + table if t >= 26.2 else [MOVE] if t >= 9.8 else [])
