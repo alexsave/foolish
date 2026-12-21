@@ -73,6 +73,8 @@ for _d, _row, _song in zip(DOLLS, _ROWS, _SONGS):
     add(f"BF03.{_d.key}", _d.tier, "", f"{BOTS_C} {_row}")
     add(f"BF04.{_d.key}", _d.song, "", f"{BOTS_C} {_song}; the rule \"name the piece, never quote its lyrics\": {BOTS_C} 31",
         note="Chopin's opus number stays off the screen")
+add("BF04.fusion_short", "Soviet anthem", "", f"{BOTS_C} (BF04.fusion, short)", "D",
+    note="B01: Moscow's plate has 1.0 s before the cut at 16.0 s")
 add("BF05.lo", 2, "", FUSION + " 7", note="players at a table")
 add("BF05.hi", 8, "players", FUSION + " 7")
 add("BF06", 2.5, "", BLACKPOWDER + " 86-91", places=3, note="mean place of an equal player at 4 seats: (N + 1) / 2")

@@ -321,9 +321,12 @@ for _i, _d in enumerate(facts.DOLLS):
     _t = 6.6 + 1.2 * _i
     s.plate(_t, f"post {_d.key}", "{BF02.%s}" % _d.key)
     s.plate(_t, _d.key, city(_i))
-    s.plate(_t, f"song {_d.key}", "{BF04.%s}" % _d.key)
-    # A song plate reads at about 15 characters a second, and shows at least 2.0 s (film manager 3).
-    s.plate(round(_t + max(2.0, len(say("{BF04.%s}" % _d.key)) / 15), 1), f"song {_d.key}", "")
+    # A song plate reads at about 15 characters a second, and shows at least 2.0 s (film manager 3); it never crosses
+    # the cut at 16.0 s, so Moscow's plate (1.0 s) has the short name.
+    s.plate_min = 1.0
+    _song = "{BF04.fusion_short}" if _d.key == "fusion" else "{BF04.%s}" % _d.key
+    s.plate(_t, f"song {_d.key}", _song)
+    s.plate(min(16.0, round(_t + max(2.0, len(say(_song)) / 15), 1)), f"song {_d.key}", "")
     s.lead(_i, _t, _t + 1.2)
 s.lead(7, 0.0, 6.6)
 s.lead(7, 16.2, 34.0)
@@ -1056,6 +1059,7 @@ OBJECTS.update({
     "tower_max": "the stack of Max in B14m", "tower_warsaw": "the stack of Warsaw in B14m", "seat_dial": "the seat dial of B14m",
     "astrolite": "the astrolite scroll of B14n"})
 
+KH2B = (66, 34, 3.6, (0.05, -0.30, 0.75), 40)                 # B14b: the doll, the table, the tree and the attack (KH hides the table)
 KH1 = (74, 34, 3.3, (0.40, -0.60, 0.80), 38)             # B14a: the doll, the chute and the table (KH hides the table)
 
 s = trial("B14a", "one_card", "{BF210.added}")
@@ -1084,8 +1088,8 @@ s.row("tree", 4.0, 7.5)
 s.row("shelf", 7.5, 10.0)
 s.key(1.0, KT("periscope"))
 s.key(4.0, KT("periscope"))
-s.key(4.4, KH)
-s.key(7.5, KH)
+s.key(4.4, KH2B)
+s.key(7.5, KH2B)
 verdict(s, 8.0)
 s.tables.update(seats=3)
 s.marks = {"rise": 0.4, "arms": 0.8, "glass": 1.6, "attack": 4.2, "tree": 4.6, "dark": 6.0, "play": 6.6, "unfair": 7.6, "slide": 8.2}
