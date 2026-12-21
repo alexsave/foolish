@@ -158,3 +158,32 @@ In rough, the wait for the GPU picture (32%) and the colour change and file (24%
 The preset `rough2` gives back cheap shadows and bloom: shadows only from the key light, at shadow scale .25 (.125 with a 2 cm texel gave speckles on faces), 1 step and no jitter, light threshold .1, coarse volumes, and the bloom at Low quality on the CPU compositor.
 The GPU compositor compiles its shaders for each frame because `RE_RenderAnim` frees the compositor before each frame (`RE_FreeGPUTextureCaches`), and Python has no setting to stop this; the CPU compositor has no shaders to compile.
 A first rough2 with a 128 MB shadow pool cost 130 ms a frame with one Blender: the wait for the shadow answer grew to 35% of the frame (8% with 512), so the pool stays at 512.
+
+## Full, measured (20 December, the live final render)
+
+The final render runs `render.sh --preset full` with two Blenders: 1920x1080, 12 samples, PNG.
+In S01 and S02, each Blender takes 1.8 to 2.0 s a frame, and the two give one frame each 0.95 to 1.0 s (frame file times, 126 frames in 2 minutes).
+The GPU is 91% to 100% busy, 99% in most of 20 readings (`ioreg`, "Device Utilization %").
+
+`/usr/bin/sample` for 15 s on each Blender (S01 and S02 at the same time), share of the render loop, mean of the two:
+
+| part | share |
+|---|---|
+| Blender waits for the GPU in the shadow answer, once a sample | 79% |
+| other GPU work of the 12 samples | 2% |
+| read of the picture from the GPU, mostly a wait for the GPU | 6% |
+| PNG file: deflate 5%, filter choice 2.6%, the rest 0.5% | 8% |
+| colour change | 2% |
+| compositor (bloom), of it 0.3% for the shader compile | 2% |
+| scene update for the frame, depsgraph build included | 1% |
+
+The GPU is the limit: each Blender waits for it 87% of the time, and the other Blender fills its CPU parts.
+So a cut of CPU time gains at most the time when the GPU is idle, about 2%.
+
+What was checked, all with the same picture:
+
+- PNG compression 0 instead of 15: the save is 80 ms instead of 139 ms (5 saves, one frame), with the same pixels (`framemd5`).
+  But a frame is 6.2 MB instead of 1.5 to 1.9 MB, so 275 GB more for the film, for a gain of 2% or less. It is not in the preset.
+- Shadow pool 1024 MB instead of 512: the same picture (PSNR against the final frames 86.6, 82.5 and 75.5 dB, as with 512, which is the noise of EEVEE), and no gain in the time (3 frames of S01 at a time with the final render).
+- `state.finish()` already sets `hide_render` only on the objects that change; the scene update is 1% at this preset.
+- The view layer has only the combined pass, so there is no extra pass to read.
