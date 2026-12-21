@@ -186,9 +186,9 @@ class Block:
         if key: state.name(key, self.e)
         self.body = empty(self.e.name + "_body", self.e)
         if look == "book":
-            box(self.e.name + "_pages", sx - .02, sy - .03, sz - .066, self.body, _mat("pages"), (.01, 0, .033), .008)       # 8 mm clear of each cover: mode "z" can scale the gap by 1/8
+            box(self.e.name + "_pages", sx - .02, sy - .03, sz - .074, self.body, _mat("pages"), (.01, 0, .037), .008)       # 12 mm clear of each cover: mode "z" scales the gap by 1/8 to 1.5 mm
             for k, zz in enumerate((0, sz - .025)): box(f"{self.e.name}_cover{k}", sx, sy, .025, self.body, LEATHER, (0, 0, zz), .006)
-            box(self.e.name + "_spine", .03, sy - .004, sz - .066, self.body, LEATHER, (-sx / 2 + .015, 0, .033), .008)
+            box(self.e.name + "_spine", .03, sy - .004, sz - .074, self.body, LEATHER, (-sx / 2 + .015, 0, .037), .008)
         else:
             box(self.e.name + "_wood", sx, sy, sz, self.body, _mat("wood"), (0, 0, 0), min(.025, sz * .08))
         if isinstance(look, tuple) and look[0] == "drawers":

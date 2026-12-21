@@ -4,7 +4,7 @@ A time rail from June to December 2026 with nine stops. At each stop a toy shows
 (a size, with a ghost of the old size) or a clock with two arcs shows the time before and after. The camera glides along the rail.
 Warsaw walks beside the camera from stop 0 to stop 5, St. Petersburg from stop 4 to stop 8.
 
-Until BP-A's kit/citydolls.py is in the tree, the dolls are stand-ins behind _city() and _plain() (marked STAND-IN).
+The city dolls are kit/citydolls.py without plinths, the humans gametable.Plain, the C kernel props.Seed.
 Until WP0's story.py has the row B19, _row() gives the times, the camera keys and the words of the storyboard and WP0a.
 All numbers on screen come from facts.py by id; the words come from the row."""
 import importlib
@@ -58,7 +58,7 @@ def _text(zone, t0, t1, s, label=None): return NS(zone=zone, t0=t0, t1=t1, text=
 
 
 # The words of the signs on the toys (story.py will hold them; the same sources).
-SIGN_OBJ = {"book": "sign 0", "clock1": "sign 1", "clock2": "sign 2", "mem": "sign 3", "dl": "sign 3b", "pages": "sign 3c", "cab": "sign 4",
+SIGN_OBJ = {"book": "sign 0", "clock1": "sign 1", "clock2": "sign 2", "mem": "sign 3", "dl": "sign 3b", "pages": "sign 3c", "cabinet": "sign 4",
             "clock4": "sign 4b", "leaf": "sign 5", "clock5": "sign 5b", "crate": "sign 6", "anim": "sign 8"}
 SIGN_T = {}
 KEYS = []
@@ -69,7 +69,7 @@ SIGN = {
     "mem": "{BF164.before} to {BF164.after}",
     "dl": "{BF165.a} to {BF165.b} to {BF165.c}",
     "pages": "{BF166.before:n} to {BF166.after}",
-    "cab": "{BF167.a} to {BF167.b} to {BF167.b2} to {BF167.c}",
+    "cabinet": "{BF167.a} to {BF167.b} to {BF167.b2} to {BF167.c}",
     "clock4": "{BF167.faster} faster; the same results in {BF167.games}",
     "leaf": "{BF168.size}",
     "clock5": "{BF168.before} to {BF168.after}",
@@ -124,6 +124,7 @@ HANDS = [["9H", "QS", "7D", "TC"], ["6S", "JH", "8D", "KC"], ["AS", "7C", "9D", 
 TS = .5                 # the race track of stop 2 at 50% (sheet M14)
 CRATE_S = .7            # the crate of stop 6 at 70%
 PAPER_S = .6            # its paper sheets at 60%
+KERNEL_H = .42          # the gold kernel doll
 
 
 def X(i): return -5.80 + 1.45 * i
@@ -138,33 +139,29 @@ class Stage:
     pass
 
 
-# ------------------------------------------------------------------ STAND-IN dolls (until kit/citydolls.py lands)
-PROF = [(1e-4, 0), (.30, 0), (.34, .06), (.36, .22), (.31, .42), (.22, .53), (.24, .60), (.27, .72), (.22, .87), (.12, .97), (1e-4, 1.0)]
+# ------------------------------------------------------------------ the dolls (kit/citydolls.py, kit/gametable.py, kit/props.py)
+DOLL_H = 2.20           # the height of a city doll at scale 1 (citydolls.make)
 
 
 class _Doll:
-    def __init__(self, key, hexcol, h, face="#F3E2BD"):
-        m = kit.mats
-        self.h = h
-        self.e = kit.name(key, kit.empty(key, kit.RIG)); self.e.rotation_mode = "XYZ"
-        self.body = kit.empty(key + " body", self.e)
-        c = m.mat(key + " paint", m.hexc(hexcol), 0, .3, .8)
-        kit.lathe(key + " shell", [(r * h, z * h) for r, z in PROF], self.body, [c], n=48)
-        f = kit.ball(key + " face", .16 * h, self.body, m.mat(key + " skin", m.hexc(face), 0, .45, .3), (0, -.19 * h, .76 * h)); f.scale = (1, .45, 1.05)
+    """A city doll without its plinth, h high, with the put() of this scene."""
+    def __init__(self, i, h):
+        from kit import citydolls
+        # make(i, plinth=False) fails in _drop_base now (self.swing reads removed objects): the doll keeps its plinth, and put() hides the base
+        # and sinks the unit by the plinth height. When the kit is fixed: plinth=False, and remove self.sink and the vis(base) line.
+        self.d = citydolls.make(i, h / DOLL_H, plinth=True)
+        self.e = self.d.unit; self.sink = (citydolls.PH + citydolls.LIFT) * self.d.scale
 
-    def put(self, xy, yaw, bob=0.0, bow=0.0, show=True):
-        """yaw 0 looks at -y (the camera). bow: a nod forward in degrees."""
-        self.e.location = (xy[0], xy[1], bob); self.e.rotation_euler = (0, 0, yaw)
-        self.body.rotation_euler = (math.radians(bow), 0, 0)
-        kit.vis(self.e, show)
-
-
-def _city(i, h):
-    """STAND-IN for citydolls.make(i, h)."""
-    d = facts.DOLLS[i]; return _Doll(d.city.lower(), d.colour, h)
+    def put(self, xy, yaw, bob=0.0, t=None, bow_t0=None, show=True):
+        """yaw 0 looks at -y (the camera). With t, the idle of the sheet; with bow_t0, the bow of the sheet from that time."""
+        d = self.d; d.set((xy[0], xy[1], -self.sink), yaw, show=show)
+        kit.vis(d.base, False)
+        if bob: d.add(z=bob / d.scale)
+        if t is not None: d.idle(t, .5)
+        if bow_t0 is not None and t is not None: d.bow(t, bow_t0)
 
 
-def _plain(key, h): return _Doll(key, "#CDBFA6", h)          # STAND-IN for the small plain dolls
+def _city(i, h): return _Doll(i, h)
 
 
 def _yaw_to(frm, to):
@@ -259,11 +256,13 @@ def build(k):
     St.pages_sign = T._sign(St.pages.e, sign["pages"], .06, (0, -.20, 0), .45, "pages_sign")
 
     # ---- stop 4: the solver's table, a cabinet of drawers, shrinks in three steps; the double clock; a clock
-    cab = [F["BF167.a"].value * 1024, F["BF167.b"].value, F["BF167.b2"].value, F["BF167.c"].value]
-    St.cab = T.Block(cab, (X(4) - .42, TOY_Y), dims=(.50, .40, 1.0), look=("drawers", 4, 8), sign=sign["cab"], sign_size=.06)
+    cabinet = [F["BF167.a"].value * 1024, F["BF167.b"].value, F["BF167.b2"].value, F["BF167.c"].value]
+    St.cabinet = T.Block(cabinet, (X(4) - .42, TOY_Y), dims=(.50, .40, 1.0), look=("drawers", 4, 8), sign=sign["cabinet"], sign_size=.06)
     St.clk4 = T.Clock2(100, 100 - F["BF167.faster"].value, (X(4) + .30, TOY_Y - .15), sign=sign["clock4"], sign_size=.055)
     St.clk4.sign[0].location.y -= .08
     St.dclock = solver.Clock(loc=(X(4) + .80, TOY_Y + .25, 0), size=1.5)
+    for o in St.dclock.e.children_recursive:      # solver.Clock's top sinks 2 mm into the case (G10): lift it 3 mm over it (patch: handoff/patches/solver_clock_top.patch)
+        if o.name.endswith(" top") and o.type == "MESH": o.location.z += .005
     # ---- stop 5: a small book of solved ends lands on the double clock
     St.leaf = kit.actor("leaf book", (X(4) + .80, TOY_Y + .25, .27 + LIFT))
     kit.box("leaf cover", .12, .09, .03, St.leaf.e, m.LEATHER, (0, 0, 0), .004)
@@ -282,16 +281,18 @@ def build(k):
     St.crate = shelfkit.Crate("b19 crate", (X(6) + .45, TOY_Y + .05, 0), [sign["crate"]])
     St.paper_root = kit.empty("paper root", kit.RIG); St.paper_root.scale = (PAPER_S,) * 3
     St.papers = shelfkit.Papers(kit.rng("B19.paper"), 40, parent=St.paper_root)
-    St.kernel = _Doll("kernel doll", "#E8B33C", .42, face="#FFF3D6")
-    for o in St.kernel.e.children_recursive:
-        if o.type == "MESH" and "shell" in o.name: o.data.materials[0] = m.GOLD
+    from kit import props
+    St.kernel = props.Seed("kernel doll"); St.kernel.e.scale = (KERNEL_H / .5,) * 3       # the C kernel: the gold doll with a raised C
+    # props.Seed's waist ring cuts into the medal ring and its neck ring into the face ring (G10): this scene leaves those two rings off
+    St.kernel_off = [o for o in St.kernel.e.children_recursive if o.name.split(".")[0] in ("seedr", "seedn")]
 
     # ---- stop 7: a brass game table; under it the bytes of a game; the notebook slides out of them
     St.gt = kit.actor("game table", (X(7) + .45, TOY_Y + .10, 0))
     kit.lathe("gt leg", [(.10, 0), (.10, .02), (.04, .04), (.03, .24), (1e-4, .24)], St.gt.e, [m.BRASS], n=24)
     kit.lathe("gt top", [(1e-4, .24 + LIFT), (.22, .24 + LIFT), (.22, .27), (1e-4, .27)], St.gt.e, [m.BRASS], n=48)
     kit.lathe("gt felt", [(1e-4, .27 + LIFT), (.20, .27 + LIFT), (.20, .274), (1e-4, .274)], St.gt.e, [m.FELT], n=48)
-    St.humans = [_plain(f"human {j}", .30) for j in range(2)]
+    from kit import gametable
+    St.humans = [gametable.Plain(f"human {j}", p_, h=.30) for j, p_ in enumerate(("cream", "greyblue"))]
     St.game = T.Block([F["BF171.before"].value, F["BF171.after"].value], (X(7) - .32, TOY_Y + .05), dims=(.48, .42, .48))
     nbm = _kit_module("notebook")
     St.nb = nbm.Notebook(4, key="notebook", loc=(X(7) - .40, TOY_Y, .2), stand=False) if nbm else None
@@ -309,7 +310,7 @@ def build(k):
 
     # ---- the names of the signs (the plates of the row point at them)
     for k_, o in (("book", St.book.sign), ("clock1", St.clk1.sign), ("clock2", St.clk2.sign), ("mem", St.mem.sign), ("dl", St.dl.sign), ("pages", St.pages_sign),
-                  ("cab", St.cab.sign), ("clock4", St.clk4.sign), ("leaf", St.leaf_sign), ("clock5", St.clk5.sign), ("anim", St.anim_sign)):
+                  ("cabinet", St.cabinet.sign), ("clock4", St.clk4.sign), ("leaf", St.leaf_sign), ("clock5", St.clk5.sign), ("anim", St.anim_sign)):
         kit.name(SIGN_OBJ[k_], o[0])
     kit.name(SIGN_OBJ["crate"], St.crate.stencils[0])
 
@@ -336,19 +337,19 @@ def _marble(w, s, u, place=1):
     return w.marble(u % 1.0, place)
 
 
-def _walker(d, t, t_from, t_to, dx, look):
+def _walker(d, t, t_from, t_to, dx, look, bow_t0=None):
     """A doll that follows the camera target from t_from to t_to, dx to its side; outside that time it stands. It looks at `look`."""
     tc = min(max(t, t_from), t_to); x = target_x(tc) + dx
     v = (target_x(min(tc + .05, t_to)) - target_x(max(tc - .05, t_from))) / .1 if t_from < t < t_to else 0.0
     walk = min(1.0, abs(v) / .8)
     yaw = kit.lerp(_yaw_to((x, WALK_Y), look), -math.pi / 2 if v > 0 else math.pi / 2, walk)
-    d.put((x, WALK_Y), yaw, bob=.02 * walk * abs(math.sin(t * 9)))
+    d.put((x, WALK_Y), yaw, bob=.02 * walk * abs(math.sin(t * 9)), t=t, bow_t0=bow_t0)
     return x
 
 
 # ------------------------------------------------------------------ pose
 def pose(t):
-    kit.stage(t, show=False, past=False, air=3)        # era 3 is the blue air until world.AIRS["machine blue"] lands
+    kit.stage(t, show=False, past=False, air=getattr(kit.s, "air", None) or "machine blue")
     kit.look(*kit.keyed(t, KEYS))
     LIFT = T.LIFT
     tx = target_x(t)
@@ -411,7 +412,7 @@ def pose(t):
     _sign_pose(St.pages_sign, _su("pages"), _dim(3))
 
     # stop 4
-    St.cab.pose(T.Block.u(t, [SIGN_T["cab"] + .85 * j for j in range(3)]), show=_show(4), sign=_su("cab"), dim=_dim(4))
+    St.cabinet.pose(T.Block.u(t, [SIGN_T["cabinet"] + .85 * j for j in range(3)]), show=_show(4), sign=_su("cabinet"), dim=_dim(4))
     St.clk4.pose(t, SIGN_T["clock4"], show=_show(4), sign=_su("clock4"), dim=_dim(4))
     kit.grow(St.dclock.e, kit.outb(_show(4)))
     St.dclock.press(1 if t > S[4] + 2.0 else 0, kit.bump(kit.seg(t, S[4] + 1.6, S[4] + 2.0)))
@@ -437,14 +438,15 @@ def pose(t):
         u = kit.seg(t, t0, t0 + .9)
         St.papers.sheet(j, (top + Vector((-.02 * (j % 5), 0, .004 * j))) / PAPER_S, St.crate.mouth(j, 40) / PAPER_S, 1.0 if sh6 > .99 else 0.0, u)
     kx = (X(6) - .40, .10)
-    St.kernel.put(kx, _yaw_to(kx, (X(6), -3)), show=_show(6) > 1e-3)
+    St.kernel.e.location = (*kx, 0); St.kernel.e.rotation_euler = (0, 0, _yaw_to(kx, (X(6), -3))); kit.vis(St.kernel.e, _show(6) > 1e-3)
+    for o in St.kernel_off: kit.vis(o, False)
 
     # stop 7
     sh7 = _show(7); kit.grow(St.gt.e, kit.outb(sh7))
     gx, gy = X(7) + .45, TOY_Y + .10
     for j, h in enumerate(St.humans):
         p = (gx + (-.30 if j == 0 else .30), gy)
-        h.put(p, _yaw_to(p, (gx, gy)), show=sh7 > 1e-3)
+        h.put((*p, 0), _yaw_to(p, (gx, gy)), show=sh7 > 1e-3)
     St.game.pose(T.Block.u(t, [S[7] + 1.4]), show=sh7)
     if St.nb:
         u = kit.smer(kit.seg(t, S[7] + .7, S[7] + 1.3))
@@ -458,7 +460,7 @@ def pose(t):
     for j, d in enumerate(St.ct_dolls):
         a = math.radians(45 + 90 * j)
         p = (cx + math.sin(a) * .62, cy - math.cos(a) * .62); seats.append(p)
-        d.put(p, _yaw_to(p, (cx, cy)), show=sh8 > 1e-3)
+        d.put(p, _yaw_to(p, (cx, cy)), t=t, show=sh8 > 1e-3)
     flights = [(S[8] + .5, .5), (S[8] + 1.0, .5)] + [(S[8] + 1.5 + .2 * j, .2) for j in range(5)]      # 1.0 s at the slow pace, then 2.5 times faster
     for j, (c, (t0, dur)) in enumerate(zip(St.cards, flights)):
         u = kit.seg(t, t0, t0 + dur)
@@ -471,8 +473,5 @@ def pose(t):
 
     # the walking dolls
     _walker(St.warsaw, t, S[0] - .5, S[5] + TRAVEL[1], -.65, (tx, TOY_Y))
-    if t < S[4] - .5: St.peter.put((X(4) + .55, WALK_Y), _yaw_to((X(4) + .55, WALK_Y), (X(4), TOY_Y)))
-    else:
-        bow = 18 * kit.bump(kit.seg(t, S[4] + 3.0, S[4] + 3.8))           # St. Petersburg salutes the solver's table
-        _walker(St.peter, t, S[4] - .5, S[7] + TRAVEL[1], .55, (tx, TOY_Y))
-        St.peter.body.rotation_euler = (math.radians(bow), 0, 0)
+    if t < S[4] - .5: St.peter.put((X(4) + .55, WALK_Y), _yaw_to((X(4) + .55, WALK_Y), (X(4), TOY_Y)), t=t)
+    else: _walker(St.peter, t, S[4] - .5, S[7] + TRAVEL[1], .55, (tx, TOY_Y), bow_t0=S[4] + 3.0)       # St. Petersburg bows to the solver's table
