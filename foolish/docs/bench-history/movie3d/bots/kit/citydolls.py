@@ -493,8 +493,8 @@ def _miami(d):
     # the sunglasses on the face
     g = empty(c + " sunglasses", tz); g.location = (0, -.425, HEAD_Z + .075)        # .02 of air in front of the face ball
     for s_ in (-1, 1):
-        cyl(c + " lens", .085, .014, g, dark, (s_ * .095, 0, 0), 32).rotation_euler = (math.pi / 2, 0, 0)
-    rod(c + " glasses bar", (-.02, -.007, .015), (.02, -.007, .015), .006, g, pink)
+        cyl(c + " lens", .11, .014, g, dark, (s_ * .12, 0, 0), 32).rotation_euler = (math.pi / 2, 0, 0)
+    rod(c + " glasses bar", (-.02, -.007, .015), (.02, -.007, .015), .008, g, pink)
     d.part("sunglasses", g)
     # landmark: an Art Deco hotel front in three stepped bays, a neon wave, one palm
     L = d.land; d.place(L, *LAND[d.i])
@@ -536,7 +536,7 @@ def _newyork(d):
     # the gold chain round the neck, lower at the front, with a gold disc
     ch = empty(c + " chain", tz); d.part("chain", ch)
     for k in range(30):
-        a = k / 30 * math.tau; z = 1.30 - .07 * (.5 + .5 * math.cos(a)); ball(c + " chain link", .03, ch, gold, pol(radius(z) + .024, a, z))
+        a = k / 30 * math.tau; z = 1.30 - .07 * (.5 + .5 * math.cos(a)); ball(c + " chain link", .042, ch, gold, pol(radius(z) + .036, a, z))
     md = empty(c + " medallion", ch); md.location = (0, -.35, 1.22); d.swing["medallion"] = md        # .006 in front of the front link and the body
     cyl(c + " medallion disc", .07, .018, md, gold, (0, 0, 0), 32).rotation_euler = (math.pi / 2, 0, 0)
     # landmark: a brownstone with a fire escape, two water towers, the Empire State spire behind
@@ -596,7 +596,7 @@ def _seoul(d):
     ink = lac("#F7F7F4", .35, .6); jade = lac("#1B1B26", .3, .6)
     band = [(.40 * math.sin(a / 16 * math.pi - math.pi / 2), 0, 1.66 + .60 * math.cos(a / 16 * math.pi - math.pi / 2)) for a in range(17)]
     hs = empty(c + " headset", tz); d.part("headset", hs)
-    wire(c + " headset band", band, .034, hs, ink)
+    wire(c + " headset band", band, .05, hs, ink)
     for s_ in (-1, 1):
         cyl(c + " ear pad", .12, .07, hs, ink, (s_ * (HEAD_R + .005), 0, 1.66), 24).rotation_euler = (0, s_ * math.pi / 2, 0)
     boom = empty(c + " mic boom", hs); boom.location = (-(HEAD_R + .03), 0, 1.66); d.swing["mic"] = boom
@@ -649,9 +649,9 @@ def _madrid(d):
     zc = 1.88; mon = lathe(c + " montera", [(radius(zc) + .025, zc), (.36, 1.97), (.34, 2.08), (.25, 2.20), (1e-4, 2.26)], tz, [black], n=72)
     d.hat = mon; d.part("montera", mon)
     for s_ in (-1, 1):
-        lb = ball(c + " montera lobe", .19, mon, black, (s_ * .33, .02, 2.13)); lb.scale = (1.0, .8, .8)
-        ball(c + " montera pom", .05, mon, black, (s_ * .47, .02, 2.08))
-    d.part("rose", ball(c + " rose", .075, mon, lac("#E8203A", .9, 0), (0, -.36, 2.04)))
+        lb = ball(c + " montera lobe", .19, mon, black, (s_ * .40, .02, 2.03)); lb.scale = (1.45, .55, .42)     # long flat side lobes, low: a montera, not two round ears
+        ball(c + " montera pom", .06, mon, black, (s_ * .64, .02, 1.98))
+    d.part("rose", ball(c + " rose", .11, mon, lac("#E8203A", .9, 0), (.26, -.30, 2.06)))
     # the fan on a small foot
     P_ = d.prop; d.place(P_, *PROP[d.i])
     fan = empty(c + " fan", P_); box(c + " fan foot", .12, .08, .04, fan, black, (0, 0, 0), .006)
@@ -692,16 +692,16 @@ def _vienna(d):
     c = d.city; tz = d.tz
     pw = lac("#F4F1EA", .9, 0); black = lac("#1C1A1F", .4, .5)
     # the white powdered wig: a cap of hair over the head, two curls at each side, a queue with a black bow at the back
-    pw = lac("#E9EEF6", .9, 0); black = lac("#1C1A1F", .4, .5)
+    pw = lac("#DCD6E6", .9, 0); black = lac("#1C1A1F", .4, .5)
     wig = lathe(c + " wig", [(.37 * math.sin(math.radians(75) * (1 - a / 16)) + 1e-4, 1.80 + .46 * math.cos(math.radians(75) * (1 - a / 16))) for a in range(17)], tz, [pw], n=72)
     d.hat = wig; d.part("wig", wig)
     for s_ in (-1, 1):
         for k in range(2):
-            z = 1.86 - k * .17; r = cyl(c + " wig curl", .085, .20, tz, pw, pol(HEAD_R + .05, math.radians(s_ * 100), z), 20); r.rotation_euler = (math.pi / 2, 0, math.radians(s_ * 100))
+            z = 1.84 - k * .14; r = cyl(c + " wig curl", .058, .15, tz, pw, pol(HEAD_R + .05, math.radians(s_ * 100), z), 20); r.rotation_euler = (math.pi / 2, 0, math.radians(s_ * 100))
     q = empty(c + " queue", tz); q.location = pol(radius(1.50) + .02, math.pi, 1.50); d.part("queue", q)
-    cyl(c + " queue hair", .045, .26, q, pw, (0, 0, -.24), 16, .03)
+    cyl(c + " queue hair", .06, .34, q, pw, (0, 0, -.32), 16, .04)
     for s_ in (-1, 1):
-        lp = torus(c + " bow loop", .075, .018, q, black, (s_ * .08, .02, 0), n=24); lp.rotation_euler = (math.pi / 2, 0, 0); lp.scale = (1.0, 1.0, .5)
+        lp = torus(c + " bow loop", .10, .024, q, black, (s_ * .08, .02, 0), n=24); lp.rotation_euler = (math.pi / 2, 0, 0); lp.scale = (1.0, 1.0, .5)
         slab(c + " bow tail", [(-.02, 0), (.02, 0), (.03 * s_ + .02, -.18), (.03 * s_ - .02, -.18)], -.003, .003, q, black, (s_ * .03, .045, 0), bev=0)
     # the baton on its small stand at the doll's right
     P = d.prop; d.place(P, *PROP[d.i])
@@ -738,10 +738,10 @@ def _warsaw(d):
     c = d.city; tz = d.tz
     # the flower wreath on the head, with ribbons down the back
     wr = empty(c + " wreath", tz); wr.location = (0, 0, 2.02); d.hat = wr; d.part("wreath", wr)
-    torus(c + " wreath ring", radius(1.99) + .04, .035, wr, lac("#2E8B57", .7, .1), n=72, rz=.05)     # .10 high: G10 does not take it for a flat thing at a small scale
+    torus(c + " wreath ring", radius(1.99) + .05, .05, wr, lac("#2E8B57", .7, .1), n=72, rz=.05)     # .10 high: G10 does not take it for a flat thing at a small scale
     cols = ["#D9292F", "#FFD23F", "#FFFDF8", "#7A3E9D"]
     for k in range(14):
-        a = k / 14 * math.tau; ball(c + " flower", .07, wr, lac(cols[k % 4], .6, .3), pol(radius(2.02) + .045, a, .035))
+        a = k / 14 * math.tau; ball(c + " flower", .09, wr, lac(cols[k % 4], .6, .3), pol(radius(2.02) + .06, a, .035))
     d.ribbons = []
     rc = ["#D9292F", "#FFD23F", "#2E8B57", "#7A3E9D", "#FFFDF8"]
     for k in range(5):
@@ -786,7 +786,7 @@ def _petersburg(d):
     # the knight's helm: a pointed steel cap over the head and a nasal bar
     hz = 1.76; prof = [(.41 * (1 - u) ** .4 + 1e-4, hz + .52 * u) for u in [k / 16 for k in range(17)]]      # .03 clear of the head everywhere
     helm = lathe(c + " helm", [(.395, hz - .02)] + prof, tz, [steel], n=72); d.hat = helm; d.part("helm", helm)
-    nb = box(c + " nasal bar", .055, .03, .22, tz, steel, (0, -.432, 1.60), .008); d.part("nasal bar", nb)      # in front of the face ball (it reaches y -.41)
+    nb = box(c + " nasal bar", .085, .03, .24, tz, mats.GOLD, (0, -.432, 1.60), .008); d.part("nasal bar", nb)      # in front of the face ball (it reaches y -.41)
     # landmark: the Church of the Savior on Spilled Blood, five onion domes, and a drawbridge leaf in front
     L = d.land; d.place(L, *LAND[d.i])
     brick = lac("#9C3B2E", .7, .1); white = lac("#F7F7FA", .5, .3); teal = lac("#1E8C8C", .4, .5)
