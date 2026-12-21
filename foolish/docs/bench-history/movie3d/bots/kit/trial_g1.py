@@ -406,7 +406,6 @@ class Console(Actor):
         self.path = self._smooth(pts)
         obj("speaking tube", tube_mesh("speaking tube", self.path, .02, 12, cap=True), e, [M["tube"]]).visible_shadow = False
         obj("speaking tube ribs", tube_mesh("speaking tube core", self.path, .004, 6, cap=False), e, [BRASS])
-        for q in (self.path[0], self.path[-1]): ring("tube collar", .021, .004, e, BRASS, q, (0, 0, 0), n=16)
         lathe("funnel", [(1e-4, 0), (.02, 0), (.07, .09), (.075, .095), (.065, .095), (.016, .01)], e, [BRASS], self.MOUTH + Vector((0, 0, .0)), n=32).rotation_euler = (0, math.radians(-90), 0)
         self.bl = ball("tube ball", .015, e, M["marble"], self.path[0]); state.hidden(self.bl)
         # the chair: a turned stool with a back, behind the desk; one wooden hand on a jointed rod from the back
@@ -617,7 +616,7 @@ def mark_medal(doll, key="medal"):
 def mark_crown(doll, key="crown"):
     """A painted crown on the chest: a gold band with three points (B14c back doll)."""
     M = _m(); box(key + " band", .24, .01, .05, doll.bot, M["gold"], (0, -.742, 1.18), 0)
-    for sx in (-1, 0, 1): c = box(key + " point", .06, .01, .08, doll.bot, M["gold"], (sx * .09, -.742, 1.225), 0); c.rotation_euler = (0, math.radians(45) * 0 + 0, 0)
+    for sx in (-1, 0, 1): c = box(key + " point", .06, .01, .08, doll.bot, M["gold"], (sx * .09, -.745, 1.23), 0); c.rotation_euler = (0, math.radians(45) * 0 + 0, 0)
 
 
 def mark_dna(doll):
