@@ -1433,11 +1433,14 @@ for _i, _a in enumerate(B19_STARTS):
     s.row(f"stop{_i}", _a, (B19_STARTS + (44.0,))[_i + 1])
 s.key(0.0, (0, 30, 12.0, (0, 0.4, 0.4), 30))
 s.key(3.0, (0, 30, 12.0, (0, 0.4, 0.4), 30))
+# The stop keys are near enough that the signs read (BP-J3): dist 3.9; stop 2 (the race) and stop 8 have their own key.
+B19_CLOSE = {2: (0, 46, 3.1, (-2.95, 1.05, 0.30), 36), 8: (0, 30, 3.9, (round(B19_X[8] + 0.25, 2), 0.55, 0.45), 36)}
 for _i, _a in enumerate(B19_STARTS):
-    _k = (0, 24, 5.4, (B19_X[_i], 0.4, 0.6), 36)
+    _k = B19_CLOSE.get(_i, (0, 30, 3.9, (B19_X[_i], 0.55, 0.45), 36))
     s.key(_a, _k)
     s.key((B19_STARTS + (45.0,))[_i + 1] - 1.0, _k)
 s.marks = {"rail_lights": 0.0, "stops": B19_STARTS, "x": B19_X}
+s.tables["stencils"] = {"ts": "TypeScript"}          # the stencil of the paper shelf at stop 6
 s.text("TITLE", 0.4, 43.6, s.title)
 s.cap(0.4, "June to December 2026. Each stop is one commit.")
 _POSTS = ("{BF160.date}, {BF160.commit}", "{BF161.date}, {BF161.commit}", "{BF162.date}, {BF162.commit}",
