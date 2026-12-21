@@ -37,7 +37,7 @@ Lead = namedtuple("Lead", "doll t0 t1")                 # the city (index into f
 # the layers of the transformer, and a month with its year.
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 ALLOW = [r"\b(?:[2-9]|10) of (?:hearts|clubs|spades|diamonds)\b", r"\b[2-8] seats\b", r"^Step [1-5]\. ", r"\b[Rr]ule [12]\b",
-         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", rf"\b(?:{_MONTHS}) 2026\b"]
+         r"^2 of 3$", r"\brun [12]\b", r"^world \d{1,2}\b", r"^[2-8]: ", r"\b(?:layer|head|worker) [123]\b", r"\bnet [12]\b", rf"\b(?:{_MONTHS}) 2026\b"]
 BANNED = re.compile(r"\b(?:robots?|cabs?|taxis?)\b", re.I)
 
 # ---- camera poses (az, el, dist, target, focal) --------------------------------------------------------------
@@ -999,21 +999,22 @@ def KT(toy):
     return (14, 22, 4.0, toy, 40)
 
 
-TRIALS = (   # id, scene title, length, TITLE text, the toy object, how it ends ("crate": deleted; "shelf": research brain)
+TRIALS = (   # id, scene title, length, TITLE text, the toy object, how it ends ("crate": deleted; "shelf": research brain or parked;
+             # "octogen": into the St. Petersburg doll)
     ("B14a", "The one-card bot", 8, "One card", "chute", "crate"),
     ("B14b", "Hacker", 10, "Hacker", "periscope", "shelf"),
     ("B14c", "Champion and Ultimate Champion", 10, "Champion", "switch_board", "shelf"),
     ("B14d", "NEAT", 10, "NEAT", "jar", "crate"),
     ("B14e", "The console bot", 10, "The console bot", "terminal", "crate"),
     ("B14f", "The GPT bot", 10, "The GPT bot", "telephone", "crate"),
-    ("B14g", "Dynamite", 10, "Dynamite", "bars", "crate"),
+    ("B14g", "Dynamite", 10, "Dynamite", "grpo", "crate"),
     ("B14h", "Fulminate", 10, "Fulminate", "masks", "shelf"),
-    ("B14i", "Semtex", 8, "Semtex", "small_clock", "crate"),
+    ("B14i", "Semtex", 8, "Semtex", "small_clock", "octogen"),
     ("B14j", "Torpex", 10, "Torpex", "glass_ball", "crate"),
     ("B14k", "Novichok", 10, "Novichok", "mirror", "crate"),
-    ("B14l", "Distilled", 8, "Distilled", "steel_ruler", "crate"),
-    ("B14m", "Cordite Max", 8, "Cordite Max", "seat_dial", "crate"),
-    ("B14n", "The last three", 8, "The last three", "knob_board", "crate"),
+    ("B14l", "Distilled", 8, "Distilled", "steel_ruler", "shelf"),
+    ("B14m", "Cordite Max", 8, "Cordite Max", "stacks", "crate"),
+    ("B14n", "The last three", 8, "The last three", "belief_knobs", "shelf"),
 )
 
 
@@ -1044,22 +1045,31 @@ OBJECTS.update({
     "crown_doll": "the second trial doll of B14c (the crown)", "jar": "the jar rack of B14d", "flag1": "score flag 1 of B14d",
     "flag2": "score flag 2 of B14d", "flag3": "score flag 3 of B14d", "terminal": "the terminal of B14e",
     "tube": "the speaking tube of B14e", "telephone": "the telephone of B14f", "cloud": "the cloud and its doll in B14f",
-    "clock": "the wall clock of B14f", "bubble": "the speech bubble of B14f"})
+    "clock": "the wall clock of B14f", "bubble": "the speech bubble of B14f", "move_scores": "the score bars of B14g",
+    "masks": "the mask stand of B14h", "result_weak": "the green result plate of B14h", "result_strong": "the grey result plate of B14h",
+    "small_clock": "the small double clock of B14i", "glass_ball": "the glass ball of B14j", "target_1": "target board 1 of B14j",
+    "target_2": "target board 2 of B14j", "delta_1": "place slider 1 of B14j", "delta_2": "place slider 2 of B14j",
+    "mirror": "the hand mirror of B14k", "cheat_row": "the three equal toy tables of B14k",
+    "honest_row": "the three toy tables of the honest St. Petersburg in B14k", "steel_ruler": "the steel ruler of B14l",
+    "distilled_clock": "the two-arc clock of B14l", "tower": "Warsaw's stack of toy tables in B14l", "stacks": "the two stacks of B14m",
+    "tower_max": "the stack of Max in B14m", "tower_warsaw": "the stack of Warsaw in B14m", "seat_dial": "the seat dial of B14m",
+    "astrolite": "the astrolite scroll of B14n"})
 
-KH1 = (-14, 40, 4.4, (0.30, -0.50, 0.75), 36)             # B14a: the doll, the chute and the table (KH hides the table)
+KH1 = (74, 34, 3.3, (0.40, -0.60, 0.80), 38)             # B14a: the doll, the chute and the table (KH hides the table)
 
 s = trial("B14a", "one_card", "{BF210.added}")
 s.row("draw", 0.0, 3.0)
 s.row("cover", 3.0, 6.0)
 s.row("crate", 6.0, 8.0)
-s.key(1.0, KH1)
-s.key(6.0, KH1)
-verdict(s, 6.4)
+s.key(0.5, KW)
+s.key(1.6, KH1)
+s.key(5.0, KH1)
+verdict(s, 6.6)
 s.tables.update(hand=("6H", "KC", "6S", "9D", "6C"), seats=3)
 s.marks = {"draw": 0.5, "slide": 1.6, "bell": 2.0, "cover": 3.2, "round": 4.2, "hop": 6.0}
 s.cap(0.4, "It played one card for each attack. Then it stopped.", 3.6)
 s.cap(3.9, "One card is easy to cover. Its hand stayed full.", 6.9)
-s.plate(6.4, "crate", "removed, {BF210.date}")
+s.plate(6.6, "crate", "removed, {BF210.date}")
 s.must((2.0, "chute"), (2.0, "trial_doll"), (7.0, "crate"))
 s.sound(1.6, "chute click")
 s.sound(2.0, "desk bell")
@@ -1201,10 +1211,188 @@ s.sound(5.9, "card place")
 s.sound(7.0, "dial tone")
 s.sound(8.3, "lid close")
 
-for _sid in [x[0] for x in TRIALS][6:]:
-    s = trial(_sid, _sid, "")
-    s.row("all", 0.0, s.len)
-    verdict(s, s.len - 1.6)
+s = trial("B14g", "dynamite (GRPO)", "{BF91.date}")
+s.row("score", 0.0, 3.5)
+s.row("learn", 3.5, 7.0)
+s.row("crate", 7.0, 10.0)
+s.key(0.8, KH)
+s.key(3.5, KH)
+s.key(3.9, KT("grpo"))
+s.key(7.0, KT("grpo"))
+verdict(s, 7.6)
+s.tables.update(seats=2, bars=(0.05, 0.20, 0.12, 0.08), places=(1, 2, 2, 4), grow=0.04)
+s.marks = {"lift": 0.4, "bars": 0.8, "play": 1.6, "games": 2.0, "tokens": 3.8, "lean": 4.8, "grow": 5.4, "new_york": 7.0, "hop": 8.2}
+s.cap(0.4, "A net scored each legal move. It played a group of games with itself.", 4.5)
+s.cap(4.8, "Moves from the better games got more weight.", 7.4)
+s.plate(1.0, "move_scores", "move scores")
+s.plate(4.0, "grpo", "learn from your own places")
+s.num(1, 7.4, 10.0, "{BF92.2}", "wins against New York, heads-up, before this training")
+s.plate(7.8, "crate", "deleted {BF216.date}")
+s.must((2.0, "move_scores"), (5.0, "grpo"), (8.5, "win_ruler"), (9.0, "crate"))
+s.sound(0.8, "rising tone")
+s.sound(2.0, "marble", 4, 0.3)
+s.sound(3.8, "token", 4, 0.15)
+s.sound(5.4, "ratchet")
+s.sound(7.4, "low note")
+s.sound(8.7, "lid close")
+
+CH = (12, 24, 4.2, (1.1, -1.2, 0.5), 38)                  # B14h: the toy world table with its masks
+
+s = trial("B14h", "fulminate", "{BF217.date}")
+s.row("label", 0.0, 3.5)
+s.row("playout", 3.5, 7.0)
+s.row("shelf", 7.0, 10.0)
+s.key(3.5, KW)
+s.key(3.9, CH)
+s.key(7.0, CH)
+verdict(s, 7.6)
+s.tables.update(seats=4, masks=("dice", "rules", "greedy", "strong"), seat_masks={2: "dice", 3: "strong"})
+s.marks = {"trump": 0.4, "log": 1.0, "mask1": 1.6, "mask2": 2.3, "marble": 4.0, "die": 4.6, "results": 7.0, "slide": 8.2}
+s.cap(0.4, "It watched how each player played and gave each one a label.", 4.0)
+s.cap(4.3, "In its play-outs each seat then played in that style.", 7.5)
+s.plate(7.0, "result_weak", "{BF217.weak} against weak players")
+s.plate(7.3, "result_strong", "{BF217.strong_lo} to {BF217.strong_hi} against strong players")
+s.text("NOTE", 7.0, 10.0, "points of win rate against Warsaw, at 4 seats and 6 seats", colour="cream")
+s.plate(8.2, "side_shelf", "it gained against weak tables only")
+s.must((2.5, "masks"), (5.5, "masks"), (8.0, "result_weak"), (9.2, "side_shelf"))
+s.sound(1.0, "page")
+s.sound(1.6, "paper flap", 2, 0.7)
+s.sound(4.6, "die")
+s.sound(4.8, "marble")
+s.sound(8.2, "slide")
+
+CI = (6, 24, 5.6, (2.2, -0.1, 0.7), 34)                   # B14i: the trial doll and the St. Petersburg doll
+
+s = trial("B14i", "semtex", "{BF218.date}")
+s.row("solve", 0.0, 4.0)
+s.row("into", 4.0, 8.0)
+s.key(0.8, KT("small_clock"))
+s.key(4.0, KT("small_clock"))
+s.key(4.4, CI)
+s.key(7.0, CI)
+s.key(7.8, KW)
+s.key(8.0, KW)
+s.tables.update(seats=4, cup=2, groove_end=0.67)
+s.marks = {"marble": 0.6, "button": 2.0, "tree": 2.1, "drop": 2.6, "light": 4.2, "hop": 4.6, "close": 5.3, "fly": 5.6}
+s.cap(0.4, "Warsaw's copy. It solved the last part of each play-out exactly.", 4.2)
+s.cap(4.5, "Its ideas went into St. Petersburg.", 7.0)
+s.plate(2.0, "small_clock", "the exact end")
+s.plate(5.0, "octogen", "research only, then deleted {BF97.date}")
+s.must((2.5, "small_clock"), (6.0, "octogen"))
+s.sound(0.6, "marble")
+s.sound(2.0, "clock button")
+s.sound(5.3, "wooden pop")
+
+CJ = (16, 22, 4.6, (2.8, 0.2, 0.9), 38)                   # B14j: the two target boards and their sliders
+
+s = trial("B14j", "torpex", "{BF93.date}")
+s.row("guess", 0.0, 3.5)
+s.row("darts", 3.5, 7.0)
+s.row("crate", 7.0, 10.0)
+s.key(0.8, KT("glass_ball"))
+s.key(3.5, KT("glass_ball"))
+s.key(3.9, CJ)
+s.key(7.0, CJ)
+verdict(s, 7.6)
+s.tables.update(seats=4, stop=0.10, cup=2, copies=3, darts=5)
+s.marks = {"marble": 0.4, "stop": 0.8, "cloud": 1.0, "jump": 1.8, "copies": 2.2, "copy_gap": 0.3, "darts1": 4.0, "darts2": 4.6,
+           "dart_gap": 0.1, "sliders": 5.6, "clear": 7.0, "hop": 8.2}
+s.cap(0.4, "It did not play a world out. A net looked once and guessed the place.", 4.5)
+s.cap(4.8, "The net that guessed better played worse.", 7.5)
+s.plate(1.0, "glass_ball", "the guessed place: {BF219e}")
+s.plate(3.9, "target_1", "net 1")
+s.plate(4.2, "target_2", "net 2: better guesses")
+s.plate(5.8, "delta_1", "{BF93.worse} worse")
+s.plate(6.0, "delta_2", "{BF219.v2} worse")
+s.plate(7.8, "crate", "learning lost to simulation here. Deleted {BF97.date}.")
+s.must((2.0, "glass_ball"), (6.0, "target_2"), (6.0, "delta_2"), (9.0, "crate"))
+s.sound(0.4, "glass hum")
+s.sound(2.2, "click", 4, 0.3)
+s.sound(4.0, "dart", 10, 0.1)
+s.sound(5.6, "low note")
+s.sound(8.7, "lid close")
+
+CK = (8, 26, 5.0, (0.6, -1.3, 0.5), 36)                   # B14k: the equal tables and the honest tables
+
+s = trial("B14k", "novichok", "{BF220.date}")
+s.row("see", 0.0, 3.5)
+s.row("worlds", 3.5, 7.5)
+s.row("crate", 7.5, 10.0)
+s.key(0.8, KT("mirror"))
+s.key(3.5, KT("mirror"))
+s.key(3.9, CK)
+s.key(7.5, CK)
+verdict(s, 8.0)
+s.tables.update(seats=3, glass=3, tables=3)
+s.marks = {"mirror": 0.4, "mirror_gap": 0.4, "glass": 1.6, "tables": 2.2, "honest": 3.8, "crosses": 4.6, "sliders": 6.0,
+           "fade": 7.6, "hop": 8.4}
+s.cap(0.4, "A test: St. Petersburg, but it sees each hand and the next cards.", 4.3)
+s.cap(4.6, "With {BF96.seats:n} or more players the honest bot still placed better.", 8.5)
+s.plate(4.0, "cheat_row", "sees all")
+s.plate(4.2, "honest_row", "honest")
+s.text("NOTE", 5.6, 9.6, "Each true world repeats the same wrong guess of the others' moves.", colour="cream")
+s.plate(8.2, "crate", "research only. Deleted {BF97.date}.")
+s.must((2.5, "mirror"), (6.0, "cheat_row"), (6.0, "honest_row"), (9.0, "crate"))
+s.sound(0.4, "mirror glint", 3, 0.4)
+s.sound(4.6, "click", 3, 0.0)
+s.sound(6.0, "soft chord")
+s.sound(8.7, "lid close")
+
+s = trial("B14l", "distilled", "{BF95.date}")
+s.row("copy", 0.0, 4.0)
+s.row("ruler", 4.0, 8.0)
+s.key(0.8, KH)
+s.key(4.0, KH)
+verdict(s, 4.4)
+s.tables.update(seats=4, marks=facts.F["BF95.weights"].value, tower=8, place=facts.F["BF95.place"].value,
+                level=facts.F["BF95.level"].value)
+s.marks = {"tower": 0.4, "warsaw_plays": 1.6, "ruler": 2.0, "glint": 2.4, "rise": 2.6, "sliders": 4.4, "slide": 5.6}
+s.cap(0.4, "A formula of {BF95.weights} copied Warsaw. It searched nothing.", 3.9)
+s.cap(4.2, "Fast, and much weaker: place {BF95.place} where {BF95.level} is level.", 7.4)
+s.plate(1.0, "tower", "Warsaw: toy worlds")
+s.plate(2.2, "distilled_clock", "{BF95.speed} faster")
+s.plate(4.4, "ruler", "level play")
+s.must((2.5, "steel_ruler"), (2.5, "distilled_clock"), (6.0, "ruler"))
+s.sound(1.0, "tick", 2, 2.0)
+s.sound(2.4, "glint")
+s.sound(5.6, "slide")
+
+s = trial("B14m", "cordite_max", "")
+s.row("dial", 0.0, 4.0)
+s.row("crate", 4.0, 8.0)
+s.key(0.8, KT("stacks"))
+s.key(4.0, KT("stacks"))
+verdict(s, 4.4)
+s.tables.update(seats=6, dial=(2, 6), max_tables=4, warsaw_tables=(4, 8))
+s.marks = {"dial": 0.8, "dial_len": 0.8, "crown": 4.2, "hop": 4.8, "flutter": 5.0}
+s.cap(0.4, "Max had one fixed number of worlds. At a large table Warsaw had twice as many.", 5.2)
+s.plate(1.0, "seat_dial", "seats at the table")
+s.plate(1.2, "tower_max", "Max")
+s.plate(1.4, "tower_warsaw", "Warsaw")
+s.plate(5.4, "crate", "removed from the roster. The repository holds no strength number for it.")
+s.must((3.0, "tower_max"), (3.0, "tower_warsaw"), (6.0, "crate"))
+s.sound(0.8, "click", 4, 0.2)
+s.sound(4.2, "paper rustle")
+s.sound(5.2, "lid close")
+
+s = trial("B14n", "", "")
+s.row("knobs", 0.0, 3.0)
+s.row("scroll", 3.0, 5.5)
+s.row("parked", 5.5, 8.0)
+s.key(0.6, KH)
+s.key(5.5, KH)
+verdict(s, 5.9)
+s.tables.update(stencil="parked", doll=False, knobs=facts.F["BF99.knobs"].value, seals=3)
+s.marks = {"knobs": 0.4, "knob_gap": 0.15, "unroll": 3.1, "slide": 5.6}
+s.cap(0.3, "Seven changes to Moscow's notebook. No gain.", 2.9)
+s.cap(3.2, "Astrolite: Warsaw with three rules for the defender.", 6.3)
+s.plate(0.4, "belief_knobs", "belief knobs, November 2026: {BF99.gains}")
+s.plate(3.2, "astrolite", "a research brain. No result in the repository.")
+s.plate(5.6, "matchbox", "a contest for very small bots: parked")
+s.must((2.0, "belief_knobs"), (4.5, "astrolite"), (6.5, "matchbox"))
+s.sound(0.4, "click", 7, 0.15)
+s.sound(3.1, "paper roll")
+s.sound(5.6, "slide")
 
 # ==== act V: the edge-function trick (B15 to B18) ======================================================
 
