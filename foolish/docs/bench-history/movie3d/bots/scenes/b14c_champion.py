@@ -51,7 +51,7 @@ def build(k):
     S = shelf.stage(kit, ID, seats=4, word=word, date=date, mark=None)
     state.name("side_shelf", S.shelf); state.ACTORS["side_shelf"] = S.shelf
     G.mark_medal(S.doll)
-    crown = Reader("crown_doll", tuple(CROWN_AT), 0.0, glasses=False); G.mark_crown(crown)
+    crown = Reader("crown_doll", tuple(CROWN_AT), 0.0, glasses=False, pawn=True); G.mark_crown(crown)
     board = G.SwitchBoard(LABELS, CHANCE)
     state.name("switch", board.lamps[2]); dl = Actor("dial", board.at(6, -.17), centre=(0, 0, 0), lsize=.05, plate_at=(0, -.10, .10))      # a static mark for the plate (the pointer spins)
     ball("dial mark", .006, dl.e, G._m()["glow"], (0, -.03, 0))

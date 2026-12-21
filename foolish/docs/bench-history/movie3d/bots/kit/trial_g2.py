@@ -89,6 +89,8 @@ class Run:
         self.S.ruler.label.data.body = ruler_label or " "
         self.city = city
         if city is not None:
+            from . import b14looks
+            b14looks.dress_city(city, sid)                  # B14m: the Warsaw doll with its props doubled
             self.real = self.S.doll; self.S.doll = ProxyDoll(city, (0, -shelf.SEAT_R, 0))
         if mark: MARKS[mark](self.S)
 
@@ -140,7 +142,7 @@ class Run:
 # ------------------------------------------------------------------ painted marks on the chest of the trial doll (M20: one mark of 0.22)
 def _path(S, name, pts, r=.012, m=None, closed=False):
     pts = [Vector(p) for p in pts] + ([Vector(pts[0])] if closed else [])
-    return obj(name, tube_mesh(name, pts, r, 6, cap=True), S.doll.bot, [m or mat("trial mark", shelf.INK_MARK, 0, .5)])
+    return obj(name, tube_mesh(name, pts, r, 6, cap=True), S.doll.chest, [m or mat("trial mark", shelf.INK_MARK, 0, .5)])
 
 
 def _circle(cx, cz, rx, rz, y=-.70, n=24):
@@ -168,7 +170,7 @@ def mark_wreath(S):
     _path(S, "mark wreath", _circle(0, .95, .17, .17), .016, g, closed=True)
     for i in range(10):
         a = i / 10 * math.tau
-        b = ball("mark leaf", .03, S.doll.bot, g, (.17 * math.cos(a), -.70, .95 + .17 * math.sin(a))); b.scale = (1, .35, 1)
+        b = ball("mark leaf", .03, S.doll.chest, g, (.17 * math.cos(a), -.70, .95 + .17 * math.sin(a))); b.scale = (1, .35, 1)
 
 
 def mark_eye(S):
@@ -176,7 +178,7 @@ def mark_eye(S):
     top = [(-.20 + .40 * i / 12, -.70, 1.0 + .10 * math.sin(i / 12 * math.pi)) for i in range(13)]
     bot = [(.20 - .40 * i / 12, -.70, 1.0 - .10 * math.sin(i / 12 * math.pi)) for i in range(13)]
     _path(S, "mark eye", top + bot, .012, closed=True)
-    ball("mark pupil", .045, S.doll.bot, mat("trial mark", shelf.INK_MARK, 0, .5), (0, -.71, 1.0)).scale = (1, .3, 1)
+    ball("mark pupil", .045, S.doll.chest, mat("trial mark", shelf.INK_MARK, 0, .5), (0, -.71, 1.0)).scale = (1, .3, 1)
 
 
 def mark_line(S):

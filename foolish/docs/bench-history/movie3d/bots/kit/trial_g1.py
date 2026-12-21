@@ -597,7 +597,9 @@ def _ink(): return _m()["ink"]
 
 
 def mark_glasses(doll):
-    """A painted pair of dark glasses across the eyes (B14b): two ovals and a bridge on the head, in the lathe units of the doll body."""
+    """A painted pair of dark glasses across the eyes (B14b): two ovals and a bridge on the head, in the lathe units of the doll body.
+    A pawn doll gets its glasses from b14looks.hacker, so it gets nothing here."""
+    if getattr(doll, "pawn", False): return
     M = _m()
     for sx in (-1, 1):
         o = ball("glasses lens", .11, doll.top, M["ink"], doll.on_head(sx * .17, 1.86, -.012)); o.scale = (1, .16, .62)
@@ -607,15 +609,15 @@ def mark_glasses(doll):
 def mark_medal(doll, key="medal"):
     """A painted medal on the chest: a gold disc with a red ribbon (B14c front doll)."""
     M = _m()
-    d = ball(key + " disc", .13, doll.bot, M["gold"], (0, -.742, 1.22)); d.scale = (1, .14, 1)
+    d = ball(key + " disc", .13, doll.chest, M["gold"], (0, -.742, 1.22)); d.scale = (1, .14, 1)
     for sx in (-1, 1):
-        r = box(key + " ribbon", .05, .01, .24, doll.bot, M["red"], (sx * .045, -.745, 1.30), 0); r.rotation_euler = (0, sx * math.radians(18), 0)
+        r = box(key + " ribbon", .05, .01, .24, doll.chest, M["red"], (sx * .045, -.745, 1.30), 0); r.rotation_euler = (0, sx * math.radians(18), 0)
 
 
 def mark_crown(doll, key="crown"):
     """A painted crown on the chest: a gold band with three points (B14c back doll)."""
-    M = _m(); box(key + " band", .24, .01, .05, doll.bot, M["gold"], (0, -.742, 1.18), 0)
-    for sx in (-1, 0, 1): c = box(key + " point", .06, .01, .08, doll.bot, M["gold"], (sx * .09, -.745, 1.23), 0); c.rotation_euler = (0, math.radians(45) * 0 + 0, 0)
+    M = _m(); box(key + " band", .24, .01, .05, doll.chest, M["gold"], (0, -.742, 1.18), 0)
+    for sx in (-1, 0, 1): c = box(key + " point", .06, .01, .08, doll.chest, M["gold"], (sx * .09, -.745, 1.23), 0); c.rotation_euler = (0, math.radians(45) * 0 + 0, 0)
 
 
 def mark_dna(doll):
@@ -623,17 +625,18 @@ def mark_dna(doll):
     M = _m(); n = 14; z0 = 1.12
     for ph in (0, math.pi):
         pts = [(.07 * math.sin(i / n * 2.4 * math.pi + ph), -.744, z0 + .26 * i / n) for i in range(n + 1)]
-        obj("dna strand", tube_mesh("dna strand", pts, .009, 5), doll.bot, [M["ink"]])
-    for i in range(1, n, 2): box("dna rung", .09 * abs(math.cos(i / n * 2.4 * math.pi)) + .01, .008, .008, doll.bot, M["ink"], (0, -.744, z0 + .26 * i / n), 0)
+        obj("dna strand", tube_mesh("dna strand", pts, .009, 5), doll.chest, [M["ink"]])
+    for i in range(1, n, 2): box("dna rung", .09 * abs(math.cos(i / n * 2.4 * math.pi)) + .01, .008, .008, doll.chest, M["ink"], (0, -.744, z0 + .26 * i / n), 0)
 
 
 def mark_hole(doll):
-    """A painted round hole at the mouth (B14e): a black disc."""
+    """A painted round hole at the mouth (B14e): a black disc. A pawn doll has the CRT head of b14looks.crt, so it gets nothing here."""
+    if getattr(doll, "pawn", False): return
     d = ball("mouth hole", .07, doll.top, _m()["ink"], doll.on_head(0, 1.675, -.012)); d.scale = (1, .14, .8)
 
 
 def mark_receiver(doll):
     """A painted telephone receiver on the chest (B14f): a rod with two cups, tilted."""
-    M = _m(); e = empty("receiver mark", doll.bot); e.location = (0, -.744, 1.28); e.rotation_euler = (0, math.radians(35), 0)
+    M = _m(); e = empty("receiver mark", doll.chest); e.location = (0, -.744, 1.28); e.rotation_euler = (0, math.radians(35), 0)
     box("mark rod", .04, .008, .26, e, M["ink"], (0, 0, -.13), 0)
     for z in (-.0, -.26): box("mark cup", .11, .008, .07, e, M["ink"], (0, 0, z - .035), 0)

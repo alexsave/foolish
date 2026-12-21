@@ -453,11 +453,13 @@ class TrialStage:
         from . import transformer as T, worlds
         self.kit = kit; self.sid = sid
         self.table = T.GameTable("trial_table", (0, 0, 0), seats=seats)
-        self.doll = T.Reader("trial_doll", (0, -SEAT_R, 0), 0.0, glasses=False)
+        self.doll = T.Reader("trial_doll", (0, -SEAT_R, 0), 0.0, glasses=False, pawn=sid.startswith("B14"))
+        from . import b14looks
+        b14looks.dress(self.doll, sid)                # the B14 look of the scene (nothing for the other scenes)
         self.mark = None
         if mark:                                    # a painted mark of 0.22 on the chest: a word or one glyph from the scene
             m = mat("trial mark", INK_MARK, 0, .5)
-            self.mark = text(mark, .22 / max(1, len(mark) * .55) / self.doll.S, self.doll.bot, m, (0, -.74, 1.30), depth=.004)
+            self.mark = text(mark, .22 / max(1, len(mark) * .55) / self.doll.S, self.doll.chest, m, (0, -.74, 1.30), depth=.004)
         self.opponents = [plain(f"opponent {k}", (SEAT_R * math.sin(a), -SEAT_R * math.cos(a), 0), a) for k, a in enumerate(T.seat_angles(seats)) if k]
         self.rack = Rack("trial rack", (0, -SEAT_R, 0), 0.0)
         self.ruler = worlds.Ruler(ruler_n or seats, "trial ruler", sid)

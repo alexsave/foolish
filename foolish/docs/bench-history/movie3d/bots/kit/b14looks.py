@@ -3,7 +3,7 @@ dress(doll, sid): doll is a transformer.Reader(pawn=True); sid is the scene id (
 dress_city(city, sid): B14m Cordite Max is the Warsaw city doll with its props doubled (the scene owns the paper MAX crown).
 All points are in pawn units (the pawn is 2.20 high, citydolls.PAWN_S); the top half of the Reader has its origin at 0, so doll.top takes them as they are.
 A look that replaces the head cuts the top half down to the neck (neck()) and removes the face ball.
-Status (KD4): written, not yet run in Blender; see handoff/KD4.md."""
+Wired by KD5: shelf.TrialStage dresses its doll, trial_g2.Run dresses the city doll; tests/b14_dolls_scene.py renders the lineup."""
 import math
 
 import bpy
@@ -11,12 +11,13 @@ from mathutils import Vector
 
 from . import citydolls as cd
 from .citydolls import cyl, lac, pol, radius, torus
-from .mats import GOLD, glass
+from .mats import GOLD, glass, hexc
 from .mesh import ball, box, empty, lathe, lathe_mesh, obj
 
 D = bpy.data
 NECK_TOP = 1.34                 # a head that replaces the pawn head stands on the neck cut at this height
 TOP_Z = cd._PROF[-1][0]         # the top of the pawn head
+CROWN_Z = 2.15                  # B14m: the MAX crown (shelf.Crown r .17 at doll scale 1.2 / 2.2) rests on the Warsaw wreath flowers at this pawn height
 
 
 def zr(r):
@@ -151,14 +152,14 @@ def helix(doll):
 def crt(doll):
     """B14e console: an old beige CRT monitor for a head, a green screen with a glowing smile, two knobs."""
     neck(doll); t = doll.top; beige = lac("#D9CFB4", .55, .3)
-    zc = NECK_TOP + .30; yf = .08 - .33
-    box("crt case", .80, .66, .62, t, beige, (0, .08, zc), .05)
-    box("crt back", .56, .28, .44, t, beige, (0, .50, zc - .02), .04)
-    box("crt screen", .54, .03, .42, t, lac("#0D2A18", .15, 1, 0, .4), (-.06, yf - .008, zc + .01), .02)
+    z0 = NECK_TOP + .005; zm = z0 + .31; yf = .08 - .33              # box() stands on its foot: the case sits on the neck cut
+    box("crt case", .80, .66, .62, t, beige, (0, .08, z0), .05)
+    box("crt back", .56, .28, .44, t, beige, (0, .50, z0 + .07), .04)
+    box("crt screen", .54, .03, .42, t, lac("#0D2A18", .15, 1, 0, .4), (-.06, yf - .008, zm - .21), .02)
     g = lac("#7CFF9A", .4, 0, 0, 3.0)
-    for sx in (-1, 1): box("crt eye", .05, .012, .08, t, g, (-.06 + sx * .10, yf - .032, zc + .07), 0)
-    taper("crt smile", [(-.06 + .13 * math.sin(a), yf - .032, zc - .06 - .05 * math.cos(a)) for a in [-1.1 + 2.2 * k / 8 for k in range(9)]], .014, .014, t, g, 8)
-    for z in (zc - .10, zc + .06):
+    for sx in (-1, 1): box("crt eye", .05, .012, .08, t, g, (-.06 + sx * .10, yf - .032, zm + .04), 0)
+    taper("crt smile", [(-.06 + .13 * math.sin(a), yf - .032, zm - .06 - .05 * math.cos(a)) for a in [-1.1 + 2.2 * k / 8 for k in range(9)]], .014, .014, t, g, 8)
+    for z in (zm - .14, zm + .02):
         k = cyl("crt knob", .035, .04, t, lac("#3A3530", .4, .4), (.30, yf + .004, z), 16); k.rotation_euler = (math.pi / 2, 0, 0)
 
 
@@ -221,10 +222,10 @@ def globe(doll):
 def glassball(doll):
     """B14j torpex: a clear glass ball for a head on a gold collar, a few bubbles inside."""
     neck(doll); t = doll.top; R = .36; c = Vector((0, 0, NECK_TOP + .33))
-    obj("glass head", sphere_mesh("glass head", R), t, [glass("glass head", "#D6ECF7", .24)]).location = c
+    obj("glass head", sphere_mesh("glass head", R), t, [glass("glass head", hexc("#D6ECF7"), .24)]).location = c
     collar(doll, "glass collar", .27)
     for p, r in (((.10, -.08, .08), .035), ((-.12, .05, .14), .025), ((.02, .12, -.02), .03), ((-.06, -.10, -.08), .02)):
-        ball("glass bubble", r, t, glass("glass bubble", "#FFFFFF", .35), c + Vector(p))
+        ball("glass bubble", r, t, glass("glass bubble", hexc("#FFFFFF"), .35), c + Vector(p))
 
 
 def horns(doll):
