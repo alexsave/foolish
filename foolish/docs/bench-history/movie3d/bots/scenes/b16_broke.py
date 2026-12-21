@@ -55,7 +55,7 @@ def build(k):
     notebook = Actor("notebook", (-1.25, .75, 0), (0, 0, 1.0), plate_at=(0, -.62, 0))
     box("notebook post", .04, .04, .80, notebook.e, mats.WOOD, (0, 0, .004), .006)
     box("notebook cover", .30, .03, .22, notebook.e, mats.INK, (0, 0, .93), .008)
-    box("notebook pages", .27, .036, .19, notebook.e, mats.CREAM, (0, 0, .93), .002)
+    box("notebook pages", .266, .040, .186, notebook.e, mats.CREAM, (0, 0, .931), .002)
     meter = Actor("coin meter", (-4.2, 2.2, 0), (0, 0, 1.0), plate_at=(0, -.3, 1.5))
     box("coin post", .04, .04, .70, meter.e, mats.WOOD, (0, 0, .004), .006)
     for i in range(10):
@@ -85,14 +85,15 @@ def pose(t):
               **world.air_kw("town green", t, unsure=t >= .6))
     T.rest(t, cron=True)
     _from_b15(t)
+    T.dial.put(show=t < 1.4)    # B15's dial reads 43 at 0 s; it goes with the two cards, so no digit stays unnamed
     T.rail.pose(t, [(-1.0, 4)] + BEATS, broken=[k for t0, k in BEATS if t >= t0 + .3])
 
     # 1: a sleeping tab, a bump note at 4.0
     note.put(fake.fly(seg(t, 4.0, 4.6), T.phones["A"].port + kit.Vector((0, 0, .5)), kit.Vector((0, -.9, 1.3)), .6), show=4.0 <= t < 4.6)
     # 2: the baton, the fade, the drop to the peg, the sand timer
     hold = kit.Vector((0, -.95, 1.3)); peg = kit.Vector((2.40, 2.22, .93))
-    T.peg.put(s=sm(seg(t, 6.0, 6.4)), show=t >= 6.0)
-    if t < 7.6: T.baton.put(fake.fly(sm(seg(t, 7.0, 7.6)), hold, peg, .4), s=sm(seg(t, 5.5, 5.8)), show=t >= 5.5)
+    T.peg.put(s=sm(seg(t, 6.0, 6.4)), show=6.0 <= t < 11.0)
+    T.baton.put(fake.fly(sm(seg(t, 7.0, 7.6)), hold, peg, .4), s=sm(seg(t, 5.5, 5.8)), show=5.5 <= t < 11.0)
     home = T.sand.loc; side = kit.Vector((2.05, 2.30, 0))
     T.sand.put(fake.fly(sm(seg(t, 7.0, 7.6)), home, side, 1.6) if t < 10.4 else fake.fly(sm(seg(t, 10.4, 11.0)), side, home, 1.6))
     T.sand.run(seg(t, 7.6, 10.1) if t >= 7.6 else 1.0)
@@ -118,13 +119,15 @@ def pose(t):
         if t0 <= t < 29.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(4) + kit.Vector((0, 0, .75)), p + kit.Vector((0, 0, .11)), .3), s=.3)
         else: kit.vis(cards_[n].e, False)
     T.shells[4].light(kit.bump(seg(t, 24.0, 25.0)))
-    for j, (d, p, c) in enumerate(((small[1], (.9, 2.6, 0), "c7"), (small[2], (1.9, 3.0, 0), "cj"))):
+    for j, (d, p, c) in enumerate(((small[1], (.5, 2.6, 0), "c7"), (small[2], (1.4, 3.1, 0), "cj"))):
         on = 26.0 <= t < 29.0; d.put(p, s=d.h * sm(seg(t, 26.0, 26.3)) if on else 0, show=on)
         if on and t >= 27.0: kit.face(cards_[c], kit.Vector((p[0], p[1] - .4, 1.3)), s=.3)
         else: kit.vis(cards_[c].e, False)
+    if t >= 14.0:    # row 4 of break 3 is done; the same card shows the one row of break 5
+        rows[4].put(kit.Vector((1.0, 3.0, 1.75)), s=2.2, show=26.4 <= t < 29.0); rows[4].show(None, 1.0 if 26.4 <= t < 29.0 else 0)
     ne = [o for o in kit.RIG.children if o.type == "FONT" and o.data.body == "≠"]
     for o in ne: kit.vis(o, False)
-    if 27.3 <= t < 29.0 and ne: kit.face(ne[0], kit.Vector((1.4, 2.4, 1.3)))
+    if 27.3 <= t < 29.0 and ne: kit.face(ne[0], kit.Vector((1.0, 2.4, 1.3)))
     # 6: the paper clock wakes a dead table for 67 days
     notebook_show = 23.0 <= t < 29.0
     notebook.put(show=notebook_show)
