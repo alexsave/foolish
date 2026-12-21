@@ -276,7 +276,7 @@ class Bar:
         """A chip of colour hx drops 0.15 onto the bar top with outb; x 0 to 1."""
         if x <= 0: state.vis(self.chip_e, False); return
         mats.dial(self.chip_m, "Base Color").default_value = (*hexc(hx), 1); mats.dial(self.chip_m, "Emission Color").default_value = (*hexc(hx), 1)
-        self.chip_e.location = (0, 0, self.top + LIFT + .15 * (1 - outb(x))); state.vis(self.chip_e, True)
+        self.chip_e.location = (0, 0, self.top + LIFT + .02 + .15 * (1 - outb(x))); state.vis(self.chip_e, True)
 
 
 # ---------------------------------------------------------------- the browser frame
@@ -330,7 +330,7 @@ class Reel(Actor):
         for s in (-1, 1):
             d = citydolls.cyl(key + " flange", .11, .006, self.hub, BRASS, (s * .035, 0, 0), 32); d.rotation_euler = (0, math.pi / 2, 0)
         p = citydolls.cyl(key + " paper", .085, .06, self.hub, mats.PAPER, (-.03, 0, 0), 32); p.rotation_euler = (0, math.pi / 2, 0)
-        for k in range(4): box(key + " spoke", .004, .16, .012, self.hub, BRASS, (.039, 0, -.006), 0).rotation_euler = (k * math.pi / 4, 0, 0)
+        for k in range(4): box(key + " spoke", .004, .16, .012, self.hub, BRASS, (.043, 0, -.006), 0).rotation_euler = (k * math.pi / 4, 0, 0)
         a = Vector((0, -.085, .28)); b = Vector(to) - Vector(loc)
         pts = [a.lerp(b, k / 12) + Vector((0, 0, .05 * math.sin(math.pi * k / 12))) for k in range(13)]
         me = D.meshes.new(key + " tape"); V, F = [], []
