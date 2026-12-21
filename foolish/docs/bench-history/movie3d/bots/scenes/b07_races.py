@@ -78,6 +78,10 @@ def pose(t):
     st.pose(t, quiet=1.0, noisy=noisy, deal="B07", small=False)
     kit.vis(st.board, False)                # the game table of B11 stays out of this scene
     _moscow(t); _small(t)
+    # The handover from B06 (an empty floor): the stage rises out of the floor in the first 1.2 s.
+    from kit.world import RIG
+    up = sm(seg(t, 0.0, 1.2)); RIG.location.z = -3.0 * (1 - up)
+    st.pool.data.energy = 260 * up                 # the gold pool comes up with the stage
 
     # The candidates rise on their stands, 0.3 s apart; the copies at the noisy gate rise with them.
     for tr in (st.quiet, st.noisy):

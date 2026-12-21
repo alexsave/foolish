@@ -130,7 +130,7 @@ def pose(t):
     st.race(st.quiet, T08, 0.0, .5, t, rest=True, plates=False, results=t < M["run1"])
     if t < M["run1"]:
         for i in range(F.WORLDS): st.blink(i, F.PLAYED)         # as the quiet race of B08 leaves the rims
-    st.quiet.join(0, 1, 1.0)
+    st.quiet.join(0, 1, 1.0 - kit.sm(kit.seg(t, M["sink"], 26.0)))
     _lift(t)
     _turns(t)
 
@@ -149,9 +149,23 @@ def pose(t):
             st.race(n, RUN2, M["run2"], M["run_dt"], t, plates=False)
     _coin(t)
     _scale(t)
+    _handover(t)
     where = {"coin": st.coin.e.location + Vector((-.35, -.15, .20))} if t >= M["run1"] else None
     lo = 1 - sm(seg(t, 6.8, 7.1))
     signs.show(t, where=where, fade={"tops": lo, "tray": lo, "weight_4": 1 - sm(seg(t, M["weight_6"] - .4, M["weight_6"] - .1))})
+
+
+def _handover(t):
+    """The last 0.6 s: the stage goes back to the rest state that B10 starts from (horses at the gates, rims dark, the pale doll and the rack hand gone)."""
+    u = kit.sm(kit.seg(t, M["sink"], 26.0))
+    if u <= 0: return
+    st.quiet.run([0, 0, 0], t, moving=range(3) if u < 1 else ())
+    st.noisy.run([0, 0, 0], t, moving=range(3) if u < 1 else ())
+    for i in range(F.WORLDS): st.blink(i, 0.0)
+    if hasattr(st.moscow, "rack"): st.moscow.rack.face(1 - u)
+    p = st.pale
+    kit.grow(getattr(p, "unit", p.e), max(1e-3, (1 - u)) * F.PALE_H / 2.2)
+    if u >= 1: kit.vis(getattr(p, "unit", p.e), False)
 
 
 def lerp(a, b, u): return a + (b - a) * u
