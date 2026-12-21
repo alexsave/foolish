@@ -253,14 +253,14 @@ add("BF91.params", 2.4, "million parameters", "commit a8354745 body line 1", pla
 add("BF91.copied", 82, "%", "commit a8354745 subject and body line 2", note="of handwritten's moves copied (top-1)")
 for _n, _v in ((2, 15), (4, 9), (6, 5.5), (8, 7.5)):
     add(f"BF92.{_n}", _v, "%", "commit a8354745 body line 16", places=0 if _v == int(_v) else 1,
-        note=f"GRPO wins against handwritten, 200 games, {_n} seats")
+        note=f"SFT warm start of dynamite (before GRPO) wins against handwritten, 200 games, {_n} seats")
 add("BF93.params", 123000, "parameters", "eb46abc9~1:foolish/c/TORPEX.md 34")
 add("BF93.worse", 0.473, "places", "eb46abc9~1:foolish/c/TORPEX.md 30, 34", places=3, num="+0.473",
     note="worse at 4 seats, paired against semtex at cordite tables")
 add("BF93.date", "3 July 2026", "", "commit 81d54508c, the first torpex commit")
 add("BF94", "learning loses to simulation in this game", "", "eb46abc9~1:foolish/c/TORPEX.md 60-61", note="at this compute scale")
 add("BF95.speed", 255, "times", C + "CORDITE_RESEARCH.md 188-190; commit b38db9db, 4 July 2026", note="faster")
-add("BF95.place", 3.23, "", C + "CORDITE_RESEARCH.md 188-190", places=2, note="mean place where 2.5 is level")
+add("BF95.place", 3.23, "", C + "CORDITE_RESEARCH.md 188-190", places=2, note="mean place head-to-head against cordite, where 2.5 is level")
 add("BF95.level", 2.5, "", C + "CORDITE_RESEARCH.md 188-190", places=1)
 add("BF96", "at 3 or more seats it stays below octogen", "", "eb46abc9~1:foolish/c/NOVICHOK.md 1, 4-5, 20-21; " + OCTOGEN + " 167-169")
 add("BF96.seats", 3, "", "eb46abc9~1:foolish/c/NOVICHOK.md 20-21")
@@ -287,11 +287,13 @@ add("BF210.date", "5 January 2026", "", "commit c035239f", note="removed")
 add("BF211", "it used perfect information by seeing all players' cards and explored each cover branch", "",
     "commit 20aacd01; bc7f31cf~1:offlinefun/localtest/frozen/hacker_strategy.ts header; " + BOTS_C + " 201", note="hacker")
 add("BF211.added", "July 2025", "", "commit 20aacd01")
-add("BF212.variants", 1024, "sets of rules", "bc7f31cf~1 champion strategy header", "A", note="the header's own number; 35,840 games")
-add("BF212.settings", 10, "chance settings", "bc7f31cf~1 ultimate_champion strategy header", "A")
-add("BF212.dial", 30, "%", "STORYBOARD_BOTS.md B14c (one switch value)", "A", note="read it in the ultimate_champion header")
+add("BF212.variants", 1024, "sets of rules", "bc7f31cf~1:offlinefun/localtest/frozen/champion_strategy.ts 9",
+    note="the header's own number: 1,024 variants across 35,840 games; no measurement in the repository")
+add("BF212.settings", 10, "chance settings", "bc7f31cf~1:offlinefun/localtest/frozen/ultimate_champion_strategy.ts 14",
+    note="10 fine-tuned probability parameters")
+add("BF212.dial", None, "%", "STORYBOARD_BOTS.md B14c", "O", note="the 30% of the storyboard is in no source; the dial shows no number")
 add("BF212.added", "July 2025", "", "commit 20aacd01")
-add("BF213.added", "December 2025", "", "commit 64e571cb", note="in the repository by 30 December 2025")
+add("BF213.added", "December 2025", "", "commit 64e571cb", note="in the repository by 30 December 2025 (64e571cb is a cleanup; the first commit is not confirmed)")
 add("BF213.date", "7 July 2026", "", "commit 3eb63b3c", note="deleted: plateaued below the cordite Monte-Carlo ceiling")
 add("BF213.lo", 2, "", "3eb63b3c~1:offlinefun/neat/trainNEAT.ts header", note="seats, fitness against handwritten")
 add("BF213.hi", 8, "seats", "3eb63b3c~1:offlinefun/neat/trainNEAT.ts header")
@@ -300,9 +302,9 @@ for _k, _v in (("a", 0.31), ("b", 0.74), ("c", 0.52)):
 add("BF214.date", "5 January 2026", "", "commit c035239f", note="console bot aka human")
 add("BF214.dropped", "16 July 2026", "", "commit 6df96452", note="the strategy key dropped")
 add("BF214.keys", "1 to 5", "", "story.py B14e: the five cards of the rack", "D")
-add("BF215.date", "8 January 2026", "", "commit 1ec83ade", note="gpt is ready on server")
+add("BF215.date", "8 January 2026", "", "commit ae485ff3", note="gpt is ready on server")
 add("BF215.removed", "10 January 2026", "", "commit af390a25", note="gpt removed until we fix slow issue")
-add("BF215.limit", 30, "s", "6df96452~1 gpt_strategy.ts 128-175, 421", note="time limit; the seconds of one move are UNVERIFIED")
+add("BF215.limit", 30, "s", "6df96452~1:supabase/functions/_shared/strategies/gpt_strategy.ts 165 (OPENAI_TIMEOUT_MS)", note="time limit; the seconds of one move are UNVERIFIED")
 add("BF216.date", "11 June 2026", "", "commit ff0ff3b8", note="dynamite deleted with the C nets")
 add("BF91.date", "11 May 2026", "", "commit a8354745")
 add("BF217.date", "12 June 2026", "", "commit 4ab86ce5", note="fulminate")
@@ -314,8 +316,8 @@ add("BF219.v2", 0.635, "places", "eb46abc9~1:foolish/c/TORPEX.md 32-40", places=
 add("BF219e", 2.3, "", "story.py B14j: an example value in the glass ball", "D", places=1)
 add("BF220.date", "6 July 2026", "", "commit 2ca0920d", note="novichok")
 add("BF95.date", "4 July 2026", "", "commit b38db9db")
-add("BF95.weights", 55, "weights", C + "CORDITE_RESEARCH.md 179-193", "A", note="the linear formula of distilled")
-add("BF95.warsaw", 2.04, "", C + "CORDITE_RESEARCH.md 179-193", "A", places=2, note="Warsaw's mean place in the same test")
+add("BF95.weights", 55, "weights", C + "CORDITE_RESEARCH.md 179-193", note="55 features of the linear formula; 74k cordite decisions")
+add("BF95.warsaw", None, "", C + "CORDITE_RESEARCH.md 179-193", "O", note="NOT FOUND: the storyboard's 2.04 for Warsaw")
 add("BF221", "cordite with three rules for the defender's cover decision", "", C + "src/astrolite_strategy.c 1-17; " + BOTS_C + " 190",
     note="astrolite; its result is UNVERIFIED and stays off the screen")
 add("BF221.result", None, "", "section 16: UNVERIFIED", "O")
@@ -334,37 +336,37 @@ _ACT_V = (
     ("BF116", "two 4 of spades on the table", "commit 5ebe11c8 body, lines 3-4", "V", "V; a reader saw a half-applied state"),
     ("BF117", "about 7 min", "commit 73b659b6 body, 16 June 2026", "V", "a browser tab's poll each 5 s drove the bots; a quiet tab stalled a bots-only game"),
     ("BF118", "fix for deadlock bot situation (14 July 2025); quick bot bump method to get stuck games out of a rut (20 July 2025)", "commits 3691f40d, 1d05bb4c (subjects)", "V", "stuck games before the clock"),
-    ("BF119", "80 of 80 runs; the table stayed wrong in 68 of 80", "caaa41d5:tests/stress/FINDINGS_CLIENT.md", "A", "A; phantom card with reordered pushes"),
+    ("BF119", "80 of 80 runs; the table stayed wrong in 68 of 80", "caaa41d5:tests/stress/FINDINGS_CLIENT.md 17, 23", "V", "A; phantom card with reordered pushes"),
     ("BF120", "949 and 1,620 in 6 games", "caaa41d5:tests/stress/FINDINGS.md 55-56", "V", "V; pushes older than the screen's state at 120 ms and 250 ms"),
     ("BF121", "8 July 2026", "commit 3b6b6fd1 body, line 3", "V", "V; the belief bots ran blind on the server"),
-    ("BF122", "a self-test red for 6 brains", "commit cfc48115 body; docs/ARCHITECTURE_AS_A_PATTERN.md 355", "A", "a fresh and a warm function instance could differ; storyboard rev 2: V"),
+    ("BF122", "a self-test red for 6 brains", "commit cfc48115 body; docs/ARCHITECTURE_AS_A_PATTERN.md 355", "V", "a fresh and a warm instance could differ; the doc says red for six brains, the commit body names robusta, firecracker, gunpowder"),
     ("BF123", "found at 4, 5, 6 and 7 seats in 40 seeds for each seat count", "commit 4fef3fe1; ARCHITECTURE_AS_A_PATTERN.md 356", "V", "V; random bots repeated one board"),
-    ("BF124", "-", "foolish/docs/RULES_DUPLICATION_FINDINGS.md 28-44", "A", "A (off screen); two rule sets disagreed"),
+    ("BF124", "-", "foolish/docs/RULES_DUPLICATION_FINDINGS.md 28-44", "V", "off screen; the screen offered an attack that the kernel refused (NOT_FIRST_ATTACKER)"),
     ("BF125", "49 duplicate rows", "foolish/server/src/store/bot_seed.c 10-12", "V", "V"),
     ("BF130", "16 June 2026", "commit 5ebe11c8; migration 20260616030000_cas_concurrency.sql", "V", "V; a version number on the game row"),
-    ("BF131", "0 card faults in about 25,000 committed moves; about 6,000 conflicts, each one done again", "caaa41d5:tests/stress/FINDINGS.md 12", "A", "V (25k); A (6k)"),
+    ("BF131", "0 card faults in about 25,000 committed moves; about 6,000 conflicts, each one done again", "caaa41d5:tests/stress/FINDINGS.md 12-14", "V", "V (25k); A (6k)"),
     ("BF132", "18 June 2026", "commit caaa41d5 subject", "V", "V; each push carries the version"),
     ("BF133", "0% in each test cell (before: up to 98%)", "caaa41d5:tests/stress/FINDINGS_FIX.md 47, 50", "A", "V (0%); A (98%)"),
     ("BF134", "2 July 2026", "commit 9a341551 subject", "V", "V; the logs go into the same transaction"),
     ("BF135", "each 10 s; lease 25 s", "commit 73b659b6; 8ca788b16:supabase/functions/_shared/bot_actions.ts 39; migration 20260616040000_bot_heartbeat_cron.sql 26-31", "V", "V"),
-    ("BF136", "17 September 2026", "commits b42c6df7, 5b665ade; TypeScript game deleted in bc7f31cf", "A", "A; V (bc7f31cf)"),
-    ("BF137", "TABLE_STALE_ROUND", "commit 58d27b2e, 13 July 2026; C/src/table.h 44, 60-64", "A", "A"),
+    ("BF136", "17 September 2026", "commits b42c6df7, 5b665ade (17 September 2026); TypeScript game deleted in bc7f31cf", "V", "A; V (bc7f31cf)"),
+    ("BF137", "TABLE_STALE_ROUND", "commit 58d27b2e, 13 July 2026; C/src/table.h 44, 60-64", "V", "A"),
     ("BF138", "17 September 2026", "commit cfc48115 subject", "V", "V; a bot decision is a function of the stored row and the deal seed"),
     ("BF139", "3,520 test positions", "commit 4fef3fe1 subject; ARCHITECTURE_AS_A_PATTERN.md 357-358", "V", "V"),
     ("BF140", "15 October 2026", "commit 0c73c837 subject", "V", "V; a game's pushes go out in its commit order"),
     ("BF141", "19 October 2026; 26 bytes for a one-card move", "commit a2412588 subject; L/facts.py F98", "V", "V; the journal"),
-    ("BF142", "6 rounds of kill -9; the recovered game equals the acknowledged game", "foolish/server/test/unit_journal.c 465", "A", "A"),
+    ("BF142", "6 rounds of kill -9; the recovered game equals the acknowledged game", "foolish/server/test/unit_journal.c 589-627 (every_acknowledged_move_survives_a_sigkill)", "V", "A"),
     ("BF143", "0 of 10,000 games differ; before the fix 196 of 9,988", "commit cca6c8b1, 17 October 2026, subject and body", "V", "V"),
     ("BF144", "31 October 2026; 1,024 bytes", "commit 00704895; foolish/docs/BOT_MEMORY.md 1, 17-20, 29", "V", "V; the bot memory is one block"),
     ("BF145", "-", "BOT_MEMORY.md 25, 44", "V", "V; the block is stored in the game row"),
     ("BF146", "0 differences in 50,438 moves and 41,586 rows, on 2 builds", "BOT_MEMORY.md 96-109", "V", "V"),
-    ("BF147", "2,105 games, 53 million cards, 0 fake", "commit 1309b7ca, 1 November 2026", "A", "A"),
+    ("BF147", "2,105 games, 53 million cards, 0 fake", "commit 1309b7ca, 1 November 2026, body", "V", "A"),
     ("BF148", "29 October 2026", "commit 17b09a7a", "V", "V; one bot registry"),
     ("BF149", "7; 8; 56", "C/src/bots.h 13; C/src/bots.c 76-78", "V", "V; accounts for each city; cities; accounts"),
     ("BF150", "%Moscow 1 to %Moscow 7", "foolish/server/src/store/bot_seed.c 3-4, 15-16", "V", "V"),
     ("BF151", "2c58c4a2-a254-4a75-a465-db25fce8de79; 1,000", "C/src/bots.c 248; C/src/table.h 682", "V", "V"),
     ("BF152", "29 October 2026: 14 accounts renamed, 7 added, 49 rows kept", "C/FUSION.md 308-313", "V", "V"),
-    ("BF153", "a process crash keeps the page cache, an OS crash may not", "foolish/server/src/store/journal.h 7-10; L/facts.py F99", "A", "A"),
+    ("BF153", "a process crash keeps the page cache, an OS crash may not", "foolish/server/src/store/journal.h 7-10", "V", "A"),
 )
 for _fid, _v, _src, _st, _note in _ACT_V:
     add(_fid, _v, "", _src, _st, note=_note)
@@ -375,28 +377,28 @@ _TRICK = (
     ("BF181", "28 June 2025", "commit 559edd79 (subject: first edge function deployed)", "V", "the first edge function"),
     ("BF182", "about 10", "RESULTS.md 400, 479", "V", "REST calls in sequence in one function call"),
     ("BF183", "-", "956918be2:supabase/functions/_shared/utils.ts 373; RESULTS.md 405", "V", "the bot loop started after each call with a game id, with no wait"),
-    ("BF184", "3.5 s with a person, 0.8 s bots only (2025); 4.5 s cut to 1.5 s (16 June 2026)", "956918be2:supabase/functions/_shared/bot_actions.ts 19-20; commit 093cb0bd body", "A", "the pause before a bot move"),
+    ("BF184", "3.5 s with a person, 0.8 s bots only (2025); 4.5 s cut to 1.5 s (16 June 2026)", "956918be2:supabase/functions/_shared/bot_actions.ts 19-20; commit 093cb0bd body", "V", "the pause before a bot move"),
     ("BF185", "Math.random()", "956918be2:supabase/functions/_shared/bot_actions.ts, sort(() => Math.random() - 0.5)", "V", "which bot moved first was an unseeded shuffle"),
     ("BF186", "20 July 2025; 20 s", "commit 1d05bb4c; 30a38591b:src/contexts/AnimationContext.tsx 14, 212-213", "V", "a browser asked for a bot bump after 20 s with no animation"),
     ("BF187", "3 July 2026", "commit 8e13da6de subject", "V", "each algorithmic brain moved into the C kernel, bots.wasm, loaded in the function"),
-    ("BF188", "about 450 ms warm, over 1.3 s cold; an instance recycled about each 15 s", "CBASE_SPEEDUPS.md 18", "A", "time of one edge function call"),
-    ("BF189", "about 2 s; the loop stops when the next decision can pass 1.7 s", "commit 8c1e973d body; 6dca797e6 adapter/bot_actions.ts 40-49", "A", "CPU limit of one call"),
+    ("BF188", "about 450 ms warm, over 1.3 s cold; an instance recycled about each 15 s", "CBASE_SPEEDUPS.md 18", "V", "time of one edge function call"),
+    ("BF189", "about 2 s; the loop stops when the next decision can pass 1.7 s", "commit 8c1e973d body; 6dca797e6 adapter/bot_actions.ts 40-49", "V", "CPU limit of one call"),
     ("BF190", "under 0.5 s", "commit 093cb0bd body", "V", "one decision of Warsaw (cordite) in the function"),
-    ("BF191", "25 s; 120 s", "6dca797e6 adapter/bot_actions.ts 50-56", "A", "the bot token (lease) and the wall limit of a loop"),
+    ("BF191", "25 s; 120 s", "6dca797e6:foolish/server/impls/supabase/functions/_shared/adapter/bot_actions.ts 49 (WALL_CEILING_MS), 50 (BOT_LEASE_TTL_MS)", "V", "the bot token (lease) and the wall limit of a loop"),
     ("BF192", "16 June 2026", "commit 73b659b6; migration 20260616040000_bot_heartbeat_cron.sql; 6dca797e6 bot-heartbeat/index.ts 1-30", "V", "pg_cron each 10 s calls bot-heartbeat with pg_net"),
-    ("BF193", "200 connections, 100 messages a second; 5 to 9 messages a move; about 40 games", "RESULTS.md 107-109", "A", "push limits of the free plan"),
+    ("BF193", "200 connections, 100 messages a second; 5 to 9 messages a move; about 40 games", "RESULTS.md 107-109", "V", "push limits of the free plan"),
     ("BF194", "8 July 2026", "commit b747303d body", "V", "each player's hidden view is a row written in the same transaction"),
     ("BF195", "16 June 2026", "commit 73b659b6 body", "V", "a write done again sent its events two times: a bot move animated two times"),
     ("BF196", "the 2025 build stalls at 96 games", "RESULTS.md 404-406; SUPABASE_HANDOFF.md 71", "V", "one event list for each worker; a start push was lost"),
-    ("BF197", "about 31% of positions; 258 of 668", "commit 3b6b6fd1 body", "A", "with the log and without it octogen chose another move"),
-    ("BF198", "game 24a407; 67 days; 8,622 clock runs in 24 h; 93% of the month's free calls; 2 active users", "commit ae2f7d603 body, 18 September 2026", "A", "the database clock drove one dead table"),
+    ("BF197", "about 31% of positions; 258 of 668", "commit 3b6b6fd1 body", "V", "with the log and without it octogen chose another move"),
+    ("BF198", "game 24a407; 67 days; 8,622 clock runs in 24 h; 93% of the month's free calls; 2 active users", "commit ae2f7d603 body, 18 September 2026", "V", "the database clock drove one dead table; the 93% is of the project's free-tier edge invocations"),
     ("BF199", "18 September 2026", "commit ae2f7d603 body", "V", "a clock that only a move can set (last_commit_at)"),
     ("BF200", "-", "6dca797e6 adapter/bot_actions.ts runCycle, prefs", "V", "a write that lost the version check offers its chosen move again"),
     ("BF201", "17 to 18 September 2026", "commits 4a2d1550, 2a2ec597 (subjects)", "V", "the game row is the kernel's state blob and roster blob"),
     ("BF202", "13 to 19 October 2026", "commits 99e29840, bea9d197, 99e20ecd, bb7b0143, cef6bcb3; RESULTS.md 54-58", "V", "from the functions in C to one server with SQLite"),
     ("BF203", "19 October 2026", "commit c3e6efbf subject", "V", "in the one server the bot token is a set in memory"),
-    ("BF204", "about 450 ms warm on Supabase; 0.21 ms at the p50 on the one server", "CBASE_SPEEDUPS.md 18; RESULTS.md 28", "A", "server time of a move"),
-    ("BF205", "27.7 to 154.6", "RESULTS.md 35, 497", "A", "moves a second at 40 games when the kernel ran in the functions"),
+    ("BF204", "about 450 ms warm on Supabase; 0.21 ms at the p50 on the one server", "CBASE_SPEEDUPS.md 18; RESULTS.md 28", "V", "server time of a move"),
+    ("BF205", "27.7 to 154.6", "RESULTS.md 35, 497", "V", "moves a second at 40 games when the kernel ran in the functions"),
     ("BF206", None, "section 16: UNVERIFIED", "O", "a database trigger that called an edge function with pg_net"),
     ("BF207", None, "section 16: UNVERIFIED", "O", "the names ensureBotsAsync and the async bot loop; the code's name is lockedBotLoop"),
     ("BF208", None, "section 16: UNVERIFIED", "O", "the cause of the version count of game 24a407"),
@@ -468,7 +470,7 @@ add("BF232.worlds", 65536, "", ORACLE + " 119", note="noisy worlds for each row 
 add("BF232.error", 0.005, "", ORACLE + " 119", places=3, note="or less")
 for _k, _v, _n in (("best", 3.17, "fusion's pick: Best"), ("b", 3.23, "the next row: Good"), ("played", 3.31, "the played move: Good"),
                    ("og", 3.48, "octogen's pick: Inaccuracy")):
-    add(f"BF233.{_k}", _v, "", ORACLE + " 106", places=2, note=f"step 51 of a 4-seat replay; {_n}")
+    add(f"BF233.{_k}", _v, "", ORACLE + " 99", places=2, note=f"step 51 of a 4-seat replay; {_n}")
 add("BF234", "excellent under 0.02; good to 0.05; inaccuracy to 0.10; mistake to 0.20; blunder from 0.20", "", ORACLE + " 86-93")
 add("BF235", "a fleet of web workers, each with its own oracle.wasm; oracle-mt.wasm is built and off", "",
     ORACLE + " 158-176; foolish/docs/INFINITE_ORACLE_MODE_B.md 1-10; commit 81a73979")
