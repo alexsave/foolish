@@ -1643,10 +1643,68 @@ s.sound(22.4, "paper fall")
 s.sound(27.4, "quick tick", 20, 0.25)
 s.sound(29.0, "held chord")
 
+for _name, _what in (
+        ("punch", "the tape punch (kit.machine(\"punch\")) of B18"), ("tape", "the journal tape of B18, winding on a reel at (4.2, -0.6)"),
+        ("game table", "the shelf with one brass table and three lit bot shells (a game in RAM)"), ("game drawer", "the drawer \"games\" in a small drum"),
+        ("twin notebook", "the second notebook, rebuilt from the whole tape (hidden until 13 s)"), ("comb", "the brass comb of 20 teeth"),
+        ("accounts rack", "the accounts rack (M22), hidden until 20 s, with the scroll bots.c"), ("hammer", "the wooden mallet that kills the server"),
+        ("counter_plate", "the brass plate 0.40 x 0.12 on the right side wall of B13: under 100,000 parameters"),
+        ("reel", "the small reel of a replay code"), ("kernel copy", "the second kernel doll at (2.2, -1.4)"),
+        ("rack drawer 1", "drawer 1 of the accounts rack: id, name, bot, rating")):
+    OBJECTS[_name] = _what
+
+# 0 to 7 s: the tape and the kill; 7 to 12 s: the replay and the eight threads; 12 to 20 s: the notebook and the comb; 20 to 26 s: the seven accounts.
+# The storyboard's nine captions need about 32 s; the scene is 26 s. The two tape beats and the two notebook beats are merged.
 s = new("B18", "The proof", 26, rest("PROOF"), BLACK, 5, air="machine blue")
-s.row("all", 0.0, 26.0)
-s.key(0.0, PROOF)
-s.key(26.0, PROOF)
+for _n, _a, _b in (("tape", 0.0, 7.0), ("replay", 7.0, 12.0), ("notebook", 12.0, 20.0), ("accounts", 20.0, 26.0)):
+    s.row(_n, _a, _b)
+for _t, _k in ((0.0, PROOF), (6.4, PROOF), (7.4, (14, 28, 6.0, (1.6, -0.9, 0.6), 34)), (11.4, (14, 28, 6.0, (1.6, -0.9, 0.6), 34)),
+               (12.4, (2, 30, 5.4, (0.9, 1.0, 0.8), 36)), (19.2, (2, 30, 5.4, (0.9, 1.0, 0.8), 36)),
+               (20.2, (-14, 28, 5.6, (-3.2, 1.7, 0.7), 36)), (26.0, (-14, 28, 5.6, (-3.2, 1.7, 0.7), 36))):
+    s.key(_t, _k)
+# hit: the mallet strikes at hit; the server doll and the game table are outlines for 3.8 - hit; the tape runs back 3.8 to 5.3; moves: one each 0.5 s;
+# threads: 8 gold threads, a wave 8.0 to 10.0; pins: the three records of the notebook; comb: the comb passes 17.8 to 18.6; rack: the rack rises at 20.0.
+s.marks = {"moves": 0.5, "move_gap": 0.5, "hit": 2.6, "new_server": 3.8, "rewind": 3.8, "rewind_end": 5.3, "reel": 7.4, "threads": 8.0,
+           "threads_end": 10.0, "pins": 12.4, "pin_gap": 0.3, "drop": 14.0, "reload": 15.0, "twin": 16.0, "comb": 17.8, "rack": 20.0, "scroll": 21.0,
+           "card": 24.0}
+s.text("TITLE", 0.4, 6.7, s.title)
+s.text("DATE", 0.4, 6.7, "{BF141.date}", colour="cream")
+s.text("DATE", 7.0, 11.7, "{BF143.date}", colour="cream")
+s.text("DATE", 12.0, 19.7, "{BF144.date}", colour="cream")
+s.text("DATE", 20.0, 26.0, "{BF148.date}", colour="cream")
+s.cap(0.2, "The server writes each move on a tape.")
+s.cap(3.0, "The test kills it. The tape runs again; each answered move is back.")
+s.text("NOTE", 5.6, 6.9, "by default the tape is not forced to disk at each move", colour="cream")
+s.cap(7.4, "A replay code rebuilds the final board.")
+s.num(1, 8.4, 11.9, "{BF143.diff}", "of {BF143.n:n} games differ")
+s.text("NOTE", 8.6, 11.9, "before the fix: {BF143.before} of {BF143.of:n}", colour="cream")
+s.cap(12.0, "A bot's notebook is {BF144.bytes}, built from the log.")
+s.cap(15.4, "It lives in the game's row. After a reload it is the same.")
+s.num(2, 17.2, 19.9, "{BF146.diff}", "differences in {BF146.moves:n} moves and {BF146.rows:n} rows")
+s.text("NOTE", 17.4, 19.9, "with a reload at each {BF146.step}th step", colour="cream")
+s.cap(20.0, "Each city has {BF149.per} accounts; ids are data.")
+s.cap(22.9, "Each answer is computed from the stored row.")
+s.plate(0.6, "server doll", "one small server")
+s.plate(1.0, "punch", "the journal")
+s.plate(1.0, "game table", "a game in RAM")
+s.plate(1.0, "game drawer", "the board; bot memory")
+s.plate(12.4, "notebook", "{BF144.bytes}")
+s.plate(17.8, "comb", "byte for byte")
+s.plate(21.0, "accounts rack", "bots.c")
+s.plate(22.0, "rack drawer 1", "id {BF151.id}; name {BF150.first}; bot fusion; rating {BF151.rating:n}")
+s.must((3.2, "server doll"), (3.2, "tape"), (9.5, "game table"), (9.5, "kernel copy"), (16.5, "notebook"), (16.5, "twin notebook"),
+       (16.5, "comb"), (22.5, "accounts rack"), (22.5, "moscow"), (25.0, "accounts rack"))
+s.sound(0.5, "punch click", 5, 0.5)
+s.sound(2.6, "mallet")
+s.sound(3.8, "fast tape run")
+s.sound(7.4, "reel")
+s.sound(10.0, "chime")
+s.sound(12.4, "pins", 3, 0.3)
+s.sound(14.0, "drawer")
+s.sound(17.8, "comb glide")
+s.sound(20.6, "knock", 7, 0.2)
+s.sound(23.4, "soft bounce")
+s.sound(24.0, "final chord")
 
 
 # ==== act VI: smaller and faster ======================================================================
