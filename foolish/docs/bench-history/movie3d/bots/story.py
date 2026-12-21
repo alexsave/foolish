@@ -119,6 +119,13 @@ for _name, _what in (
         ("legend", "the legend of the difference rail"), ("verdict", "the verdict sign"), ("brass_strip", "the brass strip of B11"),
         ("hand", "Moscow's hand in B11"), ("trump_mark", "the trump mark"), ("result_board", "the result board of B12"),
         ("clocks", "the two clocks of B12"),
+        ("replay_table", "the replay table of B12a"), ("tape", "the tape reel of B12a"), ("oracle", "the Oracle doll"),
+        ("lantern", "the Oracle's lantern"), ("balcony", "the balcony of B12a"), ("small_moscow", "the tiny Moscow in the lantern"),
+        ("played_flag", "the flag on the played move's stand"), ("converged", "the Converged chip on the lantern"),
+        ("browser_frame", "the browser frame on the floor"), ("oracle_crate", "the module crate oracle.wasm"),
+        ("server_doll", "the dark server doll of B12a"), ("moscow_clock", "Moscow's two-arc clock"),
+        ("oracle_clock", "the Oracle's two-arc clock"), ("lever_on", "the place memory on of the lever"),
+        ("lever_off", "the place memory off of the lever"),
         ("dropped_shelf", "the shelf of dropped variants"), ("bench", "the workbench"), ("transformer", "the transformer cabinet"),
         ("reader", "the reader doll"), ("teacher", "the teacher doll"), ("win_ruler", "the win gauge"), ("crate", "the crate"),
         ("token_rail", "the token rail"), ("token_sign", "the token sign"), ("threads", "the attention threads"),
@@ -131,6 +138,11 @@ for _name, _what in (
     OBJECTS[_name] = _what
 for _i in range(1, 13):
     OBJECTS[f"world {_i}"] = f"world {_i} of a world rail"
+for _i in range(1, 5):
+    OBJECTS[f"bar{_i}"] = f"the result bar of stand {_i} in B12a"
+    OBJECTS[f"chip{_i}"] = f"the class chip of stand {_i} in B12a"
+for _i in range(1, 4):
+    OBJECTS[f"helper{_i}"] = f"worker {_i} in the browser frame"
 for _i in range(1, 4):
     OBJECTS[f"quiet_plate{_i}"] = f"the place plate at the end of quiet lane {_i}"
     OBJECTS[f"noisy_plate{_i}"] = f"the place plate at the end of noisy lane {_i}"
@@ -358,7 +370,7 @@ s.marks = {"rack_faces": 2.0, "stands_rise": 2.3, "cup_tips": 6.4, "die_stops": 
            "hand_to_new_york": 11.6, "rule1": 15.6, "rule2": 17.6, "seven_flies": 19.4, "gold_line": 21.0}
 s.tag(0.6, 11.0, 0)
 s.tag(11.0, 23.6, 1)
-s.text("TITLE", 0.6, 23.6, s.title)
+s.text("TITLE", 0.6, 3.0, s.title)
 s.plate(0.4, "song random", "{BF04.random}")
 s.plate(0.4, "song handwritten", "{BF04.handwritten}")
 s.plate(2.4, "song random", "")
@@ -847,10 +859,69 @@ s.sound(11.6, "tape", 5, 0.3)
 s.lead(7, 0.0, 20.0)
 
 s = new("B12a", "The Oracle", 24, BLACK, BLACK, 3, doll=7, air="red-gold")
-s.row("all", 0.0, 24.0)
+s.row("replay", 0.0, 5.0)
+s.row("numbers", 5.0, 12.0)
+s.row("inside", 12.0, 18.0)
+s.row("clocks", 18.0, 24.0)
 s.key(0.0, (-8, 26, 7.2, (0, 0.2, 1.2), 32))
+s.key(5.0, (-8, 26, 7.2, (0, 0.2, 1.2), 32))
+s.key(5.6, (0, 30, 4.4, (0, -0.5, 0.9), 38))
+s.key(12.0, (0, 30, 4.4, (0, -0.5, 0.9), 38))
+s.key(12.4, (0, 28, 3.2, (0, 0.2, 2.5), 40))
+s.key(13.4, (0, 28, 3.2, (0, 0.2, 2.5), 40))
+s.key(14.4, (-18, 30, 5.6, (-1.9, -0.9, 0.5), 34))
+s.key(18.0, (-18, 30, 5.6, (-1.9, -0.9, 0.5), 34))
+s.key(18.6, (4, 26, 8.0, (1.0, 0.0, 1.2), 30))
 s.key(24.0, (4, 26, 8.0, (1.0, 0.0, 1.2), 30))
-s.lead(7, 0.0, 24.0)
+s.marks = {"tape": 0.0, "tape_gap": 0.25, "stop": 1.8, "waddle": 1.9, "swing": 3.2, "rise": 5.0, "bars": 5.3, "whisker1": 5.6,
+           "whisker_gap": 0.8, "settle": 9.6, "door": 12.0, "crate_open": 14.6, "helpers": 15.0, "threads": 15.6, "moscow_plays": 18.4,
+           "lever_off": 21.0, "regrow": 21.2, "lever_on": 22.6, "light_best": 23.0}
+# The four rows of step 51 (BF233), in stand order; the played move is stand 3; the chips name the class of each row.
+s.tables.update(rows=(("BF233.best", "Best"), ("BF233.b", "Good"), ("BF233.played", "Good"), ("BF233.og", "Inaccuracy")), played=3)
+s.tag(0.6, 23.6, None, "the Oracle", "#FFE2A0")
+s.text("DATE", 0.6, 12.0, "{BF230.date}", colour="cream")
+s.text("DATE", 12.0, 23.6, "{BF231.date}", colour="cream")
+s.text("TITLE", 0.6, 3.0, s.title)
+s.cap(0.6, "The Oracle plays no seat. It studies one moment of a finished game.")
+s.plate(0.4, "replay_table", "a replay")
+s.plate(1.8, "tape", "paused")
+s.cap(5.2, "Each move gets a number: its expected place. Lower is better.")
+s.cap(8.9, "It samples worlds until each number is steady.")
+s.num(1, 9.0, 12.0, "{BF232.worlds}", "worlds for each move", roll=0.6)
+for _i, (_f, _c) in enumerate(s.tables["rows"]):
+    s.plate(9.6, f"bar{_i + 1}", "{%s}" % _f)
+    s.plate(9.6 + 0.15 * _i, f"chip{_i + 1}", _c)
+s.plate(9.8, "played_flag", "played")
+s.plate(9.8, "converged", "Converged")
+s.cap(12.0, "Its brain is Moscow's: two races and the stick.")
+s.plate(14.6, "browser_frame", "your browser")
+for _i in range(1, 4):
+    s.plate(15.0, f"helper{_i}", f"worker {_i}")
+s.plate(14.6, "oracle_crate", "oracle.wasm")
+s.plate(15.6, "server_doll", "the server: no work")
+s.cap(15.1, "It runs in your browser, on several workers.")
+s.cap(18.0, "A bot at a seat must answer in milliseconds.")
+s.plate(18.4, "moscow_clock", "Moscow: {BF70.fusion}")
+s.plate(19.0, "oracle_clock", "the Oracle: {BF236.s}")
+s.cap(20.9, "The Oracle takes seconds and shows its work.")
+s.plate(20.4, "lever_on", "memory on")
+s.plate(20.4, "lever_off", "memory off")
+s.text("NOTE", 21.4, 23.6, "memory off: what a player with no memory of the cards can know", colour="cream")
+s.must((3.0, "oracle"), (3.0, "lantern"), (7.0, "bar1"), (10.5, "chip1"), (10.5, "converged"), (13.5, "small_moscow"),
+       (16.0, "helper1"), (16.0, "server_doll"), (22.0, "moscow_clock"), (22.0, "oracle_clock"), (22.0, "lever_off"))
+s.sound(0.0, "tape run")
+s.sound(1.8, "stop click")
+s.sound(3.2, "lantern creak")
+s.sound(5.6, "marble roll", 4, 0.8)
+s.sound(9.6, "chip drop", 4, 0.15)
+s.sound(12.0, "small door")
+s.sound(15.0, "marble roll", 3, 0.3)
+s.sound(18.4, "quick tick")
+s.sound(19.0, "slow tick")
+s.sound(21.0, "lever")
+s.sound(22.6, "lever")
+s.sound(23.0, "soft chord")
+s.lead(7, 0.0, 24.0)           # cue ORACLE: Moscow's phrase as a music box
 
 # ==== act IV: what left ================================================================================
 
