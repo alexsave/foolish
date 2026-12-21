@@ -15,13 +15,13 @@ LEN = 34.0
 TW = (0, 36, 9.2, (0.3, 0.2, 0.6), 30)
 TD = (26, 28, 5.6, (3.3, 1.6, 0.9), 36)
 TT = (-20, 28, 5.4, (-2.2, 1.2, 0.6), 36)
-TP = (22, 26, 7.2, (3.0, -1.9, 0.1), 36)
+TP = (22, 26, 8.4, (3.0, -1.9, -0.2), 36)          # phone B stays clear of the CAP (G4)
 K2 = (10, 30, 6.2, (1.0, 0.8, 1.0), 34)
 K5 = (10, 30, 5.2, (1.4, 2.6, 0.7), 36)
 K6 = (-18, 30, 6.4, (-3.6, 3.0, 0.7), 34)
 KEYS = [(0, TW), (5.2, TW), (6.2, K2), (10.8, K2), (11.8, TD), (14.4, TD), (15.4, TT), (16.6, TT), (17.6, TP), (22.6, TP), (23.6, TT), (25.8, TT),
         (26.8, K5), (28.6, K5), (29.6, K6), (LEN, K6)]
-BEATS = [(0.0, 1), (5.5, 2), (11.0, 4), (14.0, 6), (17.0, 7), (23.0, 5), (29.0, 8)]
+BEATS = [(0.6, 1), (5.5, 2), (11.0, 4), (14.0, 6), (17.0, 7), (23.0, 5), (29.0, 8)]
 TEXTS = [("TITLE", 0.0, 5.2, "Where the turn broke"), ("DATE", 0.0, 5.2, "July 2025 to June 2026"),
          ("CAP", 0.5, 5.4, "Break 1: a lost wake-up. With no move and a sleeping tab, the bots stood still."),
          ("DATE", 5.5, 10.7, "fixed 16 June 2026"), ("CAP", 5.7, 8.3, "Break 2: the service stopped the function after about 15 seconds."),
@@ -83,29 +83,43 @@ def build(k):
     kit.label("≠", .30)
 
 
+def _from_b15(t):
+    """B15's end state, kept to 5.5 s: dial 43, 7S and 8H on the bots' table and on both screens, a full sand timer. Then the
+    screens clear, the tab of phone B dims (break 1) and the two cards shrink off the table."""
+    from kit import fake
+    seg, sm = kit.seg, kit.sm
+    T.dial.show(43); T.dial.lamps(ok=0.0)
+    old = ["9D", "7S", "8H"] if t < 5.5 else []
+    T.phones["A"].show(table=old); T.phones["B"].show(table=old, glow=-.9 * sm(seg(t, .6, 1.2)) * (1 - sm(seg(t, 5.2, 5.5))))
+    for n, i, sl in (("madrid", 3, 1), ("phantom", 4, 3)):
+        u = 1 - sm(seg(t, 5.0, 5.5))
+        if t < 5.5: kit.face(cards_[n], T.table.seat(sl, .25) + kit.Vector((0, 0, .11)), s=.3 * u)
+        else: kit.vis(cards_[n].e, False)
+
+
 def pose(t):
     from kit import fake, world
     seg, sm = kit.seg, kit.sm
-    beat = max(i for i, (t0, _) in enumerate(BEATS) if t >= t0)
     snap = 4.6 <= t < 6.6 or 10.0 <= t < 17.0 or 23.0 <= t < 26.0
     fade = seg(t, 6.6, 7.0) if t < 10 else 0.0
     kit.stage(t, past=False, beads=False, show=snap, s=max(1 - fade, .01) * kit.outb(seg(t, 10.0, 10.2) if t >= 10 else seg(t, 4.6, 4.8)),
-              **world.air_kw("town green", t, unsure=t < LEN))
-    T.rest(t, cron=t >= 29.0)
+              **world.air_kw("town green", t, unsure=t >= .6))
+    T.rest(t, cron=True)
+    _from_b15(t)
     for s in labs.values(): kit.vis(s, False)
     for s, p, t0, t1 in LABELS:
         if t0 <= t < t1: kit.face(labs[s], kit.Vector(p))
-    T.rail.pose(t, [(t0, k) for t0, k in BEATS], broken=[k for t0, k in BEATS if t >= t0 + .3])
-    T.token.put(show=False)
+    T.rail.pose(t, [(-1.0, 4)] + BEATS, broken=[k for t0, k in BEATS if t >= t0 + .3])
 
     # 1: a sleeping tab, a bump note at 4.0
-    T.phones["B"].show(glow=-.9 if t < 5.5 else 0)
     note.put(fake.fly(seg(t, 4.0, 4.6), T.phones["A"].port + kit.Vector((0, 0, .5)), kit.Vector((0, -.9, 1.3)), .6), show=4.0 <= t < 4.6)
     # 2: the baton, the fade, the drop to the peg, the sand timer
     hold = kit.Vector((0, -.95, 1.3)); peg = kit.Vector((2.40, 2.22, .93))
-    if 5.5 <= t < 7.6:
-        T.baton.put(fake.fly(sm(seg(t, 7.0, 7.6)), hold, peg, .4))
-    T.sand.put(kit.Vector((2.75, 2.25, 0)), show=7.6 <= t < 11.0); T.sand.run(seg(t, 7.6, 10.1))
+    T.peg.put(s=sm(seg(t, 6.0, 6.4)), show=t >= 6.0)
+    if t < 7.6: T.baton.put(fake.fly(sm(seg(t, 7.0, 7.6)), hold, peg, .4), s=sm(seg(t, 5.5, 5.8)), show=t >= 5.5)
+    home = T.sand.loc; side = kit.Vector((2.75, 2.25, 0))
+    T.sand.put(fake.fly(sm(seg(t, 7.0, 7.6)), home, side, .3) if t < 10.4 else fake.fly(sm(seg(t, 10.4, 11.0)), side, home, .3))
+    T.sand.run(seg(t, 7.6, 10.1) if t >= 7.6 else 1.0)
     # 3: five writes, a small doll reads after write 2, two tens of spades, the paper lock tears
     ends = [T.drawer_at(i, 1.0) for i in range(4)] + [T.logs.port]
     for i, r in enumerate(rows):
@@ -116,17 +130,16 @@ def pose(t):
     for j, (n, t0) in enumerate((("twin 1", 14.2), ("twin 2", 14.9))):
         if t >= t0 and t < 23.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(3) + kit.Vector((0, 0, .75)), T.table.seat(1, .22 + .18 * j) + kit.Vector((.1 * j, 0, .11)), .3), s=.3)
         else: kit.vis(cards_[n].e, False)
-    T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
+    T.lock.put(s=sm(seg(t, 13.6, 14.0)), show=t >= 13.6); T.lock.tear(seg(t, 15.5, 16.1), math.sin(t * 2.0))
     # 4: a push two times, then three pushes out of order and a phantom card
     top = T.bells.port + kit.Vector((0, 0, 1.0)); scr = T.phones["B"].port + kit.Vector((0, 0, .5))
     for i, (t0, d) in enumerate(((17.3, .8), (17.8, .8), (19.6, .7), (19.8, 1.5), (20.0, .7))):
         kites[i].fly(seg(t, t0, t0 + d), top, scr, .7 + .25 * i) if t0 <= t < t0 + d else kites[i].put(show=False)
     tb = (["7S"] if t >= 18.1 else []) + (["8H"] if t >= 21.3 else [])
-    T.phones["B"].show(table=tb, glow=.6 * kit.bump(seg(t, 21.3, 22.3)))
-    kit.vis(cards_["madrid"].e, False); kit.vis(cards_["phantom"].e, False)
+    if t >= 5.5: T.phones["B"].show(table=tb, glow=.6 * kit.bump(seg(t, 21.3, 22.3)))
     # 5: a blank log for Vienna (a trump on a six), then two small dolls with two different cards
-    for n, p, t0 in (("six", T.table.seat(3, .22), 23.0), ("trump", T.table.seat(3, .30), 24.0)):
-        if 23.0 <= t < 29.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(4) + kit.Vector((0, 0, .75)), p + kit.Vector((0, 0, .11)), .3), s=.3)
+    for n, p, t0 in (("six", T.table.seat(3, .22), 23.6), ("trump", T.table.seat(3, .30), 24.4)):
+        if t0 <= t < 29.0: kit.face(cards_[n], fake.fly(sm(seg(t, t0, t0 + .5)), T.seat_of(4) + kit.Vector((0, 0, .75)), p + kit.Vector((0, 0, .11)), .3), s=.3)
         else: kit.vis(cards_[n].e, False)
     T.shells[4].light(kit.bump(seg(t, 24.0, 25.0)))
     for j, (d, p, c) in enumerate(((small[1], (.9, 2.6, 0), "c7"), (small[2], (1.9, 3.0, 0), "cj"))):
