@@ -198,7 +198,7 @@ def build(k):
     S.frame = kit.empty("rail frame", S.board)               # the brass frame of a pass: it slides from world 1 to world 8
     for sx in (-1, 1):
         kit.box(f"frame side {sx}", .02, .50, .02, S.frame, m.GOLD, (sx * .25, 0, 0), .004)
-        kit.box(f"frame bar {sx}", .52, .02, .02, S.frame, m.GOLD, (0, sx * .25, 0), .004)
+        kit.box(f"frame bar {sx}", .50, .02, .016, S.frame, m.GOLD, (0, sx * .25, .002), .004)     # ends inside the sides, thinner: no shared face (G10)
     S.glint = kit.ball("rail glint", .03, S.frame, m.mat("glint", (1, .8, .4), 0, .2, emit=(1, .75, .3), es=12), (0, 0, .2))
     S.marbles = worlds.Marbles("b04 marbles", 24, r=.03)
     # The plates of "world 4" and "world_rail" are signs of this scene: small, under the rail, and only while they are needed.
@@ -221,7 +221,7 @@ def build(k):
 
 def _pile(seat, j):
     """Where the cards that seat picked up lie: in a small row before its doll, in rig units."""
-    i = index(seat); a = S.table.angle(i); p = S.table.seat(i, TABLE_R * .55)
+    i = index(seat); a = S.table.angle(i); p = S.table.seat(i, TABLE_R * .40)        # inside the fan of the seat (G10)
     side = Vector((math.cos(a), math.sin(a), 0))
     return p + side * (j - 1) * .07 + Vector((0, 0, S.table.card_z(j, .5) - p.z))
 
@@ -257,10 +257,10 @@ def pose(t):
         p = S.table.seat(i, TABLE_R - .10) + sink
         hop = .04 * kit.bump(seg(t, T_LOSE[0] - .3, T_LOSE[0])) if s == 3 else .04 * kit.bump(seg(t, T_TAKE - .3, T_TAKE)) if s == 2 else 0
         S.plain[s].put((p.x, p.y, S.table.felt + .002 + sink.z), a, hop, on)
-        f, cs = S.fans[s]; q = S.table.seat(i, TABLE_R * .74) + sink
+        f, cs = S.fans[s]; q = S.table.seat(i, TABLE_R * .60) + sink                      # clear of the doll's foot and of the pile
         f.location = (q.x, q.y, S.table.card_z(0, .5) + sink.z); f.rotation_euler = (0, 0, a + math.pi); kit.vis(f, on)
         for j, o in enumerate(cs):
-            u = j - 1.5; o.location = (u * .045, 0, j * .004); o.rotation_euler = (0, 0, -u * .12)
+            u = j - 1.5; o.location = (u * .045, 0, j * .006); o.rotation_euler = (0, 0, -u * .12)      # a card is .003 thick: .003 between two
 
     # 0 to 4 s: three cards lie in the middle; seat 3 fails to cover; they slide to its place. Then the pins take them to the notebook.
     mid = Vector(TABLE).to_3d()
@@ -311,7 +311,7 @@ def pose(t):
     kit.vis(S.frame, act is not None and on)
     if act is not None:
         u = seg(t, T_PASS[act], T_PASS[act] + 7 * STEPW)
-        S.frame.location = _world_at(0) + Vector((PITCH * 7 * u, 0, .13))
+        S.frame.location = _world_at(0) + Vector((PITCH * 7 * u, 0, .137))
         S.glint.scale = (1 + .5 * math.sin(t * 25),) * 3
 
     # The stands and the horses: each world adds (N - place) / (N - 1) of one share; the horses then stand still.

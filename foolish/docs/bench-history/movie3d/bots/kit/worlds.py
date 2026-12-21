@@ -42,8 +42,8 @@ class Stand:
         self.body.location = (0, -self.DEP / 2, 0)
         box(self.key + " block", self.W, self.DEP, self.HT, self.body, mats.WOOD, (0, self.DEP / 2, 0), .006)
         self.disc_m = _lac(self.key + " disc", "#F3E2BD", .45, .3)
-        d = cylinder(self.key + " disc", .035, .006, self.body, self.disc_m, (0, -.001, self.HT / 2), 28); d.rotation_euler = (math.pi / 2, 0, 0)
-        text(str(n), .045, self.body, mats.INK, (0, -.008, self.HT / 2), depth=.002)
+        d = cylinder(self.key + " disc", .035, .006, self.body, self.disc_m, (0, -.004, self.HT / 2), 28); d.rotation_euler = (math.pi / 2, 0, 0)      # y -0.004 to -0.010: 0.004 off the block (G10)
+        text(str(n), .045, self.body, mats.INK, (0, -.013, self.HT / 2), depth=.002)      # 0.002 off the disc face
         self.cards = []
         for i, c in enumerate(cards_):
             a = math.radians(12) * (i - (len(cards_) - 1) / 2)

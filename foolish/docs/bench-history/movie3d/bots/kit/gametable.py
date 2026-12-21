@@ -44,9 +44,9 @@ class Table:
         self.a = Actor(key, (xy[0], xy[1], 0), port=(0, 0, z + .02)); e = self.a.e; m = mats
         lathe(key + " leg", [(.16, 0), (.18, .03), (.07, .08), (.05, .30), (.09, .45), (.10, z - .04), (1e-4, z - .04)], e, [m.WOOD], n=32)
         lathe(key + " top", [(1e-4, z - .04), (r + .03, z - .04), (r + .03, z), (1e-4, z)], e, [m.WOOD], n=64)
-        lathe(key + " felt", [(1e-4, z), (r, z), (r, z + .006), (1e-4, z + .006)], e, [m.FELT], n=64)
-        ring(key + " rim", r + .02, .012, e, m.BRASS, (0, 0, z + .004))
-        self.felt = z + .006
+        lathe(key + " felt", [(1e-4, z + GAP), (r, z + GAP), (r, z + GAP + .006), (1e-4, z + GAP + .006)], e, [m.FELT], n=64)   # GAP over the wood (G10)
+        ring(key + " rim", r + .02, .012, e, m.BRASS, (0, 0, z + GAP + .004))
+        self.felt = z + GAP + .006
         self.marks = []
         for i in range(seats):
             p = self.local(i, r - .06); mk = mats.mat(f"{key} seat {i + 1}", mats.hexc(colours[i % len(colours)]), 0, .3, 1)
@@ -64,7 +64,7 @@ class Table:
 
     def card_z(self, layer=0, s=1.0, d=.006):
         """The rig z of the centre of a small card (cards.small, thickness d) of scale s in this layer."""
-        return self.felt + GAP * (layer + 1) + d * s / 2
+        return self.felt + GAP + (GAP + d * s) * layer + d * s / 2       # a layer is a card thick and GAP more: no two cards touch
 
     def put(self, show=True): self.a.put(show=show)
 
