@@ -851,6 +851,7 @@ s.plate(7.0, "rail_sign", "{BF75.worlds}")
 s.cap(9.2, "The noisy race prefers {BF75.noisy}.")
 s.num(1, 13.4, 21.6, "{BF75.diff:n}", "places: the mean difference")
 s.num(2, 14.6, 21.6, "{BF75.bar:n}", "two standard errors")
+s.text("NOTE", 12.2, 18.0, "One plate for each world. Gold: the noisy pick placed better. Black: worse.", colour="cream")
 s.cap(14.4, "The lead clears the stick. Moscow plays {BF75.noisy}.")
 s.cap(18.3, "Each number here comes from the kernel, at this seed.")
 s.must((3.0, "game_table"), (3.0, "hand"), (10.5, "quiet_flag"), (10.5, "noisy_flag"), (17.0, "diff_rail"), (17.0, "gold_bar"),
@@ -1405,16 +1406,24 @@ s.sound(5.6, "slide")
 s = trial("B14m", "cordite_max", "")
 s.row("dial", 0.0, 4.0)
 s.row("crate", 4.0, 8.0)
-s.key(0.8, KT("stacks"))
-s.key(4.0, KT("stacks"))
-verdict(s, 4.4)
+s.key(0.8, (-4, 20, 6.6, (1.1, -0.6, 1.1), 34))
+s.key(4.0, (-4, 20, 6.6, (1.1, -0.6, 1.1), 34))
+KV_M = (-16, 24, 5.4, (-1.9, -0.4, 0.3), 34)          # B14m only: the crate is lower in the picture, so the whole crate shows
+s.key(4.4, KV_M)
+s.key(7.0, KV_M)
+s.key(7.4, KW)
+s.key(s.len, KW)
 s.tables.update(seats=6, dial=(2, 6), max_tables=4, warsaw_tables=(4, 8))
 s.marks = {"dial": 0.8, "dial_len": 0.8, "crown": 4.2, "hop": 4.8, "flutter": 5.0}
 s.cap(0.4, "Max had one fixed number of worlds. At a large table Warsaw had twice as many.", 5.2)
-s.plate(1.0, "seat_dial", "seats at the table")
+s.plate(0.8, "seat_dial", "seats at the table")
 s.plate(1.2, "tower_max", "Max")
 s.plate(1.4, "tower_warsaw", "Warsaw")
-s.plate(5.4, "crate", "removed from the roster. The repository holds no strength number for it.")
+s.plate(4.0, "seat_dial", "")
+s.plate(4.0, "tower_max", "")
+s.plate(4.0, "tower_warsaw", "")
+s.plate(4.6, "crate", "removed from the roster: no strength number")
+s.plate(7.0, "crate", "")
 s.must((3.0, "tower_max"), (3.0, "tower_warsaw"), (6.0, "crate"))
 s.sound(0.8, "click", 4, 0.2)
 s.sound(4.2, "paper rustle")
@@ -1461,8 +1470,8 @@ s.row("bot_turn", 10.0, 29.2)
 s.row("budget", 29.2, 35.3)
 s.row("screens", 35.3, 38.0)
 # B15 own keys: the step rail (13 s), the meter and four worlds (20 s) and both phones (36 s) are whole in the frame.
-_B15 = dict(RAIL=(-6, 34, 6.4, (-0.2, -1.0, 0.5), 36), PUSH=(-6, 34, 6.2, (-0.4, -0.8, 0.7), 36), WORLDS=(-2, 44, 6.4, (-0.1, -0.2, 1.1), 36),
-            PHONES=(0, 36, 9.0, (0, -2.2, -0.1), 30), WAKE=(0, 34, 7.2, (0, -1.2, 0.8), 34))
+_B15 = dict(RAIL=(-6, 40, 9.0, (-0.2, -0.6, 0.6), 36), PUSH=(-6, 34, 6.2, (-0.4, -0.8, 0.7), 36), WORLDS=(-2, 46, 5.0, (0.35, -0.4, 0.9), 36),
+            PHONES=(0, 36, 9.0, (0, -2.2, -0.1), 30), WAKE=(0, 38, 10.8, (0.0, 0.0, 0.8), 30))
 for _t, _k in ((0.0, TW), (4.4, TW), (5.8, TF), (11.6, TF), (12.6, _B15["RAIL"]), (15.0, _B15["RAIL"]), (16.2, _B15["PUSH"]),
                (18.0, _B15["PUSH"]), (19.2, _B15["WORLDS"]), (21.8, _B15["WORLDS"]), (23.0, TW), (30.6, TW),
                (31.8, _B15["WAKE"]), (34.6, _B15["WAKE"]), (35.2, _B15["PHONES"]), (36.4, _B15["PHONES"]), (38.0, TW)):
@@ -1523,8 +1532,8 @@ for _n, (_a, _b) in enumerate(((0.0, 5.5), (5.5, 11.0), (11.0, 17.0), (17.0, 23.
     s.row(f"break{_n}", _a, _b)
 # The keys of the builder (scenes/b16_broke.py): each beat moves to its key in about 1 s and holds.
 _B16 = dict(TAB=(8, 28, 6.0, (3.3, -2.0, 0.2), 34), PEG=(-10, 30, 5.0, (1.6, 1.6, 0.8), 36), DRUM=(10, 30, 7.4, (2.2, 0.9, 0.9), 34),
-            TABLE=(-20, 52, 5.0, (-2.2, 1.3, 0.5), 36), PHONE=(22, 26, 7.4, (3.0, -1.9, -0.5), 36), TWINS=(10, 30, 5.2, (1.0, 2.6, 0.7), 36),
-            DEAD=(-18, 32, 5.4, (-3.8, 3.0, 0.7), 34), TBPG=(-10, 48, 9.5, (0.6, 1.6, 0.4), 36))
+            TABLE=(-20, 52, 5.0, (-2.2, 1.3, 0.5), 36), PHONE=(22, 28, 6.0, (3.0, -1.9, -0.4), 36), TWINS=(10, 30, 5.2, (1.0, 2.6, 0.7), 36),
+            DEAD=(-18, 32, 6.4, (-3.8, 3.0, 1.2), 34), TBPG=(-10, 48, 9.5, (0.6, 1.6, 0.4), 36))
 for _t, _k in ((0.0, TW), (1.4, TW), (2.6, _B16["TAB"]), (5.2, _B16["TAB"]), (6.2, _B16["PEG"]), (10.8, _B16["PEG"]), (11.8, _B16["DRUM"]),
                (14.4, _B16["DRUM"]), (15.4, _B16["TBPG"]), (16.2, _B16["TBPG"]), (17.2, _B16["PHONE"]), (22.6, _B16["PHONE"]),
                (23.6, _B16["TABLE"]), (25.8, _B16["TABLE"]), (26.8, _B16["TWINS"]), (28.6, _B16["TWINS"]), (29.6, _B16["DEAD"]),

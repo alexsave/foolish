@@ -17,10 +17,11 @@ from mathutils import Vector
 ID = "B11"
 CREAM_HEX, RED_HEX, GOLD_HEX, BLACK_HEX = "#F3E2BD", "#C8102E", "#E2B33C", "#141012"
 PER = 3.0                       # strip metres for one place (M17)
-SIGN = .16
+SIGN = .24
 LANES = 3                       # candidates 0 to 2 of game_b11.CANDIDATES race; "take the cards" has no lane
 PLATE_W, PLATE_H, PITCH = .22, .008, .011     # one world's plate in a stack; PITCH - PLATE_H is the gap between two plates
-TABLE_R = .70
+TABLE_R = 1.00                  # F5: was .70, cramped at 3.0; every card on it scales with TABLE_K
+TABLE_K = TABLE_R / .70
 T_B10 = 4.5                     # until here the stage keeps B10's last state
 T_SWAP = 1.0                    # B10's small board and card go in the 0.3 s before this; the real table (story: "game_table", "hand" at 3.0) is there from it
 
@@ -88,21 +89,21 @@ def build(k):
     hand = [_card(c) for c in S.tb["hand"]]
     for i, c in enumerate(hand):
         o = obj(f"b11 hand {c}", cards.small(c), e); a = (i - 1.5) * .22
-        p = T.local(0, TABLE_R * .62); o.location = (p.x + (i - 1.5) * .11, p.y - .02 * abs(i - 1.5), T.card_z(i, .9))
-        o.rotation_euler = (0, 0, -a * .5); o.scale = (.9,) * 3; S.hand.append(o)
+        p = T.local(0, TABLE_R * .62); o.location = (p.x + (i - 1.5) * .11 * TABLE_K, p.y - .02 * abs(i - 1.5), T.card_z(i, .9 * TABLE_K))
+        o.rotation_euler = (0, 0, -a * .5); o.scale = (.9 * TABLE_K,) * 3; S.hand.append(o)
     state.name("hand", S.hand[0])
     S.qs = S.hand[hand.index(_card(g.CANDIDATES[g.NOISY][1][0]))]
     S.attack = obj("b11 table 9S", cards.small(g.TABLE[0].split("/")[0]), e)      # the 9 of spades, not covered
-    S.attack.location = (0, .02, T.card_z(0, .9)); S.attack.rotation_euler = (0, 0, .08); S.attack.scale = (.9,) * 3
+    S.attack.location = (0, .02, T.card_z(0, .9 * TABLE_K)); S.attack.rotation_euler = (0, 0, .08); S.attack.scale = (.9 * TABLE_K,) * 3
     for seat, n in enumerate(g.HAND_COUNTS):        # the other seats: their hand counts as backs
         if seat == 0 or n == 0: continue
         for j in range(n):
             o = obj(f"b11 back {seat}.{j}", cards.small(None), e); p = T.local(seat, TABLE_R * .66)
-            ang = T.angle(seat); off = (j - (n - 1) / 2) * .05
-            o.location = (p.x + math.cos(ang) * off, p.y + math.sin(ang) * off, T.card_z(j, .7)); o.rotation_euler = (0, 0, ang + .05 * (j - n / 2))
-            o.scale = (.7,) * 3
+            ang = T.angle(seat); off = (j - (n - 1) / 2) * .05 * TABLE_K
+            o.location = (p.x + math.cos(ang) * off, p.y + math.sin(ang) * off, T.card_z(j, .7 * TABLE_K)); o.rotation_euler = (0, 0, ang + .05 * (j - n / 2))
+            o.scale = (.7 * TABLE_K,) * 3
     red = mats.mat("b11 heart", mats.hexc(RED_HEX), 0, .3, 1)
-    S.trump = empty("b11 trump", e); S.trump.location = (T.local(1, TABLE_R * .3).x + .1, -.30, T.felt + .003)
+    S.trump = empty("b11 trump", e); S.trump.location = (T.local(1, TABLE_R * .3).x + .1 * TABLE_K, -.30 * TABLE_K, T.felt + .003); S.trump.scale = (TABLE_K,) * 3
     cream = mats.mat("b11 trump disc", mats.hexc(CREAM_HEX), 0, .4, .5)
     from kit.mesh import lathe
     lathe("b11 trump disc", [(1e-4, 0), (.09, 0), (.09, .006), (1e-4, .006)], S.trump, [cream], n=32)
@@ -111,10 +112,10 @@ def build(k):
     # The brass strip with the game's name: a plaque on two posts, tilted back to the camera.
     S.brass = state.hidden(empty("brass strip", kit.RIG)); S.brass.location = (-3.6, -2.0, 0); state.name("brass_strip", S.brass)
     pan = empty("brass panel", S.brass); pan.location = (0, 0, .10); pan.rotation_euler = (math.radians(-45), 0, 0)
-    box("brass strip body", 2.2, .03, .16, pan, mats.BRASS, (0, 0, -.02), .006)
+    box("brass strip body", 2.7, .03, .27, pan, mats.BRASS, (0, 0, -.06), .006)
     words = [p.text for p in row.plates if p.obj == "brass_strip"]
-    text(words[0] if words else "", .09, pan, mats.INK, (0, -.015 - .003, .06), depth=.003)
-    for sx in (-1, 1): fusion.rod(f"brass post{sx}", .015, .09, S.brass, mats.BRASS, (sx * 1.0, 0, 0))
+    text(words[0] if words else "", .16, pan, mats.INK, (0, -.015 - .003, .02), depth=.003)
+    for sx in (-1, 1): fusion.rod(f"brass post{sx}", .015, .09, S.brass, mats.BRASS, (sx * 1.2, 0, 0))
     # The 840 worlds: one thin plate each, in the stack of slot w mod 12.
     gmat = mats.mat("b11 plate gold", mats.hexc(GOLD_HEX), .6, .38, emit=mats.hexc(GOLD_HEX), es=.25)
     bmat = mats.mat("b11 plate black", mats.hexc(BLACK_HEX), 0, .3, 1); cmat = mats.mat("b11 plate cream", mats.hexc(CREAM_HEX), 0, .45, .3)
@@ -128,8 +129,8 @@ def build(k):
     # The words of this scene's plates that float on the stage.
     w = {p.obj: (p.t, p.text) for p in row.plates}
     T0 = T.a.loc
-    signs = [("hand", w["hand"][1], T0 + Vector((0, -TABLE_R * .62, T.z + .35)), w["hand"][0], 12.0, SIGN),
-             ("trump_mark", w["trump_mark"][1], T0 + Vector((S.trump.location.x + .35, -.30, T.z + .30)), w["trump_mark"][0], 12.0, SIGN),
+    signs = [("hand", w["hand"][1], T0 + Vector((0, -TABLE_R * .62, T.z + .75)), w["hand"][0], 12.0, SIGN),
+             ("trump_mark", w["trump_mark"][1], T0 + Vector((S.trump.location.x + .45, -.30 * TABLE_K, T.z + .62)), w["trump_mark"][0], 12.0, SIGN),
              ("rail_sign", w["rail_sign"][1], Vector((0, fusion.RAIL_Y - .40, fusion.RAIL_Z + .45)), w["rail_sign"][0], row.len, .20)]
     kit.own_plates("brass_strip", "hand", "trump_mark", "rail_sign")
     S.signs = fusion.Signs(kit, signs)
@@ -233,6 +234,6 @@ def _real(t, st, m, F, mk, g):
     # The queen of spades leaves the hand and lands on the 9 of spades, heavy; the noisy pick's card on its stand goes.
     T = S.table; u = kit.seg(t, mk["card_flies"], mk["card_flies"] + .8)
     if u > 0:
-        a = Vector(S.qs.location); b = Vector((.06, .0, T.card_z(1, .9)))
+        a = Vector(S.qs.location); b = Vector((.06 * TABLE_K, .0, T.card_z(1, .9 * TABLE_K)))
         S.qs.location = a.lerp(b, kit.inc(u)) + Vector((0, 0, .25 * math.sin(math.pi * u))); S.qs.rotation_euler = (0, 0, kit.lerp(S.qs.rotation_euler.z, -.12, kit.sm(u)))
         kit.vis(_stand(n, S.noisy).cards[0], u < .05)

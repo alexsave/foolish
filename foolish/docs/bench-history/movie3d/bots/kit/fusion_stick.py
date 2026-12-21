@@ -26,7 +26,7 @@ from .world import RIG
 D = bpy.data
 
 FLAT = .003                             # the gap between a flat part and the surface under it
-PIN_K = 1.6                             # the pin at 1.6 times the sheet size (0.29 high): at 0.18 it is lost at 5 m
+PIN_K = 2.8                             # the pin at 1.6 times the sheet size (0.29 high): at 0.18 it is lost at 5 m
 PER_PLACE = 3.00                        # metres on the strip for 1 place
 R = fusion.RAIL17                       # y -1.30, z .20 (the top of the rail), x -3.00 to 3.00
 S = fusion.STRIP17                      # y -1.85, z .12 (the top of the strip), zero at x -1.50, 4.00 long
@@ -34,12 +34,12 @@ SLOTS = fusion.WORLDS
 RING_SY = .85                           # the pin ring is an ellipse: its inner wall (.13 * RING_SY) clears the stand block (.10 deep)
 GLYPH_D = .002                          # the half depth of a "+" or "-" glyph (_text_data extrudes both ways)
 TILE, TILE_H = .26, .09                 # a tile is 0.26 x 0.26, 0.09 high for each place of difference (sheet: 0.12; too small in FW and FF)
-RAIL_D, STRIP_D = .34, .40
+RAIL_D, STRIP_D = .34, .62
 SLEN = 2.40                             # the strip: 0.8 places (STRIP17 says 4.00; the longest bar is 0.67 places, and FF sees x -2.6 to 2.6)              # the depth of the difference rail and of the scale strip
 ROW_DY, ROW_DZ = .14, .02               # B11: row k of tiles sits 0.14 behind and 0.02 over row k - 1
 ROWS = 6                                # B11 shows six rows of 12 worlds; the sign gives the real count
-BAR_Y, STICK_Y = S["y"] + .09, S["y"] - .09
-BAR_W, BAR_H, STICK_W, STICK_H = .12, .06, .12, .035
+BAR_Y, STICK_Y = S["y"] + .135, S["y"] - .135
+BAR_W, BAR_H, STICK_W, STICK_H = .22, .12, .22, .08          # F5: thick enough to read at 5.6 m
 ON_STRIP = FLAT + .002 + FLAT           # the foot of the bar and the stick: FLAT over the top of the strip ticks (.002 high, their foot FLAT over the strip)
 CUSHION_LEN = .50                       # the stick on the cushion is this long
 CUSHION_R, CUSHION_ANG = 1.12, -68.0    # on Moscow's plinth (citydolls: radius 1.25 at scale 1), left of the card rack (which ends at 50 degrees)
@@ -81,8 +81,8 @@ class Pin:
     def __init__(self, key, red):
         self.e = state.hidden(empty(key, RIG)); self.e.scale = (PIN_K,) * 3
         obj(key + " shaft", lathe_mesh(key + " shaft", [(1e-4, 0), (.004, .01), (.008, .02), (.008, .16), (1e-4, .16)], 12), self.e, [red])
-        h = ball(key + " head", .035, self.e, GOLD, (0, 0, .16 + .02)); h.scale = (1, 1, .02 / .035)
-        self.ring = state.hidden(lathe(key + " ring", [(.13, 0), (.15, 0), (.15, .006), (.13, .006)], RIG, [GOLD], n=40))
+        h = ball(key + " head", .06, self.e, GOLD, (0, 0, .16 + .03)); h.scale = (1, 1, .03 / .06)
+        self.ring = state.hidden(lathe(key + " ring", [(.13, 0), (.19, 0), (.19, .008), (.13, .008)], RIG, [GOLD], n=40))
 
     def drive(self, at, u, depth=.02):
         """u 0: 0.5 over its place; u 1: the tip is `depth` inside the stand. The gold base ring grows round the stand with it."""
@@ -141,32 +141,33 @@ class M17:
         for k in range(1, ROWS):
             self.shelves.append(state.hidden(box(f"diff shelf {k}", 6.0, ROW_DY, .02, RIG, WOOD, (0, R["y"] + RAIL_D / 2 + ROW_DY * (k - .5), z + ROW_DZ * k - .02), .004)))
         # The legend: a small ink lectern left of the scale strip (the rail's ends are out of the frame of FF), its top as high as the strip.
-        LEG = .66
+        LEG = .95
+        INKM = mat("ink matte", hexc("#17100F"), 0, .95, 0)          # F5: INK is glossy and the lamp whites it out; a rough board keeps its words dark
         self.legend = state.hidden(empty("diff legend", RIG)); self.legend.location = (S["zero"] + SLEN + .25 + LEG / 2, S["y"], 0); state.name("legend", self.legend)
         gm = mat("tile gold", hexc(GOLD_HEX), .6, .38, emit=hexc(GOLD_HEX), es=.25); bm = mat("tile black", hexc(BLACK_HEX), 0, .3, 1)
         cm = mat("tile cream", hexc(CREAM_HEX), 0, .45, .3)
-        box("legend board", LEG, .44, .03, self.legend, INK, (0, 0, S["z"] - .03), .01)
+        box("legend board", LEG, .56, .03, self.legend, INKM, (0, 0, S["z"] - .03), .01)
         for sx in (-1, 1):
-            for sy in (-1, 1): rod(f"legend leg{sx}{sy}", .015, S["z"] - .03, self.legend, BRASS, (sx * (LEG / 2 - .05), sy * .17, 0))
+            for sy in (-1, 1): rod(f"legend leg{sx}{sy}", .015, S["z"] - .03, self.legend, BRASS, (sx * (LEG / 2 - .05), sy * .22, 0))
         self.legend_text = {}
         for j, (m, key) in enumerate(((gm, "better"), (cm, "same"), (bm, "worse"))):
-            box(f"legend chip {key}", .09, .09, .03, self.legend, m, (-LEG / 2 + .1, -.13 * (j - 1), S["z"] + FLAT), .006)
-            self.legend_text[key] = text(w[key], .075, self.legend, LABEL, (-LEG / 2 + .18, -.13 * (j - 1), S["z"] + FLAT + .005), rot=(0, 0, 0), depth=.003, align="LEFT")
+            box(f"legend chip {key}", .13, .13, .03, self.legend, m, (-LEG / 2 + .12, -.17 * (j - 1), S["z"] + FLAT), .006)
+            self.legend_text[key] = text(w[key], .15, self.legend, LABEL, (-LEG / 2 + .24, -.17 * (j - 1), S["z"] + FLAT + .005), rot=(0, 0, 0), depth=.003, align="LEFT")
         # The sign "an example with 12 worlds": upright, at the left end of the rail, inside the frame of FF.
         self.sign = state.hidden(empty("diff sign", RIG)); self.sign.location = (fusion.RAIL_X0 - .02, R["y"] - RAIL_D / 2 - .05, 0)
-        rod("diff sign post", .015, z + .12, self.sign, BRASS, (0, .03, 0))
-        box("diff sign rim", 1.04, .02, .22, self.sign, GOLD, (0, .02, z + .12), .006)
-        box("diff sign board", 1.00, .03, .18, self.sign, INK, (0, 0, z + .14), .008)
-        self.sign_text = text(w["example"], .07, self.sign, LABEL, (0, -.015 - FLAT, z + .23), depth=.003)
+        rod("diff sign post", .02, z + .12, self.sign, BRASS, (0, .03, 0))
+        box("diff sign rim", 1.84, .02, .30, self.sign, GOLD, (0, .02, z + .12), .006)
+        box("diff sign board", 1.80, .03, .26, self.sign, INKM, (0, 0, z + .14), .008)
+        self.sign_text = text(w["example"], .13, self.sign, LABEL, (0, -.015 - FLAT, z + .23), depth=.003)
         # The verdict sign at the right end of the strip: "kept" or "changed: ...". say(key) picks its words.
-        self.verdict = state.hidden(empty("verdict sign", RIG)); self.verdict.location = (S["zero"] + 1.6, S["y"] - STRIP_D / 2 - .32, 0)
+        self.verdict = state.hidden(empty("verdict sign", RIG)); self.verdict.location = (S["zero"] + 1.6, S["y"] - STRIP_D / 2 - .62, 0)
         state.name("verdict", self.verdict)
         # It stands low in front of the strip, its board tilted back 40 degrees, so that it hides nothing of the strip or the rail.
         pan = empty("verdict panel", self.verdict); pan.location = (0, 0, .05); pan.rotation_euler = (math.radians(-40), 0, 0)
-        self.verdict_text = text(w["kept"], .15, pan, LABEL, (0, -.015 - FLAT, .13), depth=.004)
-        box("verdict board", 2.00, .03, .26, pan, INK, (0, 0, .0), .008)
-        box("verdict rim", 2.04, .02, .30, pan, GOLD, (0, .02, -.02), .006)
-        for sx in (-1, 1): rod(f"verdict post{sx}", .015, .05, self.verdict, BRASS, (sx * .9, .0, 0))
+        self.verdict_text = text(w["kept"], .21, pan, LABEL, (0, -.015 - FLAT, .15), depth=.004)
+        box("verdict board", 2.60, .03, .30, pan, INKM, (0, 0, .0), .008)
+        box("verdict rim", 2.64, .02, .34, pan, GOLD, (0, .02, -.02), .006)
+        for sx in (-1, 1): rod(f"verdict post{sx}", .015, .05, self.verdict, BRASS, (sx * 1.2, .0, 0))
         self.count = state.hidden(text("", .06, RIG, LABEL, (0, R["y"] - .30, z + .02), depth=.004))    # B11: the real number of worlds
         # The tiles: 12 x 3 for B10, 12 x ROWS for B11, one pool.
         gmesh, bmesh = _tile_mesh("tile g", TILE, TILE_H), _tile_mesh("tile b", TILE, TILE_H)
@@ -182,24 +183,26 @@ class M17:
             for sy in (-1, 1): rod(f"strip leg{sx}{sy}", .015, S["z"] - .025, self.strip, BRASS, ((x0 + x1) / 2 + sx * (SLEN / 2 - .05), S["y"] + sy * (STRIP_D / 2 - .05), 0))
         for j in range(int(SLEN / (PER_PLACE * .1)) + 1):
             x = x0 + j * PER_PLACE * .1
-            box(f"strip tick {j}", .01 if j else .02, .05 if j else STRIP_D - .02, .002, self.strip, INK, (x, S["y"] + (STRIP_D / 2 - .035 if j else 0), S["z"] + FLAT), 0)
+            box(f"strip tick {j}", .02 if j else .035, .09 if j else STRIP_D - .02, .002, self.strip, INK, (x, S["y"] + (STRIP_D / 2 - .055 if j else 0), S["z"] + FLAT), 0)
         # The gold bar: unit length along +x, a red-glow tip and a gold arrow over its end.
         self.bar = state.hidden(empty("mean bar", RIG)); state.name("mean bar", self.bar)
-        self.bar_body = box("bar body", 1.0, BAR_W, BAR_H, self.bar, gm, (.5, 0, 0), .0)
+        bgm = mat("bar gold", hexc(GOLD_HEX), .6, .38, emit=hexc(GOLD_HEX), es=.7)          # F5: a brighter gold than the tiles, so it reads on the cream strip
+        self.bar_body = box("bar body", 1.0, BAR_W, BAR_H, self.bar, bgm, (.5, 0, 0), .0)
         tm = mat("bar tip", hexc(GOLD_HEX), 1, .22, emit=(1, .1, .05), es=0.0); self.tip_glow = mats.dial(tm)
         self.tip = box("bar tip", .03, BAR_W + .008, BAR_H + .006, self.bar, tm, (0, 0, 0), .004)
-        self.arrow = obj("bar arrow", D.meshes.new("bar arrow"), self.bar, [GOLD])
+        self.arrow = obj("bar arrow", D.meshes.new("bar arrow"), self.bar, [bgm])
+        self.arrow.scale = (2, 2, 2)
         self.arrow.data.from_pydata([(-.05, -.01, .17), (.05, -.01, .17), (0, -.01, .09), (-.05, .01, .17), (.05, .01, .17), (0, .01, .09)], [],
                                     [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
         # The stick: a brass ruler 0.06 x 0.02, unit length along +x; an end cap with one notch; the words on its top.
         self.stick = empty("stick", RIG); state.name("stick", self.stick)
-        brass = mat("stick brass", (.86, .58, .20), 1, .24)
+        brass = mat("stick brass", (.86, .58, .20), 1, .24, emit=(.86, .58, .20), es=.25)
         self.stick_body = box("stick body", 1.0, STICK_W, STICK_H, self.stick, brass, (.5, 0, 0), .0)
         self.cap = empty("stick cap", self.stick)
-        box("stick cap body", .04, STICK_W + .03, STICK_H + .02, self.cap, brass, (.02, 0, 0), .004)
+        box("stick cap body", .07, STICK_W + .05, STICK_H + .04, self.cap, brass, (.02, 0, 0), .004)
         nm = mat("notch", hexc(CREAM_HEX), 0, .4, emit=(1, .92, .75), es=0.0); self.notch_glow = mats.dial(nm)
-        box("stick notch", .016, STICK_W * .6, .004, self.cap, nm, (.02, 0, STICK_H + .02 + FLAT), 0)
-        self.stick_words = text(w["stick"], .06, self.stick, INK, (0, 0, STICK_H + FLAT), rot=(0, 0, 0), depth=.002)
+        box("stick notch", .035, STICK_W * .8, .006, self.cap, nm, (.02, 0, STICK_H + .04 + FLAT), 0)
+        self.stick_words = text(w["stick"], .15, self.stick, INK, (0, 0, STICK_H + FLAT), rot=(0, 0, 0), depth=.002)
         at, rz = cushion_at(); self.cushion_rz = rz
         self.cushion = lathe("stick cushion", [(1e-4, 0), (.07, 0), (.08, .015), (.075, .03), (1e-4, .034)], RIG,
                              [mat("cushion", hexc("#8E1B2A"), 0, .8, 0)], at, n=24)
@@ -243,7 +246,7 @@ class M17:
         L = max(1e-3, length); self.stick.location = at
         self.stick_body.scale = (L, 1, 1); self.stick_body.location.x = L / 2; self.cap.location = (L, 0, 0)      # box() is centred on its origin
         # The words lie on the stick when they fit; on a short stick they lie on the strip after the cap.
-        k = .8 if L < .8 else 1.0; self.stick_words.scale = (k, k, k)          # on the short stick of the cushion the words stay inside its ends
+        k = .8 if (L < .8 and top) else 1.0 if L >= .8 else 1.4; self.stick_words.scale = (k, k, k)          # on the short stick of the cushion the words stay inside its ends
         if L >= .8 or top: self.stick_words.location = (L / 2, 0, STICK_H + FLAT + .003); self.stick_words.data.align_x = "CENTER"
         else: self.stick_words.location = (L + .06, 0, FLAT + .003); self.stick_words.data.align_x = "LEFT"
         self.notch_glow.default_value = 3.0 * glow
@@ -264,7 +267,7 @@ class M17:
         """The gold bar from zero, `length` places long (length * 3.00 m); glow lights its tip red. u grows it from zero."""
         L = max(1e-3, PER_PLACE * length * u)
         self.bar.location = (S["zero"], BAR_Y, S["z"] + ON_STRIP); self.bar_body.scale = (L, 1, 1); self.bar_body.location.x = L / 2
-        self.tip.location = (L - .013, 0, .0015); self.arrow.location = (L, 0, 0); self.tip_glow.default_value = 4.0 * glow
+        self.tip.location = (L - .013, 0, .0015); self.arrow.location = (L, 0, -.03); self.tip_glow.default_value = 4.0 * glow
         state.vis(self.bar, L > 2e-3)
 
 

@@ -12,7 +12,7 @@ ID = "B10"
 CREAM_HEX, RED_HEX = "#F3E2BD", "#C8102E"
 HANDS = [["9C"], ["9C", "9H"], ["JS"]]      # the cards of the plates stand1 to stand3 of story.py
 PER = 3.0                       # strip metres for one place (M17)
-SIGN = .16                      # the height of the floating words
+SIGN = .24                      # the height of the floating words
 
 
 class Stage:
@@ -31,7 +31,7 @@ def _signs(fusion, plates, mk, length):
     at = {"stand1": q.gate(0) + Vector((.75, 0, .72)), "stand2": q.gate(1) + Vector((.75, 0, .48)), "stand3": q.gate(2) + Vector((.75, 0, .24)),
           "quiet_flag": q.gate(0) + Vector((.30, 0, .62)), "noisy_flag": n.gate(1) + Vector((.55, 0, .42)),
           "diff_rail": Vector((.70, fusion.RAIL17["y"] - .36, fusion.RAIL17["z"] + .10)),
-          "example_sign": Vector((-1.70, fusion.RAIL17["y"] - .36, fusion.RAIL17["z"] + .10))}
+          "example_sign": Vector((-1.25, fusion.RAIL17["y"] - .30, fusion.RAIL17["z"] + .52))}
     ends = {"stand1": mk["flag"] - .1, "stand2": mk["flag"] - .1, "stand3": mk["flag"] - .1, "quiet_flag": mk["pins"] + .4,
             "noisy_flag": mk["rail_rises"] + 1.5, "diff_rail": mk["merge"], "pin": mk["rail_rises"]}
     rows, mine = [], [p for p in plates if p.obj in at or p.obj == "pin"]
@@ -39,7 +39,7 @@ def _signs(fusion, plates, mk, length):
         nxt = [x.t for x in mine if x.obj == p.obj and x.t > p.t]
         t1 = min(nxt) if nxt else ends.get(p.obj, length)
         if p.obj == "pin":         # "the pin" over the quiet pin; later words over the noisy pin, where the camera is then
-            place = _pin_at(q) + Vector((0, 0, .52)) if p.t < mk["noisy_race"] else _pin_at(n) + Vector((.45, 0, .52))
+            place = _pin_at(q) + Vector((.55, 0, .80)) if p.t < mk["noisy_race"] else _pin_at(n) + Vector((.55, 0, .80))
         else: place = at[p.obj]
         rows.append((f"{p.obj} {j}", p.text, place, p.t, t1, SIGN))
     return rows

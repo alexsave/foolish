@@ -17,21 +17,21 @@ DEG_MS = 30.0                   # the clock arc: degrees for one millisecond
 SWEEP = 1.2                     # both clock hands sweep in this time
 GAP = .006                      # a flat part on the board sits this far in front of its face (the camera is far: cards.FAR_GAP)
 # the result board, in the frame of the tilted panel: x across, z up its face, the face looks to -y
-BOARD_AT, BOARD_Z, TILT = (1.90, .40), .30, math.radians(12)
+BOARD_AT, BOARD_Z, TILT = (1.50, .40), .30, math.radians(12)
 BW, BH, BD = 3.20, 1.90, .05    # width, height, depth of the panel
 Z0 = 1.20                       # the zero line over the panel foot
 WIRE_DX, WIRE_Y = .40, -.10     # the wires stand 0.40 apart, 0.10 in front of the panel middle
 WIRE_LO, WIRE_HI = .40, 1.62    # the wire ends over the panel foot
-BEAD_R = .05
-ROW_Z = (.27, .10)              # the plaque rows: even wires (2, 4, 6, 8) on the upper row, odd wires on the lower row
+BEAD_R = .07
+ROW_Z = (.27, .09)              # the plaque rows: even wires (2, 4, 6, 8) on the upper row, odd wires on the lower row
 # the dolls (scale 1: a doll of 2.20 on a plinth of radius 1.40; St. Petersburg at 0.7, further back, so that the two plinths stay apart)
 MOSCOW, MOSCOW_YAW, MOSCOW_S = (-2.40, .90), 14.0, .78      # drawn smaller than the sheet (1.0): the 17.0 s camera (distance 5.0) cuts a full-size doll
 PETER, PETER_YAW, PETER_S = (-4.75, 1.50), 20.0, .70
 CLOCKS = ((-4.15, -.85), (-2.75, -.85))    # St. Petersburg's clock, Moscow's clock
 # the shelf of the dropped variants
-SHELF_AT, SHELF_TOP, SHELF_W, SHELF_D = (1.90, -1.20), .25, 3.00, .40
-TOY_DX, TOY_S = .60, 1.5        # the toys are drawn 0.20 and shown at TOY_S
-SIGN = .12
+SHELF_AT, SHELF_TOP, SHELF_W, SHELF_D = (1.90, -1.20), .25, 3.00, .64
+TOY_DX, TOY_S = .60, 1.7        # the toys are drawn 0.20 and shown at TOY_S
+SIGN = .20
 
 
 class Stage:
@@ -59,7 +59,7 @@ def _board(kit, cd, mats, S):
         for z in (WIRE_LO, WIRE_HI):    # the mounts go into the panel by 0.005, the wire ends go into the mounts
             box(f"wire {n} mount {z}", .035, (-front - WIRE_Y) + .005, .035, P, brass, (x, (front + WIRE_Y) / 2 - .0025, z - .0175), .004)
         cd.rod(f"wire {n} rod", (x, WIRE_Y, WIRE_LO), (x, WIRE_Y, WIRE_HI), .006, P, mats.BRASS)
-        t = text(str(n), .14, P, mats.LABEL, (x, front - GAP - .02, BH - .14), depth=.01); state.LABELS.append((t, str(n), P))
+        t = text(str(n), .20, P, mats.LABEL, (x, front - GAP - .02, BH - .14), depth=.01); state.LABELS.append((t, str(n), P))
         kit.name(f"wire {n}", t)
         S.beads.append(kit.ball(f"wire {n} bead", BEAD_R, P, cd.glow("#E2B33C", 1.2), (x, WIRE_Y, Z0)))
         # the bracket: a flat brass bar right of the wire, flat on the face, with a tick at each end that points to the wire
@@ -72,8 +72,8 @@ def _board(kit, cd, mats, S):
         # the plaque of the row plate "n: value": an ink plaque flat on the face, its words on it
         words = next(p.text for p in kit.s.plates if p.obj == f"wire {n}")
         pq = state.hidden(empty(f"wire {n} plaque", P)); pq.location = (x, front - GAP - .004, ROW_Z[i % 2])
-        box(f"wire {n} plaque ink", .62, .008, .15, pq, mats.INK, (0, 0, -.075), .004)
-        w = text(words, .10, pq, mats.LABEL, (0, -.004 - .008, -.004), depth=.004); state.LABELS.append((w, words, pq))
+        box(f"wire {n} plaque ink", .74, .008, .17, pq, mats.INK, (0, 0, -.085), .004)
+        w = text(words, .135, pq, mats.LABEL, (0, -.004 - .008, -.01), depth=.004); state.LABELS.append((w, words, pq))
         S.plaques.append(pq)
     return root
 
@@ -110,14 +110,14 @@ def _shelf(kit, cd, mats, S):
     tape = cd.lac("#D01F2E", .5, .2)
     for k in range(5):
         x = (k - 2) * TOY_DX
-        e = empty(f"toy {k}", root); e.location = (x, .04, SHELF_TOP + .003); e.scale = (TOY_S,) * 3; _toy(kit, cd, mats, k, e)
+        e = empty(f"toy {k}", root); e.location = (x, .14, SHELF_TOP + .003); e.scale = (TOY_S,) * 3; _toy(kit, cd, mats, k, e)
         kit.name(f"drop{k + 1}", e)
-        # the cross of tape: two strips in front of the toy, 0.006 apart in depth so that they never share a plane; the lower ends stand .006 over the board
-        t = state.hidden(empty(f"toy {k} tape", root)); t.location = (x, -.17, SHELF_TOP + .006)
-        L, a = .40, math.radians(42)
-        cz = (L / 2) * math.sin(a) + .012 * math.cos(a)
+        # the cross of tape lies FLAT on the shelf in front of its toy (F5: a standing cross hid the toy). Two strips cross at 90 degrees, the
+        # upper one .006 over the lower, so that they never share a plane; the whole cross stays .006 over the board.
+        t = state.hidden(empty(f"toy {k} tape", root)); t.location = (x, -.15, SHELF_TOP + .006)
+        L = .32
         for j, sgn in enumerate((-1, 1)):
-            s = box(f"toy {k} tape {j}", L, .004, .02, t, tape, (0, -.006 * j, cz), 0); s.rotation_euler = (0, sgn * a, 0)
+            s = box(f"toy {k} tape {j}", L, .045, .004, t, tape, (0, 0, .006 * j), 0); s.rotation_euler = (0, 0, sgn * math.radians(45))
         S.tapes.append(t)
     return root
 
@@ -142,10 +142,10 @@ def build(k):
     P = {p.obj: p for p in kit.s.plates}
     bx, by = BOARD_AT; sx, sy = SHELF_AT
     rows = [("result_board", P["result_board"].text, Vector((bx, by - .35, .14)), P["result_board"].t, 9.0, SIGN),
-            ("dropped_shelf", P["dropped_shelf"].text, Vector((sx - SHELF_W / 2 - .10, sy - .30, .30)), P["dropped_shelf"].t, 13.9, SIGN)]
+            ("dropped_shelf", P["dropped_shelf"].text, Vector((sx - SHELF_W / 2 - .30, sy - .30, .45)), P["dropped_shelf"].t, 13.9, SIGN)]
     for j in range(5):
         p = P[f"drop{j + 1}"]
-        rows.append((f"drop{j + 1}", p.text, Vector((sx + (j - 2) * TOY_DX, sy - .05, 1.04 if j % 2 else .82)), p.t, 13.9, .12))
+        rows.append((f"drop{j + 1}", p.text, Vector((sx + (j - 2) * TOY_DX, sy - .05, 1.14 if j % 2 else .84)), p.t, 13.9, .20))
     S.signs = fusion.Signs(kit, rows)
 
 
