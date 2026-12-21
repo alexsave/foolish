@@ -14,12 +14,12 @@ LEN = 8.0
 BOARD = ("one_card", "July 2025")
 HAND = ["6H", "KC", "6S", "9D", "6C"]
 T_DRAW, T_SLIDE, T_COVER, T_ROUND, T_END = 0.5, 1.6, 3.2, 4.2, 6.0
-KH2 = (-14, 40, 4.4, (0.30, -0.50, 0.75), 36)      # the doll, the chute and the table together (shelf.KH hides the table behind the doll)
+KH2 = (74, 34, 3.3, (0.40, -0.60, 0.80), 38)      # the doll, the chute and the table together (shelf.KH hides the table behind the doll)
 
 
 def _row():
     from kit import shelf
-    keys = [G.key(0, shelf.KV), G.key(.9, shelf.KW), G.key(2.2, KH2), G.key(5.6, KH2), G.key(6.4, shelf.KV), G.key(LEN, shelf.KV)]
+    keys = [G.key(0, shelf.KW), G.key(.5, shelf.KW), G.key(2.2, KH2), G.key(5.5, KH2), G.key(6.5, shelf.KV), G.key(7.2, shelf.KW), G.key(LEN, shelf.KW)]
     return G.standin(ID, "The one-card bot", LEN, keys,
                      [("TITLE", .4, LEN, "One card"), ("CAP", .4, 3.0, "It played one card for each attack. Then it stopped."),
                       ("CAP", 3.2, 6.0, "One card is easy to cover. Its hand stayed full.")],
@@ -60,7 +60,7 @@ def pose(t):
     top_w = G.W(toy, toy.card_top + Vector((0, 0, .0))); top_rot = (-math.pi / 2 - toy.TILT, 0, toy.rot.z)
     top_w = toy.card_pose(-1, 0, 1)[0]
     end_w = toy.card_pose(2, 0, 1)[0]; inward = Vector((-math.sin(toy.rot.z), math.cos(toy.rot.z), 0))
-    table_c = end_w + inward * .12; table_c.z = S.table.top_z + G.GAP + .004
+    table_c = end_w + inward * .21; table_c.z = S.table.top_z + G.GAP + .004
     for i in range(5):
         root = S.rack.cards[i]
         if u < 1: S.rack.pose_card(i, t, 1e9, (0, 0, 0)); continue
@@ -80,7 +80,7 @@ def pose(t):
     # the defender (a grey doll) covers the six with one card; the grey dolls drop a card each and hop; the rack refills
     d = S.opponents[0]
     ad = d.loc
-    cov = S.cover; sc = table_c + Vector((.02, .03, .006))
+    cov = S.cover; sc = table_c + Vector((.02, .03, .009))
     show = t >= T_COVER
     kit.vis(cov, show)
     if show: G.fly(cov, t, T_COVER, .4, ad + Vector((0, 0, .75)), sc, (0, 0, 0), G.flat(toy.rot.z), h=.3)
@@ -91,4 +91,6 @@ def pose(t):
         hop = kit.span(t, T_ROUND + .1 * j, T_ROUND + .6 + .1 * j, .2, .2)
         o.put(o.loc + Vector((0, 0, .12 * hop)))
     # the end
-    S.leave(t, T_END, "crate", toy)
+    if S.leave(t, T_END, "crate", toy):         # in the crate: the seat stays empty (the KW border)
+        S.doll.put(Vector((0, -shelf.SEAT_R, 0)), s=1e-3); S.rack.put(s=1e-3); toy.put(s=1e-3)
+        kit.vis(S.rack.cards[pick], False); kit.vis(cov, False)
