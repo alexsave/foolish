@@ -23,6 +23,14 @@ CLIPS = {
     "sp_21": ("St. Petersburg", "7_stpetersburg/sp_21_clip_dark_palace_waltz.mp3", "keep, YES", (0, None)),
     "sp_19": ("St. Petersburg", "7_stpetersburg/sp_19_clip_lanterns_celesta_darkening.mp3", "keep, yeah good", (0, None)),
     "sp_17": ("Moscow", "7_stpetersburg/sp_17_clip_heavy_dotted_march_plain.mp3", "part: belongs to Moscow, everything before 0:27", (0, 27)),
+    "sp_05": ("St. Petersburg", "7_stpetersburg/sp_05_lanterns_celesta.mp3", "good: ok before 0:20, very good after 0:20", (20, None)),
+    "sp_14": ("St. Petersburg", "7_stpetersburg/sp_14_clip_swan_interlude.mp3", "ok", (0, None)),
+    "sp_18": ("St. Petersburg", "7_stpetersburg/sp_18_clip_ballet_fight_chase_b.mp3", "keep, nice", (0, None)),
+    "wa_24": ("Warsaw", "6_warsaw/wa_24_clip_concerto_slow_movement_warm_strings.mp3", "part: 0:19 onwards has potential", (19, None)),
+    "wa_27": ("Warsaw", "6_warsaw/wa_27_clip_mazurka_minor_major_minor.mp3", "part: not it, except from 0:25 on", (25, None)),
+    "vi_14": ("Vienna", "5_vienna/vi_14_clip_angry_piano_alone.mp3", "yes", (0, None)),
+    "vi_16": ("Vienna", "5_vienna/vi_16_clip_quiet_menace_pizzicato.mp3", "yes", (0, None)),
+    "vi_17": ("Vienna", "5_vienna/vi_17_clip_angry_piano_alone_b.mp3", "keep, yeah good", (0, None)),
     "mo_14": ("Moscow", "8_moscow/mo_14_clip_soldiers_missing_home.mp3", "YES, the faint folk instrument and the solemn hums", (0, None)),
     "mo_15": ("Moscow", "8_moscow/mo_15_clip_army_arrives_round.mp3", "good", (0, None)),
     "mo_11": ("Moscow", "8_moscow/mo_11_song_unstoppable_army.mp3", "good, pretty good", (0, None)),
@@ -61,6 +69,9 @@ RIDE2 = [("miami_02", 17.0), ("ny_16", 20.0), ("se_10", 52.0), ("ma_30", 20.0), 
 RIDE1_T, RIDE1_DT = 6.6, 1.2          # B01: the camera passes doll i at 6.6 + 1.2 * i
 RIDE2_T, RIDE2_DT = 0.0, 1.0          # B20: at 0.6 + 1.0 * i; the first piece starts with the scene
 
+TRIALS = [("sp_05", 20.0), ("sp_18", 0.0), ("sp_14", 0.0), ("sp_05", 26.0), ("sp_18", 10.0), ("sp_14", 8.0), ("sp_05", 21.5),
+          ("sp_18", 5.0), ("sp_14", 4.0), ("sp_05", 24.0), ("sp_18", 15.0), ("sp_14", 12.0), ("sp_05", 28.0), ("sp_18", 20.0)]
+
 RUNS = [
     Run("B01", "B01", [Part("mo_14", ("B01", 0.0), 0.0, unit="beat", gain=-2, why="the road to Moscow opens on Moscow's solemn hums")]
         + [Part(c, ("B01", RIDE1_T + RIDE1_DT * i), s, unit="beat", why="the ride: one piece of each city as the camera passes its doll")
@@ -81,8 +92,19 @@ RUNS = [
                        Part("mo_21", ("B11", 0.0), 17.0, why="one real decision: the unison climax, once"),
                        Part("mo_06", ("B11", 10.4), 0.0, loop=16.4, why="the card is played, and Moscow goes live: the army climax")],
         "the fusion stage is Moscow's; each scene takes another Moscow clip"),
+    # Rev 2 scenes (guarded: score.py skips a run whose scenes are not in story.py).
+    Run("B12a", "B12a", [Part("wa_24", ("B12a", 0.0), 19.0, why="the Oracle: warm strings that wait, the slow movement from 0:19")]),
     Run("B13", "B13", [Part("sp_19", ("B13", 0.0), 0.0, loop=16.3, why="the transformer has no city: celesta that darkens, for glass tones and a bot that was deleted")]),
     Run("B14", "B14", [Part("wa_11", ("B14", 0.0), 0.0, end=True, why="six bots that left: the last part of the elegy, to its own ending")]),
+    # B14a to B14n: short trial scenes of bots with no city. One playful family (the celesta toy-box of St. Petersburg
+    # and its ballet chase), cut on beats; each scene takes another clip or another bar range of one.
+    Run("B14a", "B14n", [Part(c, ("B14" + k, 0.0), s_, unit="beat", why="a bot with no city: the toy-box celesta, another piece each scene")
+                         for k, (c, s_) in zip("abcdefghijklmn", TRIALS)]),
+    # B15 to B18: tense, then resolving.
+    Run("B15", "B18", [Part("vi_16", ("B15", 0.0), 0.0, why="quiet menace in pizzicato: the tension starts"),
+                       Part("vi_14", ("B16", 0.0), 0.0, why="the piano turns angry: the tension grows"),
+                       Part("vi_17", ("B17", 0.0), 0.0, why="the angry piano again, the peak"),
+                       Part("wa_27", ("B18", 0.0), 25.0, why="minor turns to major: the arc resolves")]),
     Run("B19", "B19", [Part("miami_21", ("B19", 0.0), 0.0, loop=17.4, why="smaller and faster: the arp drive, drums from 0:17, for speed and progress")]),
     Run("B20", "B20", [Part(c, ("B20", RIDE2_T + RIDE2_DT * i), s, unit="beat", why="the ride again, other bars of each city")
                        for i, (c, s) in enumerate(RIDE2)]
