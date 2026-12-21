@@ -232,7 +232,7 @@ class Model(Actor):
         box("tf roof edge", 2.66, .02, .03, top.e, BRASS, top.at((0, -.015, 1.76)), .005)
         self.lamps = []
         for x in (-.65, .65):
-            l = D.lights.new("tf lamp", "POINT"); l.color = (1, .85, .66); l.energy = 18; l.shadow_soft_size = .12; l.use_shadow = False
+            l = D.lights.new("tf lamp", "POINT"); l.color = (1, .85, .66); l.energy = 6; l.shadow_soft_size = .12; l.use_shadow = False
             o = link(D.objects.new("tf lamp", l), top.e); o.location = top.at((x, .30, 1.70)); self.lamps.append(o)
 
     def _tokens(self, g):
@@ -340,7 +340,7 @@ class Model(Actor):
         state.vis(self.glow, glow > 1e-3)
 
     def lamps_on(self, x):
-        for o in self.lamps: o.data.energy = 18 * x
+        for o in self.lamps: o.data.energy = 6 * x
 
     def vanish(self, u, each=.3):
         """The paper wave: the parts shrink one after the other from the top to the bottom. u runs 0 to 1 over the whole wave.

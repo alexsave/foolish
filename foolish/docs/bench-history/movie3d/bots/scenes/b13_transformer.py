@@ -5,69 +5,22 @@ along the floor and up onto the token rail of the cabinet. The threads of attent
 to the fan, and the reader doll plays it. The teacher (espresso) comes up: the reader copies it, and the win gauge stops at 40.4%.
 Then the model turns into paper, the sheets fall into the crate and the lid closes.
 
-Until WP0's story.py has the row B13, _row() gives the times, the camera keys and the words of the storyboard (with the caption
-changes of handoff/WP0a.md). Until BP-A's kit/citydolls.py gives the card rack (M10), _Rack is a stand-in of the same form.
+The times come from the row of story.py (marks). The reader has no plinth, so its card rack is a rack of the citydolls form (M10)
+at the reader's scale on two posts (_Rack).
 Changes against the storyboard, for no collisions: the reader and the gauge turn into paper too (the reader cannot fit in the crate),
-the bench goes with the model, so that only the game table and the crate stay for B14."""
+and the bench goes with the model, so that only the game table and the crate stay for B14.
+The camera of 0 to 15 s is CAM below (wider at the start, close on the rail at 5 s, the fan in frame at 13.5 s); story.py keys take over at 15 s."""
 import importlib
 import math
-import sys
 from types import SimpleNamespace as NS
 
 from mathutils import Vector
 
 ID = "B13"
-LEN = 28.0
 
-
-def _say(src):
-    """{BFxx} is the text of a fact, {BFxx:n} its number without the unit."""
-    import re
-    import facts
-    return re.sub(r"\{(BF[\w.]+?)(:n)?\}", lambda m: facts.F[m.group(1)].num if m.group(2) else facts.F[m.group(1)].text, src)
-
-
-def _row():
-    """The row of the storyboard, used only while story.py has no row B13."""
-    T = lambda zone, t0, t1, s, label=None: NS(zone=zone, t0=t0, t1=t1, text=_say(s), label=label and _say(label), roll=None, colour=None, src=s)
-    A = (-12, 22, 4.6, (-0.7, 0.2, 0.8), 36)
-    O = (0, 0.6, 1.5)
-    TEACH = (12, 24, 6.0, (2.6, -0.2, 0.7), 34)
-    CRATE = (-10, 24, 6.4, (-1.6, -0.4, 0.6), 34)
-    keys = [(0, *A), (7.0, *A), (8.0, -7, 26, 5.2, O, 36), (15.0, 7, 26, 5.2, O, 36), (16.0, *TEACH), (21.0, *TEACH), (22.0, *CRATE), (LEN, *CRATE)]
-    texts = [T("TAG", 0, 21, "nitro"), T("DATE", 0, 21, "{BF80.date}"), T("TITLE", 0, 4, "The transformer"),
-             T("CAP", .6, 3.6, "An early bot was a neural network: a small transformer."),
-             T("CAP", 4.2, 7.6, "It read the game as a row of tokens: cards and markers."),
-             T("CAP", 7.9, 11.6, "Each position looks at each other position. That is attention."),
-             T("CAP", 11.9, 14.8, "Two layers, two heads. One card comes out."),
-             T("NUM1", 11.6, 15.0, "{BF82:n}", "parameters"),
-             T("CAP", 15.2, 20.8, "It learned by copying another bot over {BF86.games:n} games."),
-             T("NUM2", 17.0, 21.0, "{BF87.espresso}", "wins against its teacher, heads-up"),
-             T("NOTE", 17.0, 21.0, "{BF87.random} against the dice bot"),
-             T("DATE", 21, LEN, "{BF88.date}"),
-             T("CAP", 21.2, 24.6, "It stayed below the handwritten rules. Search did better."),
-             T("CAP", 24.9, LEN, "{BF88.date}: the code is deleted. {BF88.lines}.")]
-    P = lambda t, obj, s: NS(t=t, obj=obj, text=_say(s), src=s)
-    plates = [P(.6, "token_rail", "tokens"), P(4.2, "token_sign", "up to {BF83.length} of {BF83.kinds}"),
-              P(7.9, "threads", "attention"), P(7.9, "layer1", "layer 1"), P(11.9, "layer2", "layer 2"), P(12.2, "answer_slot", "the answer"),
-              P(15.2, "teacher", "the teacher: espresso")]
-    plates += [P(21.0, o, "") for o in ("token_rail", "token_sign", "threads", "layer1", "layer2", "answer_slot", "teacher")]
-    return NS(id=ID, title="The transformer", k=None, t0=0.0, len=LEN, start=("black",), end=("rest", "CRATE"), keys=keys, texts=texts, plates=plates,
-              hops=[], demo=[], hero=None, studs={}, marks={}, card=None, rail=None, doll=None, air="grey-blue", leads=[], tables={}, cuts=[],
-              see=[NS(t=5.0, obj="transformer"), NS(t=13.5, obj="answer_slot"), NS(t=25.0, obj="crate")], sounds=[])
-
-
-def _story():
-    """story.py, or None while it does not import (WP0 writes it now)."""
-    try: return importlib.import_module("story")
-    except Exception: return None
-
-
-_S = _story()
-if _S is None or not any(getattr(s, "id", None) == ID for s in _S.SCENES):
-    ROW = _row()
-    if _S is None:      # STAND-IN: the driver imports story; until it imports, give it a module with no scenes
-        sys.modules["story"] = NS(SCENES=[], OBJECTS={}, DIP=.4, HANDOVER=(0, 26, 6.0, (0, -0.2, 0.8), 34), REST={}, FUSION_WORDS={})
+# Camera keys of 0 to 15 s (az, el, dist, target, mm). The change for story.py is in BP-G2's report.
+CAM = [(0.0, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (3.2, -16, 24, 6.6, (-1.0, -0.1, 1.0), 34), (4.6, -4, 14, 3.4, (-0.2, 0.15, 0.95), 36),
+       (7.0, -4, 14, 3.4, (-0.2, 0.15, 0.95), 36), (8.2, -7, 24, 5.8, (0, 0.6, 1.75), 36), (15.0, 7, 24, 5.8, (0, 0.6, 1.75), 36)]
 
 
 # ------------------------------------------------------------------ the fixed layout (storyboard table)
@@ -77,7 +30,7 @@ READER, READER_YAW = Vector((2.30, -0.40, 0)), -20
 TEACHER, TEACHER_YAW = Vector((3.40, 0.50, 0)), -30
 GAUGE = Vector((2.60, -1.30, 0.50))
 CRATE = Vector((-3.40, -1.10, 0))
-MAT = Vector((2.98, -0.80, 0))          # the felt mat where the reader and the teacher play
+MAT = Vector((3.10, -0.45, 0))          # the felt mat where the reader and the teacher play
 MAT_W, MAT_D, MAT_H = .56, .40, .012
 
 # The game as tokens, in the order of the rail: CLS, the role and seat, HAND and its cards, TABLE and its card, HISTORY and its events.
@@ -90,17 +43,9 @@ HAND = ["9H", "7S", "QD", "KC", "AS"]   # the reader's rack
 TEACH = ["7H", "QC", "KH"]              # the teacher's rack; each one is copied by the reader with the same rank
 COPY = ["7S", "QD", "KC"]
 
-# Times
-T0, GAP, SPEED = .50, .23, 4.5          # the tiles leave the table edge GAP s apart, at SPEED m/s
-T_L1, T_FF1 = 7.2, 7.7                  # layer 1 threads grow (0.5 s); its beads pass their rings
-T_L2, T_FF2 = 11.0, 11.4
-T_GOLD, T_GLOW = 11.5, 12.0             # the gold thread rises (0.5 s), the slot glows
-T_PLAY = 12.3                           # the reader plays the answer
-T_TEACH = 15.0                          # the teacher's light comes up
-PAIRS = [16.0, 17.4, 18.8]              # the teacher plays; the reader copies 0.4 s later
-T_GAUGE = 17.0
-T_SLACK, T_WAVE = 21.0, 21.6            # the threads go slack; the paper wave over the model parts (1.2 s)
-T_LID, T_STAMP = 26.2, 24.9
+# Times: the marks of the row, read in build()
+SPEED = 5.0                             # the tiles leave the table edge `token_gap` s apart, at SPEED m/s
+MAT_SPOTS = None
 
 
 class Stage:
@@ -116,6 +61,15 @@ def build(k):
     global kit, S
     kit = k; S = Stage(); m = kit.mats
     from kit import shelf, transformer as T
+    global T0, GAP, T_L1, T_FF1, T_L2, T_FF2, T_GOLD, T_GLOW, T_PLAY, T_TEACH, PAIRS, T_GAUGE, T_SLACK, T_WAVE, T_LID, T_STAMP
+    mk = kit.s.marks
+    T0, GAP = mk["tokens"], mk["token_gap"]
+    T_L1, T_L2 = mk["attend1"], mk["attend2"]; T_FF1, T_FF2 = T_L1 + .5, T_L2 + .4
+    T_GOLD = T_L2 + .7; T_GLOW = T_GOLD + .5; T_PLAY = mk["answer"] - .15            # the card lands at answer + 0.6
+    T_TEACH, PAIRS = mk["teacher"], [mk["copies"] + 1.4 * n for n in range(3)]
+    T_GAUGE = 17.0                                                                 # with NUM2
+    T_SLACK, T_WAVE, T_LID = mk["slack"], mk["paper"], mk["lid"]
+    T_STAMP = 24.9                                                                 # with the caption "the code is deleted"
     S.T = T
     S.cd = _kit_module("citydolls")
     w = T.pattern(kit.nrng("B13.attention"), focus=FOCUS)
@@ -127,7 +81,7 @@ def build(k):
     S.teacher = T.Teacher(loc=TEACHER, yaw=math.radians(TEACHER_YAW))
     S.gauge = T.Gauge(key="win_ruler", loc=GAUGE)
     for x in (-.5, .5): kit.box("gauge post", .03, .03, GAUGE.z - .06, S.gauge.e, m.BRASS, (x, .02, -GAUGE.z), .006)
-    S.crate = shelf.Crate(loc=CRATE, stencils=[_say("{BF88.date}\n{BF88.commit}")])
+    S.crate = shelf.Crate(loc=CRATE, stencils=[F["BF88.date"].text])
     S.mat = kit.actor("play mat", MAT)
     kit.box("mat felt", MAT_W, MAT_D, MAT_H, S.mat.e, m.FELT, (0, 0, .002), .004)
     S.mat_top = MAT_H + .002
@@ -148,11 +102,11 @@ def build(k):
 
     # plate anchors (story.py plates name them)
     A = lambda key, p, at=(0, 0, 0), size=.07: kit.actor(key, MODEL + Vector(p), plate_at=at, lsize=size)
-    S.anchors = [A("token_rail", (-1.55, -.05, .10)), A("token_sign", (0, -.16, -.24), size=.08), A("threads", (-1.62, .10, 1.00)),
-                 A("layer1", (-1.62, .10, .74)), A("layer2", (-1.62, .10, 1.29))]
+    S.anchors = [A("token_rail", (-1.62, -.05, .12), size=.10), A("token_sign", (0, -.18, -.26), size=.10), A("threads", (-1.70, .10, 1.00), size=.10),
+                 A("layer1", (-1.70, .10, .74), size=.10), A("layer2", (-1.70, .10, 1.29), size=.10)]
     k_ = S.model.answer_k; a = -T.FAN_A + 2 * T.FAN_A * k_ / (T.SLOTS - 1)
     slot = T.FAN_C + Vector((math.sin(a), 0, math.cos(a))) * T.FAN_R
-    S.anchors.append(A("answer_slot", (slot.x - .42, slot.y - .1, slot.z + .12)))
+    S.anchors.append(A("answer_slot", (slot.x - .45, slot.y - .1, slot.z + .14), size=.10))
 
     # the racks (STAND-IN for citydolls M10 at the reader's scale) and the played cards
     S.rack = _Rack("reader rack", READER, READER_YAW, HAND)
@@ -289,8 +243,12 @@ def pose(t):
     if s_g > 1e-3:
         S.gauge.put(s=s_g); S.gauge.set(lerp(0, .404, sm(seg(t, T_GAUGE, T_GAUGE + .8))) if t >= T_GAUGE else 0)
 
-    # ---- plate anchors
-    for a in S.anchors: a.put()
+    # ---- plate anchors: they go with the model
+    for a in S.anchors:
+        if gone[1] < .5: a.put()
+
+    # ---- the camera of 0 to 15 s (story.py keys after it)
+    if t < CAM[-1][0]: kit.look(*kit.keyed(t, CAM))
 
     # ---- the sheets fall into the crate; the stencil stamps; the lid closes
     S.papers.show(t >= T_WAVE)
