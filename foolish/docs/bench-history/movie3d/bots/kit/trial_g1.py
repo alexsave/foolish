@@ -345,10 +345,16 @@ class BreedRack(Actor):
                 for q in col: ball(f"node {p}", .01, j, BRASS, q)
             ws = [(a, b) for a, b in ((pa, pb) for pa in pts[0] for pb in pts[1])] + [(a, pts[2][0]) for a in pts[1]]
             for wi, (a, b) in enumerate(ws):     # each wire in its own plane (0.0007 apart in y), so no two wires share one
-                obj(f"net wire {p}", tube_mesh(f"net wire {p}", [(a[0], a[1] + .0007 * (wi - 5), a[2]), (b[0], b[1] + .0007 * (wi - 5), b[2])], .002, 5), j, [M["wire"]])
-            ex = state.hidden(obj(f"extra wire {p}", tube_mesh(f"extra wire {p}", [(-.04, 0, .16), (.0, 0, .04)], .0035, 6), j, [M["glowg"]])); self.extra.append(ex)
+                obj(f"net wire {p}", tube_mesh(f"net wire {p}", self._short(a, b, wi), .002, 5), j, [M["wire"]])
+            ex = state.hidden(obj(f"extra wire {p}", tube_mesh(f"extra wire {p}", [(-.04, .03, .16), (.0, .03, .04)], .0035, 6), j, [M["glowg"]])); self.extra.append(ex)
             mb = state.hidden(ball(f"jar marble {p}", .018, j, M["marble"], (0, .0, .02))); self.marble.append(mb)
             self.dark.append(state.hidden(lathe(f"jar shade {p}", [(1e-4, .0), (.073, .0), (.073, .205), (1e-4, .205)], j, [M["dim"]], (0, 0, 0), n=24, smooth=False)))
+
+    @staticmethod
+    def _short(a, b, wi):
+        """A net wire from node a to node b, shortened by 0.013 at both ends (the node radius 0.01 and a gap of 0.003), in its own plane."""
+        a, b = Vector(a), Vector(b); d = (b - a).normalized(); y = Vector((0, .0007 * (wi - 5), 0))
+        return [a + d * .013 + y, b - d * .013 + y]
 
     @staticmethod
     def _zs(n): return [(n - 1) / 2 * .03 - i * .03 for i in range(n)] if n > 1 else [0.0]
