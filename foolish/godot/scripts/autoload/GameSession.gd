@@ -3,19 +3,6 @@ extends Node
 # GameSession.gd - Owns the native C FoolishKernel instance, polls Steamworks
 # callbacks, syncs achievements, and decodes binary snapshots for TableScene.
 
-const BOT_LADDER: Array[Dictionary] = [
-    {"key": "random", "label": "Random", "tier": 1},
-    {"key": "simple_heuristic", "label": "Simple Heuristic", "tier": 2},
-    {"key": "handwritten", "label": "Handwritten", "tier": 3},
-    {"key": "espresso", "label": "Espresso", "tier": 4},
-    {"key": "robusta", "label": "Robusta", "tier": 5},
-    {"key": "firecracker", "label": "Firecracker", "tier": 6},
-    {"key": "gunpowder", "label": "Gunpowder", "tier": 7},
-    {"key": "blackpowder", "label": "Blackpowder", "tier": 8},
-    {"key": "cordite", "label": "Cordite", "tier": 9},
-    {"key": "octogen", "label": "Octogen", "tier": 10},
-]
-
 signal anim_plan_received(steps: Array)
 # The sound cues of the same push: [{at_ms, kind (ANIM_CUE_*), hits, n_cards, undoes}].
 signal anim_cues_received(cues: Array)
@@ -52,11 +39,203 @@ var _board_changed: bool = false
 # The kernel refused a push: the board here is not the one the server is on.
 var _needs_read: bool = false
 var _last_connect_ms: int = -RECONNECT_MS
+# What the last push that flew a card played.
+var _last_steps: Array = []
+var _last_cues: Array = []
 
+const ASK_JOIN := 1
 const ASK_START := 2
 const ASK_ADD_BOT := 3
+const ASK_EXIT := 4
+const ASK_REARRANGE_PLAYERS := 7
+const ASK_UPDATE_NAME := 8
 const ASK_SET_RULES := 9
 const ASK_BUMP := 10
+
+# The server's lists (gdext/server_lists.h). The kernel reads each body and puts its rows
+# in the order a screen shows.
+const LIST_LIVE := 0
+const LIST_GAMES := 23
+const LIST_BOTS := 25
+const LIST_BOARD := 26
+const LIST_HISTORY := 27
+const LIST_TOTALS := -1
+
+const STATUS_WAITING := 0
+const STATUS_PLAYING := 1
+const STATUS_GAME_OVER := 2
+const PLAYER_READY := 1
+
+# Reads a list from the server: its row count, or -1 when the read failed.
+func _load_list(kind: int, path: String) -> int:
+    if kernel == null:
+        return -1
+    var res := await BackendClient.get_binary(path, BackendClient.access_token)
+    if int(res["status"]) != 200:
+        return -1
+    return int(kernel.call("list_load", kind, res["body"]))
+
+func _text(kind: int, row: int, field: int) -> String:
+    return kernel.call("list_text", kind, row, field)
+
+func _game_row(kind: int, row: int) -> Dictionary:
+    var a: PackedInt32Array = kernel.call("list_ints", kind, row)
+    if a.is_empty():
+        return {}
+    var seats: Array[Dictionary] = []
+    for s in range(a[1]):
+        var at := 10 + s * 3
+        seats.append({
+            "status": a[at], "is_ai": a[at + 1] != 0, "hand_count": a[at + 2],
+            "name": _text(kind, row, 10 + s), "id": _text(kind, row, 20 + s),
+        })
+    return {
+        "gid": _text(kind, row, 0), "title": _text(kind, row, 1), "status": a[0], "my_seat": a[2],
+        "power_suit": a[3], "deck_left": a[4], "defender": a[5], "first_attacker": a[6],
+        "passing": a[7] != 0, "can_set_rules": a[8] != 0, "can_join": a[9] != 0, "seats": seats,
+    }
+
+# Every game I sit at, or null when the read failed.
+func fetch_games() -> Variant:
+    var n := await _load_list(LIST_GAMES, "/v1/games")
+    if n < 0:
+        return null
+    var out: Array[Dictionary] = []
+    for i in range(n):
+        out.append(_game_row(LIST_GAMES, i))
+    return out
+
+# The game on screen, with a game row's fields and my_seat -1 for a watcher.
+func live_game() -> Dictionary:
+    return _game_row(LIST_LIVE, 0) if kernel != null else {}
+
+# The server's bots, weakest first: [{id, name}], or null when the read failed.
+func fetch_bots() -> Variant:
+    var n := await _load_list(LIST_BOTS, "/v1/bots")
+    if n < 0:
+        return null
+    var out: Array[Dictionary] = []
+    for i in range(n):
+        out.append({"id": _text(LIST_BOTS, i, 0), "name": _text(LIST_BOTS, i, 1)})
+    return out
+
+# The best players: [{rank, is_ai, elo, games, id, name}], or null when the read failed.
+func fetch_leaderboard() -> Variant:
+    var n := await _load_list(LIST_BOARD, "/v1/leaderboard")
+    if n < 0:
+        return null
+    var out: Array[Dictionary] = []
+    for i in range(n):
+        var a: PackedInt32Array = kernel.call("list_ints", LIST_BOARD, i)
+        out.append({
+            "rank": a[0], "is_ai": a[1] != 0, "elo": a[2], "games": a[3],
+            "id": _text(LIST_BOARD, i, 0), "name": _text(LIST_BOARD, i, 1),
+        })
+    return out
+
+# My finished games, the newest first: {stats, rows}, or null when the read failed.
+func fetch_history() -> Variant:
+    var n := await _load_list(LIST_HISTORY, "/v1/history")
+    if n < 0:
+        return null
+    var t: PackedInt32Array = kernel.call("list_ints", LIST_HISTORY, LIST_TOTALS)
+    var rows: Array[Dictionary] = []
+    for i in range(n):
+        var a: PackedInt32Array = kernel.call("list_ints", LIST_HISTORY, i)
+        var names := PackedStringArray()
+        for s in range(a[0]):
+            names.append(_text(LIST_HISTORY, i, 10 + s))
+        rows.append({
+            "id": _text(LIST_HISTORY, i, 0), "names": names, "seat": a[1], "rank": a[2], "fool": a[3],
+            "seconds": a[4], "survived": a[5] != 0, "created": a[6],
+        })
+    return {
+        "stats": {"rated": t[0] != 0, "rating": t[1], "games": t[2], "fools": t[3], "survival": t[4]},
+        "rows": rows,
+    }
+
+# A stored name as a player reads it: a bot is its city in the player's language.
+func display_name(stored: String) -> String:
+    if kernel == null:
+        return stored
+    var n: String = kernel.call("bot_nickname", stored)
+    if n.begins_with("="):
+        return n.substr(1)
+    var parts := n.split(" ")
+    return "%s %s" % [I18n.t("bot." + parts[0]), parts[1]]
+
+func is_bot_name(stored: String) -> bool:
+    return stored.begins_with("%")
+
+# Makes `gid` the game on screen: reads it and opens its stream.
+func open_server_game(gid: String) -> bool:
+    server_game_id = gid
+    is_online = true
+    if not await read_server_game():
+        leave_server_game()
+        return false
+    BackendClient.connect_game_stream(gid)
+    return true
+
+# The screens hold no game any more. My seat stays mine.
+func leave_server_game() -> void:
+    BackendClient.disconnect_game_stream()
+    server_game_id = ""
+    is_online = false
+
+# Sits down at `gid` and makes it the game on screen.
+func join_server_game(gid: String) -> bool:
+    if not await _lobby_ask(ASK_JOIN, gid):
+        return false
+    server_game_id = gid
+    is_online = true
+    BackendClient.connect_game_stream(gid)
+    return true
+
+# One edit of a lobby. The answer is my view of the table after it, so the board is new
+# when this returns.
+func _lobby_ask(kind: int, gid: String, text: String = "", is_bot: bool = false) -> bool:
+    if kernel == null or gid == "" or not BackendClient.is_signed_in():
+        return false
+    return await _post_ask(kernel.call("encode_lobby_ask", kind, gid, text, is_bot))
+
+func _post_ask(body: PackedByteArray) -> bool:
+    if body.is_empty():
+        return false
+    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
+    if int(res["status"]) != 200:
+        return false
+    kernel.call("apply_server_view", res["body"])
+    _board_changed = true
+    return true
+
+func rename_server_game(title: String) -> bool:
+    return await _lobby_ask(ASK_UPDATE_NAME, server_game_id, title)
+
+func reorder_server_players(ids: PackedStringArray) -> bool:
+    return await _lobby_ask(ASK_REARRANGE_PLAYERS, server_game_id, ",".join(ids))
+
+# Takes the seat of `id`, a bot's or a player's (mine too).
+func remove_server_player(id: String, is_bot: bool) -> bool:
+    return await _lobby_ask(ASK_EXIT, server_game_id, id, is_bot)
+
+func set_server_passing(passing: bool) -> bool:
+    if kernel == null:
+        return false
+    return await _post_ask(kernel.call("encode_ask", ASK_SET_RULES, server_game_id, "", passing))
+
+# Goes to the table, and plays there the push that dealt it: the lobby was on screen when
+# that push came.
+func open_table() -> void:
+    var steps := _last_steps
+    var cues := _last_cues
+    get_tree().change_scene_to_file("res://scenes/TableScene.tscn")
+    if steps.is_empty():
+        return
+    await get_tree().scene_changed
+    if not cues.is_empty():
+        anim_cues_received.emit(cues)
+    anim_plan_received.emit(steps)
 
 func create_server_game() -> String:
     if not BackendClient.is_signed_in() or kernel == null:
@@ -74,22 +253,20 @@ func create_server_game() -> String:
 func add_server_bot(bot_id: String = "") -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    var body: PackedByteArray = kernel.call("encode_ask", ASK_ADD_BOT, server_game_id, bot_id, true)
-    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
-    if res["status"] == 200:
-        await poll_server_game()
-        return true
-    return false
+    return await _post_ask(kernel.call("encode_ask", ASK_ADD_BOT, server_game_id, bot_id, true))
 
 func start_server_game() -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
     var body: PackedByteArray = kernel.call("encode_ask", ASK_START, server_game_id, "", true)
     var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
-    if res["status"] == 200:
-        await poll_server_game()
-        return true
-    return false
+    if res["status"] != 200:
+        return false
+    # The push brings the board and the flights of the deal. The answer has no flights, so
+    # it is not applied; with no stream, the next poll reads the board.
+    if not BackendClient.is_streaming(server_game_id):
+        _needs_read = true
+    return true
 
 # Reads the whole game from the server and makes it the board.
 func read_server_game() -> bool:
@@ -225,8 +402,20 @@ func deliver_cast(raw: PackedInt32Array) -> void:
         var n_cues := raw[at]
         at += 1
         for _i in range(n_cues):
-            cues.append({"at_ms": raw[at], "kind": raw[at + 1], "hits": raw[at + 2], "n_cards": raw[at + 3], "undoes": raw[at + 4]})
+            cues.append({"at_ms": raw[at], "kind": raw[at + 1], "hits": raw[at + 2], "n_cards": raw[at + 3], "undoes": raw[at + 4], "strikes": []})
             at += 5
+    # What each cue plays, by the kernel's voice: `take` is a file in assets/audio, and
+    # start_ms counts from the start of the plan. A cue of several cards has a strike each.
+    if at < raw.size():
+        var n_strikes := raw[at]
+        at += 1
+        for _i in range(n_strikes):
+            cues[raw[at]]["strikes"].append({
+                "take": kernel.call("cue_take", raw[at + 1]), "start_ms": raw[at + 2],
+                "gain_db": linear_to_db(raw[at + 3] / 1000.0), "pitch": raw[at + 4] / 1000.0, "backwards": raw[at + 5] != 0})
+            at += 6
+    _last_steps = steps
+    _last_cues = cues
     if cues.size() > 0:
         anim_cues_received.emit(cues)
     if steps.size() > 0:
@@ -234,6 +423,25 @@ func deliver_cast(raw: PackedInt32Array) -> void:
         anim_plan_received.emit(steps)
     else:
         _board_changed = true
+
+# Where the last push's plan stands `elapsed_ms` after its start, or {} when no push has
+# moved a card. Ask until `done` and not `deck_lifted`.
+func plan_at(elapsed_ms: int) -> Dictionary:
+    if kernel == null:
+        return {}
+    var a: PackedInt32Array = kernel.call("plan_at", elapsed_ms)
+    if a.is_empty():
+        return {}
+    var veiled: Array[Dictionary] = []
+    var at := 14 + a[13]
+    for i in range(a[at]):
+        veiled.append({"suit": a[at + 1 + i * 2], "value": a[at + 2 + i * 2]})
+    return {
+        "step": a[0], "elapsed_ms": a[1], "landed": a[2], "next_ms": a[3], "done": a[4] != 0,
+        "deck_pile": a[5], "deck_badge": a[6], "discard": a[7], "deck_lifted": a[8] != 0,
+        "flipped_suit": a[9], "flipped_val": a[10], "trump_flight_suit": a[11], "trump_flight_val": a[12],
+        "hand": Array(a.slice(14, at)), "veiled_cards": veiled,
+    }
 
 func _process(_delta: float) -> void:
     if kernel != null:

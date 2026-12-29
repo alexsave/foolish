@@ -95,6 +95,14 @@ int fb_encode_steam_oidc_request(const char *ticket_hex, const char *nonce,
 bool fb_apply_server_view(const uint8_t *nw_view_body, int len, char *gid_out, int gid_cap);
 // Encodes a binary POST /v1/meta body (ASK_ADD_BOT=5, ASK_START=2, ASK_SET_RULES=9, etc.).
 int  fb_encode_ask(int kind, const char *gid, const char *bot_id, bool passing, uint8_t *out, int cap);
+// The /v1/meta body of a lobby ask that carries text, or -1 for a value that is not one:
+//   ASK_JOIN               `text` unused
+//   ASK_EXIT               `text` the player to remove ("" for me); a bot when `is_bot`
+//   ASK_UPDATE_NAME        `text` the new title
+//   ASK_REARRANGE_PLAYERS  `text` every seat's id in the new order, a comma between two
+int  fb_encode_lobby_ask(int kind, const char *gid, const char *text, bool is_bot, uint8_t *out, int cap);
+// The board of the server game on screen, or NULL when there is none.
+const TableView *fb_server_view(void);
 // Encodes a binary POST /v1/action body (move_type: MOVE_ATTACK/COVER/PASS/PICKUP/GOOD).
 int  fb_encode_action(const char *gid, int move_type, Card c1, Card c2, uint8_t *out, int cap);
 // How `count` cards of my hand sit in `width` px: the same rule and the same units
@@ -118,10 +126,24 @@ int  fb_server_seat_name(int s, char *out, int cap);
 //             has_target, target_suit, target_val, n_cards, (suit, val) * n_cards
 //   then the sound cues (AnimPlan.cues): n_cues,
 //   per cue: at_ms, kind (ANIM_CUE_*), hits, n_cards, undoes
+//   then what those cues sound like, by the kernel's voice (cue_voice.h): n_strikes,
+//   per strike: the index of its cue, take (fb_cue_take), start_ms from the plan's start,
+//   gain_pm and rate_pm (1000 = as written), backwards
 // Returns the number of int32s written. A push that changes the board and moves no
 // card writes n_steps = 0 and n_cues = 0. 0 is a push with nothing new: the watchers'
 // copy of a seated player's cast, or a version the board already holds. -1 is a push the kernel refused: read the
 // game again with GET /v1/games/<gid>.
 int  fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, int cap_ints);
+
+// The file stem of a take ("deal_3"), or "".
+const char *fb_cue_take(int take);
+
+// The last push's plan at `now_ms` from its start (anim_plan_at with the kernel's view
+// rules). Writes int32s: step (-1 for none), elapsed_ms, landed, next_ms (-1 for never),
+// done, deck_pile, deck_badge, discard, deck_lifted, the flipped card's suit and value,
+// the suit and value of the trump in the air (-1, -1 for none), n_players, the hand count
+// of each seat, n_veiled, and the suit and value of each veiled card. The stock can still
+// be lifted when `done` is 1. Returns the number written, or -1 when there is no plan.
+int  fb_plan_at(int now_ms, int32_t *out, int cap);
 
 #endif

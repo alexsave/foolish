@@ -6,11 +6,14 @@ extends Node
 signal session_changed(user_id: String, username: String)
 signal auth_refused(why: int, code: int)
 signal ws_cast_received(frame: PackedByteArray)
+# One of my games changed while the stream carries the list of them.
+signal games_changed()
 
 const SF_V := 1
 const SF_HELLO := 60
 const SF_READY := 61
 const SF_SUB := 62
+const NW_SUB_GAMES := 1
 const NW_SUB_GAME := 2
 const NW_WS_VIEW := 51
 const NW_WS_CAST := 52
@@ -21,6 +24,7 @@ const DEFAULT_API_URL := "https://api.foolish.cards"
 const CBW_V := 1
 const CBW_SIGNUP := 1
 const CBW_SIGNIN := 2
+const CBW_SIGNOUT := 4
 const CBW_OIDC := 7
 const CBW_SESSION := 20
 const CBW_IDP_STEAM := 2
@@ -58,6 +62,18 @@ func connect_game_stream(gid: String) -> void:
         return
     if _ws != null and _ws_gid == gid and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
         return
+    _open_stream(gid)
+
+# The stream of every game I sit at, for the dashboard. One stream is open at a time.
+func connect_games_stream() -> void:
+    if access_token == "":
+        return
+    if _ws != null and _ws_gid == "" and _ws.get_ready_state() <= WebSocketPeer.STATE_OPEN:
+        return
+    _open_stream("")
+
+# Subscribes to game `gid`, or to all my games for "".
+func _open_stream(gid: String) -> void:
     disconnect_game_stream()
     _ws_gid = gid
     _ws_hello_sent = false
@@ -93,7 +109,7 @@ func _process(_delta: float) -> void:
         while _ws.get_available_packet_count() > 0:
             var pkt := _ws.get_packet()
             if pkt.size() >= 2 and pkt[0] == SF_V:
-                if pkt[1] == SF_READY and not _ws_sub_sent and _ws_gid != "":
+                if pkt[1] == SF_READY and not _ws_sub_sent:
                     _ws_sub_sent = true
                     var gb := _ws_gid.to_utf8_buffer()
                     var rid := _ws_req_id
@@ -101,12 +117,27 @@ func _process(_delta: float) -> void:
                     var sub := PackedByteArray([
                         SF_V, SF_SUB,
                         rid & 0xFF, (rid >> 8) & 0xFF, (rid >> 16) & 0xFF, (rid >> 24) & 0xFF,
-                        NW_SUB_GAME, gb.size() & 0xFF
+                        NW_SUB_GAMES if _ws_gid == "" else NW_SUB_GAME, gb.size() & 0xFF
                     ])
                     sub.append_array(gb)
                     _ws.send(sub)
                 elif pkt[1] == NW_WS_CAST or pkt[1] == NW_WS_VIEW or pkt[1] == NW_WS_SPECT:
-                    ws_cast_received.emit(pkt)
+                    if _ws_gid == "":
+                        games_changed.emit()
+                    else:
+                        ws_cast_received.emit(pkt)
+
+# Ends this session on the server and forgets it here.
+func sign_out() -> void:
+    var bearer := access_token
+    disconnect_game_stream()
+    access_token = ""
+    refresh_token = ""
+    user_id = ""
+    username = ""
+    session_changed.emit("", "")
+    if bearer != "":
+        await post_binary("/v1/auth/signout", PackedByteArray([CBW_V, CBW_SIGNOUT, 0]), bearer)
 
 func is_signed_in() -> bool:
     return access_token != "" and user_id != ""

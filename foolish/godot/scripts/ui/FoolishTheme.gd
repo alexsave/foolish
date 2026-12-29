@@ -10,7 +10,23 @@ const VIGNETTE_SHADER := preload("res://shaders/wool_vignette.gdshader")
 static var _wool_tex: Texture2D = null
 static var _wood_sheet: Image = null
 static var _fern_tex: Texture2D = null
+static var _ui_font_bold: SystemFont = null
+static var _ui_font_black: SystemFont = null
 static var _crop_seq: int = 1
+
+static func _get_ui_font_bold() -> SystemFont:
+    if _ui_font_bold == null:
+        _ui_font_bold = SystemFont.new()
+        _ui_font_bold.font_names = PackedStringArray(["SF Pro Text", "SF Pro Display", ".AppleSystemUIFont", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"])
+        _ui_font_bold.font_weight = 700
+    return _ui_font_bold
+
+static func _get_ui_font_black() -> SystemFont:
+    if _ui_font_black == null:
+        _ui_font_black = SystemFont.new()
+        _ui_font_black.font_names = PackedStringArray(["SF Pro Display", ".AppleSystemUIFont", "Helvetica Neue", "Arial Black", "Impact", "sans-serif"])
+        _ui_font_black.font_weight = 900
+    return _ui_font_black
 
 static func load_texture_safe(res_path: String) -> Texture2D:
     var res := load(res_path) as Texture2D
@@ -23,42 +39,75 @@ static func load_texture_safe(res_path: String) -> Texture2D:
 
 static func get_wool_tex() -> Texture2D:
     if _wool_tex == null:
-        _wool_tex = load_texture_safe("res://assets/wool_bg.png")
+        _wool_tex = load_texture_safe("res://assets/wool_weave.png")
+        if _wool_tex == null:
+            _wool_tex = load_texture_safe("res://assets/wool_bg.png")
     return _wool_tex
 
 static func _get_wood_sheet() -> Image:
     if _wood_sheet == null:
         var tex := load_texture_safe("res://assets/wood_sheet.png")
         if tex != null:
-            _wood_sheet = tex.get_image()
-            if _wood_sheet != null and _wood_sheet.is_compressed():
-                _wood_sheet.decompress()
+            var raw := tex.get_image()
+            if raw != null:
+                if raw.is_compressed():
+                    raw.decompress()
+                raw.convert(Image.FORMAT_RGBA8)
+                _wood_sheet = raw
     return _wood_sheet
 
-# Crops a unique 1:1 unstretched region out of wood_sheet.png and draws a crisp
-# 3px #5D3A1A wood border around it (matching TexturedSurface.tsx).
-static func _make_cropped_wood_tex(w: int, h: int, seed_val: int) -> ImageTexture:
+# Crops a unique 1:1 unstretched region out of wood_sheet.png with:
+# - Configurable border_px (2px for --border-wood, 3px for --border-wood-thick)
+# - Exact 1px top white highlight & 1px bottom dark shade (--shadow-wood-inset)
+# - Soft 0 2px 4px rgba(0,0,0,0.42) drop shadow baked into RGBA8 padding
+static func _make_cropped_wood_tex(w: int, h: int, seed_val: int, border_px: int = 2) -> ImageTexture:
     var sheet := _get_wood_sheet()
     var sw := sheet.get_width()
     var sh := sheet.get_height()
     var cw := clampi(w, 32, sw)
     var ch := clampi(h, 28, sh)
+    var bpx := clampi(border_px, 1, 4)
     var h1 := int(((seed_val * 2654435761) ^ 0x5A17) & 0x7FFFFFFF)
     var h2 := int(((seed_val * 2246822519) ^ 0x9E37) & 0x7FFFFFFF)
     var ox := h1 % maxi(1, sw - cw + 1)
     var oy := h2 % maxi(1, sh - ch + 1)
-    var crop := Image.create(cw, ch, false, Image.FORMAT_RGB8)
-    crop.blit_rect(sheet, Rect2i(ox, oy, cw, ch), Vector2i(0, 0))
-    var border := Color(0.365, 0.227, 0.102) # #5D3A1A
-    for x in range(cw):
-        for t in range(3):
-            crop.set_pixel(x, t, border)
-            crop.set_pixel(x, ch - 1 - t, border)
-    for y in range(ch):
-        for t in range(3):
-            crop.set_pixel(t, y, border)
-            crop.set_pixel(cw - 1 - t, y, border)
-    return ImageTexture.create_from_image(crop)
+
+    const PAD_L := 3
+    const PAD_R := 3
+    const PAD_T := 1
+    const PAD_B := 5
+    var tw := cw + PAD_L + PAD_R
+    var th := ch + PAD_T + PAD_B
+    var out := Image.create(tw, th, false, Image.FORMAT_RGBA8)
+    out.fill(Color(0.0, 0.0, 0.0, 0.0))
+
+    # Fast soft drop shadow strips around the plank (0 2px 4px rgba(0,0,0,0.42))
+    out.fill_rect(Rect2i(PAD_L, PAD_T + ch, cw, 2), Color(0.0, 0.0, 0.0, 0.36))
+    out.fill_rect(Rect2i(PAD_L, PAD_T + ch + 2, cw, 1), Color(0.0, 0.0, 0.0, 0.22))
+    out.fill_rect(Rect2i(PAD_L + 1, PAD_T + ch + 3, maxi(1, cw - 2), 1), Color(0.0, 0.0, 0.0, 0.11))
+    out.fill_rect(Rect2i(PAD_L - 1, PAD_T + 2, 1, ch), Color(0.0, 0.0, 0.0, 0.16))
+    out.fill_rect(Rect2i(PAD_L + cw, PAD_T + 2, 1, ch), Color(0.0, 0.0, 0.0, 0.16))
+
+    # Native C++ 1:1 unstretched blit of wood grain
+    out.blit_rect(sheet, Rect2i(ox, oy, cw, ch), Vector2i(PAD_L, PAD_T))
+
+    # Crisp border_px #5D3A1A rim
+    var border := Color(0.365, 0.227, 0.102, 1.0)
+    out.fill_rect(Rect2i(PAD_L, PAD_T, cw, bpx), border)
+    out.fill_rect(Rect2i(PAD_L, PAD_T + ch - bpx, cw, bpx), border)
+    out.fill_rect(Rect2i(PAD_L, PAD_T, bpx, ch), border)
+    out.fill_rect(Rect2i(PAD_L + cw - bpx, PAD_T, bpx, ch), border)
+
+    # Exact --shadow-wood-inset bevel: 1px white top highlight + 1px dark bottom shade
+    var inner_w := maxi(1, cw - bpx * 2)
+    for x in range(inner_w):
+        var px := PAD_L + bpx + x
+        var top_c := out.get_pixel(px, PAD_T + bpx)
+        out.set_pixel(px, PAD_T + bpx, top_c.lerp(Color(1.0, 1.0, 1.0, 1.0), 0.22))
+        var bot_c := out.get_pixel(px, PAD_T + ch - bpx - 1)
+        out.set_pixel(px, PAD_T + ch - bpx - 1, Color(bot_c.r * 0.66, bot_c.g * 0.66, bot_c.b * 0.66, 1.0))
+
+    return ImageTexture.create_from_image(out)
 
 static func get_fern_tex() -> Texture2D:
     if _fern_tex == null:
@@ -74,45 +123,53 @@ static func apply_wool_bg(tex_rect: TextureRect) -> void:
     mat.shader = VIGNETTE_SHADER
     tex_rect.material = mat
 
-static func create_wood_box(hover: bool = false, dark: bool = false, w: int = 240, h: int = 44, seed_val: int = 0) -> StyleBoxTexture:
+static func create_wood_box(hover: bool = false, dark: bool = false, w: int = 240, h: int = 44, seed_val: int = 0, border_px: int = 2) -> StyleBoxTexture:
     var s := seed_val
     if s == 0:
         _crop_seq += 1
         s = _crop_seq
     var sb := StyleBoxTexture.new()
-    sb.texture = _make_cropped_wood_tex(w, h, s)
+    sb.texture = _make_cropped_wood_tex(w, h, s, border_px)
+    sb.expand_margin_left = 3
+    sb.expand_margin_right = 3
+    sb.expand_margin_top = 1
+    sb.expand_margin_bottom = 5
     if dark:
-        sb.modulate_color = Color(0.68, 0.62, 0.58, 1.0)
+        sb.modulate_color = Color(0.74, 0.70, 0.66, 1.0)
     elif hover:
-        sb.modulate_color = Color(0.96, 0.90, 0.86, 1.0)
+        sb.modulate_color = Color(1.10, 1.10, 1.10, 1.0)
     else:
-        sb.modulate_color = Color(0.84, 0.78, 0.74, 1.0)
+        sb.modulate_color = Color(1.0, 1.0, 1.0, 1.0)
     sb.content_margin_left = 14
     sb.content_margin_right = 14
     sb.content_margin_top = 8
     sb.content_margin_bottom = 8
     return sb
 
-static func _apply_button_wood(btn: BaseButton, s: int) -> void:
+static func _apply_button_wood(btn: BaseButton, s: int, border_px: int = 2) -> void:
     var bw := maxi(int(btn.size.x), int(btn.custom_minimum_size.x))
     var bh := maxi(int(btn.size.y), int(btn.custom_minimum_size.y))
     if bw < 32:
         bw = 160
     if bh < 28:
         bh = 42
-    var normal := create_wood_box(false, false, bw, bh, s)
-    var hover := create_wood_box(true, false, bw, bh, s)
+    var cur_sz := Vector2i(bw, bh)
+    if btn.get_meta(&"_wood_sz", Vector2i.ZERO) == cur_sz:
+        return
+    btn.set_meta(&"_wood_sz", cur_sz)
+    var normal := create_wood_box(false, false, bw, bh, s, border_px)
+    var hover := create_wood_box(true, false, bw, bh, s, border_px)
     btn.add_theme_stylebox_override("normal", normal)
     btn.add_theme_stylebox_override("hover", hover)
     btn.add_theme_stylebox_override("pressed", normal)
     btn.add_theme_stylebox_override("disabled", normal)
     btn.add_theme_stylebox_override("focus", hover)
 
-static func style_button(btn: BaseButton, font_size: int = 15) -> void:
+static func style_button(btn: BaseButton, font_size: int = 15, border_px: int = 2) -> void:
     _crop_seq += 1
     var s := _crop_seq
-    _apply_button_wood(btn, s)
-    btn.resized.connect(func(): _apply_button_wood(btn, s))
+    _apply_button_wood(btn, s, border_px)
+    btn.resized.connect(func(): _apply_button_wood(btn, s, border_px))
     btn.call_deferred("emit_signal", "resized")
     btn.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0))
     btn.add_theme_color_override("font_hover_color", Color(0.0, 0.0, 0.0))
@@ -120,12 +177,9 @@ static func style_button(btn: BaseButton, font_size: int = 15) -> void:
     btn.add_theme_color_override("font_disabled_color", Color(0.0, 0.0, 0.0, 0.6))
     btn.add_theme_constant_override("outline_size", 0)
     btn.add_theme_font_size_override("font_size", font_size)
-    var sys := SystemFont.new()
-    sys.font_names = PackedStringArray(["Helvetica Neue", "Arial", "sans-serif"])
-    sys.font_weight = 700
-    btn.add_theme_font_override("font", sys)
+    btn.add_theme_font_override("font", _get_ui_font_bold())
 
-static func style_wood_panel(panel: Control, dark: bool = false, margin_h: int = 14, margin_v: int = 8) -> void:
+static func style_wood_panel(panel: Control, dark: bool = false, margin_h: int = 14, margin_v: int = 8, border_px: int = 2) -> void:
     _crop_seq += 1
     var s := _crop_seq
     var apply := func():
@@ -135,7 +189,11 @@ static func style_wood_panel(panel: Control, dark: bool = false, margin_h: int =
             pw = 240
         if ph < 28:
             ph = 44
-        var sb := create_wood_box(false, dark, pw, ph, s)
+        var cur_sz := Vector2i(pw, ph)
+        if panel.get_meta(&"_wood_sz", Vector2i.ZERO) == cur_sz:
+            return
+        panel.set_meta(&"_wood_sz", cur_sz)
+        var sb := create_wood_box(false, dark, pw, ph, s, border_px)
         sb.content_margin_left = margin_h
         sb.content_margin_right = margin_h
         sb.content_margin_top = margin_v
@@ -181,6 +239,10 @@ static func style_icon_button(btn: BaseButton) -> void:
             bw = 44
         if bh < 28:
             bh = 44
+        var cur_sz := Vector2i(bw, bh)
+        if btn.get_meta(&"_wood_sz", Vector2i.ZERO) == cur_sz:
+            return
+        btn.set_meta(&"_wood_sz", cur_sz)
         var normal := create_wood_box(false, false, bw, bh, s)
         normal.content_margin_left = 0
         normal.content_margin_right = 0
@@ -205,20 +267,14 @@ static func style_icon_button(btn: BaseButton) -> void:
     btn.add_theme_color_override("font_disabled_color", Color(0.0, 0.0, 0.0, 0.6))
     btn.add_theme_constant_override("outline_size", 0)
     btn.add_theme_font_size_override("font_size", 22)
-    var sys := SystemFont.new()
-    sys.font_names = PackedStringArray(["Helvetica Neue", "Arial", "sans-serif"])
-    sys.font_weight = 700
-    btn.add_theme_font_override("font", sys)
+    btn.add_theme_font_override("font", _get_ui_font_bold())
 
 static func style_brand_title(lbl: Label) -> void:
     lbl.add_theme_font_size_override("font_size", 76)
     lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
     lbl.add_theme_color_override("font_outline_color", Color(0.431, 0.063, 0.063)) # #6e1010
     lbl.add_theme_constant_override("outline_size", 4)
-    var sys := SystemFont.new()
-    sys.font_names = PackedStringArray(["Helvetica Neue", "Arial Black", "Impact", "Arial"])
-    sys.font_weight = 900
-    lbl.add_theme_font_override("font", sys)
+    lbl.add_theme_font_override("font", _get_ui_font_black())
     var mat := ShaderMaterial.new()
     mat.shader = FERN_SHADER
     mat.set_shader_parameter("fern_tex", get_fern_tex())
@@ -242,10 +298,7 @@ static func style_wool_label(lbl: Label, font_size: int = 24) -> void:
     lbl.add_theme_constant_override("shadow_offset_x", 0)
     lbl.add_theme_constant_override("shadow_offset_y", 1)
     lbl.add_theme_constant_override("shadow_outline_size", 3)
-    var sys := SystemFont.new()
-    sys.font_names = PackedStringArray(["Helvetica Neue", "Arial", "sans-serif"])
-    sys.font_weight = 700
-    lbl.add_theme_font_override("font", sys)
+    lbl.add_theme_font_override("font", _get_ui_font_bold())
 
 static func create_dark_modal_style() -> StyleBoxFlat:
     var s := StyleBoxFlat.new()

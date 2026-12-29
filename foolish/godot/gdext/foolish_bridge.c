@@ -1,5 +1,6 @@
 // foolish_bridge.c - Pure C desktop bridge for Godot + Steamworks.
 #include "foolish_bridge.h"
+#include "cue_voice.h"
 #include "steam_bridge.h"
 
 #include "bot_roster.h"
@@ -489,15 +490,62 @@ typedef struct {
     Card    cards[MAX_HAND_SIZE];
 } FbStepCards;
 
+// The plan of the last push that moved a card.
+static AnimPlan g_plan;
+
+// The takes the plan's first `n_cues` cues play, by the kernel's voice, from `at` on.
+// A dealt card lands as loud as its seat is near mine, and the first card of a deal opens
+// its run (useAnimationRun.ts asks the same). Returns the new end.
+static int put_strikes(int n_cues, int32_t *out, int at, int cap) {
+    static bool seeded = false;
+    if (!seeded) { cue_table_seed((uint32_t)next_seed_u64()); seeded = true; }
+    const TableView *v = &g_fb.server_ct.view;
+    if (at + 1 > cap) return at;
+    const int n_at = at++;
+    int n = 0, first_deal = -1;
+    for (int i = n_cues - 1; i >= 0; i--) if (g_plan.cues[i].kind == ANIM_CUE_DEAL) first_deal = g_plan.cues[i].step;
+    for (int i = 0; i < n_cues; i++) {
+        const AnimCue *c = &g_plan.cues[i];
+        const int gain = c->kind == ANIM_CUE_DEAL_LAND
+            ? anim_seat_gain_pm(v->my_seat, g_plan.steps[c->step].seat, v->num_players) : 1000;
+        for (int h = 0; h < c->hits; h++) {
+            const int lead_us = (c->at_ms + h * ANIM_SOUND_STAGGER_MS) * 1000;
+            const CueStrike *s = c->kind == ANIM_CUE_DEAL && c->step == first_deal
+                ? cue_table_strike_opening(c->kind, lead_us, c->n_cards, c->undoes, gain)
+                : cue_table_strike(c->kind, lead_us, c->n_cards, c->undoes, gain);
+            if (!s || s->take < 0) continue;
+            const int32_t row[2][5] = {
+                { s->prelude, s->prelude_start_us / 1000, s->prelude_gain_pm, s->prelude_rate_pm, 0 },
+                { s->take, s->start_us / 1000, s->gain_pm, s->rate_pm, s->backwards },
+            };
+            for (int k = s->prelude >= 0 ? 0 : 1; k < 2; k++) {
+                if (at + 6 > cap) { out[n_at] = n; return at; }
+                out[at++] = i;
+                for (int j = 0; j < 5; j++) out[at++] = row[k][j];
+                n++;
+            }
+        }
+    }
+    out[n_at] = n;
+    return at;
+}
+
 int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, int cap_ints) {
     if (!ws_frame || len <= 0 || !out_ints || cap_ints < 2) return -1;
     NwFrame frame;
     if (nw_frame_decode(ws_frame, len, &frame) != NW_OK) return -1;
 
+    // The stream carries every game of mine; the board on screen is one of them.
+    if (g_fb.server_mode && (frame.gid_len != g_fb.server_ct.gid_len
+        || memcmp(frame.gid, g_fb.server_ct.gid, frame.gid_len) != 0)) return 0;
+
     if (frame.kind == NW_WS_VIEW) {
-        if (frame.blob.len > 0) {
-            fb_apply_server_view(frame.blob.p, (int)frame.blob.len, NULL, 0);
-        }
+        // No envelope: my seat is gone. Only a read says what a watcher sees now.
+        if (frame.blob.len == 0) return -1;
+        // The answer to my own ask can land before the push of an older board.
+        if (g_fb.server_mode && frame.version < g_fb.server_version) return 0;
+        if (!fb_apply_server_view(frame.blob.p, (int)frame.blob.len, NULL, 0)) return -1;
+        g_fb.server_version = frame.version;
         out_ints[0] = 0;
         out_ints[1] = 0;
         return 2;
@@ -518,7 +566,6 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
 
     static AnimPlanAsk ask;
     static FbStepCards sc[ANIM_MAX_STEPS];
-    static AnimPlan plan;
     int n_steps = 0;
 
     while (n_steps < ANIM_MAX_STEPS) {
@@ -559,8 +606,9 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
         return 2;
     }
 
-    memset(&plan, 0, sizeof plan);
-    if (client_plan(&ask, n_steps, &g_fb.server_ct.view, &plan) != ANIM_EOK) {
+    memset(&g_plan, 0, sizeof g_plan);
+    if (client_plan(&ask, n_steps, &g_fb.server_ct.view, &g_plan) != ANIM_EOK) {
+        g_plan.n_steps = 0;
         out_ints[0] = 0;
         out_ints[1] = 0;
         return 2;
@@ -568,8 +616,8 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
 
     int at = 1;
     int written = 0;
-    for (int i = 0; i < plan.n_steps && i < n_steps; i++) {
-        const AnimPlanStep *ps = &plan.steps[i];
+    for (int i = 0; i < g_plan.n_steps && i < n_steps; i++) {
+        const AnimPlanStep *ps = &g_plan.steps[i];
         int nc = sc[i].n_cards;
         if (at + 11 + nc * 2 > cap_ints) break;
         out_ints[at++] = ps->type;
@@ -590,16 +638,70 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
         written++;
     }
     out_ints[0] = written;
-    int nq = plan.n_cues;
+    int nq = g_plan.n_cues;
     if (at + 1 > cap_ints) return -1;
     if (at + 1 + nq * 5 > cap_ints) nq = (cap_ints - at - 1) / 5;
     out_ints[at++] = nq;
     for (int i = 0; i < nq; i++) {
-        out_ints[at++] = plan.cues[i].at_ms;
-        out_ints[at++] = plan.cues[i].kind;
-        out_ints[at++] = plan.cues[i].hits;
-        out_ints[at++] = plan.cues[i].n_cards;
-        out_ints[at++] = plan.cues[i].undoes;
+        out_ints[at++] = g_plan.cues[i].at_ms;
+        out_ints[at++] = g_plan.cues[i].kind;
+        out_ints[at++] = g_plan.cues[i].hits;
+        out_ints[at++] = g_plan.cues[i].n_cards;
+        out_ints[at++] = g_plan.cues[i].undoes;
+    }
+    return put_strikes(nq, out_ints, at, cap_ints);
+}
+
+const char *fb_cue_take(int take) {
+    const CueTakeRow *t = cue_table_take(take);
+    return t ? t->name : "";
+}
+
+int fb_plan_at(int now_ms, int32_t *out, int cap) {
+    AnimFrame f;
+    if (!out || cap < 15 + MAX_PLAYERS + 2 * 52 || g_plan.n_steps <= 0) return -1;
+    if (anim_plan_at(&g_plan, now_ms, &f) != ANIM_EOK) return -1;
+    // The view rules read the stock off a table: this one, with the stock of this moment.
+    static TableView v;
+    v = g_fb.server_ct.view;
+    const bool trump_out = !card_is_none(f.trump_flight);
+    // The frame knows the trump that lay there before the run. A trump that the run turns
+    // lies there from the landing of its step.
+    for (int i = 0; i < f.landed; i++) if (g_plan.steps[i].in_flight_to_flipped > 0) f.flipped = v.flipped;
+    v.deck_count = f.deck;
+    v.has_flipped = trump_out || !card_is_none(f.flipped);
+    ViewRules vr;
+    if (client_view_rules(&v, f.in_flight_from_deck, f.in_flight_to_flipped, trump_out, &vr) != CLIENT_OK) return -1;
+    // The stock is in the air through an opening deal: until it is set down on the trump.
+    int down_ms = 0;
+    for (int i = 0; i < g_plan.n_cues; i++)
+        if (g_plan.cues[i].kind == ANIM_CUE_FLIP) { down_ms = g_plan.cues[i].at_ms + ANIM_DECK_DOWN_MS; break; }
+    const Card *shown[2] = { &f.flipped, &f.trump_flight };
+    int at = 0;
+    out[at++] = f.step;
+    out[at++] = f.elapsed_ms;
+    out[at++] = f.landed;
+    out[at++] = f.next_ms;
+    out[at++] = f.done;
+    out[at++] = vr.deck_pile;
+    out[at++] = vr.deck_badge;
+    out[at++] = f.discard;
+    out[at++] = now_ms < down_ms;
+    for (int i = 0; i < 2; i++) {
+        const bool none = card_is_none(*shown[i]);
+        out[at++] = none ? -1 : shown[i]->suit;
+        out[at++] = none ? -1 : shown[i]->value;
+    }
+    out[at++] = f.n_players;
+    for (int i = 0; i < f.n_players; i++) out[at++] = f.hand[i];
+    const int n_at = at++;
+    out[n_at] = 0;
+    for (int id = 0; id < 52; id++) {
+        if (!(f.veiled >> id & 1)) continue;
+        const Card c = card_of_id(id);
+        out[at++] = c.suit;
+        out[at++] = c.value;
+        out[n_at]++;
     }
     return at;
 }
@@ -665,18 +767,58 @@ int fb_encode_ask(int kind, const char *gid, const char *bot_id, bool passing, u
     memset(&a, 0, sizeof a);
     a.kind = (uint8_t)kind;
     size_t glen = strlen(gid);
-    if (glen >= sizeof a.gid) glen = sizeof a.gid - 1;
+    if (glen > sizeof a.gid) return -1;
     memcpy(a.gid, gid, glen);
     a.gid_len = (uint8_t)glen;
     if (bot_id && bot_id[0]) {
-        size_t blen = strlen(bot_id);
-        if (blen >= sizeof a.bot) blen = sizeof a.bot - 1;
+        size_t blen = strlen(bot_id);   // a UUID fills the field: the ask holds no NUL
+        if (blen > sizeof a.bot) return -1;
         memcpy(a.bot, bot_id, blen);
         a.bot_len = (uint8_t)blen;
     }
     a.passing = passing ? 1 : 0;
     return ask_encode(&a, out, cap);
 }
+
+int fb_encode_lobby_ask(int kind, const char *gid, const char *text, bool is_bot, uint8_t *out, int cap) {
+    if (!gid || !text || !out) return -1;
+    TableAsk a;
+    memset(&a, 0, sizeof a);
+    const size_t glen = strlen(gid), tlen = strlen(text);
+    if (glen > sizeof a.gid) return -1;
+    a.kind = (uint8_t)kind;
+    a.gid_len = (uint8_t)glen;
+    memcpy(a.gid, gid, glen);
+    switch (kind) {
+        case ASK_JOIN:
+            break;
+        case ASK_EXIT:
+            if (tlen > sizeof a.bot) return -1;
+            memcpy(is_bot ? a.bot : a.player, text, tlen);
+            if (is_bot) a.bot_len = (uint8_t)tlen;
+            else        a.player_len = (uint8_t)tlen;
+            break;
+        case ASK_UPDATE_NAME:
+            if (tlen > sizeof a.title) return -1;
+            memcpy(a.title, text, tlen);
+            a.title_len = (uint16_t)tlen;
+            break;
+        case ASK_REARRANGE_PLAYERS:
+            for (const char *p = text; *p;) {
+                const size_t n = strcspn(p, ",");
+                if (n == 0 || n > sizeof a.order[0].id || a.n_order == MAX_PLAYERS) return -1;
+                memcpy(a.order[a.n_order].id, p, n);
+                a.order[a.n_order++].len = (uint8_t)n;
+                p += n + (p[n] == ',');
+            }
+            break;
+        default:
+            return -1;
+    }
+    return ask_encode(&a, out, cap);
+}
+
+const TableView *fb_server_view(void) { return g_fb.server_mode ? &g_fb.server_ct.view : NULL; }
 
 int fb_encode_action(const char *gid, int move_type, Card c1, Card c2, uint8_t *out, int cap) {
     if (!gid || !out) return -1;

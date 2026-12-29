@@ -14,6 +14,33 @@ const CARD_SIZE := Vector2(50.0, 70.0)
 
 static var _khokhloma_tex: Texture2D = null
 static var _card_font: SystemFont = null
+static var _card_font_ten: FontVariation = null
+static var _soft_shadow_tex: ImageTexture = null
+
+# Precomputed Gaussian-blurred card shadow (sigma = 6px card-local -> ~10.8px screen at 1.8x, PAD = 32 > 5*sigma)
+static func _get_soft_shadow_tex() -> ImageTexture:
+    if _soft_shadow_tex == null:
+        const PAD := 32
+        const W := 50 + PAD * 2
+        const H := 70 + PAD * 2
+        var im := Image.create(W, H, false, Image.FORMAT_RGBA8)
+        for y in range(H):
+            var dy := 0.0
+            if y < PAD:
+                dy = float(PAD - y)
+            elif y >= PAD + 70:
+                dy = float(y - (PAD + 69))
+            for x in range(W):
+                var dx := 0.0
+                if x < PAD:
+                    dx = float(PAD - x)
+                elif x >= PAD + 50:
+                    dx = float(x - (PAD + 49))
+                var d2 := dx * dx + dy * dy
+                var a := exp(-d2 / (2.0 * 6.0 * 6.0))
+                im.set_pixel(x, y, Color(0.0, 0.0, 0.0, a))
+        _soft_shadow_tex = ImageTexture.create_from_image(im)
+    return _soft_shadow_tex
 
 static func get_khokhloma() -> Texture2D:
     if _khokhloma_tex == null:
@@ -33,6 +60,13 @@ static func _get_card_font() -> SystemFont:
         _card_font.font_weight = 700
     return _card_font
 
+static func _get_card_font_ten() -> FontVariation:
+    if _card_font_ten == null:
+        _card_font_ten = FontVariation.new()
+        _card_font_ten.base_font = _get_card_font()
+        _card_font_ten.spacing_glyph = -2 # ~ -0.08em at 20px, matching CardFace.tsx tenStyle
+    return _card_font_ten
+
 var suit: int = 0
 var value: int = 5
 var face_down: bool = false
@@ -44,15 +78,17 @@ var hover_lift_enabled: bool = false
 
 var _hovered: bool = false
 var _drop_highlighted: bool = false
+var _flight_progress: float = -1.0
+var _flight_shadow: TextureRect = null
 var _lift_tween: Tween = null
 var _base_z_index: int = 0
 
 @onready var _bg: Panel = $Panel
 @onready var _back_tex: TextureRect = $Panel/BackTex
-@onready var _top_corner: VBoxContainer = $Panel/TopCorner
+@onready var _top_corner: Control = $Panel/TopCorner
 @onready var _top_rank: Label = $Panel/TopCorner/TopRank
 @onready var _top_suit: Label = $Panel/TopCorner/TopSuit
-@onready var _bottom_corner: VBoxContainer = $Panel/BottomCorner
+@onready var _bottom_corner: Control = $Panel/BottomCorner
 @onready var _bottom_rank: Label = $Panel/BottomCorner/BottomRank
 @onready var _bottom_suit: Label = $Panel/BottomCorner/BottomSuit
 @onready var _center_label: Label = $Panel/CenterLabel
@@ -79,6 +115,22 @@ func set_drop_highlight(val: bool) -> void:
         return
     _drop_highlighted = val
     _refresh()
+
+func set_flight_progress(p: float) -> void:
+    _flight_progress = p
+    if _flight_shadow == null and is_node_ready():
+        _bg.clip_contents = false
+        _flight_shadow = TextureRect.new()
+        _flight_shadow.texture = _get_soft_shadow_tex()
+        _flight_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _flight_shadow.show_behind_parent = true
+        _flight_shadow.position = Vector2(-32.0, -32.0)
+        _flight_shadow.size = Vector2(114.0, 134.0)
+        _bg.add_child(_flight_shadow)
+    if _flight_shadow != null:
+        _flight_shadow.visible = (p > 0.01)
+        _flight_shadow.position = Vector2(-32.0, -32.0 + 9.0 * p)
+        _flight_shadow.modulate = Color(1.0, 1.0, 1.0, 0.38 * p)
 
 func _ready() -> void:
     custom_minimum_size = CARD_SIZE
@@ -107,21 +159,19 @@ func _refresh() -> void:
     if not is_node_ready():
         return
     var style := StyleBoxFlat.new()
-    style.corner_radius_top_left = 6
-    style.corner_radius_top_right = 6
-    style.corner_radius_bottom_left = 6
-    style.corner_radius_bottom_right = 6
-    style.border_width_left = 2
-    style.border_width_top = 2
-    style.border_width_right = 2
-    style.border_width_bottom = 2
-    style.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-    style.shadow_size = 4
-    style.shadow_offset = Vector2(2, 3)
+    style.corner_radius_top_left = 5
+    style.corner_radius_top_right = 5
+    style.corner_radius_bottom_left = 5
+    style.corner_radius_bottom_right = 5
+    style.border_width_left = 1 if face_down else 2
+    style.border_width_top = 1 if face_down else 2
+    style.border_width_right = 1 if face_down else 2
+    style.border_width_bottom = 1 if face_down else 2
+    style.shadow_size = 0
 
     if face_down:
-        style.bg_color = Color(0.08, 0.05, 0.04)
-        style.border_color = Color(0.0, 0.0, 0.0)
+        style.bg_color = Color(180.0 / 255.0, 14.0 / 255.0, 9.0 / 255.0)
+        style.border_color = Color("#8B0000")
         _back_tex.texture = get_khokhloma()
         _back_tex.visible = true
         _top_corner.visible = false
@@ -130,18 +180,13 @@ func _refresh() -> void:
     else:
         style.bg_color = Color(1.0, 1.0, 1.0)
         if _drop_highlighted:
-            style.border_color = Color(0.824, 0.565, 0.008) # #D29002 drop highlight
+            style.border_color = Color(0.824, 0.565, 0.008)
             style.border_width_left = 3
             style.border_width_top = 3
             style.border_width_right = 3
             style.border_width_bottom = 3
-            style.shadow_color = Color(0.824, 0.565, 0.008, 0.65)
-            style.shadow_size = 8
         elif selected:
-            style.border_color = Color(0.0, 0.0, 0.0)
-            style.shadow_color = Color(0.824, 0.565, 0.008, 0.85)
-            style.shadow_size = 9
-            style.shadow_offset = Vector2(0, 4)
+            style.border_color = Color(1.0, 0.0, 0.0) # Exact StyleContext.tsx selectedBorderColor: 'red'
         else:
             style.border_color = Color(0.0, 0.0, 0.0)
 
@@ -151,13 +196,22 @@ func _refresh() -> void:
         _center_label.visible = true
 
         var is_red := (suit == 1 or suit == 3)
-        var ink := Color(0.698, 0.133, 0.133) if is_red else Color(0.0, 0.0, 0.0) # #B22222 or #000000
+        var ink := Color("#dc2626") if is_red else Color(0.0, 0.0, 0.0) # Exact CardFace.tsx
         var rank_str: String = RANK_LABELS[value] if (value >= 1 and value <= 13) else "?"
         var suit_str: String = SUIT_GLYPHS[suit] if (suit >= 0 and suit < 4) else "?"
 
-        var rank_font_size := 15 if rank_str == "10" else 18
-        _top_rank.add_theme_font_size_override("font_size", rank_font_size)
-        _bottom_rank.add_theme_font_size_override("font_size", rank_font_size)
+        # Keep 20px for all ranks including "10" (matching CardFace.tsx tenStyle: -0.08em, marginLeft 3px)
+        var is_ten := (rank_str == "10")
+        var rfont: Font = _get_card_font_ten() if is_ten else _get_card_font()
+        _top_rank.add_theme_font_override("font", rfont)
+        _bottom_rank.add_theme_font_override("font", rfont)
+        _top_rank.add_theme_font_size_override("font_size", 20)
+        _bottom_rank.add_theme_font_size_override("font_size", 20)
+        var rx_shift := 2.5 if is_ten else 0.0
+        _top_rank.offset_left = -10.0 + rx_shift
+        _top_rank.offset_right = 22.0 + rx_shift
+        _bottom_rank.offset_left = -10.0 + rx_shift
+        _bottom_rank.offset_right = 22.0 + rx_shift
 
         _top_rank.text = rank_str
         _top_suit.text = suit_str

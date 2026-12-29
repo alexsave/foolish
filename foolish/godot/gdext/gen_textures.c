@@ -114,8 +114,16 @@ static void gen_wool(const char *path, int width, int height) {
     free(data);
 }
 
-// 2. Exact port of foolish/src/components/WoodTexture.tsx (rotated horizontal for buttons)
-static void gen_wood(const char *path, int width, int height) {
+// 2. Port of the grain of foolish/src/components/WoodTexture.tsx.
+//
+// The sweep is one pass from left to right on a canvas one stroke wider than the
+// sheet, and the first stroke's width is cut off. The website starts in the middle
+// and wraps, which leaves a hard vertical join and a dark, half-painted left edge:
+// a plank cropped there shows a cut. Here every column has its full set of strokes,
+// so any crop of the sheet is clean.
+static void gen_wood(const char *path, int out_width, int height) {
+    enum { STROKE = 40 };
+    int width = out_width + STROKE;
     float *pix = (float *)malloc((size_t)width * (size_t)height * 3 * sizeof(float));
     for (int i = 0; i < width * height; i++) {
         pix[i * 3 + 0] = 70.0f / 255.0f;
@@ -123,23 +131,26 @@ static void gen_wood(const char *path, int width, int height) {
         pix[i * 3 + 2] = 9.0f  / 255.0f;
     }
 
-    double offsetX = 140.0, offsetY = -80.0;
-    for (int step = 0; step < 576; step++) {
+    // The grain is a function of one phase per row. The website walks 0.001 per row,
+    // and its rows cross black growth lines. The phases from 0.232 to 0.906 have none,
+    // so the sheet's rows walk only that range.
+    const double PHASE_TOP = 0.245, PHASE_BOTTOM = 0.875;
+    double offsetX = 140.0;
+    int steps = (int)ceil((double)width * 60.0 / 200.0);
+    for (int step = 0; step < steps; step++) {
         double T = (double)step / 60.0;
-        double xpf = fmod((T + offsetX / 200.0) * 200.0, (double)width);
-        if (xpf < 0.0) xpf += (double)width;
-        int xPos = (int)xpf;
-        int rectW = 40;
+        int xPos = (int)(T * 200.0);
+        int rectW = STROKE;
         int xEnd = xPos + rectW;
         if (xEnd > width) xEnd = width;
         double xCenter = (double)xPos + (double)rectW * 0.5;
 
         for (int I = height - 1; I >= 0; I--) {
-            double Ifac = ((double)I + offsetY) * 0.001;
+            double phase = PHASE_TOP + (PHASE_BOTTOM - PHASE_TOP) * (double)I / (double)(height - 1);
             double b = (T + offsetX * 0.01) / 24.0;
             for (int k = 24; k >= 0; k--) {
                 double b2 = (b * b) * 0.5;
-                b = cos(Ifac + cos(b2) * b + 4.0 + offsetY * 0.001) * b - 2.8;
+                b = cos(phase + cos(b2) * b + 4.0) * b - 2.8;
                 if (b > 0.0) {
                     float red   = (float)((b * 120.0) / 255.0);
                     float green = (float)((b * b * 14.0) / 255.0);
@@ -160,17 +171,18 @@ static void gen_wood(const char *path, int width, int height) {
         }
     }
 
-    // Borderless full-scale wood sheet (1024x1024): buttons crop unique regions at 1:1 scale
-    uint8_t *out = (uint8_t *)malloc((size_t)width * (size_t)height * 3);
+    // Borderless full-scale wood sheet: buttons crop regions of it at 1:1 scale.
+    uint8_t *out = (uint8_t *)malloc((size_t)out_width * (size_t)height * 3);
     for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-            size_t idx = ((size_t)y * (size_t)width + (size_t)x) * 3;
-            out[idx + 0] = clamp_u8(pix[idx + 0] * 255.0f);
-            out[idx + 1] = clamp_u8(pix[idx + 1] * 255.0f);
-            out[idx + 2] = clamp_u8(pix[idx + 2] * 255.0f);
+        for (int x = 0; x < out_width; x++) {
+            size_t idx = ((size_t)y * (size_t)width + (size_t)(x + STROKE)) * 3;
+            size_t o = ((size_t)y * (size_t)out_width + (size_t)x) * 3;
+            out[o + 0] = clamp_u8(pix[idx + 0] * 255.0f);
+            out[o + 1] = clamp_u8(pix[idx + 1] * 255.0f);
+            out[o + 2] = clamp_u8(pix[idx + 2] * 255.0f);
         }
     }
-    write_ppm(path, width, height, out);
+    write_ppm(path, out_width, height, out);
     free(pix);
     free(out);
 }

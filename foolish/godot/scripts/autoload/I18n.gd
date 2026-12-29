@@ -1,29 +1,50 @@
 extends Node
 
-# I18n.gd - Autoload providing 25-language string lookup from generated C tables.
+# I18n.gd - Thin autoload over the C kernel's i18n tables (shared/c/i18n/).
 # Note: Switching language (including "ru") ONLY changes strings, NEVER colors.
-
-const I18nData := preload("res://scripts/gen/i18n_data.gd")
 
 signal language_changed(code: String)
 
 var language: String = "en"
 
 func languages() -> PackedStringArray:
-    return PackedStringArray(I18nData.LANGUAGE_ORDER)
+    var out := PackedStringArray()
+    if GameSession.kernel == null:
+        out.append("en")
+        return out
+    var i := 0
+    while true:
+        var code: String = GameSession.kernel.call("i18n_language", i, 0)
+        if code == "":
+            break
+        out.append(code)
+        i += 1
+    return out
+
+func _find_lang_field(code: String, field: int) -> String:
+    if GameSession.kernel == null:
+        return ""
+    var i := 0
+    while true:
+        var c: String = GameSession.kernel.call("i18n_language", i, 0)
+        if c == "":
+            break
+        if c == code:
+            return str(GameSession.kernel.call("i18n_language", i, field))
+        i += 1
+    return ""
 
 func language_display_name(code: String) -> String:
-    var meta: Dictionary = I18nData.LANGUAGE_META.get(code, {})
-    return str(meta.get("display", code.to_upper()))
+    var d := _find_lang_field(code, 1)
+    return d if d != "" else code.to_upper()
 
 func is_rtl(code: String = "") -> bool:
     var target := language if code == "" else code
-    var meta: Dictionary = I18nData.LANGUAGE_META.get(target, {})
-    return bool(meta.get("rtl", false))
+    return _find_lang_field(target, 4) != ""
 
 func set_language(code: String) -> void:
     var normalized := code.strip_edges().to_lower()
-    if not I18nData.STRINGS.has(normalized):
+    if _find_lang_field(normalized, 0) == "":
         return
     if normalized == language:
         return
@@ -31,13 +52,9 @@ func set_language(code: String) -> void:
     language_changed.emit(language)
 
 func t(key: String, params: Dictionary = {}) -> String:
-    var table: Dictionary = I18nData.STRINGS.get(language, {})
-    var text: String = ""
-    if table.has(key):
-        text = str(table[key])
-    else:
-        var fallback: Dictionary = I18nData.STRINGS.get("en", {})
-        text = str(fallback.get(key, key))
+    var text := key
+    if GameSession.kernel != null:
+        text = str(GameSession.kernel.call("i18n_str", language, key))
     if not params.is_empty():
         for param_key in params.keys():
             text = text.replace("{" + str(param_key) + "}", str(params[param_key]))

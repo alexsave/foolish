@@ -35,6 +35,7 @@ offset_bottom = 54.0
 text = ""
 
 [node name="TitleLabel" type="Label" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -44,7 +45,7 @@ offset_top = 16.0
 offset_right = 260.0
 offset_bottom = 44.0
 horizontal_alignment = 1
-text = "Player's Game"
+text = "Victory!"
 
 [node name="DeckArea" type="Control" parent="."]
 layout_mode = 0
@@ -88,26 +89,14 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -84.0
-offset_top = -180.0
+offset_left = -80.0
+offset_top = -220.0
 offset_right = -20.0
 offset_bottom = -90.0
 alignment = 2
 theme_override_constants/separation = 5
 
-[node name="PlayButton" type="Button" parent="ActionRow"]
-visible = false
-custom_minimum_size = Vector2(64, 40)
-layout_mode = 2
-text = "Attack"
-
-[node name="DoneButton" type="Button" parent="ActionRow"]
-visible = false
-custom_minimum_size = Vector2(64, 40)
-layout_mode = 2
-text = "Good"
-
-[node name="HandContainer" type="HBoxContainer" parent="."]
+[node name="HandContainer" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -117,8 +106,6 @@ offset_left = 10.0
 offset_top = -80.0
 offset_right = -10.0
 offset_bottom = -10.0
-alignment = 1
-theme_override_constants/separation = 2
 
 [node name="AchievementToast" type="PanelContainer" parent="."]
 visible = false
@@ -137,5 +124,3 @@ text = "Achievement Unlocked!"
 
 [connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="SoundButton" to="." method="_on_sound_pressed"]
-[connection signal="pressed" from="ActionRow/PlayButton" to="." method="_on_play_pressed"]
-[connection signal="pressed" from="ActionRow/DoneButton" to="." method="_on_done_pressed"]

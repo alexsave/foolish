@@ -1,236 +1,244 @@
-extends Control
+extends "res://scripts/ui/WebPage.gd"
 
-# Dashboard.gd - Matches foolish.cards/dashboard pixel-for-pixel (safari_dashboard.png).
-# Launches directly via Steam auth; opens Option A collision modal only if the
-# Steam persona name collides with an existing foolish.cards account.
+# Dashboard.gd - Dashboard.tsx, GameCard.tsx, JoinGameForm.tsx, CreateGameButton.tsx: join
+# or create a game, and the games I sit at.
 
-const FoolishTheme := preload("res://scripts/ui/FoolishTheme.gd")
+const SUITS := ["♠️", "♥️", "♣️", "♦️"]
 
-@onready var _bg: TextureRect = $WoolBg
-@onready var _signout_btn: Button = $SignOutButton
-@onready var _title: Label = $TopVBox/Title
-@onready var _join_edit: LineEdit = $TopVBox/Controls/JoinRow/GameIdEdit
-@onready var _join_btn: Button = $TopVBox/Controls/JoinRow/JoinButton
-@onready var _create_btn: Button = $TopVBox/Controls/CreateButton
-@onready var _lb_btn: Button = $TopVBox/Controls/NavRow/LeaderboardButton
-@onready var _hist_btn: Button = $TopVBox/Controls/NavRow/HistoryButton
-@onready var _games_box: VBoxContainer = $GamesScroll/GamesList
-@onready var _lang_btn: Button = $BottomRight/LangButton
-@onready var _collision_dialog: PanelContainer = $CollisionDialog
-@onready var _collision_msg: Label = $CollisionDialog/VBox/Message
-@onready var _new_name_edit: LineEdit = $CollisionDialog/VBox/NewNameEdit
-@onready var _link_name_edit: LineEdit = $CollisionDialog/VBox/LinkNameEdit
-@onready var _link_pass_edit: LineEdit = $CollisionDialog/VBox/LinkPassEdit
+var _games: Array = []
+var _loaded := false
+var _reading := false
+var _read_again := false
+var _join_id := ""
+var _join_edit: LineEdit
+var _busy := false
 
-var _lang_ru: bool = false
+func _start() -> void:
+    GameSession.leave_server_game()
+    BackendClient.games_changed.connect(load_games)
+    BackendClient.session_changed.connect(func(_id: String, _name: String): load_games())
+    # The stream of my games can fall. The timer opens it again and reads what it missed.
+    var timer := Timer.new()
+    timer.wait_time = 5.0
+    timer.timeout.connect(load_games)
+    add_child(timer)
+    timer.start()
+    load_games()
 
-func _ready() -> void:
-    _collision_dialog.visible = false
-    FoolishTheme.apply_wool_bg(_bg)
-    FoolishTheme.style_wool_label(_title, 26)
-    FoolishTheme.style_icon_button(_signout_btn)
-    FoolishTheme.style_wood_input(_join_edit)
-    FoolishTheme.style_button(_join_btn, 14)
-    FoolishTheme.style_button(_create_btn, 15)
-    FoolishTheme.style_button(_lb_btn, 14)
-    FoolishTheme.style_button(_hist_btn, 14)
-    _style_flag_button(_lang_btn)
-    _collision_dialog.add_theme_stylebox_override("panel", FoolishTheme.create_wood_panel_style())
-    _collision_msg.add_theme_color_override("font_color", Color(0.1, 0.1, 0.1))
-    _collision_msg.add_theme_font_size_override("font_size", 15)
-    var white_in := StyleBoxFlat.new()
-    white_in.bg_color = Color(1, 1, 1)
-    white_in.border_color = Color(0.365, 0.227, 0.102)
-    white_in.border_width_left = 2
-    white_in.border_width_top = 2
-    white_in.border_width_right = 2
-    white_in.border_width_bottom = 2
-    white_in.content_margin_left = 10
-    white_in.content_margin_top = 6
-    white_in.content_margin_bottom = 6
-    for ed in [_new_name_edit, _link_name_edit, _link_pass_edit]:
-        ed.add_theme_stylebox_override("normal", white_in)
-        ed.add_theme_stylebox_override("focus", white_in)
-        ed.add_theme_color_override("font_color", Color(0, 0, 0))
-        ed.add_theme_color_override("font_placeholder_color", Color(0.45, 0.45, 0.45))
-    FoolishTheme.style_button($CollisionDialog/VBox/PickNameButton, 14)
-    FoolishTheme.style_button($CollisionDialog/VBox/LinkButton, 14)
+func load_games() -> void:
+    if _reading:
+        _read_again = true
+        return
+    _reading = true
+    BackendClient.connect_games_stream()
+    var got: Variant = await GameSession.fetch_games()
+    _reading = false
+    if not is_inside_tree():
+        return
+    if got != null and (not _loaded or got != _games):
+        _games = got
+        _loaded = true
+        refresh()
+    if _read_again:
+        _read_again = false
+        load_games()
 
-    SteamManager.auth_ready.connect(_on_auth_ready)
-    SteamManager.username_collision.connect(_on_username_collision)
-    _title.text = "%s's Dashboard" % SteamManager.steam_persona
-    _join_btn.modulate.a = 0.85
-    _signout_btn.text = ""
+func _build() -> void:
+    var left := size.x / 2.0 - 150
+    title(I18n.t("dashboard_title", {"username": BackendClient.username}))
+    _sign_out_button()
+    _join_row(left)
+    small_button(page, Rect2(left, 106, 300, 36), 0.7, I18n.t("create_new_game"), _on_create)
+    small_button(page, Rect2(left, 150, 146, 36), 0.35, I18n.t("leaderboard"),
+        func(): get_tree().change_scene_to_file("res://scenes/Leaderboard.tscn"))
+    small_button(page, Rect2(left + 154, 150, 146, 36), 0.85, I18n.t("match_history"),
+        func(): get_tree().change_scene_to_file("res://scenes/MatchHistory.tscn"))
+
+    # 8 px above the first card, for its shadow.
+    var body := scroller(190)
+    var y := 8.0
+    var w := size.x * 0.95
+    for g in _games:
+        y += _game_card(body, g, Vector2((size.x - w) / 2.0, y), w) + 6
+    if _loaded and _games.is_empty():
+        body.size.x = size.x
+        empty_state(body, y, I18n.t("no_games_available"), w - 64)
+        y += 85
+    body.custom_minimum_size.y = y + 6
+    language_button()
+
+func _sign_out_button() -> void:
+    var b := icon_button(true, 0.2, func():
+        await BackendClient.sign_out()
+        get_tree().change_scene_to_file("res://scenes/SteamAuth.tscn"))
     var ic := Control.new()
-    ic.set_anchors_preset(Control.PRESET_FULL_RECT)
     ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    b.add_child(ic)
     ic.draw.connect(func():
-        # Exit door + arrow icon matching safari_dashboard.png
-        ic.draw_polyline(PackedVector2Array([Vector2(24, 12), Vector2(13, 12), Vector2(13, 32), Vector2(24, 32)]), Color(0, 0, 0), 3.0, true)
-        ic.draw_line(Vector2(20, 22), Vector2(33, 22), Color(0, 0, 0), 3.0, true)
-        ic.draw_polyline(PackedVector2Array([Vector2(28, 17), Vector2(33, 22), Vector2(28, 27)]), Color(0, 0, 0), 3.0, true)
-    )
-    _signout_btn.add_child(ic)
-    _render_game_cards()
+        ic.draw_rect(Rect2(10, 13, 3, 18), Color.BLACK)
+        ic.draw_rect(Rect2(10, 13, 14, 3), Color.BLACK)
+        ic.draw_rect(Rect2(10, 28, 14, 3), Color.BLACK)
+        ic.draw_rect(Rect2(20, 21, 14, 3), Color.BLACK)
+        ic.draw_colored_polygon(PackedVector2Array([Vector2(30, 18), Vector2(36, 22), Vector2(30, 26)]), Color.BLACK))
 
-    # Auto-authenticate with Steam ticket on launch.
-    if GameSession.kernel != null:
-        var ticket: String = GameSession.kernel.call("steam_auth_ticket_hex")
-        if ticket != "":
-            SteamManager.sign_in_with_steam(ticket, SteamManager.steam_persona)
+func _join_row(left: float) -> void:
+    var bw := small_button_width(I18n.t("join"))
+    var field := wood(page, Rect2(left, 60, 300 - bw - 8, 38), 0.3)
+    field.drop = []
+    field.inset = WebWood.INPUT
+    var hint := text(I18n.t("enter_game_id"), 16, 400, Color(1, 1, 1, 0.6), WebStyle.SHADOW_DARKER, WebStyle.ARIAL)
+    label_on(field, hint)
+    hint.position.y = 10
+    # The button is one layer at 60% while there is nothing to join.
+    var fade := CanvasGroup.new()
+    page.add_child(fade)
+    var join_btn := Control.new()
+    join_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    fade.add_child(join_btn)
+    var plank := small_button(join_btn, Rect2(size.x / 2.0 + 150 - bw, 61, bw, 36), 0.1, I18n.t("join"), func(): _on_join(_join_id))
 
-func _render_game_cards() -> void:
-    for c in _games_box.get_children():
-        c.queue_free()
-    var sample_games := [
-        {"title": "%s's Game" % SteamManager.steam_persona, "ready": "Ready: 1/2", "players": "%s   •   Miami 1" % SteamManager.steam_persona, "status": "Waiting"},
-    ]
-    for g in sample_games:
-        var panel := PanelContainer.new()
-        panel.custom_minimum_size = Vector2(0, 74)
-        FoolishTheme.style_wood_panel(panel, false, 14, 10)
-        var hbox := HBoxContainer.new()
-        var left := VBoxContainer.new()
-        left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        var top_lbl := Label.new()
-        top_lbl.text = "%s   %s" % [g["title"], g["ready"]]
-        FoolishTheme.style_wool_label(top_lbl, 18)
-        var sub_row := HBoxContainer.new()
-        sub_row.add_theme_constant_override("separation", 8)
-        var me_lbl := Label.new()
-        me_lbl.text = SteamManager.steam_persona
-        FoolishTheme.style_wool_label(me_lbl, 14)
-        me_lbl.add_theme_color_override("font_color", Color(0.29, 0.87, 0.50)) # green self highlight
-        sub_row.add_child(me_lbl)
-        sub_row.add_child(_make_dot(false))
-        var bot_lbl := Label.new()
-        bot_lbl.text = "  Miami 1"
-        FoolishTheme.style_wool_label(bot_lbl, 14)
-        sub_row.add_child(bot_lbl)
-        sub_row.add_child(_make_dot(true))
-        left.add_child(top_lbl)
-        left.add_child(sub_row)
-        hbox.add_child(left)
+    var shade := Control.new()
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    field.add_child(shade)
+    # A change of the list builds the page again; the field keeps its focus and caret.
+    var caret := _join_edit.caret_column if _join_edit != null and _join_edit.has_focus() else -1
+    _join_edit = wood_edit(field, Rect2(14, 2, field.size.x - 28, 34), 16)
+    _join_edit.text = _join_id
+    if caret >= 0:
+        _join_edit.grab_focus()
+        _join_edit.caret_column = caret
+    var sync := func(s: String):
+        _join_id = s
+        hint.visible = s == ""
+        plank.disabled = s.strip_edges() == ""
+        plank.mouse_default_cursor_shape = Control.CURSOR_ARROW if plank.disabled else Control.CURSOR_POINTING_HAND
+        fade.self_modulate.a = 0.6 if plank.disabled else 1.0
+        for c in shade.get_children():
+            c.queue_free()
+        if s != "":
+            var t := text(s, 16, 400, Color(1, 1, 1, 0), WebStyle.SHADOW_DARKER, WebStyle.ARIAL)
+            shade.add_child(t)
+            t.center_in(Rect2(Vector2.ZERO, field.size))
+            t.position.y = 10
+    _join_edit.text_changed.connect(sync)
+    _join_edit.text_submitted.connect(func(s: String): _on_join(s))
+    sync.call(_join_id)
 
-        var pill := Label.new()
-        pill.text = "  %s  " % g["status"]
-        var ps := StyleBoxFlat.new()
-        ps.bg_color = Color(0.722, 0.525, 0.043) # #B8860B Waiting gold
-        ps.corner_radius_top_left = 4
-        ps.corner_radius_top_right = 4
-        ps.corner_radius_bottom_left = 4
-        ps.corner_radius_bottom_right = 4
-        ps.content_margin_left = 8
-        ps.content_margin_right = 8
-        ps.content_margin_top = 4
-        ps.content_margin_bottom = 4
-        pill.add_theme_stylebox_override("normal", ps)
-        pill.add_theme_color_override("font_color", Color(1, 1, 1))
-        pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        hbox.add_child(pill)
+func _game_card(parent: Control, g: Dictionary, at: Vector2, w: float) -> float:
+    var waiting: bool = g["status"] == GameSession.STATUS_WAITING
+    var playing: bool = g["status"] == GameSession.STATUS_PLAYING
+    var card := wood(parent, Rect2(at, Vector2(w, 79)), WebStyle.seed_from(g["gid"]), 2, open_game.bind(g["gid"]))
+    card.flip = WebStyle.flip_from(g["gid"])
+    card.drop = [3, 6, 0.4]
+    card.mouse_filter = Control.MOUSE_FILTER_PASS   # the wheel goes on to the list
 
-        panel.add_child(hbox)
-        panel.gui_input.connect(func(ev):
-            if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-                get_tree().change_scene_to_file("res://scenes/Lobby.tscn")
-        )
-        _games_box.add_child(panel)
+    var shadow := WebStyle.SHADOW_DARK
+    var name_ := put(card, text(g["title"], 17.6, 700, WebStyle.WHITE, shadow), Vector2(18, 12))
+    var x: float = 18 + name_.text_size.x + 12
+    if waiting:
+        var ready := 0
+        for s in g["seats"]:
+            ready += int(s["status"] == GameSession.PLAYER_READY)
+        put(card, text("%s: %d/%d" % [I18n.t("ready"), ready, g["seats"].size()], 12.8, 400, WebStyle.WHITE, shadow), Vector2(x, 15))
+    elif playing:
+        var info := text(I18n.t("deck_cards"), 12.8, 400, WebStyle.WHITE, shadow)
+        info.add(": %d" % g["deck_left"], 12.8, 400, WebStyle.WHITE, shadow, WebStyle.SANS, 4)
+        put(card, info, Vector2(x, 15))
+        put(card, text(SUITS[g["power_suit"]], 16, 400, WebStyle.WHITE, shadow), Vector2(x + info.text_size.x + 4, 14))
 
-func _make_dot(is_ready: bool) -> Panel:
-    var dot := Panel.new()
-    dot.custom_minimum_size = Vector2(14, 14)
-    dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    var ds := StyleBoxFlat.new()
-    ds.bg_color = Color(0.24, 0.78, 0.30) if is_ready else Color(0.86, 0.18, 0.16)
-    ds.border_color = Color(0.05, 0.05, 0.05, 0.85)
-    ds.border_width_left = 1
-    ds.border_width_top = 1
-    ds.border_width_right = 1
-    ds.border_width_bottom = 1
-    ds.corner_radius_top_left = 7
-    ds.corner_radius_top_right = 7
-    ds.corner_radius_bottom_left = 7
-    ds.corner_radius_bottom_right = 7
-    dot.add_theme_stylebox_override("panel", ds)
-    return dot
+    var badge := text(I18n.t("waiting" if waiting else "playing" if playing else "game_over"), 12.8, 700,
+        WebStyle.WHITE if waiting or playing else WebStyle.MUTED, WebStyle.SHADOW_BADGE)
+    var pill := Rect2(w - 18 - 22 - badge.text_size.x, 10, badge.text_size.x + 22, 25)
+    var back := Control.new()
+    back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    card.add_child(back)
+    back.draw.connect(func():
+        var sb := StyleBoxFlat.new()
+        sb.bg_color = Color("#B8860B") if waiting else Color("#2E5A1C") if playing else WebStyle.WOOD_DARK
+        sb.set_corner_radius_all(4)
+        back.draw_style_box(sb, pill)
+        sb.draw_center = false
+        sb.border_color = Color(0, 0, 0, 0.3)
+        sb.set_border_width_all(1)
+        back.draw_style_box(sb, pill))
+    put(card, badge, Vector2(pill.position.x + 11, 15))
 
-func _style_flag_button(btn: Button) -> void:
-    var w := 64
-    var h := 40
-    var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-    for y in range(h):
-        var stripe := int(y * 13 / h)
-        var col := Color(0.76, 0.11, 0.16) if (stripe % 2 == 0) else Color(0.97, 0.97, 0.97)
-        for x in range(w):
-            if x < 28 and y < 22:
-                col = Color(0.10, 0.18, 0.48)
-                if (x % 6 == 3) and (y % 5 == 2):
-                    col = Color(1.0, 1.0, 1.0)
-            img.set_pixel(x, y, col)
-    # 2px dark border
-    var bdr := Color(0.15, 0.10, 0.06)
-    for x in range(w):
-        img.set_pixel(x, 0, bdr); img.set_pixel(x, 1, bdr)
-        img.set_pixel(x, h - 1, bdr); img.set_pixel(x, h - 2, bdr)
-    for y in range(h):
-        img.set_pixel(0, y, bdr); img.set_pixel(1, y, bdr)
-        img.set_pixel(w - 1, y, bdr); img.set_pixel(w - 2, y, bdr)
-    var sb := StyleBoxTexture.new()
-    sb.texture = ImageTexture.create_from_image(img)
-    btn.add_theme_stylebox_override("normal", sb)
-    btn.add_theme_stylebox_override("hover", sb)
-    btn.add_theme_stylebox_override("pressed", sb)
-    btn.add_theme_stylebox_override("focus", sb)
-    btn.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-    btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
-    btn.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 1.0))
-    btn.add_theme_constant_override("outline_size", 4)
-    btn.add_theme_font_size_override("font_size", 15)
+    # The seats, wrapped to the card.
+    x = 18
+    var y := 43.0
+    for i in range(g["seats"].size()):
+        var item := _seat(g, i, waiting, playing)
+        var item_w: float = item.get_meta("w")
+        if x > 18 and x + item_w > w - 18:
+            x = 18
+            y += 30
+        item.position = Vector2(floorf(x), y)
+        for c in item.get_children():
+            c.place(Vector2(c.position.x + c._fraction + x - floorf(x), c.position.y))
+        card.add_child(item)
+        x += item_w + 8
+    card.size.y = y + 36
+    return card.size.y
 
-func _on_join_text_changed(new_text: String) -> void:
-    _join_btn.modulate.a = 1.0 if new_text.strip_edges() != "" else 0.65
+# One seat: who it is, and what it does in the game now.
+func _seat(g: Dictionary, i: int, waiting: bool, playing: bool) -> Control:
+    var s: Dictionary = g["seats"][i]
+    var mine: bool = i == g["my_seat"]
+    var shadow := WebStyle.SHADOW_DARK
+    var box := Control.new()
+    box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var parts := [[text("🤖" if s["is_ai"] else "👤", 13.6, 400, WebStyle.WHITE, shadow), 4]]
+    parts.append([text(GameSession.display_name(s["name"]), 13.6, 700 if mine else 400, WebStyle.SUCCESS if mine else WebStyle.WHITE, shadow), 3])
+    if waiting:
+        parts.append([ready_mark(s["status"] == GameSession.PLAYER_READY, 17, 13.6), 4])
+    if playing and g["defender"] == i:
+        parts.append([text("🛡️", 13.6, 400, WebStyle.WHITE, shadow), 4])
+    if playing and g["first_attacker"] == i:
+        parts.append([text("⚔️", 13.6, 400, WebStyle.WHITE, shadow), 4])
+    if playing and s["hand_count"] > 0:
+        parts.append([text("(%d)" % s["hand_count"], 12, 400, WebStyle.WHITE, shadow), 3.5])
+    if not waiting and not playing and s["hand_count"] == 0:
+        parts.append([text("👑", 13.6, 400, WebStyle.WHITE, shadow), 4])
+    var x := 0.0
+    for p in parts:
+        put(box, p[0], Vector2(x, p[1]))
+        x += p[0].text_size.x + 4
+    box.set_meta("w", x - 4)
+    return box
 
-func _on_lang_pressed() -> void:
-    _lang_ru = not _lang_ru
-    I18n.set_language("ru" if _lang_ru else "en")
-    _lang_btn.text = "RU" if _lang_ru else "EN"
-    _create_btn.text = I18n.t("create_new_game")
-    _lb_btn.text = I18n.t("leaderboard")
-    _hist_btn.text = I18n.t("match_history")
-    _join_btn.text = I18n.t("join")
+# Opens the screen of a game I sit at, by its status.
+func open_game(gid: String) -> void:
+    if _busy:
+        return
+    _busy = true
+    if await GameSession.open_server_game(gid):
+        _show_game()
+    else:
+        load_games()
+    _busy = false
 
-func _on_auth_ready(uname: String) -> void:
-    _collision_dialog.visible = false
-    _title.text = "%s's Dashboard" % uname
+func _show_game() -> void:
+    var lobby: bool = GameSession.live_game().get("status", 0) == GameSession.STATUS_WAITING
+    get_tree().change_scene_to_file("res://scenes/Lobby.tscn" if lobby else "res://scenes/TableScene.tscn")
 
-func _on_username_collision(suggested: String, _reason: String) -> void:
-    _collision_msg.text = "'%s' is already taken on foolish.cards.\nPick another username, or sign in to link your existing account." % suggested
-    _new_name_edit.text = suggested + "_2"
-    _link_name_edit.text = suggested
-    _link_pass_edit.text = ""
-    _collision_dialog.visible = true
+func _on_create() -> void:
+    if _busy:
+        return
+    _busy = true
+    if await GameSession.create_server_game() != "":
+        _show_game()
+    else:
+        OS.alert("Could not create game. Please try again.", "Foolish")
+    _busy = false
 
-func _on_pick_name_pressed() -> void:
-    var chosen := _new_name_edit.text.strip_edges()
-    if chosen != "":
-        await SteamManager.submit_steam_username(chosen)
-
-func _on_link_account_pressed() -> void:
-    var ok := await SteamManager.sign_in_and_link_existing(_link_name_edit.text.strip_edges(), _link_pass_edit.text)
-    if not ok:
-        _collision_msg.text = "Sign-in failed. Check your foolish.cards username and password."
-
-func _on_signout_pressed() -> void:
-    get_tree().quit()
-
-func _on_create_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/Lobby.tscn")
-
-func _on_join_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/Lobby.tscn")
-
-func _on_leaderboard_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/Leaderboard.tscn")
-
-func _on_history_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/MatchHistory.tscn")
+func _on_join(id: String) -> void:
+    var gid := id.strip_edges().to_lower()
+    if gid == "" or _busy:
+        return
+    _busy = true
+    # A game I sit at already refuses a join, and one that is full or dealt can be watched.
+    if await GameSession.join_server_game(gid) or await GameSession.open_server_game(gid):
+        _show_game()
+    else:
+        OS.alert("Game not found.", "Foolish")
+    _busy = false

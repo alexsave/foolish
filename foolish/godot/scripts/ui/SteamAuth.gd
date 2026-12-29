@@ -6,6 +6,7 @@ extends Control
 # Screen 2: Username + Password + Sign In & Link + "< Choose a new nickname".
 
 const FoolishTheme := preload("res://scripts/ui/FoolishTheme.gd")
+const LanguageButton := preload("res://scripts/ui/LanguageButton.gd")
 
 @onready var _bg: TextureRect = $WoolBg
 @onready var _title: Label = $Center/VBox/Title
@@ -36,8 +37,8 @@ func _ready() -> void:
     FoolishTheme.style_wool_label(_link_msg, 16)
     for ed in [_new_edit, _link_name, _link_pass]:
         FoolishTheme.style_white_input(ed)
-    FoolishTheme.style_button(_pick_btn, 15)
-    FoolishTheme.style_button(_link_btn, 15)
+    FoolishTheme.style_button(_pick_btn, 15, 3)
+    FoolishTheme.style_button(_link_btn, 15, 3)
 
     for lnk in [_show_link_btn, _back_nick_btn]:
         lnk.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
@@ -46,34 +47,9 @@ func _ready() -> void:
         lnk.add_theme_constant_override("outline_size", 3)
         lnk.add_theme_font_size_override("font_size", 14)
 
-    # Bottom-right US flag EN button (matching web_foolish.png)
-    var lang_btn := Button.new()
-    lang_btn.text = "EN"
-    lang_btn.custom_minimum_size = Vector2(56, 36)
-    lang_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-    lang_btn.offset_left = -74
-    lang_btn.offset_top = -54
-    lang_btn.offset_right = -18
-    lang_btn.offset_bottom = -18
-    var img := Image.create(56, 36, false, Image.FORMAT_RGB8)
-    for y in range(36):
-        var stripe := int(y * 13 / 36)
-        var col := Color(0.76, 0.11, 0.16) if (stripe % 2 == 0) else Color(0.97, 0.97, 0.97)
-        for x in range(56):
-            if x < 24 and y < 20:
-                col = Color(0.10, 0.18, 0.48)
-                if (x % 5 == 2) and (y % 5 == 2):
-                    col = Color(1.0, 1.0, 1.0)
-            img.set_pixel(x, y, col)
-    var sb := StyleBoxTexture.new()
-    sb.texture = ImageTexture.create_from_image(img)
-    lang_btn.add_theme_stylebox_override("normal", sb)
-    lang_btn.add_theme_stylebox_override("hover", sb)
-    lang_btn.add_theme_color_override("font_color", Color(1, 1, 1))
-    lang_btn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-    lang_btn.add_theme_constant_override("outline_size", 4)
-    lang_btn.add_theme_font_size_override("font_size", 14)
-    add_child(lang_btn)
+    # Exact LanguageSwitcher.tsx button from C kernel i18n
+    _mount_lang_button()
+    I18n.language_changed.connect(func(_c: String): _mount_lang_button())
 
     SteamManager.auth_ready.connect(_on_auth_ready)
     SteamManager.username_collision.connect(_on_username_collision)
@@ -83,6 +59,19 @@ func _ready() -> void:
         var ticket: String = GameSession.kernel.call("steam_auth_ticket_hex")
         if ticket != "":
             SteamManager.sign_in_with_steam(ticket, SteamManager.steam_persona)
+
+func _mount_lang_button() -> void:
+    var old := get_node_or_null("LangBtn")
+    if old != null:
+        old.queue_free()
+    var lb := LanguageButton.new()
+    lb.name = "LangBtn"
+    lb.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+    lb.offset_left = -50.0
+    lb.offset_top = -50.0
+    lb.offset_right = -10.0
+    lb.offset_bottom = -10.0
+    add_child(lb)
 
 func show_collision(suggested: String) -> void:
     _status.visible = false

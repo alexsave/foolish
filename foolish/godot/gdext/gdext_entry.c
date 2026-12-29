@@ -1,10 +1,14 @@
 // gdext_entry.c - Pure C11 Godot 4 GDExtension exposing FoolishKernel.
 #include "gdextension_interface.h"
 #include "foolish_bridge.h"
+#include "i18n_table.h"
+#include "qr.h"
+#include "server_lists.h"
 #include "steam_bridge.h"
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -416,7 +420,7 @@ static void m_apply_server_cast(void *ud, GDExtensionClassInstancePtr inst,
                                 GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst;
     if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    static int32_t out_buf[4096];
+    static int32_t out_buf[16384];
     GdPackedByteArray in_arr;
     memset(&in_arr, 0, sizeof in_arr);
     g_pba_from_var(&in_arr, (GDExtensionVariantPtr)args[0]);
@@ -538,6 +542,136 @@ static void m_encode_play(void *ud, GDExtensionClassInstancePtr inst,
     ret_bytes(r_ret, buf, len > 0 ? len : 0);
 }
 
+// encode_lobby_ask(kind, gid, text, is_bot) -> the POST /v1/meta body; empty when refused.
+static void m_encode_lobby_ask(void *ud, GDExtensionClassInstancePtr inst,
+                               const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                               GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 4) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char gid[64], text[MAX_PLAYERS * (ROSTER_ID_MAX + 1) + 1];
+    arg_str(args, 1, gid, (int)sizeof gid);
+    arg_str(args, 2, text, (int)sizeof text);
+    uint8_t buf[MAX_PLAYERS * (ROSTER_ID_MAX + 1) + ASK_BYTES_MAX];
+    const int n = fb_encode_lobby_ask((int)arg_i64(args, 0), gid, text, arg_bool(args, 3), buf, (int)sizeof buf);
+    ret_bytes(r_ret, buf, n > 0 ? n : 0);
+}
+
+// list_load(kind, body) -> the row count, -1 for a body that is not this list (server_lists.h).
+static void m_list_load(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    GdPackedByteArray arr;
+    memset(&arr, 0, sizeof arr);
+    g_pba_from_var(&arr, (GDExtensionVariantPtr)args[1]);
+    int64_t len = 0;
+    g_pba_size(&arr, NULL, &len, 0);
+    const int n = len > 0 ? fl_load((int)arg_i64(args, 0), g_pba_idx_c(&arr, 0), (int)len) : -1;
+    g_pba_dtor(&arr);
+    ret_i64(r_ret, n);
+}
+
+// list_ints(kind, row) -> the row's numbers; empty for no row.
+static void m_list_ints(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int32_t v[64];
+    const int n = fl_ints((int)arg_i64(args, 0), (int)arg_i64(args, 1), v, 64);
+    ret_ints(r_ret, v, n > 0 ? n : 0);
+}
+
+// list_text(kind, row, field) -> the row's text; "" for none.
+static void m_list_text(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 3) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char s[256];
+    fl_text((int)arg_i64(args, 0), (int)arg_i64(args, 1), (int)arg_i64(args, 2), s, (int)sizeof s);
+    ret_str(r_ret, s);
+}
+
+// bot_nickname(stored name) -> "<key> <instance>" for a city's account (say bot.<key>),
+// else "=" and the name to show as it is.
+static void m_bot_nickname(void *ud, GDExtensionClassInstancePtr inst,
+                           const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                           GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char name[256], out[BOT_NICK_SHOW_MAX + 16];
+    arg_str(args, 0, name, (int)sizeof name);
+    BotNickname n;
+    if (bot_nickname_read(name, (int)strlen(name), &n) == BOT_NICK_CITY)
+        snprintf(out, sizeof out, "%.*s %d", n.key_len, n.key, n.instance);
+    else
+        snprintf(out, sizeof out, "=%.*s", n.show_len, n.show);
+    ret_str(r_ret, out);
+}
+
+// cue_take(i) -> the file stem of a take.
+static void m_cue_take(void *ud, GDExtensionClassInstancePtr inst,
+                       const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                       GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    ret_str(r_ret, fb_cue_take((int)arg_i64(args, 0)));
+}
+
+// plan_at(ms) -> the ints of fb_plan_at, empty when there is no plan.
+static void m_plan_at(void *ud, GDExtensionClassInstancePtr inst,
+                      const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                      GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int32_t out[256];
+    const int n = fb_plan_at((int)arg_i64(args, 0), out, 256);
+    ret_ints(r_ret, out, n > 0 ? n : 0);
+}
+
+// i18n_str(language code, key) -> the string, or the key itself when there is none.
+static void m_i18n_str(void *ud, GDExtensionClassInstancePtr inst,
+                       const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                       GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char code[16], key[96];
+    arg_str(args, 0, code, (int)sizeof code);
+    arg_str(args, 1, key, (int)sizeof key);
+    const char *s = i18n_str(code, key);
+    ret_str(r_ret, s ? s : key);
+}
+
+// i18n_language(i, field) -> I18N_* of language i, "" past the last one.
+static void m_i18n_language(void *ud, GDExtensionClassInstancePtr inst,
+                            const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                            GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    const char *s = i18n_language((int)arg_i64(args, 0), (int)arg_i64(args, 1));
+    ret_str(r_ret, s ? s : "");
+}
+
+// qr(text) -> [side, then side * side modules, 1 black]; empty when the text does not fit.
+static void m_qr(void *ud, GDExtensionClassInstancePtr inst,
+                 const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                 GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char text[256];
+    arg_str(args, 0, text, (int)sizeof text);
+    uint8_t m[QR_SIZE_MAX * QR_SIZE_MAX];
+    int32_t v[1 + QR_SIZE_MAX * QR_SIZE_MAX];
+    const int side = qr_encode(text, m);
+    if (side > 0) {
+        v[0] = side;
+        for (int i = 0; i < side * side; i++) v[1 + i] = m[i];
+    }
+    ret_ints(r_ret, v, side > 0 ? 1 + side * side : 0);
+}
+
 static void bind_method(GdStringName *cls, const char *name, GDExtensionClassMethodCall fn,
                         GDExtensionVariantType ret_type, int argc, const GDExtensionVariantType *arg_types) {
     GdStringName mname = sn_make(name);
@@ -653,6 +787,22 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "play", m_play, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_play);
     bind_method(&cls, "encode_play", m_encode_play, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 3, t_enc);
 
+    const GDExtensionVariantType t_load[2] = { GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY };
+    const GDExtensionVariantType t_int3[3] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    bind_method(&cls, "encode_lobby_ask", m_encode_lobby_ask, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 4, t_ask);
+    bind_method(&cls, "list_load", m_list_load, GDEXTENSION_VARIANT_TYPE_INT, 2, t_load);
+    bind_method(&cls, "list_ints", m_list_ints, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
+    bind_method(&cls, "list_text", m_list_text, GDEXTENSION_VARIANT_TYPE_STRING, 3, t_int3);
+    bind_method(&cls, "bot_nickname", m_bot_nickname, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_str);
+    const GDExtensionVariantType t_str2[2] = { GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING };
+    bind_method(&cls, "cue_take", m_cue_take, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_layout);
+    bind_method(&cls, "plan_at", m_plan_at, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_layout);
+    bind_method(&cls, "i18n_str", m_i18n_str, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_str2);
+    bind_method(&cls, "i18n_language", m_i18n_language, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_layout);
+    bind_method(&cls, "qr", m_qr, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_str);
+
     sn_free(&cls);
     sn_free(&parent);
 }
@@ -683,19 +833,19 @@ FOOLISH_EXPORT GDExtensionBool foolish_gdext_init(
     if (!p_get_proc_address || !r_initialization) return 0;
     g_lib = p_library;
 
-    g_sn_new          = (GDExtensionInterfaceStringNameNewWithUtf8Chars)p_get_proc_address("string_name_new_with_utf8_chars");
-    g_str_new         = (GDExtensionInterfaceStringNewWithUtf8Chars)p_get_proc_address("string_new_with_utf8_chars");
-    g_str_to_utf8     = (GDExtensionInterfaceStringToUtf8Chars)p_get_proc_address("string_to_utf8_chars");
-    g_var_from_type   = (GDExtensionInterfaceGetVariantFromTypeConstructor)p_get_proc_address("get_variant_from_type_constructor");
-    g_type_from_var   = (GDExtensionInterfaceGetVariantToTypeConstructor)p_get_proc_address("get_variant_to_type_constructor");
-    g_ptr_ctor        = (GDExtensionInterfaceVariantGetPtrConstructor)p_get_proc_address("variant_get_ptr_constructor");
-    g_ptr_dtor        = (GDExtensionInterfaceVariantGetPtrDestructor)p_get_proc_address("variant_get_ptr_destructor");
-    g_ptr_builtin     = (GDExtensionInterfaceVariantGetPtrBuiltinMethod)p_get_proc_address("variant_get_ptr_builtin_method");
-    g_pi32_idx        = (GDExtensionInterfacePackedInt32ArrayOperatorIndex)p_get_proc_address("packed_int32_array_operator_index");
-    g_pba_idx         = (GDExtensionInterfacePackedByteArrayOperatorIndex)p_get_proc_address("packed_byte_array_operator_index");
-    g_pba_idx_c       = (GDExtensionInterfacePackedByteArrayOperatorIndexConst)p_get_proc_address("packed_byte_array_operator_index_const");
-    g_construct_obj   = (GDExtensionInterfaceClassdbConstructObject2)p_get_proc_address("classdb_construct_object2");
-    g_set_instance    = (GDExtensionInterfaceObjectSetInstance)p_get_proc_address("object_set_instance");
+    g_sn_new          = (GDExtensionInterfaceStringNameNewWithUtf8Chars)(void *)p_get_proc_address("string_name_new_with_utf8_chars");
+    g_str_new         = (GDExtensionInterfaceStringNewWithUtf8Chars)(void *)p_get_proc_address("string_new_with_utf8_chars");
+    g_str_to_utf8     = (GDExtensionInterfaceStringToUtf8Chars)(void *)p_get_proc_address("string_to_utf8_chars");
+    g_var_from_type   = (GDExtensionInterfaceGetVariantFromTypeConstructor)(void *)p_get_proc_address("get_variant_from_type_constructor");
+    g_type_from_var   = (GDExtensionInterfaceGetVariantToTypeConstructor)(void *)p_get_proc_address("get_variant_to_type_constructor");
+    g_ptr_ctor        = (GDExtensionInterfaceVariantGetPtrConstructor)(void *)p_get_proc_address("variant_get_ptr_constructor");
+    g_ptr_dtor        = (GDExtensionInterfaceVariantGetPtrDestructor)(void *)p_get_proc_address("variant_get_ptr_destructor");
+    g_ptr_builtin     = (GDExtensionInterfaceVariantGetPtrBuiltinMethod)(void *)p_get_proc_address("variant_get_ptr_builtin_method");
+    g_pi32_idx        = (GDExtensionInterfacePackedInt32ArrayOperatorIndex)(void *)p_get_proc_address("packed_int32_array_operator_index");
+    g_pba_idx         = (GDExtensionInterfacePackedByteArrayOperatorIndex)(void *)p_get_proc_address("packed_byte_array_operator_index");
+    g_pba_idx_c       = (GDExtensionInterfacePackedByteArrayOperatorIndexConst)(void *)p_get_proc_address("packed_byte_array_operator_index_const");
+    g_construct_obj   = (GDExtensionInterfaceClassdbConstructObject2)(void *)p_get_proc_address("classdb_construct_object2");
+    g_set_instance    = (GDExtensionInterfaceObjectSetInstance)(void *)p_get_proc_address("object_set_instance");
     g_register_class   = (GDExtensionInterfaceClassdbRegisterExtensionClass3)(void *)p_get_proc_address("classdb_register_extension_class3");
     g_unregister_class = (GDExtensionInterfaceClassdbUnregisterExtensionClass)(void *)p_get_proc_address("classdb_unregister_extension_class");
     g_register_method  = (GDExtensionInterfaceClassdbRegisterExtensionClassMethod)(void *)p_get_proc_address("classdb_register_extension_class_method");

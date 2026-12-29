@@ -1,290 +1,80 @@
-extends Control
+extends "res://scripts/ui/WebPage.gd"
 
-# Leaderboard.gd - Global standings adapted 1:1 from Leaderboard.tsx.
-# Fetches GET /v1/leaderboard and decodes binary NW_BOARD (netwire.h).
-# Ranks are computed once over the merged list so entries keep their overall
-# rank across the All, Humans, and Bots filter tabs.
+# Leaderboard.gd - Leaderboard.tsx: the best players and bots on one ladder. A tab filters
+# the list, and a row keeps its rank on every tab.
 
-const FoolishTheme := preload("res://scripts/ui/FoolishTheme.gd")
+const TABS := ["tab_all", "tab_humans", "tab_bots"]
+const MEDALS := ["🥇", "🥈", "🥉"]
 
-const NW_V1 := 1
-const NW_BOARD := 26
-const BOARD_SIZE := 100
+var _rows: Array = []
+var _loaded := false
+var _failed := false
+var _tab := 0
 
-@onready var _bg: TextureRect = $WoolBg
-@onready var _back_btn: Button = $BackButton
-@onready var _title: Label = $CenterCol/Title
-@onready var _all_tab: Button = $CenterCol/TabsRow/AllTab
-@onready var _humans_tab: Button = $CenterCol/TabsRow/HumansTab
-@onready var _bots_tab: Button = $CenterCol/TabsRow/BotsTab
-@onready var _status_lbl: Label = $CenterCol/StatusLabel
-@onready var _results_list: VBoxContainer = $CenterCol/ResultsScroll/ResultsList
+func _start() -> void:
+    _load()
 
-var _http: HTTPRequest
-var _entries: Array[Dictionary] = []
-var _loaded: bool = false
-var _failed: bool = false
-var _filter: String = "all"
+func _load() -> void:
+    var got: Variant = await GameSession.fetch_leaderboard()
+    _failed = got == null
+    _loaded = got != null
+    if _loaded:
+        _rows = got
+    refresh()
 
-func _ready() -> void:
-    FoolishTheme.apply_wool_bg(_bg)
-    FoolishTheme.style_icon_button(_back_btn)
-    FoolishTheme.style_wool_label(_title, 28)
-    FoolishTheme.style_wool_label(_status_lbl, 16)
-    FoolishTheme.style_button(_all_tab, 14)
-    FoolishTheme.style_button(_humans_tab, 14)
-    FoolishTheme.style_button(_bots_tab, 14)
+func shown() -> Array:
+    return _rows.filter(func(r): return _tab == 0 or r["is_ai"] == (_tab == 2))
 
-    _http = HTTPRequest.new()
-    add_child(_http)
+func _build() -> void:
+    title(I18n.t("leaderboard"))
+    back_button()
+    var widths := TABS.map(func(k): return small_button_width(I18n.t(k)))
+    var x: float = (size.x - widths[0] - widths[1] - widths[2] - 16) / 2.0
+    for i in range(3):
+        var b := small_button(page, Rect2(x, 60, widths[i], 36), 0.3 + i * 0.17, I18n.t(TABS[i]), func():
+            _tab = i
+            refresh())
+        if i == _tab:
+            b.border_color = WebStyle.SUCCESS
+        x += widths[i] + 8
 
-    _update_tab_styles()
-    _load_leaderboard()
+    var rows := shown()
+    if rows.is_empty():
+        var said := I18n.t("no_ranked_players" if _loaded else "load_failed" if _failed else "loading")
+        empty_state(results_list(108, empty_height(said)), 0, said)
+    else:
+        var tall := rows.map(_height)
+        var list := results_list(108, tall.reduce(func(a, b): return a + b, -1.0))
+        var y := 0.0
+        for i in range(rows.size()):
+            _row(list, rows[i], y, tall[i], i == rows.size() - 1)
+            y += tall[i]
+    language_button()
 
-func _load_leaderboard() -> void:
-    _loaded = false
-    _failed = false
-    _status_lbl.text = "Loading..."
-    _status_lbl.visible = true
-    _clear_list()
+static func rank_text(rank: int) -> String:
+    return MEDALS[rank - 1] if rank <= 3 else "#%d" % rank
 
-    var res: Dictionary = await _get_binary("/v1/leaderboard")
-    var status: int = res.get("status", 0)
-    var body: PackedByteArray = res.get("body", PackedByteArray())
+# A row with the line that ends it: 6 px above and below its tallest part, which is a
+# medal, the name, or my name over "(you)".
+static func _height(r: Dictionary) -> float:
+    return 13.0 + (41 if r["id"] == BackendClient.user_id else 28 if r["rank"] <= 3 else 26)
 
-    if status != 200 or body.is_empty():
-        _failed = true
-        _loaded = true
-        _render_entries()
-        return
-
-    var decoded := _decode_board(body)
-    if not decoded["ok"]:
-        _failed = true
-        _loaded = true
-        _render_entries()
-        return
-
-    var rows: Array = decoded["rows"]
-    rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-        return int(a["elo"]) > int(b["elo"])
-    )
-    if rows.size() > BOARD_SIZE:
-        rows = rows.slice(0, BOARD_SIZE)
-
-    _entries.clear()
-    for i in range(rows.size()):
-        var row: Dictionary = rows[i]
-        row["rank"] = i + 1
-        _entries.append(row)
-
-    _loaded = true
-    _render_entries()
-
-func _get_binary(path: String) -> Dictionary:
-    if BackendClient.has_method("get_binary"):
-        return await BackendClient.call("get_binary", path, BackendClient.access_token)
-    var headers := PackedStringArray(["Accept: application/octet-stream"])
-    if BackendClient.access_token != "":
-        headers.append("Authorization: Bearer " + BackendClient.access_token)
-    var err := _http.request(BackendClient.api_url + path, headers, HTTPClient.METHOD_GET)
-    if err != OK:
-        return {"status": 0, "body": PackedByteArray()}
-    var res: Array = await _http.request_completed
-    return {"status": int(res[1]), "body": res[3] as PackedByteArray}
-
-# Decodes NW_BOARD:
-# [NW_V1][NW_BOARD] u16 n, n x { u8 is_bot, str8 id, str8 name, u32 rating, u32 games }
-func _decode_board(body: PackedByteArray) -> Dictionary:
-    var size := body.size()
-    if size < 4 or body[0] != NW_V1 or body[1] != NW_BOARD:
-        return {"ok": false, "rows": []}
-
-    var at := 2
-    var count := body[at] | (body[at + 1] << 8)
-    at += 2
-
-    var rows: Array = []
-    for _i in range(count):
-        if at + 1 > size:
-            return {"ok": false, "rows": []}
-        var is_bot := body[at] == 1
-        at += 1
-
-        if at + 1 > size:
-            return {"ok": false, "rows": []}
-        var id_len := body[at]
-        at += 1
-        if at + id_len > size:
-            return {"ok": false, "rows": []}
-        var id_str := body.slice(at, at + id_len).get_string_from_utf8()
-        at += id_len
-
-        if at + 1 > size:
-            return {"ok": false, "rows": []}
-        var name_len := body[at]
-        at += 1
-        if at + name_len > size:
-            return {"ok": false, "rows": []}
-        var raw_name := body.slice(at, at + name_len).get_string_from_utf8()
-        at += name_len
-
-        if at + 8 > size:
-            return {"ok": false, "rows": []}
-        var rating := _read_u32(body, at)
-        at += 4
-        var games := _read_u32(body, at)
-        at += 4
-
-        var display_name := _format_name(raw_name, id_str)
-        rows.append({
-            "id": id_str,
-            "name": display_name,
-            "is_ai": is_bot,
-            "elo": rating,
-            "games": games,
-            "rank": 0,
-        })
-
-    if at != size:
-        return {"ok": false, "rows": []}
-    return {"ok": true, "rows": rows}
-
-func _read_u32(buf: PackedByteArray, at: int) -> int:
-    return buf[at] | (buf[at + 1] << 8) | (buf[at + 2] << 16) | (buf[at + 3] << 24)
-
-func _format_name(raw_name: String, id_str: String) -> String:
-    if raw_name == "":
-        return "#" + id_str.substr(0, 8)
-    if raw_name.begins_with("%"):
-        return raw_name.substr(1)
-    return raw_name
-
-func _update_tab_styles() -> void:
-    _style_tab(_all_tab, _filter == "all")
-    _style_tab(_humans_tab, _filter == "humans")
-    _style_tab(_bots_tab, _filter == "bots")
-
-func _style_tab(btn: Button, active: bool) -> void:
-    var box := FoolishTheme.create_wood_box(active, not active)
-    btn.add_theme_stylebox_override("normal", box)
-    btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.85, 0.85, 0.85, 0.9)
-
-func _clear_list() -> void:
-    for c in _results_list.get_children():
-        c.queue_free()
-
-func _render_entries() -> void:
-    _clear_list()
-    if not _loaded:
-        _status_lbl.text = "Loading..."
-        _status_lbl.visible = true
-        return
-
-    if _failed:
-        _status_lbl.text = "Unable to load leaderboard."
-        _status_lbl.visible = true
-        return
-
-    var visible_rows: Array[Dictionary] = []
-    for entry in _entries:
-        if _filter == "humans" and entry["is_ai"]:
-            continue
-        if _filter == "bots" and not entry["is_ai"]:
-            continue
-        visible_rows.append(entry)
-
-    if visible_rows.is_empty():
-        _status_lbl.text = "No ranked players yet."
-        _status_lbl.visible = true
-        return
-
-    _status_lbl.visible = false
-    for entry in visible_rows:
-        _results_list.add_child(_build_entry_card(entry))
-
-func _build_entry_card(entry: Dictionary) -> PanelContainer:
-    var is_current_user: bool = (not entry["is_ai"]) and BackendClient.user_id != "" and entry["id"] == BackendClient.user_id
-
-    var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(0, 58)
-    card.add_theme_stylebox_override("panel", FoolishTheme.create_wood_box(is_current_user, false))
-
-    var hbox := HBoxContainer.new()
-    hbox.add_theme_constant_override("separation", 12)
-
-    var rank_lbl := Label.new()
-    rank_lbl.text = "#%d" % int(entry["rank"])
-    rank_lbl.custom_minimum_size = Vector2(44, 0)
-    rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    rank_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    FoolishTheme.style_wool_label(rank_lbl, 18)
-    if int(entry["rank"]) == 1:
-        rank_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
-    elif int(entry["rank"]) == 2:
-        rank_lbl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.95))
-    elif int(entry["rank"]) == 3:
-        rank_lbl.add_theme_color_override("font_color", Color(0.90, 0.62, 0.35))
-    hbox.add_child(rank_lbl)
-
-    var name_col := VBoxContainer.new()
-    name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    name_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    name_col.add_theme_constant_override("separation", 2)
-
-    var icon_prefix := "[BOT]" if entry["is_ai"] else "[P]"
-    var name_lbl := Label.new()
-    name_lbl.text = "%s %s" % [icon_prefix, str(entry["name"])]
-    name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    FoolishTheme.style_wool_label(name_lbl, 16)
-    if is_current_user:
-        name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
-    name_col.add_child(name_lbl)
-
-    if is_current_user:
-        var you_lbl := Label.new()
-        you_lbl.text = "(You)"
-        FoolishTheme.style_wool_label(you_lbl, 12)
-        you_lbl.add_theme_color_override("font_color", Color(0.95, 0.88, 0.55))
-        name_col.add_child(you_lbl)
-
-    hbox.add_child(name_col)
-
-    var elo_col := VBoxContainer.new()
-    elo_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    elo_col.add_theme_constant_override("separation", 2)
-
-    var elo_lbl := Label.new()
-    elo_lbl.text = str(int(entry["elo"]))
-    elo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    FoolishTheme.style_wool_label(elo_lbl, 18)
-    elo_col.add_child(elo_lbl)
-
-    var games_lbl := Label.new()
-    games_lbl.text = "Games: %d" % int(entry["games"])
-    games_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-    FoolishTheme.style_wool_label(games_lbl, 12)
-    games_lbl.add_theme_color_override("font_color", Color(0.88, 0.86, 0.82))
-    elo_col.add_child(games_lbl)
-
-    hbox.add_child(elo_col)
-    card.add_child(hbox)
-    return card
-
-func _on_tab_all_pressed() -> void:
-    _filter = "all"
-    _update_tab_styles()
-    _render_entries()
-
-func _on_tab_humans_pressed() -> void:
-    _filter = "humans"
-    _update_tab_styles()
-    _render_entries()
-
-func _on_tab_bots_pressed() -> void:
-    _filter = "bots"
-    _update_tab_styles()
-    _render_entries()
-
-func _on_back_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/Dashboard.tscn")
+func _row(frame: Control, r: Dictionary, y: float, h: float, last: bool) -> void:
+    var mine: bool = r["id"] == BackendClient.user_id
+    var row := result_row(frame, y, h - 1 if last else h, r["id"], last)
+    var tall := h - 13.0
+    var shadow := WebStyle.SHADOW_DARK
+    var rank := text(rank_text(r["rank"]), 17.6, 700, WebStyle.WHITE, [] if r["rank"] <= 3 else shadow)
+    var rank_w := maxf(30, rank.text_size.x)
+    put_centered(row, rank, 12 + rank_w / 2.0, 10.0 if r["rank"] <= 3 else 6 + (tall - 21) / 2.0)
+    var green := WebStyle.SHADOW_LABEL if mine else []
+    var who := text(("🤖 " if r["is_ai"] else "👤 ") + GameSession.display_name(r["name"]), 16, 700, WebStyle.SUCCESS if mine else WebStyle.BLACK, green)
+    var x := 24 + rank_w
+    put(row, who, Vector2(x, 12 if r["rank"] <= 3 and not mine else 11))
+    if mine:
+        put(row, text("(%s)" % I18n.t("you"), 12, 600, WebStyle.SUCCESS, green), Vector2(x, 32))
+    var y_elo := 6 + (tall - 18) / 2.0
+    var games := text("%s: %d" % [I18n.t("games_label"), r["games"]], 11.2, 400, WebStyle.MUTED, shadow)
+    put(row, games, Vector2(404 - games.text_size.x, y_elo + 4))
+    var elo := text(str(r["elo"]), 16, 700, WebStyle.WHITE, shadow)
+    put(row, elo, Vector2(404 - games.text_size.x - 6.4 - elo.text_size.x, y_elo))

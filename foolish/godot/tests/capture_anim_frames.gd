@@ -21,10 +21,13 @@ func _apply_solid_diff_colors(table: Control) -> void:
     wood_sb.border_width_left = 3; wood_sb.border_width_top = 3; wood_sb.border_width_right = 3; wood_sb.border_width_bottom = 3
     table._bg.texture = wool_t
     table._bg.material = null
-    table._khokhloma_tex = back_t
-    for btn in [table._back_btn, table._sound_btn, table._play_btn, table._done_btn]:
+    table._cardback_tex = back_t
+    for btn in [table._back_btn, table._sound_btn]:
         btn.add_theme_stylebox_override("normal", wood_sb)
         btn.add_theme_stylebox_override("hover", wood_sb)
+    for btn in table._pill_buttons.values():
+        (btn as Button).add_theme_stylebox_override("normal", wood_sb)
+        (btn as Button).add_theme_stylebox_override("hover", wood_sb)
     table._refresh_from_kernel()
     for n in table.find_children("BackTex", "TextureRect", true, false):
         (n as TextureRect).texture = back_t

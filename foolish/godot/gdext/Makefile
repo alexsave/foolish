@@ -19,6 +19,8 @@ else
 endif
 
 STRATEGY_SRC := $(sort $(wildcard $(C_DIR)/src/*_strategy.c))
+# The takes that soundgen rendered. $(C_DIR)/Makefile makes the table with the files.
+CUE_TAKES := $(C_DIR)/build/gen/cue_takes.c
 KERNEL_SRC := \
 	$(C_DIR)/src/game.c \
 	$(SHARED_DIR)/deal_rng.c \
@@ -48,12 +50,16 @@ KERNEL_SRC := \
 	$(C_DIR)/src/table.c \
 	$(C_DIR)/src/table_wire.c \
 	$(C_DIR)/src/anim_plan.c \
+	$(C_DIR)/src/cue_voice.c \
+	$(C_DIR)/src/cue_voice_table.c \
+	$(CUE_TAKES) \
 	$(C_DIR)/src/client_table.c \
 	$(C_DIR)/src/hand_layout.c \
 	$(C_DIR)/src/netwire.c \
 	$(C_DIR)/src/achievements.c
 
-BRIDGE_SRC := foolish_bridge.c steam_bridge.c
+BRIDGE_SRC := foolish_bridge.c steam_bridge.c server_lists.c qr.c i18n_table.c $(sort $(wildcard $(C_DIR)/i18n/strings_*.c))
+BRIDGE_HDR := foolish_bridge.h steam_bridge.h server_lists.h qr.h i18n_table.h
 GDEXT_LIB := $(OUT_DIR)/libfoolish_gdext.$(SHARED_EXT)
 TEST_BIN := build/foolish_bridge_test
 
@@ -67,11 +73,11 @@ $(OUT_DIR):
 build:
 	mkdir -p build
 
-$(GDEXT_LIB): $(KERNEL_SRC) $(BRIDGE_SRC) gdext_entry.c | $(OUT_DIR)
+$(GDEXT_LIB): $(KERNEL_SRC) $(BRIDGE_SRC) $(BRIDGE_HDR) gdext_entry.c | $(OUT_DIR)
 	$(CC) $(CFLAGS) $(SHARED_FLAGS) $(KERNEL_SRC) $(BRIDGE_SRC) gdext_entry.c -o $@.new $(LDFLAGS)
 	mv -f $@.new $@   # a new inode: a running Godot keeps the library it mapped
 
-$(TEST_BIN): $(KERNEL_SRC) $(BRIDGE_SRC) foolish_bridge_test.c | build
+$(TEST_BIN): $(KERNEL_SRC) $(BRIDGE_SRC) $(BRIDGE_HDR) foolish_bridge_test.c | build
 	$(CC) $(CFLAGS) $(KERNEL_SRC) $(BRIDGE_SRC) foolish_bridge_test.c -o $@ $(LDFLAGS)
 
 test: $(TEST_BIN)
@@ -79,3 +85,6 @@ test: $(TEST_BIN)
 
 clean:
 	rm -rf build $(GDEXT_LIB)
+
+$(CUE_TAKES):
+	$(MAKE) -C $(C_DIR) build/gen/cue_takes.c

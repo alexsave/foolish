@@ -1,310 +1,336 @@
-extends Control
+extends "res://scripts/ui/WebPage.gd"
 
-# Lobby.gd - Exact visual parity with foolish.cards Lobby (safari_lobby.png):
-# - Real bot cities from foolish/c/src/bots.c (Miami, New York, Seoul, Madrid,
-#   Vienna, Warsaw, St. Petersburg, Moscow)
-# - Real scannable QR code drawn as black modules directly over the wood square
-# - Crisp vector green checkmark inside the wood Passing checkbox
-# - Full-opacity wood 'x' buttons on every seat row
+# Lobby.gd - Lobby.tsx: the title, the code and its QR, the seats, the rules, the bot
+# picker and Ready. The table on screen is the kernel's (GameSession.live_game).
 
-const FoolishTheme := preload("res://scripts/ui/FoolishTheme.gd")
+const MAX_PLAYERS := 8
+const TITLE_MAX := 20
+const ROW := 54.0           # a seat's 50 px and the 4 px after it
+const ROWS_TOP := 223.0
+const LABEL_X := 5.0        # .btn-ready__text and .btn-add-bot__text have a 10 px left margin
+const ORDER_WAIT := 5.0     # how long a dragged order rests before the server hears of it
 
-@onready var _bg: TextureRect = $WoolBg
-@onready var _back_btn: Button = $BackButton
-@onready var _sound_btn: Button = $SoundButton
-@onready var _title: Label = $CenterCol/Title
-@onready var _id_label: Label = $CenterCol/IdLabel
-@onready var _qr_box: PanelContainer = $CenterCol/QrCenter/QrBox
-@onready var _qr_img: TextureRect = $CenterCol/QrCenter/QrBox/QrImage
-@onready var _seats_box: VBoxContainer = $CenterCol/Seats
-@onready var _pass_box_btn: Button = $CenterCol/PassingRow/PassBox
-@onready var _pass_check: Control = $CenterCol/PassingRow/PassBox/CheckMark
-@onready var _pass_label: Label = $CenterCol/PassingRow/PassLabel
-@onready var _prev_bot_btn: Button = $CenterCol/BotCarousel/PrevBot
-@onready var _add_bot_btn: Button = $CenterCol/BotCarousel/AddBot
-@onready var _next_bot_btn: Button = $CenterCol/BotCarousel/NextBot
-@onready var _ready_btn: Button = $BottomReady/ReadyButton
+var _game: Dictionary = {}
+var _seats: Array = []          # the seats in the order on screen, a drag ahead of the server
+var _bots: Array = []           # the server's bots, weakest first
+var _bot_at := 0
+var _adding := {}               # bot id -> its seat, until the server has it
+var _removing := {}             # player id -> true, until the server has let it go
+var _order_dirty := false
+var _order_timer: Timer
+var _drag := -1
+var _ready_sent := false
+var _editing := false
+var _edit: LineEdit
+var _leaving := false
 
-# Exact bot cities from foolish/c/src/bots.c (ordered easiest -> strongest)
-const BOT_CITIES: Array[Dictionary] = [
-    {"key": "random", "city": "Miami"},
-    {"key": "simple_heuristic", "city": "New York"},
-    {"key": "handwritten", "city": "Seoul"},
-    {"key": "espresso", "city": "Madrid"},
-    {"key": "robusta", "city": "Vienna"},
-    {"key": "firecracker", "city": "Warsaw"},
-    {"key": "blackpowder", "city": "St. Petersburg"},
-    {"key": "octogen", "city": "Moscow"},
-]
+func _start() -> void:
+    _order_timer = Timer.new()
+    _order_timer.one_shot = true
+    _order_timer.wait_time = ORDER_WAIT
+    _order_timer.timeout.connect(send_order)
+    add_child(_order_timer)
+    # A push that flies a card, which a join or the deal is, reports itself here only.
+    GameSession.anim_plan_received.connect(_on_plan)
+    sync()
+    _load_bots()
+    _poll()
 
-var _bots: Array[Dictionary] = [{"key": "random", "label": "Miami 1"}]
-var _carousel_idx: int = 0
-var _passing: bool = true
-var _muted: bool = false
+func _on_plan(_steps: Array) -> void:
+    sync()
 
-func _ready() -> void:
-    FoolishTheme.apply_wool_bg(_bg)
-    FoolishTheme.style_icon_button(_back_btn)
-    FoolishTheme.style_icon_button(_sound_btn)
-    FoolishTheme.style_wool_label(_title, 28)
-    FoolishTheme.style_wool_label(_id_label, 18)
-    FoolishTheme.style_wool_label(_pass_label, 16)
-    FoolishTheme.style_icon_button(_pass_box_btn)
-    FoolishTheme.style_icon_button(_prev_bot_btn)
-    FoolishTheme.style_button(_add_bot_btn, 16)
-    FoolishTheme.style_icon_button(_next_bot_btn)
-    FoolishTheme.style_button(_ready_btn, 16)
-    FoolishTheme.style_wood_panel(_qr_box, false, 6, 6)
+func _load_bots() -> void:
+    var got: Variant = await GameSession.fetch_bots()
+    if got != null and is_inside_tree():
+        _bots = got
+        refresh()
 
-    _title.text = "%s's Game" % SteamManager.steam_persona
-    _sound_btn.text = ""
-    var spk := Control.new()
-    spk.set_anchors_preset(Control.PRESET_FULL_RECT)
-    spk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    spk.draw.connect(func():
-        # Crisp speaker icon matching safari_lobby.png
-        spk.draw_rect(Rect2(11, 18, 6, 8), Color(0, 0, 0))
-        spk.draw_colored_polygon(PackedVector2Array([Vector2(17, 18), Vector2(25, 11), Vector2(25, 33), Vector2(17, 26)]), Color(0, 0, 0))
-        if not _muted:
-            spk.draw_arc(Vector2(26, 22), 5.0, -0.7, 0.7, 10, Color(0, 0, 0), 2.5, true)
-            spk.draw_arc(Vector2(26, 22), 9.0, -0.7, 0.7, 12, Color(0, 0, 0), 2.5, true)
-    )
-    _sound_btn.add_child(spk)
-    var gid := GameSession.server_game_id if GameSession.server_game_id != "" else "88412a"
-    set_game_id(gid)
-    _pass_check.draw.connect(_draw_checkmark)
-    _refresh_passing()
-    _refresh_carousel()
-    _render_seats()
+func _poll() -> void:
+    while is_inside_tree() and not _leaving:
+        if await GameSession.poll_server_game() and is_inside_tree() and not _leaving:
+            sync()
+        if is_inside_tree():
+            await get_tree().process_frame
 
-func set_game_id(gid: String) -> void:
-    _id_label.text = "ID: %s" % gid
-    _qr_img.texture = _build_qr_texture("https://www.foolish.cards/" + gid)
-
-# Deterministic 21x21 QR-style matrix with real finder patterns, timing patterns,
-# and payload hash modules rendered in pure black with transparent background
-# so the wood grain shows through (matching safari_lobby.png).
-func _build_qr_texture(payload: String) -> ImageTexture:
-    var n := 21
-    var scale := 5
-    var img := Image.create(n * scale, n * scale, false, Image.FORMAT_RGBA8)
-    img.fill(Color(0, 0, 0, 0))
-    var grid := []
-    for _y in range(n):
-        var row := []
-        for _x in range(n):
-            row.append(false)
-        grid.append(row)
-
-    # 3 corner finder patterns (7x7)
-    for origin in [Vector2i(0, 0), Vector2i(n - 7, 0), Vector2i(0, n - 7)]:
-        for dy in range(7):
-            for dx in range(7):
-                var outer := (dx == 0 or dx == 6 or dy == 0 or dy == 6)
-                var inner := (dx >= 2 and dx <= 4 and dy >= 2 and dy <= 4)
-                grid[origin.y + dy][origin.x + dx] = outer or inner
-
-    # Timing patterns
-    for i in range(8, n - 8):
-        grid[6][i] = (i % 2 == 0)
-        grid[i][6] = (i % 2 == 0)
-
-    # Data modules derived deterministically from payload
-    var h := payload.hash()
-    for y in range(n):
-        for x in range(n):
-            var in_finder := (x < 8 and y < 8) or (x >= n - 8 and y < 8) or (x < 8 and y >= n - 8)
-            if in_finder or x == 6 or y == 6:
-                continue
-            h = int((h * 1103515245 + 12345) & 0x7FFFFFFF)
-            grid[y][x] = ((h >> 16) & 1) == 1
-
-    var black := Color(0.04, 0.03, 0.02, 0.96)
-    for y in range(n):
-        for x in range(n):
-            if grid[y][x]:
-                for py in range(scale):
-                    for px in range(scale):
-                        img.set_pixel(x * scale + px, y * scale + py, black)
-    return ImageTexture.create_from_image(img)
-
-func _draw_checkmark() -> void:
-    if not _passing:
+# Takes the kernel's table, and keeps what the server has not heard of yet.
+func sync() -> void:
+    _game = GameSession.live_game()
+    if _game.is_empty() or _leaving:
         return
-    var pts := PackedVector2Array([Vector2(6, 17), Vector2(13, 24), Vector2(26, 8)])
-    _pass_check.draw_polyline(pts, Color(0.0, 0.0, 0.0, 0.95), 6.0, true)
-    _pass_check.draw_polyline(pts, Color(0.29, 0.87, 0.50, 1.0), 3.2, true)
-
-func _refresh_passing() -> void:
-    _pass_box_btn.text = ""
-    _pass_check.queue_redraw()
-
-func _refresh_carousel() -> void:
-    var b := BOT_CITIES[_carousel_idx]
-    var next_num := 1
-    for existing in _bots:
-        if existing["key"] == b["key"]:
-            next_num += 1
-    _add_bot_btn.text = "Add %s %d" % [b["city"], next_num]
-    _add_bot_btn.disabled = (_bots.size() + 1) >= 8
-
-func _render_seats() -> void:
-    for c in _seats_box.get_children():
-        c.queue_free()
-    _add_seat_row(SteamManager.steam_persona, false, false, -1)
-    for i in range(_bots.size()):
-        _add_seat_row(_bots[i]["label"], true, true, i)
-    _refresh_carousel()
-
-func sync_from_server() -> void:
-    if not GameSession.is_online or GameSession.kernel == null:
+    if _game["status"] != GameSession.STATUS_WAITING:
+        _leaving = true
+        GameSession.open_table()
         return
-    var snap := GameSession.get_snapshot()
-    var n: int = int(snap.get("num_players", 1))
-    _bots.clear()
-    for s in range(1, n):
-        var raw_name: String = str(GameSession.kernel.call("server_seat_name", s)).trim_prefix("%")
-        if raw_name == "":
-            raw_name = "Bot %d" % s
-        _bots.append({"key": "server", "label": raw_name})
-    _render_seats()
+    var by_id := {}
+    for s in _game["seats"]:
+        by_id[s["id"]] = s
+        _adding.erase(s["id"])
+    for id in _removing.keys():
+        if not by_id.has(id):
+            _removing.erase(id)
+    var order: Array = []
+    if _order_dirty:
+        for s in _seats:
+            if by_id.has(s["id"]):
+                order.append(by_id[s["id"]])
+                by_id.erase(s["id"])
+    for s in _game["seats"]:
+        if by_id.has(s["id"]):
+            order.append(s)
+    for id in _adding:
+        order.append(_adding[id])
+    _seats = order.filter(func(s): return not _removing.has(s["id"]))
+    refresh()
 
-func _add_seat_row(pname: String, is_ready: bool, removable: bool, idx: int) -> void:
-    var row := HBoxContainer.new()
-    row.alignment = BoxContainer.ALIGNMENT_CENTER
-    row.add_theme_constant_override("separation", 6)
+func _seated() -> bool:
+    return _game.get("my_seat", -1) >= 0
 
-    var card := PanelContainer.new()
-    card.custom_minimum_size = Vector2(250, 44)
-    card.mouse_default_cursor_shape = Control.CURSOR_DRAG if removable else Control.CURSOR_ARROW
-    FoolishTheme.style_wood_panel(card, false, 14, 8)
-    var inner := HBoxContainer.new()
-    inner.add_theme_constant_override("separation", 8)
-    if removable:
-        # Small robot glyph matching safari_lobby.png
-        var bot_icon := Control.new()
-        bot_icon.custom_minimum_size = Vector2(18, 18)
-        bot_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        bot_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        bot_icon.draw.connect(func():
-            bot_icon.draw_rect(Rect2(2, 4, 14, 11), Color(0.55, 0.68, 0.78))
-            bot_icon.draw_rect(Rect2(2, 4, 14, 11), Color(0.08, 0.08, 0.08), false, 1.5)
-            bot_icon.draw_line(Vector2(9, 1), Vector2(9, 4), Color(0.08, 0.08, 0.08), 1.5)
-            bot_icon.draw_circle(Vector2(6, 9), 1.6, Color(0.08, 0.08, 0.08))
-            bot_icon.draw_circle(Vector2(12, 9), 1.6, Color(0.08, 0.08, 0.08))
-        )
-        inner.add_child(bot_icon)
+func _my_id() -> String:
+    return _game["seats"][_game["my_seat"]]["id"] if _seated() else ""
 
-    var lbl := Label.new()
-    lbl.text = pname
-    lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    lbl.add_theme_color_override("font_color", Color(0, 0, 0))
-    lbl.add_theme_font_size_override("font_size", 15)
-    inner.add_child(lbl)
-
-    var dot := Panel.new()
-    dot.custom_minimum_size = Vector2(18, 18)
-    dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    var ds := StyleBoxFlat.new()
-    ds.bg_color = Color(0.22, 0.84, 0.30) if is_ready else Color(0.95, 0.14, 0.12)
-    ds.border_color = Color(0.0, 0.0, 0.0, 0.95)
-    ds.border_width_left = 2
-    ds.border_width_top = 2
-    ds.border_width_right = 2
-    ds.border_width_bottom = 2
-    ds.corner_radius_top_left = 9
-    ds.corner_radius_top_right = 9
-    ds.corner_radius_bottom_left = 9
-    ds.corner_radius_bottom_right = 9
-    dot.add_theme_stylebox_override("panel", ds)
-    inner.add_child(dot)
-    card.add_child(inner)
-
-    # Drag-to-rearrange seats (matching Lobby.tsx - no '^' button!)
-    if removable:
-        card.set_drag_forwarding(
-            func(_pos: Vector2) -> Variant:
-                var preview := PanelContainer.new()
-                preview.custom_minimum_size = Vector2(250, 44)
-                preview.modulate = Color(1.0, 1.0, 1.0, 0.85)
-                FoolishTheme.style_wood_panel(preview, false, 14, 8)
-                var pl := Label.new()
-                pl.text = pname
-                pl.add_theme_color_override("font_color", Color(0, 0, 0))
-                preview.add_child(pl)
-                card.set_drag_preview(preview)
-                return {"type": "lobby_seat", "idx": idx},
-            func(_pos: Vector2, data: Variant) -> bool:
-                return typeof(data) == TYPE_DICTIONARY and data.get("type", "") == "lobby_seat" and int(data.get("idx", -1)) != idx,
-            func(_pos: Vector2, data: Variant) -> void:
-                var from_idx: int = int(data["idx"])
-                if from_idx >= 0 and from_idx < _bots.size() and idx >= 0 and idx < _bots.size():
-                    var tmp := _bots[from_idx]
-                    _bots[from_idx] = _bots[idx]
-                    _bots[idx] = tmp
-                    _render_seats()
-        )
-    row.add_child(card)
-
-    var rm := Button.new()
-    rm.custom_minimum_size = Vector2(44, 44)
-    rm.text = "x"
-    FoolishTheme.style_icon_button(rm)
-    if removable:
-        rm.pressed.connect(func():
-            if _bots.size() > 1:
-                _bots.remove_at(idx)
-                _render_seats()
-        )
-    row.add_child(rm)
-    _seats_box.add_child(row)
-
-func demo_drag_swap_bots() -> void:
-    if _bots.size() < 2 or _seats_box.get_child_count() < 3:
+func _build() -> void:
+    back_button()
+    sound_button()
+    if _game.is_empty():
+        put(page, text(I18n.t("loading"), 16, 400, WebStyle.WHITE), Vector2.ZERO)
         return
-    # Visually lift and slide seat row 2 over seat row 1, then commit swap
-    var row_b: Control = _seats_box.get_child(2)
-    var tw := create_tween()
-    tw.set_parallel(true)
-    tw.tween_property(row_b, "position:y", row_b.position.y - 50.0, 0.35)
-    tw.tween_property(row_b, "modulate", Color(1.12, 1.12, 1.0, 0.92), 0.18)
-    await tw.finished
-    var tmp: Dictionary = _bots[0]
-    _bots[0] = _bots[1]
-    _bots[1] = tmp
-    _render_seats()
+    var mid := size.x / 2.0
+    _title_input()
+    put_centered(page, text("%s: %s" % [I18n.t("id"), _game["gid"]], 24, 700, WebStyle.WHITE), mid, 61)
+    _qr(mid)
+    var y := ROWS_TOP
+    for i in range(_seats.size()):
+        _seat_row(i, Vector2(mid - 125, y))
+        y += ROW
+    _rules_row(Vector2(mid - 125, y + 2))
+    y += 52
+    if _seated() and _seats.size() < MAX_PLAYERS:
+        _bot_row(mid, y)
+        y += 50
+    if _game["can_join"]:
+        var label := text(I18n.t("join_game"), 16, 700, WebStyle.BLACK, [], WebStyle.ARIAL)
+        var w: float = label.text_size.x + 54
+        label_on(wood(page, Rect2(mid - w / 2.0, y + 10, w, 48), 0.2, 3, _on_join), label)
+    if _seated() and not _ready_sent:
+        label_on(wood(page, Rect2(mid - 125, size.y - 70, 250, 50), 0.2, 2, _on_ready),
+            text(I18n.t("ready"), 16, 700, WebStyle.BLACK), LABEL_X)
 
-func _on_prev_bot_pressed() -> void:
-    _carousel_idx = (_carousel_idx - 1 + BOT_CITIES.size()) % BOT_CITIES.size()
-    _refresh_carousel()
-
-func _on_next_bot_pressed() -> void:
-    _carousel_idx = (_carousel_idx + 1) % BOT_CITIES.size()
-    _refresh_carousel()
-
-func _on_add_bot_pressed() -> void:
-    if (_bots.size() + 1) >= 8:
+func _title_input() -> void:
+    var box := Rect2(62, 0, size.x - 124, 57)
+    if not _editing:
+        var t := text(_game["title"], 32, 700, WebStyle.WHITE, [], WebStyle.ARIAL)
+        t.fit(box.size.x - 32)
+        put_centered(page, t, size.x / 2.0, 12)
+        var hit := Button.new()
+        hit.flat = true
+        hit.focus_mode = Control.FOCUS_NONE
+        for st in ["normal", "hover", "pressed"]:
+            hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+        hit.position = box.position
+        hit.size = box.size
+        hit.tooltip_text = I18n.t("click_to_edit")
+        hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+        hit.pressed.connect(func():
+            _editing = true
+            refresh())
+        page.add_child(hit)
         return
-    var b := BOT_CITIES[_carousel_idx]
-    var count := 1
-    for existing in _bots:
-        if existing["key"] == b["key"]:
-            count += 1
-    _bots.append({"key": b["key"], "label": "%s %d" % [b["city"], count]})
-    _render_seats()
+    var plank := wood(page, Rect2(62, 0, size.x - 124, 61), 0.2)
+    plank.drop = []
+    plank.inset = WebWood.INPUT
+    var keep := _edit.text if _edit != null else str(_game["title"])
+    var caret := _edit.caret_column if _edit != null else keep.length()
+    _edit = wood_edit(plank, Rect2(18, 14, plank.size.x - 36, 37), 32)
+    _edit.text = keep
+    var field := _edit
+    field.text_submitted.connect(func(s: String): save_title(s))
+    field.focus_exited.connect(func():
+        if _editing and field == _edit and not field.is_queued_for_deletion() and field.is_inside_tree():
+            save_title(field.text))
+    field.gui_input.connect(func(ev: InputEvent):
+        if ev.is_action_pressed("ui_cancel"):
+            _stop_edit())
+    field.grab_focus()
+    field.caret_column = caret
 
-func _on_pass_toggled() -> void:
-    _passing = not _passing
-    _refresh_passing()
+func _stop_edit() -> void:
+    _editing = false
+    _edit = null
+    refresh()
 
-func _on_sound_pressed() -> void:
-    _muted = not _muted
-    _sound_btn.text = "M" if _muted else "S"
+func save_title(s: String) -> void:
+    s = s.strip_edges()
+    _stop_edit()
+    if s == "" or s.length() > TITLE_MAX or s == _game["title"]:
+        return
+    await GameSession.rename_server_game(s)
 
-func _on_ready_pressed() -> void:
-    var num_players := _bots.size() + 1
-    var first_bot: String = _bots[0]["key"] if _bots.size() > 0 else "random"
-    GameSession.start_local_match(first_bot, num_players, not _passing, true)
+func _qr(mid: float) -> void:
+    var plank := wood(page, Rect2(mid - 60, 93, 120, 120), 0.2)
+    var q: PackedInt32Array = GameSession.kernel.call("qr", ("www.foolish.cards/" + str(_game["gid"])).to_upper())
+    if q.is_empty():
+        return
+    var n := q[0]
+    var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+    for i in range(n * n):
+        img.set_pixel(i % n, i / n, Color(0, 0, 0, 1 if q[i + 1] != 0 else 0))
+    var tex := ImageTexture.create_from_image(img)
+    var d := Control.new()
+    d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    d.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    d.draw.connect(func(): d.draw_texture_rect(tex, Rect2(7, 7, 106, 106), false))
+    plank.add_child(d)
 
-func _on_back_pressed() -> void:
-    get_tree().change_scene_to_file("res://scenes/Dashboard.tscn")
+func _seat_row(i: int, at: Vector2) -> void:
+    var s: Dictionary = _seats[i]
+    var row := Control.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.position = at
+    row.size = Vector2(250, 50)
+    page.add_child(row)
+    var plank := wood(row, Rect2(0, 0, 250, 50), WebStyle.seed_from(s["id"]))
+    plank.flip = WebStyle.flip_from(s["id"])
+    plank.inset = WebWood.PLAIN     # .player-card__texture covers the inset lines
+    var name_ := text(("🤖 " if s["is_ai"] else "") + GameSession.display_name(s["name"]), 16, 400, WebStyle.BLACK)
+    name_.fit(190)
+    put(plank, name_, Vector2(19, 16))
+    var is_ready: bool = s["status"] != 0 or (_ready_sent and s["id"] == _my_id())
+    put(plank, ready_mark(is_ready, 22, 16), Vector2(215, 16))
+    if _seated():
+        var x := wood(row, Rect2(255, 0, 50, 50), 0.2, 2, remove.bind(s))
+        x.tooltip_text = I18n.t("remove_bot" if s["is_ai"] else "exit_game")
+        put_centered(x, text("✕", 24, 900, WebStyle.BLACK, [], WebStyle.SYMBOL), 25, 11)
+    if i == _drag:
+        row.pivot_offset = Vector2(125, 25)
+        row.scale = Vector2(1.05, 1.05)
+        row.modulate.a = 0.3
+
+func _rules_row(at: Vector2) -> void:
+    var on: bool = _game["passing"]
+    var can: bool = _game["can_set_rules"]
+    var box := wood(page, Rect2(at + Vector2(0, 6), Vector2(32, 32)), 0.2)
+    if on:
+        picture(box, WebStyle.svg(CHECK, Vector2(24, 24), Vector2(24, 24)), Vector2(4, 4))
+    var label := put(page, text(I18n.t("ios.lobby.passing"), 16, 700, WebStyle.WHITE, WebStyle.SHADOW_OUTLINE), at + Vector2(42, 12.4))
+    if not can:
+        box.set_dim(true)
+        label.modulate.a = 0.7
+        return
+    var hit := Control.new()
+    hit.position = at
+    hit.size = Vector2(250, 44)
+    hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    hit.gui_input.connect(func(ev: InputEvent):
+        if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+            set_passing(not on))
+    page.add_child(hit)
+
+# The bots that hold no seat here, weakest first.
+func open_bots() -> Array:
+    var taken := {}
+    for s in _seats:
+        taken[s["id"]] = true
+    return _bots.filter(func(b): return not taken.has(b["id"]))
+
+func _bot_row(mid: float, y: float) -> void:
+    var free := open_bots()
+    if free.is_empty():
+        return
+    var bot: Dictionary = free[posmod(_bot_at, free.size())]
+    if free.size() > 1:
+        for side in [-1, 1]:
+            var b := wood(page, Rect2(mid + (-179 if side < 0 else 129), y, 50, 50), 0.2, 2, func():
+                _bot_at += side
+                refresh())
+            put_centered(b, text("‹" if side < 0 else "›", 24, 700, WebStyle.BLACK, [], WebStyle.ARIAL), 25, 11)
+    label_on(wood(page, Rect2(mid - 125, y, 250, 50), 0.2, 2, add_bot.bind(bot)),
+        text(I18n.t("add_bot_named", {"name": GameSession.display_name(bot["name"])}), 16, 700, WebStyle.BLACK), LABEL_X)
+
+# The bot has a seat on screen at once, and loses it if the server says no.
+func add_bot(bot: Dictionary) -> void:
+    _adding[bot["id"]] = {"id": bot["id"], "name": bot["name"], "is_ai": true, "status": 0, "hand_count": 0}
+    sync()
+    if not await GameSession.add_server_bot(bot["id"]):
+        _adding.erase(bot["id"])
+        if is_inside_tree():
+            sync()
+
+func remove(s: Dictionary) -> void:
+    _removing[s["id"]] = true
+    var last: bool = s["id"] == _my_id() and _game["seats"].size() == 1
+    sync()
+    var ok := await GameSession.remove_server_player(s["id"], s["is_ai"])
+    if not is_inside_tree():
+        return
+    if last and ok:
+        _leaving = true
+        go_dashboard()
+        return
+    if not ok:
+        _removing.erase(s["id"])
+    sync()
+
+func set_passing(on: bool) -> void:
+    await GameSession.set_server_passing(on)
+
+func _on_join() -> void:
+    await GameSession.join_server_game(_game["gid"])
+
+# The rows under a drag trade places as the pointer crosses them.
+func _input(ev: InputEvent) -> void:
+    super(ev)
+    if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+        if ev.pressed and not _game.is_empty() and not _leaving:
+            _drag = _row_at(ev.position)
+            if _drag >= 0:
+                _order_timer.stop()
+                _redraw_drag()
+        elif not ev.pressed and _drag >= 0:
+            _drag = -1
+            if _order_dirty:
+                _order_timer.start()
+            refresh()
+    elif ev is InputEventMouseMotion and _drag >= 0:
+        var to := _row_at(ev.position)
+        if to >= 0 and to != _drag:
+            move_seat(_drag, to)
+            _drag = to
+            _redraw_drag()
+
+# A drag holds no button, so the page follows it at once.
+func _redraw_drag() -> void:
+    _rebuild()
+
+func _row_at(at: Vector2) -> int:
+    if absf(at.x - size.x / 2.0) > 125 or at.y < ROWS_TOP:
+        return -1
+    var i := floori((at.y - ROWS_TOP) / ROW)
+    return i if i < _seats.size() and fmod(at.y - ROWS_TOP, ROW) < 50 else -1
+
+func move_seat(from: int, to: int) -> void:
+    var s: Dictionary = _seats[from]
+    _seats[from] = _seats[to]
+    _seats[to] = s
+    _order_dirty = true
+    refresh()
+
+# Tells the server the order on screen. The seats it has not confirmed stay out.
+func send_order() -> bool:
+    _order_timer.stop()
+    var ids := PackedStringArray()
+    for s in _seats:
+        if not _adding.has(s["id"]):
+            ids.append(s["id"])
+    var ok := await GameSession.reorder_server_players(ids)
+    _order_dirty = false
+    if is_inside_tree():
+        sync()
+    return ok
+
+func _on_ready() -> void:
+    _ready_sent = true
+    refresh()
+    if (_order_dirty and not await send_order()) or not await GameSession.start_server_game():
+        _ready_sent = false
+        if is_inside_tree():
+            refresh()
