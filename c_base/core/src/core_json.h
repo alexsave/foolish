@@ -214,4 +214,15 @@ bool cb_js_oidc_token_reply(const char *json, size_t n, char *refresh, size_t re
 int cb_js_es256_header(cb_buf *out, const char *kid);
 int cb_js_client_secret_claims(cb_buf *out, const char *iss, int64_t iat, int64_t exp, const char *aud, const char *sub);
 
+// Steam ISteamUserAuth/AuthenticateUserTicket/v1 reply:
+// {"response":{"params":{"result":"OK","steamid":"7656119...","ownersteamid":"...","vacbanned":false,"publisherbanned":false}}}
+typedef struct {
+    char result[32];
+    char steamid[32];
+    char ownersteamid[32];
+    bool vacbanned;
+    bool publisherbanned;
+} cb_steam_ticket;
+bool cb_js_steam_ticket_reply(const char *json, size_t n, cb_steam_ticket *out);
+
 #endif

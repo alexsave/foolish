@@ -53,9 +53,18 @@ typedef struct {
     int       fetches;
 } idp;
 
+typedef struct {
+    bool on;
+    char host[256];
+    int  port;
+    char api_key[128];
+    char app_id[32];
+} steam_idp;
+
 struct cb_oidc {
-    idp     apple;
-    uint8_t seal_key[32];
+    idp       apple;
+    steam_idp steam;
+    uint8_t   seal_key[32];
 };
 
 static idp *idp_of(cb_oidc *o, int id) { return o && id == CBW_IDP_APPLE && o->apple.on ? &o->apple : NULL; }
@@ -142,6 +151,35 @@ static void idp_clear(idp *p) {
     pthread_mutex_destroy(&p->mu);
 }
 
+static int steam_setup(steam_idp *s, const cb_config *cfg, char *err, size_t cap) {
+    memset(s, 0, sizeof *s);
+    if (!cfg->steam_web_api_key[0] || !cfg->steam_app_id[0]) return CB_OK;
+    const char *url = cfg->steam_api_url[0] ? cfg->steam_api_url : "https://partner.steam-api.com";
+    if (strncmp(url, "https://", 8) != 0 || !url[8]) {
+        snprintf(err, cap, "steam: api url must be https://<host>[:port]");
+        return CB_E_INVALID;
+    }
+    const char *h = url + 8;
+    const char *colon = strrchr(h, ':');
+    size_t hl = colon ? (size_t)(colon - h) : strlen(h);
+    if (hl == 0 || hl >= sizeof s->host) {
+        snprintf(err, cap, "steam: the api url's host");
+        return CB_E_INVALID;
+    }
+    memcpy(s->host, h, hl);
+    s->host[hl] = 0;
+    int64_t port = 443;
+    if (colon && !num_parse_i64_cstr(colon + 1, 1, 65535, &port)) {
+        snprintf(err, cap, "steam: the api url's port");
+        return CB_E_INVALID;
+    }
+    s->port = (int)port;
+    cb_strlcpy(s->api_key, cfg->steam_web_api_key, sizeof s->api_key);
+    cb_strlcpy(s->app_id, cfg->steam_app_id, sizeof s->app_id);
+    s->on = true;
+    return CB_OK;
+}
+
 int cb_oidc_new(const cb_config *cfg, cb_oidc **out, char *err, size_t cap) {
     *out = NULL;
     cb_oidc *o = calloc(1, sizeof *o);
@@ -149,8 +187,10 @@ int cb_oidc_new(const cb_config *cfg, cb_oidc **out, char *err, size_t cap) {
     int rc = idp_setup(&o->apple, CBW_IDP_APPLE, "apple", cfg->apple_issuer[0] ? cfg->apple_issuer : "https://appleid.apple.com",
                        cfg->apple_client_ids, cfg->apple_team_id, cfg->apple_key_id, cfg->apple_private_key,
                        cfg->apple_redirect_uri, err, cap);
+    if (rc == CB_OK) rc = steam_setup(&o->steam, cfg, err, cap);
     if (rc != CB_OK) {
         idp_clear(&o->apple);
+        OPENSSL_cleanse(&o->steam, sizeof o->steam);
         free(o);
         return rc;
     }
@@ -171,11 +211,15 @@ int cb_oidc_new(const cb_config *cfg, cb_oidc **out, char *err, size_t cap) {
 void cb_oidc_free(cb_oidc *o) {
     if (!o) return;
     idp_clear(&o->apple);
+    OPENSSL_cleanse(&o->steam, sizeof o->steam);
     OPENSSL_cleanse(o->seal_key, sizeof o->seal_key);
     free(o);
 }
 
-bool cb_oidc_on(const cb_oidc *o, int id) { return idp_of_c(o, id) != NULL; }
+bool cb_oidc_on(const cb_oidc *o, int id) {
+    if (o && id == CBW_IDP_STEAM) return o->steam.on;
+    return idp_of_c(o, id) != NULL;
+}
 bool cb_oidc_can_exchange(const cb_oidc *o, int id) {
     const idp *p = idp_of_c(o, id);
     return p && p->signer;
@@ -391,9 +435,64 @@ out:
     return rc;
 }
 
+static int verify_steam(const steam_idp *s, const char *token, size_t n, const char *nonce, size_t nonce_len, int64_t now_ms,
+                        cb_oidc_identity *out) {
+    if (!token || n == 0 || n > CB_OIDC_TOKEN_MAX || (n % 2) != 0) return CB_E_AUTH;
+    for (size_t i = 0; i < n; i++) {
+        char c = token[i];
+        bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        if (!hex) return CB_E_AUTH;
+    }
+    cb_buf path;
+    cb_buf_init(&path);
+    cb_buf_printf(&path, "/ISteamUserAuth/AuthenticateUserTicket/v1/?key=%s&appid=%s&ticket=", s->api_key, s->app_id);
+    cb_buf_append(&path, token, n);
+    if (nonce && nonce_len > 0 && nonce_len <= CB_OIDC_NONCE_MAX) {
+        bool safe = true;
+        for (size_t i = 0; i < nonce_len; i++) {
+            unsigned char c = (unsigned char)nonce[i];
+            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')) {
+                safe = false;
+                break;
+            }
+        }
+        if (safe) {
+            cb_buf_append(&path, "&identity=", 10);
+            cb_buf_append(&path, nonce, nonce_len);
+        }
+    }
+    if (path.oom) {
+        cb_buf_free(&path);
+        return CB_E_NOMEM;
+    }
+    cb_buf_append(&path, "", 1);
+    cb_https_response r;
+    int rc = cb_https_request(s->host, s->port, "GET", (const char *)path.p, "", NULL, 0, CB_OIDC_TIMEOUT_MS, &r);
+    OPENSSL_cleanse(path.p, path.len);
+    cb_buf_free(&path);
+    if (rc != CB_OK) return CB_E_IO;
+    int status = r.status;
+    cb_steam_ticket st;
+    bool parsed = status == 200 && cb_js_steam_ticket_reply((const char *)r.body.p, r.body.len, &st);
+    cb_https_response_free(&r);
+    if (status >= 500) return CB_E_IO;
+    if (!parsed || strcmp(st.result, "OK") != 0 || st.vacbanned || st.publisherbanned) return CB_E_AUTH;
+    for (const char *p = st.steamid; *p; p++)
+        if (*p < '0' || *p > '9') return CB_E_AUTH;
+    cb_strlcpy(out->sub, st.steamid, sizeof out->sub);
+    cb_strlcpy(out->client_id, s->app_id, sizeof out->client_id);
+    out->exp = now_ms / 1000 + 300;
+    sha256_hex(token, n, out->key);
+    return CB_OK;
+}
+
 int cb_oidc_verify(cb_oidc *o, int id, const char *token, size_t n, const char *nonce, size_t nonce_len, int64_t now_ms,
                    cb_oidc_identity *out) {
     memset(out, 0, sizeof *out);
+    if (o && id == CBW_IDP_STEAM) {
+        if (!o->steam.on) return CB_E_NOT_FOUND;
+        return verify_steam(&o->steam, token, n, nonce, nonce_len, now_ms, out);
+    }
     idp *p = idp_of(o, id);
     if (!p) return CB_E_NOT_FOUND;
     if (!nonce) return CB_E_AUTH;   // a sign-in always has one

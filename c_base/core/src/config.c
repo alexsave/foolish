@@ -114,6 +114,31 @@ static int apple_from_env(cb_config *c, char *err, size_t cap) {
     return CB_OK;
 }
 
+// CBASE_STEAM_* (config.h SIGN IN WITH STEAM).
+static int steam_from_env(cb_config *c, char *err, size_t cap) {
+    if (!copy(c->steam_web_api_key, sizeof c->steam_web_api_key, "CBASE_STEAM_WEB_API_KEY", env("CBASE_STEAM_WEB_API_KEY", ""), err, cap) ||
+        !copy(c->steam_app_id, sizeof c->steam_app_id, "CBASE_STEAM_APP_ID", env("CBASE_STEAM_APP_ID", ""), err, cap) ||
+        !copy(c->steam_api_url, sizeof c->steam_api_url, "CBASE_STEAM_API_URL", env("CBASE_STEAM_API_URL", "https://partner.steam-api.com"), err, cap))
+        return CB_E_INVALID;
+    if (strncmp(c->steam_api_url, "https://", 8) != 0 || !c->steam_api_url[8] || strchr(c->steam_api_url + 8, '/')) {
+        snprintf(err, cap, "CBASE_STEAM_API_URL=%s is not https://<host>[:port]", c->steam_api_url);
+        return CB_E_INVALID;
+    }
+    bool any = c->steam_web_api_key[0] || c->steam_app_id[0];
+    if (any && !(c->steam_web_api_key[0] && c->steam_app_id[0])) {
+        snprintf(err, cap, "CBASE_STEAM_WEB_API_KEY and CBASE_STEAM_APP_ID go together");
+        return CB_E_INVALID;
+    }
+    if (c->steam_app_id[0]) {
+        for (const char *p = c->steam_app_id; *p; p++)
+            if (*p < '0' || *p > '9') {
+                snprintf(err, cap, "CBASE_STEAM_APP_ID=%s must be numeric", c->steam_app_id);
+                return CB_E_INVALID;
+            }
+    }
+    return CB_OK;
+}
+
 int cb_config_from_env(cb_config *c, char *err, size_t cap) {
     memset(c, 0, sizeof *c);
     const char *listen = env("CBASE_LISTEN", "127.0.0.1:8080");
@@ -171,6 +196,7 @@ int cb_config_from_env(cb_config *c, char *err, size_t cap) {
     if (!copy(c->allowed_origins, sizeof c->allowed_origins, "CBASE_ALLOWED_ORIGINS", env("CBASE_ALLOWED_ORIGINS", "*"), err, cap))
         return CB_E_INVALID;
     if (apple_from_env(c, err, cap) != CB_OK) return CB_E_INVALID;
+    if (steam_from_env(c, err, cap) != CB_OK) return CB_E_INVALID;
     {
         const char *dev = getenv("CBASE_DEV");
         if (dev && *dev && strcmp(dev, "1") != 0 && strcmp(dev, "0") != 0) {
@@ -289,6 +315,9 @@ void cb_config_each(const cb_config *c, cb_config_fn fn, void *ud) {
     fn("CBASE_APPLE_PRIVATE_KEY", c->apple_private_key[0] ? "(set)" : "(unset: no code exchange, no revocation)", true, ud);
     fn("CBASE_APPLE_REDIRECT_URI", c->apple_redirect_uri, false, ud);
     fn("CBASE_APPLE_ISSUER", c->apple_issuer, false, ud);
+    fn("CBASE_STEAM_APP_ID", c->steam_app_id[0] ? c->steam_app_id : "(unset: no Sign in with Steam)", false, ud);
+    fn("CBASE_STEAM_WEB_API_KEY", c->steam_web_api_key[0] ? "(set)" : "(unset)", true, ud);
+    fn("CBASE_STEAM_API_URL", c->steam_api_url, false, ud);
     for (int i = 0; i < CB_CONFIG_LIMITS; i++) {
         if (c->limit_burst[i]) snprintf(b, sizeof b, "%d", c->limit_burst[i]);
         else snprintf(b, sizeof b, "(default)");

@@ -1,0 +1,33 @@
+; Engine configuration file.
+; Foolish - Durak Card Game (Steam Desktop Edition)
+
+config_version=5
+
+[application]
+
+config/name="Foolish"
+config/description="Foolish - Durak Card Game"
+run/main_scene="res://scenes/SteamAuth.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+config/icon="res://assets/icon.png"
+
+[autoload]
+
+I18n="*res://scripts/autoload/I18n.gd"
+AudioManager="*res://scripts/autoload/AudioManager.gd"
+BackendClient="*res://scripts/autoload/BackendClient.gd"
+SteamManager="*res://scripts/autoload/SteamManager.gd"
+GameSession="*res://scripts/autoload/GameSession.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+environment/defaults/default_clear_color=Color(0.678, 0.510, 0.431, 1)

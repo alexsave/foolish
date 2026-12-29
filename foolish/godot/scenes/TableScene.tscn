@@ -1,0 +1,141 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/game/TableScene.gd" id="1"]
+
+[node name="TableScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="TableFelt" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 54.0
+offset_bottom = 54.0
+text = "<"
+
+[node name="SoundButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -54.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 54.0
+text = ""
+
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 16.0
+offset_right = 260.0
+offset_bottom = 44.0
+horizontal_alignment = 1
+text = "Player's Game"
+
+[node name="DeckArea" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 100.0
+offset_bottom = 240.0
+
+[node name="DiscardArea" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -100.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 240.0
+
+[node name="PlayerRing" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="BattleCenter" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="BattleSlots" type="HBoxContainer" parent="BattleCenter"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="ActionRow" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -84.0
+offset_top = -180.0
+offset_right = -20.0
+offset_bottom = -90.0
+alignment = 2
+theme_override_constants/separation = 5
+
+[node name="PlayButton" type="Button" parent="ActionRow"]
+visible = false
+custom_minimum_size = Vector2(64, 40)
+layout_mode = 2
+text = "Attack"
+
+[node name="DoneButton" type="Button" parent="ActionRow"]
+visible = false
+custom_minimum_size = Vector2(64, 40)
+layout_mode = 2
+text = "Good"
+
+[node name="HandContainer" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -80.0
+offset_right = -10.0
+offset_bottom = -10.0
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="AchievementToast" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_top = 66.0
+offset_right = -16.0
+offset_bottom = 120.0
+
+[node name="Label" type="Label" parent="AchievementToast"]
+layout_mode = 2
+text = "Achievement Unlocked!"
+
+[connection signal="pressed" from="BackButton" to="." method="_on_back_pressed"]
+[connection signal="pressed" from="SoundButton" to="." method="_on_sound_pressed"]
+[connection signal="pressed" from="ActionRow/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="ActionRow/DoneButton" to="." method="_on_done_pressed"]

@@ -502,3 +502,17 @@ int cb_js_client_secret_claims(cb_buf *out, const char *iss, int64_t iat, int64_
     cb_jw_end(&w);
     return adm_done(&w);
 }
+
+bool cb_js_steam_ticket_reply(const char *json, size_t n, cb_steam_ticket *out) {
+    memset(out, 0, sizeof *out);
+    if (!json || !cb_json_valid(json, n) || cb_json_find(json, n, "", NULL) != CB_JSON_OBJ) return false;
+    if (!cb_json_get_str(json, n, "response.params.result", out->result, sizeof out->result)) return false;
+    if (!cb_json_get_str(json, n, "response.params.steamid", out->steamid, sizeof out->steamid) || !out->steamid[0]) {
+        memset(out, 0, sizeof *out);
+        return false;
+    }
+    (void)oidc_opt_str(json, n, "response.params.ownersteamid", out->ownersteamid, sizeof out->ownersteamid);
+    out->vacbanned = oidc_true(json, n, "response.params.vacbanned");
+    out->publisherbanned = oidc_true(json, n, "response.params.publisherbanned");
+    return true;
+}

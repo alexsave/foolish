@@ -922,6 +922,48 @@ static void route_refusals(void) {
     teardown();
 }
 
+static void steam_ticket_and_config(void) {
+    cb_steam_ticket st;
+    const char *ok_json = "{\"response\":{\"params\":{\"result\":\"OK\",\"steamid\":\"76561198000000001\","
+                          "\"ownersteamid\":\"76561198000000001\",\"vacbanned\":false,\"publisherbanned\":false}}}";
+    T_CHECK(cb_js_steam_ticket_reply(ok_json, strlen(ok_json), &st));
+    T_EQ_STR(st.result, "OK");
+    T_EQ_STR(st.steamid, "76561198000000001");
+    T_CHECK(!st.vacbanned);
+    T_CHECK(!st.publisherbanned);
+
+    const char *vac_json = "{\"response\":{\"params\":{\"result\":\"OK\",\"steamid\":\"76561198000000002\","
+                           "\"vacbanned\":true,\"publisherbanned\":false}}}";
+    T_CHECK(cb_js_steam_ticket_reply(vac_json, strlen(vac_json), &st));
+    T_CHECK(st.vacbanned);
+
+    const char *bad_json = "{\"response\":{\"error\":{\"errorcode\":101,\"errordesc\":\"Invalid ticket\"}}}";
+    T_CHECK(!cb_js_steam_ticket_reply(bad_json, strlen(bad_json), &st));
+
+    cb_config cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cb_strlcpy(cfg.jwt_secret, "0123456789abcdef0123456789abcdef", sizeof cfg.jwt_secret);
+    cb_oidc *o = NULL;
+    char err[128] = "";
+    T_EQ_INT(cb_oidc_new(&cfg, &o, err, sizeof err), CB_OK);
+    T_CHECK(!cb_oidc_on(o, CBW_IDP_STEAM));
+    cb_oidc_identity id;
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "deadbeef", 8, "foolish", 7, g_now, &id), CB_E_NOT_FOUND);
+    cb_oidc_free(o);
+
+    cb_strlcpy(cfg.steam_web_api_key, "TESTKEY123", sizeof cfg.steam_web_api_key);
+    cb_strlcpy(cfg.steam_app_id, "480", sizeof cfg.steam_app_id);
+    cb_strlcpy(cfg.steam_api_url, "https://127.0.0.1:1", sizeof cfg.steam_api_url);
+    T_EQ_INT(cb_oidc_new(&cfg, &o, err, sizeof err), CB_OK);
+    T_CHECK(cb_oidc_on(o, CBW_IDP_STEAM));
+    T_CHECK(!cb_oidc_can_exchange(o, CBW_IDP_STEAM));
+    // Non-hex or odd-length tickets are refused before any network call.
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "not-hex!", 8, "foolish", 7, g_now, &id), CB_E_AUTH);
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "abc", 3, "foolish", 7, g_now, &id), CB_E_AUTH);
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "", 0, "foolish", 7, g_now, &id), CB_E_AUTH);
+    cb_oidc_free(o);
+}
+
 int main(void) {
     cb_log_init(CB_LOG_ERROR, 0);
     g_now = cb_now_ms();
@@ -946,6 +988,7 @@ int main(void) {
     T_RUN(races);
     T_RUN(delete_revokes_at_apple);
     T_RUN(route_refusals);
+    T_RUN(steam_ticket_and_config);
     fi_stop(&g_f);
     return T_DONE();
 }

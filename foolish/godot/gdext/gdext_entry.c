@@ -1,0 +1,734 @@
+// gdext_entry.c - Pure C11 Godot 4 GDExtension exposing FoolishKernel.
+#include "gdextension_interface.h"
+#include "foolish_bridge.h"
+#include "steam_bridge.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    uint8_t opaque[8];
+} GdStringName;
+
+typedef struct {
+    uint8_t opaque[8];
+} GdString;
+
+typedef struct {
+    uint8_t opaque[16];
+} GdPackedInt32Array;
+
+typedef struct {
+    uint8_t opaque[16];
+} GdPackedByteArray;
+
+typedef struct {
+    int dummy;
+} FoolishKernelInstance;
+
+static GDExtensionClassLibraryPtr g_lib = NULL;
+
+static GDExtensionInterfaceStringNameNewWithUtf8Chars          g_sn_new = NULL;
+static GDExtensionInterfaceStringNewWithUtf8Chars              g_str_new = NULL;
+static GDExtensionInterfaceStringToUtf8Chars                   g_str_to_utf8 = NULL;
+static GDExtensionInterfaceGetVariantFromTypeConstructor       g_var_from_type = NULL;
+static GDExtensionInterfaceGetVariantToTypeConstructor         g_type_from_var = NULL;
+static GDExtensionInterfaceVariantGetPtrConstructor            g_ptr_ctor = NULL;
+static GDExtensionInterfaceVariantGetPtrDestructor             g_ptr_dtor = NULL;
+static GDExtensionInterfaceVariantGetPtrBuiltinMethod          g_ptr_builtin = NULL;
+static GDExtensionInterfacePackedInt32ArrayOperatorIndex       g_pi32_idx = NULL;
+static GDExtensionInterfacePackedByteArrayOperatorIndex        g_pba_idx = NULL;
+static GDExtensionInterfacePackedByteArrayOperatorIndexConst   g_pba_idx_c = NULL;
+static GDExtensionInterfaceClassdbConstructObject2             g_construct_obj = NULL;
+static GDExtensionInterfaceObjectSetInstance                   g_set_instance = NULL;
+static GDExtensionInterfaceClassdbRegisterExtensionClass3      g_register_class = NULL;
+static GDExtensionInterfaceClassdbUnregisterExtensionClass     g_unregister_class = NULL;
+static GDExtensionInterfaceClassdbRegisterExtensionClassMethod g_register_method = NULL;
+
+static GDExtensionVariantFromTypeConstructorFunc g_var_from_bool = NULL;
+static GDExtensionVariantFromTypeConstructorFunc g_var_from_int = NULL;
+static GDExtensionVariantFromTypeConstructorFunc g_var_from_str = NULL;
+static GDExtensionVariantFromTypeConstructorFunc g_var_from_pi32 = NULL;
+static GDExtensionVariantFromTypeConstructorFunc g_var_from_pba = NULL;
+
+static GDExtensionTypeFromVariantConstructorFunc g_bool_from_var = NULL;
+static GDExtensionTypeFromVariantConstructorFunc g_int_from_var = NULL;
+static GDExtensionTypeFromVariantConstructorFunc g_str_from_var = NULL;
+static GDExtensionTypeFromVariantConstructorFunc g_pba_from_var = NULL;
+
+static GDExtensionPtrConstructor   g_pi32_ctor = NULL;
+static GDExtensionPtrDestructor    g_pi32_dtor = NULL;
+static GDExtensionPtrConstructor   g_pba_ctor = NULL;
+static GDExtensionPtrDestructor    g_pba_dtor = NULL;
+static GDExtensionPtrDestructor    g_str_dtor = NULL;
+static GDExtensionPtrDestructor    g_sn_dtor = NULL;
+static GDExtensionPtrBuiltInMethod g_pi32_resize = NULL;
+static GDExtensionPtrBuiltInMethod g_pba_resize = NULL;
+static GDExtensionPtrBuiltInMethod g_pba_size = NULL;
+
+static GdStringName sn_make(const char *s) {
+    GdStringName sn;
+    memset(&sn, 0, sizeof sn);
+    g_sn_new(&sn, s);
+    return sn;
+}
+
+static void sn_free(GdStringName *sn) {
+    if (g_sn_dtor) g_sn_dtor(sn);
+}
+
+static int64_t arg_i64(const GDExtensionConstVariantPtr *args, int idx) {
+    int64_t v = 0;
+    g_int_from_var(&v, (GDExtensionVariantPtr)args[idx]);
+    return v;
+}
+
+static bool arg_bool(const GDExtensionConstVariantPtr *args, int idx) {
+    GDExtensionBool v = 0;
+    g_bool_from_var(&v, (GDExtensionVariantPtr)args[idx]);
+    return v != 0;
+}
+
+static void arg_str(const GDExtensionConstVariantPtr *args, int idx, char *out, int cap) {
+    out[0] = 0;
+    GdString s;
+    memset(&s, 0, sizeof s);
+    g_str_from_var(&s, (GDExtensionVariantPtr)args[idx]);
+    GDExtensionInt len = g_str_to_utf8(&s, out, cap - 1);
+    if (len < 0) len = 0;
+    if (len >= cap) len = cap - 1;
+    out[len] = 0;
+    if (g_str_dtor) g_str_dtor(&s);
+}
+
+static void ret_bool(GDExtensionVariantPtr r_ret, bool v) {
+    GDExtensionBool b = v ? 1 : 0;
+    g_var_from_bool(r_ret, &b);
+}
+
+static void ret_i64(GDExtensionVariantPtr r_ret, int64_t v) {
+    g_var_from_int(r_ret, &v);
+}
+
+static void ret_str(GDExtensionVariantPtr r_ret, const char *cstr) {
+    GdString s;
+    memset(&s, 0, sizeof s);
+    g_str_new(&s, cstr ? cstr : "");
+    g_var_from_str(r_ret, &s);
+    if (g_str_dtor) g_str_dtor(&s);
+}
+
+// ---- Instance lifecycle ----------------------------------------------------
+
+static GDExtensionObjectPtr kernel_create(void *userdata) {
+    (void)userdata;
+    GdStringName parent = sn_make("Object");
+    GdStringName self   = sn_make("FoolishKernel");
+    GDExtensionObjectPtr obj = g_construct_obj(&parent);
+    FoolishKernelInstance *inst = (FoolishKernelInstance *)calloc(1, sizeof *inst);
+    g_set_instance(obj, &self, inst);
+    sn_free(&parent);
+    sn_free(&self);
+    return obj;
+}
+
+static void kernel_free(void *userdata, GDExtensionClassInstancePtr inst) {
+    (void)userdata;
+    free(inst);
+}
+
+// ---- Bound methods ---------------------------------------------------------
+
+static void m_new_local_game(void *ud, GDExtensionClassInstancePtr inst,
+                             const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                             GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 4) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int num_players = (int)arg_i64(args, 0);
+    char bot_key[64];
+    arg_str(args, 1, bot_key, (int)sizeof bot_key);
+    bool no_pass   = arg_bool(args, 2);
+    bool is_ladder = arg_bool(args, 3);
+    const char *bots[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; i++) bots[i] = bot_key;
+    bool ok = fb_new_local_game(num_players, bots, no_pass, is_ladder);
+    ret_bool(r_ret, ok);
+}
+
+static void m_step_bot(void *ud, GDExtensionClassInstancePtr inst,
+                       const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                       GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_bool(r_ret, fb_step_bot());
+}
+
+static void m_play_attack_card(void *ud, GDExtensionClassInstancePtr inst,
+                               const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                               GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card c = { .suit = (int8_t)arg_i64(args, 0), .value = (int8_t)arg_i64(args, 1) };
+    ret_bool(r_ret, fb_play_attack(&c, 1));
+}
+
+static void m_play_cover_card(void *ud, GDExtensionClassInstancePtr inst,
+                              const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                              GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 4) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card atk = { .suit = (int8_t)arg_i64(args, 0), .value = (int8_t)arg_i64(args, 1) };
+    Card cov = { .suit = (int8_t)arg_i64(args, 2), .value = (int8_t)arg_i64(args, 3) };
+    ret_bool(r_ret, fb_play_cover(atk, cov));
+}
+
+static void m_play_pass_card(void *ud, GDExtensionClassInstancePtr inst,
+                             const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                             GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card c = { .suit = (int8_t)arg_i64(args, 0), .value = (int8_t)arg_i64(args, 1) };
+    ret_bool(r_ret, fb_play_pass(&c, 1));
+}
+
+static void m_play_take(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_bool(r_ret, fb_play_take());
+}
+
+static void m_play_done(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_bool(r_ret, fb_play_done());
+}
+
+static void m_take_unlocked(void *ud, GDExtensionClassInstancePtr inst,
+                            const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                            GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_i64(r_ret, (int64_t)fb_take_unlocked_achievements());
+}
+
+static void m_poll(void *ud, GDExtensionClassInstancePtr inst,
+                   const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                   GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_ret; (void)r_err;
+    fb_poll();
+}
+
+static void m_steam_persona(void *ud, GDExtensionClassInstancePtr inst,
+                            const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                            GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    char buf[128];
+    steam_bridge_persona_name(buf, sizeof buf);
+    ret_str(r_ret, buf);
+}
+
+static void m_steam_ticket(void *ud, GDExtensionClassInstancePtr inst,
+                           const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                           GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    char buf[2048];
+    steam_bridge_auth_ticket_hex("foolish", buf, sizeof buf);
+    ret_str(r_ret, buf);
+}
+
+static void m_save_profile(void *ud, GDExtensionClassInstancePtr inst,
+                           const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                           GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char path[512];
+    arg_str(args, 0, path, (int)sizeof path);
+    ret_bool(r_ret, fb_save_profile(path));
+}
+
+static void m_load_profile(void *ud, GDExtensionClassInstancePtr inst,
+                           const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                           GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char path[512];
+    arg_str(args, 0, path, (int)sizeof path);
+    ret_bool(r_ret, fb_load_profile(path));
+}
+
+// Returns a compact PackedInt32Array snapshot:
+// [0..15] header: status, num_players, first_attacker, defender, trump_suit,
+//                 trump_card_suit, trump_card_value, deck_count, discard_count,
+//                 can_pass, can_take, can_done, fool_seat, is_stalemate,
+//                 viewer_hand_len, battle_count
+// [16..23] hand_counts[0..7]
+// [24..]   viewer_hand (2 ints each: suit, value)
+// [...]    battles (4 ints each: atk_suit, atk_val, def_suit, def_val)
+// [...]    viewer_seat, good_mask, then the kernel's display rules (ViewRules):
+//          first_attacker_badge, defender_badge, deck_pile, deck_badge, show_deck_pile,
+//          show_deck_spot, show_flipped_card, show_trump_icon, can_set_rules, can_join, bot_to_move
+// [...]    player_status[0..7], is_ai[0..7]
+static void m_get_snapshot_ints(void *ud, GDExtensionClassInstancePtr inst,
+                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    FbSnapshot snap;
+    fb_get_snapshot(&snap);
+
+    int total = 24 + snap.viewer_hand_len * 2 + snap.battle_count * 4 + 13 + 2 * MAX_PLAYERS;
+    GdPackedInt32Array arr;
+    memset(&arr, 0, sizeof arr);
+    g_pi32_ctor(&arr, NULL);
+
+    int64_t new_size = (int64_t)total;
+    const GDExtensionConstTypePtr rargs[1] = { &new_size };
+    int64_t resize_ret = 0;
+    g_pi32_resize(&arr, rargs, &resize_ret, 1);
+
+    int32_t *p = g_pi32_idx(&arr, 0);
+    int at = 0;
+    p[at++] = snap.status;
+    p[at++] = snap.num_players;
+    p[at++] = snap.first_attacker;
+    p[at++] = snap.defender;
+    p[at++] = snap.trump_suit;
+    p[at++] = snap.trump_card.suit;
+    p[at++] = snap.trump_card.value;
+    p[at++] = snap.deck_count;
+    p[at++] = snap.discard_count;
+    p[at++] = snap.viewer_can_pass ? 1 : 0;
+    p[at++] = snap.viewer_can_take ? 1 : 0;
+    p[at++] = snap.viewer_can_done ? 1 : 0;
+    p[at++] = snap.fool_seat;
+    p[at++] = snap.is_stalemate ? 1 : 0;
+    p[at++] = snap.viewer_hand_len;
+    p[at++] = snap.battle_count;
+    for (int s = 0; s < MAX_PLAYERS; s++) p[at++] = snap.hand_counts[s];
+    for (int i = 0; i < snap.viewer_hand_len; i++) {
+        p[at++] = snap.viewer_hand[i].suit;
+        p[at++] = snap.viewer_hand[i].value;
+    }
+    for (int i = 0; i < snap.battle_count; i++) {
+        p[at++] = snap.battles[i].attack.suit;
+        p[at++] = snap.battles[i].attack.value;
+        p[at++] = snap.battles[i].defense.suit;
+        p[at++] = snap.battles[i].defense.value;
+    }
+    p[at++] = snap.viewer_seat;
+    p[at++] = (int32_t)snap.good_mask;
+    p[at++] = snap.rules.first_attacker_badge;
+    p[at++] = snap.rules.defender_badge;
+    p[at++] = snap.rules.deck_pile;
+    p[at++] = snap.rules.deck_badge;
+    p[at++] = snap.rules.show_deck_pile;
+    p[at++] = snap.rules.show_deck_spot;
+    p[at++] = snap.rules.show_flipped_card;
+    p[at++] = snap.rules.show_trump_icon;
+    p[at++] = snap.rules.can_set_rules;
+    p[at++] = snap.rules.can_join;
+    p[at++] = snap.rules.bot_to_move;
+    for (int s = 0; s < MAX_PLAYERS; s++) p[at++] = snap.player_status[s];
+    for (int s = 0; s < MAX_PLAYERS; s++) p[at++] = snap.is_ai[s];
+
+    g_var_from_pi32(r_ret, &arr);
+    g_pi32_dtor(&arr);
+}
+
+static void ret_bytes(GDExtensionVariantPtr r_ret, const uint8_t *data, int len) {
+    GdPackedByteArray arr;
+    memset(&arr, 0, sizeof arr);
+    g_pba_ctor(&arr, NULL);
+    if (len > 0 && data) {
+        int64_t new_size = (int64_t)len;
+        const GDExtensionConstTypePtr rargs[1] = { &new_size };
+        int64_t resize_ret = 0;
+        g_pba_resize(&arr, rargs, &resize_ret, 1);
+        uint8_t *p = g_pba_idx(&arr, 0);
+        if (p) memcpy(p, data, (size_t)len);
+    }
+    g_var_from_pba(r_ret, &arr);
+    g_pba_dtor(&arr);
+}
+
+static void m_apply_server_view(void *ud, GDExtensionClassInstancePtr inst,
+                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    GdPackedByteArray arr;
+    memset(&arr, 0, sizeof arr);
+    g_pba_from_var(&arr, (GDExtensionVariantPtr)args[0]);
+    int64_t len = 0;
+    g_pba_size(&arr, NULL, &len, 0);
+    char gid[64] = "";
+    if (len > 0) {
+        const uint8_t *p = g_pba_idx_c(&arr, 0);
+        if (p) fb_apply_server_view(p, (int)len, gid, (int)sizeof gid);
+    }
+    g_pba_dtor(&arr);
+    ret_str(r_ret, gid);
+}
+
+static void m_encode_ask(void *ud, GDExtensionClassInstancePtr inst,
+                         const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                         GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 4) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int kind = (int)arg_i64(args, 0);
+    char gid[64], bot_id[64];
+    arg_str(args, 1, gid, (int)sizeof gid);
+    arg_str(args, 2, bot_id, (int)sizeof bot_id);
+    bool passing = arg_bool(args, 3);
+    uint8_t buf[256];
+    int n = fb_encode_ask(kind, gid, bot_id, passing, buf, (int)sizeof buf);
+    ret_bytes(r_ret, buf, n > 0 ? n : 0);
+}
+
+static void m_encode_action(void *ud, GDExtensionClassInstancePtr inst,
+                            const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                            GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 6) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char gid[64];
+    arg_str(args, 0, gid, (int)sizeof gid);
+    int move_type = (int)arg_i64(args, 1);
+    Card c1 = { .suit = (int8_t)arg_i64(args, 2), .value = (int8_t)arg_i64(args, 3) };
+    Card c2 = { .suit = (int8_t)arg_i64(args, 4), .value = (int8_t)arg_i64(args, 5) };
+    uint8_t buf[256];
+    int n = fb_encode_action(gid, move_type, c1, c2, buf, (int)sizeof buf);
+    ret_bytes(r_ret, buf, n > 0 ? n : 0);
+}
+
+static void m_server_seat_name(void *ud, GDExtensionClassInstancePtr inst,
+                               const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                               GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char buf[128] = "";
+    fb_server_seat_name((int)arg_i64(args, 0), buf, (int)sizeof buf);
+    ret_str(r_ret, buf);
+}
+
+static void m_apply_server_cast(void *ud, GDExtensionClassInstancePtr inst,
+                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    static int32_t out_buf[4096];
+    GdPackedByteArray in_arr;
+    memset(&in_arr, 0, sizeof in_arr);
+    g_pba_from_var(&in_arr, (GDExtensionVariantPtr)args[0]);
+    int64_t in_len = 0;
+    g_pba_size(&in_arr, NULL, &in_len, 0);
+    int n = 0;
+    if (in_len > 0) {
+        const uint8_t *p = g_pba_idx_c(&in_arr, 0);
+        if (p) n = fb_apply_server_cast(p, (int)in_len, out_buf, (int)(sizeof out_buf / sizeof out_buf[0]));
+    }
+    g_pba_dtor(&in_arr);
+    if (n < 0) { out_buf[0] = -1; n = 1; }   // [-1]: refused, read the game again
+
+    GdPackedInt32Array arr;
+    memset(&arr, 0, sizeof arr);
+    g_pi32_ctor(&arr, NULL);
+    if (n > 0) {
+        int64_t sz = n;
+        const void *rargs[1] = { &sz };
+        int64_t rret = 0;
+        g_pi32_resize(&arr, rargs, &rret, 1);
+        for (int i = 0; i < n; i++) {
+            *g_pi32_idx(&arr, i) = out_buf[i];
+        }
+    }
+    g_var_from_pi32(r_ret, &arr);
+    g_pi32_dtor(&arr);
+}
+
+static void ret_ints(GDExtensionVariantPtr r_ret, const int32_t *v, int n) {
+    GdPackedInt32Array arr;
+    memset(&arr, 0, sizeof arr);
+    g_pi32_ctor(&arr, NULL);
+    if (n > 0) {
+        int64_t sz = n;
+        const GDExtensionConstTypePtr rargs[1] = { &sz };
+        int64_t rret = 0;
+        g_pi32_resize(&arr, rargs, &rret, 1);
+        memcpy(g_pi32_idx(&arr, 0), v, (size_t)n * sizeof *v);
+    }
+    g_var_from_pi32(r_ret, &arr);
+    g_pi32_dtor(&arr);
+}
+
+// Cards cross as a PackedByteArray of (suit, value) pairs.
+static int arg_cards(const GDExtensionConstVariantPtr *args, int idx, Card *out, int cap) {
+    GdPackedByteArray arr;
+    memset(&arr, 0, sizeof arr);
+    g_pba_from_var(&arr, (GDExtensionVariantPtr)args[idx]);
+    int64_t len = 0;
+    g_pba_size(&arr, NULL, &len, 0);
+    int n = (int)(len / 2);
+    if (n > cap) n = -1;
+    if (n > 0) {
+        const uint8_t *p = g_pba_idx_c(&arr, 0);
+        for (int i = 0; i < n; i++) out[i] = (Card){ .suit = (int8_t)p[i * 2], .value = (int8_t)p[i * 2 + 1] };
+    }
+    g_pba_dtor(&arr);
+    return n;
+}
+
+// hand_layout(count, width) -> [n, rows, height * 64, then x, y, w, h (each * 64) per slot].
+// 1/64 px keeps the array one type.
+static void m_hand_layout(void *ud, GDExtensionClassInstancePtr inst,
+                          const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                          GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    HandLayout l;
+    int32_t v[3 + 4 * HAND_LAYOUT_CAP];
+    int at = 0;
+    if (fb_hand_layout((int)arg_i64(args, 0), (double)arg_i64(args, 1), &l) == HAND_EOK) {
+        v[at++] = l.n;
+        v[at++] = l.rows.rows;
+        v[at++] = (int32_t)(l.rows.height * 64.0);
+        for (int i = 0; i < l.n; i++) {
+            v[at++] = (int32_t)(l.slot[i].x * 64.0);
+            v[at++] = (int32_t)(l.slot[i].y * 64.0);
+            v[at++] = (int32_t)(l.slot[i].w * 64.0);
+            v[at++] = (int32_t)(l.slot[i].h * 64.0);
+        }
+    }
+    ret_ints(r_ret, v, at);
+}
+
+// play(cards, target) -> [pills, move_type, best_cover, n_coverable, coverable...]; empty for no board.
+static void m_play(void *ud, GDExtensionClassInstancePtr inst,
+                   const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                   GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card cards[MAX_MOVE_CARDS];
+    int n = arg_cards(args, 0, cards, MAX_MOVE_CARDS);
+    static ClientPlay p;
+    int32_t v[4 + MAX_BATTLES];
+    int at = 0;
+    if (n >= 0 && fb_play(cards, n, (int)arg_i64(args, 1), &p)) {
+        v[at++] = p.pills;
+        v[at++] = p.move_type;
+        v[at++] = p.best_cover;
+        v[at++] = p.n_coverable;
+        for (int i = 0; i < p.n_coverable; i++) v[at++] = p.coverable[i];
+    }
+    ret_ints(r_ret, v, at);
+}
+
+// encode_play(gid, cards, target) -> the POST /v1/action body; empty for no legal move.
+static void m_encode_play(void *ud, GDExtensionClassInstancePtr inst,
+                          const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                          GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 3) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char gid[64];
+    arg_str(args, 0, gid, (int)sizeof gid);
+    Card cards[MAX_MOVE_CARDS];
+    int n = arg_cards(args, 1, cards, MAX_MOVE_CARDS);
+    uint8_t buf[512];
+    int len = n > 0 ? fb_encode_play(gid, cards, n, (int)arg_i64(args, 2), buf, (int)sizeof buf) : -1;
+    ret_bytes(r_ret, buf, len > 0 ? len : 0);
+}
+
+static void bind_method(GdStringName *cls, const char *name, GDExtensionClassMethodCall fn,
+                        GDExtensionVariantType ret_type, int argc, const GDExtensionVariantType *arg_types) {
+    GdStringName mname = sn_make(name);
+    GdStringName empty_sn = sn_make("");
+    GdString empty_s;
+    memset(&empty_s, 0, sizeof empty_s);
+    g_str_new(&empty_s, "");
+
+    GDExtensionPropertyInfo ret_info;
+    memset(&ret_info, 0, sizeof ret_info);
+    ret_info.type = ret_type;
+    ret_info.name = &empty_sn;
+    ret_info.class_name = &empty_sn;
+    ret_info.hint_string = &empty_s;
+
+    GDExtensionPropertyInfo ainfo[8];
+    GDExtensionClassMethodArgumentMetadata ameta[8];
+    for (int i = 0; i < argc && i < 8; i++) {
+        memset(&ainfo[i], 0, sizeof ainfo[i]);
+        ainfo[i].type = arg_types[i];
+        ainfo[i].name = &empty_sn;
+        ainfo[i].class_name = &empty_sn;
+        ainfo[i].hint_string = &empty_s;
+        ameta[i] = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE;
+    }
+
+    GDExtensionClassMethodInfo mi;
+    memset(&mi, 0, sizeof mi);
+    mi.name = &mname;
+    mi.call_func = fn;
+    mi.method_flags = GDEXTENSION_METHOD_FLAGS_DEFAULT;
+    mi.has_return_value = (ret_type != GDEXTENSION_VARIANT_TYPE_NIL) ? 1 : 0;
+    mi.return_value_info = &ret_info;
+    mi.return_value_metadata = GDEXTENSION_METHOD_ARGUMENT_METADATA_NONE;
+    mi.argument_count = (uint32_t)argc;
+    mi.arguments_info = argc > 0 ? ainfo : NULL;
+    mi.arguments_metadata = argc > 0 ? ameta : NULL;
+
+    g_register_method(g_lib, cls, &mi);
+
+    sn_free(&mname);
+    sn_free(&empty_sn);
+    if (g_str_dtor) g_str_dtor(&empty_s);
+}
+
+static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLevel level) {
+    (void)userdata;
+    if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
+
+    fb_init(480);
+
+    GdStringName cls    = sn_make("FoolishKernel");
+    GdStringName parent = sn_make("Object");
+
+    GDExtensionClassCreationInfo3 ci;
+    memset(&ci, 0, sizeof ci);
+    ci.is_exposed = 1;
+    ci.create_instance_func = kernel_create;
+    ci.free_instance_func   = kernel_free;
+    g_register_class(g_lib, &cls, &parent, &ci);
+
+    const GDExtensionVariantType t_new_game[4] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING,
+        GDEXTENSION_VARIANT_TYPE_BOOL, GDEXTENSION_VARIANT_TYPE_BOOL
+    };
+    const GDExtensionVariantType t_card[2] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    const GDExtensionVariantType t_cover[4] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT,
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    const GDExtensionVariantType t_str[1] = { GDEXTENSION_VARIANT_TYPE_STRING };
+
+    bind_method(&cls, "new_local_game", m_new_local_game, GDEXTENSION_VARIANT_TYPE_BOOL, 4, t_new_game);
+    bind_method(&cls, "step_bot", m_step_bot, GDEXTENSION_VARIANT_TYPE_BOOL, 0, NULL);
+    bind_method(&cls, "play_attack_card", m_play_attack_card, GDEXTENSION_VARIANT_TYPE_BOOL, 2, t_card);
+    bind_method(&cls, "play_cover_card", m_play_cover_card, GDEXTENSION_VARIANT_TYPE_BOOL, 4, t_cover);
+    bind_method(&cls, "play_pass_card", m_play_pass_card, GDEXTENSION_VARIANT_TYPE_BOOL, 2, t_card);
+    bind_method(&cls, "play_take", m_play_take, GDEXTENSION_VARIANT_TYPE_BOOL, 0, NULL);
+    bind_method(&cls, "play_done", m_play_done, GDEXTENSION_VARIANT_TYPE_BOOL, 0, NULL);
+    bind_method(&cls, "get_snapshot_ints", m_get_snapshot_ints, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 0, NULL);
+    bind_method(&cls, "take_unlocked_achievements", m_take_unlocked, GDEXTENSION_VARIANT_TYPE_INT, 0, NULL);
+    bind_method(&cls, "poll", m_poll, GDEXTENSION_VARIANT_TYPE_NIL, 0, NULL);
+    bind_method(&cls, "steam_persona_name", m_steam_persona, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    bind_method(&cls, "steam_auth_ticket_hex", m_steam_ticket, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    bind_method(&cls, "save_profile", m_save_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
+    bind_method(&cls, "load_profile", m_load_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
+
+    const GDExtensionVariantType t_pba[1] = { GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY };
+    const GDExtensionVariantType t_ask[4] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING,
+        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_BOOL
+    };
+    const GDExtensionVariantType t_act[6] = {
+        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_INT,
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT,
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    const GDExtensionVariantType t_int[1] = { GDEXTENSION_VARIANT_TYPE_INT };
+    bind_method(&cls, "apply_server_view", m_apply_server_view, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_pba);
+    bind_method(&cls, "apply_server_cast", m_apply_server_cast, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_pba);
+    bind_method(&cls, "encode_ask", m_encode_ask, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 4, t_ask);
+    bind_method(&cls, "encode_action", m_encode_action, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 6, t_act);
+    bind_method(&cls, "server_seat_name", m_server_seat_name, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_int);
+
+    const GDExtensionVariantType t_layout[2] = { GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT };
+    const GDExtensionVariantType t_play[2] = { GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_INT };
+    const GDExtensionVariantType t_enc[3] = {
+        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    bind_method(&cls, "hand_layout", m_hand_layout, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
+    bind_method(&cls, "play", m_play, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_play);
+    bind_method(&cls, "encode_play", m_encode_play, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 3, t_enc);
+
+    sn_free(&cls);
+    sn_free(&parent);
+}
+
+static void foolish_gdext_deinitialize(void *userdata, GDExtensionInitializationLevel level) {
+    (void)userdata;
+    if (level == GDEXTENSION_INITIALIZATION_SCENE) {
+        if (g_unregister_class) {
+            GdStringName cls = sn_make("FoolishKernel");
+            g_unregister_class(g_lib, &cls);
+            sn_free(&cls);
+        }
+        fb_shutdown();
+    }
+}
+
+#if defined(_WIN32)
+#define FOOLISH_EXPORT __declspec(dllexport)
+#else
+#define FOOLISH_EXPORT __attribute__((visibility("default")))
+#endif
+
+FOOLISH_EXPORT GDExtensionBool foolish_gdext_init(
+    GDExtensionInterfaceGetProcAddress p_get_proc_address,
+    GDExtensionClassLibraryPtr p_library,
+    GDExtensionInitialization *r_initialization
+) {
+    if (!p_get_proc_address || !r_initialization) return 0;
+    g_lib = p_library;
+
+    g_sn_new          = (GDExtensionInterfaceStringNameNewWithUtf8Chars)p_get_proc_address("string_name_new_with_utf8_chars");
+    g_str_new         = (GDExtensionInterfaceStringNewWithUtf8Chars)p_get_proc_address("string_new_with_utf8_chars");
+    g_str_to_utf8     = (GDExtensionInterfaceStringToUtf8Chars)p_get_proc_address("string_to_utf8_chars");
+    g_var_from_type   = (GDExtensionInterfaceGetVariantFromTypeConstructor)p_get_proc_address("get_variant_from_type_constructor");
+    g_type_from_var   = (GDExtensionInterfaceGetVariantToTypeConstructor)p_get_proc_address("get_variant_to_type_constructor");
+    g_ptr_ctor        = (GDExtensionInterfaceVariantGetPtrConstructor)p_get_proc_address("variant_get_ptr_constructor");
+    g_ptr_dtor        = (GDExtensionInterfaceVariantGetPtrDestructor)p_get_proc_address("variant_get_ptr_destructor");
+    g_ptr_builtin     = (GDExtensionInterfaceVariantGetPtrBuiltinMethod)p_get_proc_address("variant_get_ptr_builtin_method");
+    g_pi32_idx        = (GDExtensionInterfacePackedInt32ArrayOperatorIndex)p_get_proc_address("packed_int32_array_operator_index");
+    g_pba_idx         = (GDExtensionInterfacePackedByteArrayOperatorIndex)p_get_proc_address("packed_byte_array_operator_index");
+    g_pba_idx_c       = (GDExtensionInterfacePackedByteArrayOperatorIndexConst)p_get_proc_address("packed_byte_array_operator_index_const");
+    g_construct_obj   = (GDExtensionInterfaceClassdbConstructObject2)p_get_proc_address("classdb_construct_object2");
+    g_set_instance    = (GDExtensionInterfaceObjectSetInstance)p_get_proc_address("object_set_instance");
+    g_register_class   = (GDExtensionInterfaceClassdbRegisterExtensionClass3)(void *)p_get_proc_address("classdb_register_extension_class3");
+    g_unregister_class = (GDExtensionInterfaceClassdbUnregisterExtensionClass)(void *)p_get_proc_address("classdb_unregister_extension_class");
+    g_register_method  = (GDExtensionInterfaceClassdbRegisterExtensionClassMethod)(void *)p_get_proc_address("classdb_register_extension_class_method");
+
+    g_var_from_bool = g_var_from_type(GDEXTENSION_VARIANT_TYPE_BOOL);
+    g_var_from_int  = g_var_from_type(GDEXTENSION_VARIANT_TYPE_INT);
+    g_var_from_str  = g_var_from_type(GDEXTENSION_VARIANT_TYPE_STRING);
+    g_var_from_pi32 = g_var_from_type(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY);
+    g_var_from_pba  = g_var_from_type(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
+
+    g_bool_from_var = g_type_from_var(GDEXTENSION_VARIANT_TYPE_BOOL);
+    g_int_from_var  = g_type_from_var(GDEXTENSION_VARIANT_TYPE_INT);
+    g_str_from_var  = g_type_from_var(GDEXTENSION_VARIANT_TYPE_STRING);
+    g_pba_from_var  = g_type_from_var(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
+
+    g_pi32_ctor = g_ptr_ctor(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 0);
+    g_pi32_dtor = g_ptr_dtor(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY);
+    g_pba_ctor  = g_ptr_ctor(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 0);
+    g_pba_dtor  = g_ptr_dtor(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
+    g_str_dtor  = g_ptr_dtor(GDEXTENSION_VARIANT_TYPE_STRING);
+    g_sn_dtor   = g_ptr_dtor(GDEXTENSION_VARIANT_TYPE_STRING_NAME);
+
+    GdStringName resize_sn = sn_make("resize");
+    GdStringName size_sn   = sn_make("size");
+    g_pi32_resize = g_ptr_builtin(GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, &resize_sn, 848867239);
+    g_pba_resize  = g_ptr_builtin(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, &resize_sn, 848867239);
+    g_pba_size    = g_ptr_builtin(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, &size_sn, 3173160232);
+    sn_free(&resize_sn);
+    sn_free(&size_sn);
+
+    r_initialization->minimum_initialization_level = GDEXTENSION_INITIALIZATION_SCENE;
+    r_initialization->userdata = NULL;
+    r_initialization->initialize = foolish_gdext_initialize;
+    r_initialization->deinitialize = foolish_gdext_deinitialize;
+    return 1;
+}

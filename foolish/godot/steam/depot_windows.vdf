@@ -1,0 +1,11 @@
+"DepotBuild"
+{
+    "DepotID" "481"
+    "ContentRoot" "./content/windows/"
+    "FileMapping"
+    {
+        "LocalPath" "*"
+        "DepotPath" "."
+        "recursive" "1"
+    }
+}

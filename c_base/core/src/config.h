@@ -143,6 +143,12 @@ typedef struct {
     char apple_private_key[2048];
     char apple_redirect_uri[512];
     char apple_issuer[256];
+    // SIGN IN WITH STEAM (auth/oidc.h, CBW_IDP_STEAM): verifies a Steam
+    // AuthenticateUserTicket/v1 hex ticket against partner.steam-api.com. Off
+    // unless both CBASE_STEAM_WEB_API_KEY and CBASE_STEAM_APP_ID are set.
+    char steam_web_api_key[128];
+    char steam_app_id[32];
+    char steam_api_url[256];
 } cb_config;
 
 // Reads the environment into cfg. CB_OK, or CB_E_INVALID with a sentence in err.

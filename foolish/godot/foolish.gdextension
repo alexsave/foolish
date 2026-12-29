@@ -1,0 +1,14 @@
+[configuration]
+
+entry_symbol = "foolish_gdext_init"
+compatibility_minimum = "4.2"
+reloadable = true
+
+[libraries]
+
+macos.debug = "res://bin/libfoolish_gdext.dylib"
+macos.release = "res://bin/libfoolish_gdext.dylib"
+linux.debug.x86_64 = "res://bin/libfoolish_gdext.so"
+linux.release.x86_64 = "res://bin/libfoolish_gdext.so"
+windows.debug.x86_64 = "res://bin/foolish_gdext.dll"
+windows.release.x86_64 = "res://bin/libfoolish_gdext.dll"

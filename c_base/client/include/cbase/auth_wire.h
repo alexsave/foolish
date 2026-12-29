@@ -43,6 +43,7 @@
 
 // The identity providers (CBW_OIDC's idp). Append-only.
 #define CBW_IDP_APPLE 1
+#define CBW_IDP_STEAM 2
 // CBW_OIDC's flags.
 #define CBW_OIDC_LINK 0x1   // add this identity to the bearer's account (no session is made)
 
