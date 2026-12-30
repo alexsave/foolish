@@ -73,15 +73,18 @@ var _snap: Dictionary = {}
 var _bot_timer: Timer
 var _spk_icon: TextureRect = null
 var _cardback_tex: Texture2D = null
+var _cardback_rot90_tex: Texture2D = null
 var _flight_layer: Control = null
 var _seat_centers: Dictionary = {}
 var _hand_nodes: Dictionary = {}
-var _veiled_keys: Dictionary = {}
 var _active_flights: Array[Dictionary] = []
 var _plan_active: bool = false
 var _plan_elapsed_ms: float = 0.0
 var _plan_state: Dictionary = {}
-var _plan_sig: String = ""
+var _sig_deck: String = ""
+var _sig_disc: String = ""
+var _sig_hand: String = ""
+var _sig_ring: String = ""
 var _hand_lift: float = 0.0
 var _pill_buttons: Dictionary = {}
 
@@ -91,6 +94,12 @@ func _ready() -> void:
     _cardback_tex = FoolishTheme.load_texture_safe("res://assets/fern_cardback.png")
     if _cardback_tex == null:
         _cardback_tex = FoolishTheme.load_texture_safe("res://assets/khokhloma-pattern.png")
+    _cardback_rot90_tex = FoolishTheme.load_texture_safe("res://assets/fern_cardback_rot90.png")
+    if _cardback_rot90_tex == null:
+        _cardback_rot90_tex = _cardback_tex
+    # Pre-warm the 5 quantized flight shadow textures once so first flight never stalls
+    for b in [4.0, 8.0, 12.0, 16.0, 20.0]:
+        WebStyle.box_shadow(b, 0.4)
 
     FoolishTheme.apply_wool_bg(_bg)
     _back_btn.z_index = 50
@@ -169,8 +178,11 @@ func _on_bot_tick() -> void:
     if GameSession.kernel == null:
         return
     if GameSession.is_online:
+        if not _active_flights.is_empty():
+            return
         if await GameSession.poll_server_game():
-            _refresh_from_kernel()
+            if _active_flights.is_empty():
+                _refresh_from_kernel()
         return
     if int(_snap.get("status", 0)) != 1:
         return
@@ -220,6 +232,7 @@ func _render_deck(trump_suit: int) -> void:
         pile_n = int(_plan_state.get("deck_pile", pile_n))
         badge_n = int(_plan_state.get("deck_badge", badge_n))
         show_pile = pile_n > 0
+        show_icon = bool(_plan_state.get("show_trump_icon", show_icon))
         t_suit = int(_plan_state.get("flipped_suit", t_suit))
         t_val = int(_plan_state.get("flipped_val", t_val))
         show_flipped = (t_suit >= 0 and t_val >= 1)
@@ -259,9 +272,9 @@ func _render_deck(trump_suit: int) -> void:
             if li == layers - 1:
                 var tex := TextureRect.new()
                 tex.name = "BackTex"
-                tex.texture = _cardback_tex
+                tex.texture = _cardback_rot90_tex
                 tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-                tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+                tex.stretch_mode = TextureRect.STRETCH_SCALE
                 layer.add_child(tex)
             _deck_area.add_child(layer)
 
@@ -372,8 +385,6 @@ func _render_player_ring(status: int) -> void:
             var ph: Array = _plan_state.get("hand", [])
             if s < ph.size():
                 n_cards = int(ph[s])
-        elif s == self_idx and _veiled_keys.size() > 0:
-            n_cards = maxi(0, n_cards - _veiled_keys.size())
         var fan := Control.new()
         fan.custom_minimum_size = Vector2(100, 35)
         var shown := mini(n_cards, 10)
@@ -436,34 +447,38 @@ func _anchor_for_loc(loc: int, seat: int, card_key: String = "") -> Vector2:
         _:
             return _battle_center.global_position + _battle_center.size * 0.5
 
-func _apply_plan_at(elapsed_ms: int) -> bool:
+func _apply_plan_at(elapsed_ms: int) -> void:
     var pa := GameSession.plan_at(elapsed_ms)
     if pa.is_empty():
-        return false
+        return
     _plan_state = pa
-    var sig := "%d:%d:%d:%d:%s:%d:%d" % [
-        int(pa["step"]), int(pa["deck_pile"]), int(pa["deck_badge"]), int(pa["discard"]),
-        str(pa["deck_lifted"]), int(pa["flipped_suit"]), (pa["veiled_cards"] as Array).size()
-    ]
-    var changed := (sig != _plan_sig)
-    _plan_sig = sig
+    var ts: int = int(_snap.get("trump_suit", -1))
+    var st: int = int(_snap.get("status", 1))
+    var s_deck := "%d:%d:%s:%d:%d" % [int(pa["deck_pile"]), int(pa["deck_badge"]), str(pa["deck_lifted"]), int(pa["flipped_suit"]), int(pa["flipped_val"])]
+    var s_disc := str(int(pa["discard"]))
+    var s_hand := str((pa["veiled_cards"] as Array).size())
+    var s_ring := str(pa["hand"])
+    if s_deck != _sig_deck:
+        _sig_deck = s_deck
+        _render_deck(ts)
+    if s_disc != _sig_disc:
+        _sig_disc = s_disc
+        _render_discard()
+    if s_hand != _sig_hand:
+        _sig_hand = s_hand
+        _render_hand(ts, st)
+    if s_ring != _sig_ring:
+        _sig_ring = s_ring
+        _render_player_ring(st)
     if bool(pa["done"]) and not bool(pa["deck_lifted"]):
         _plan_active = false
         _plan_state = {}
-        _plan_sig = ""
-        return true
-    return changed
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
 
 func _process(delta: float) -> void:
     if _plan_active:
         _plan_elapsed_ms += delta * 1000.0
-        if _apply_plan_at(int(_plan_elapsed_ms)):
-            var ts: int = int(_snap.get("trump_suit", -1))
-            var st: int = int(_snap.get("status", 1))
-            _render_hand(ts, st)
-            _render_deck(ts)
-            _render_discard()
-            _render_player_ring(st)
+        _apply_plan_at(int(_plan_elapsed_ms))
     if _active_flights.is_empty():
         return
     var keep: Array[Dictionary] = []
@@ -490,9 +505,6 @@ func _process(delta: float) -> void:
         if ghost.has_method("set_flight_progress"):
             ghost.call("set_flight_progress", p)
         if u >= 1.0:
-            var vk: String = str(fl["veil_key"])
-            if vk != "":
-                _veiled_keys.erase(vk)
             ghost.queue_free()
             any_finished = true
         else:
@@ -501,22 +513,27 @@ func _process(delta: float) -> void:
     if any_finished and _active_flights.is_empty():
         _plan_active = false
         _plan_state = {}
-        _plan_sig = ""
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
         _refresh_from_kernel()
 
 func _on_anim_plan_received(steps: Array) -> void:
     if _flight_layer == null:
         return
+    # The hand and the trump are those of the new board: the plan veils each card until it
+    # lands. The battles and the roles stay as they were until the flights end.
+    var board := GameSession.get_snapshot()
+    for key in ["viewer_hand", "trump_suit"]:
+        if board.has(key):
+            _snap[key] = board[key]
     var trump_suit: int = int(_snap.get("trump_suit", -1))
     var my_seat := _my_seat()
     var pa0 := GameSession.plan_at(0)
     if not pa0.is_empty():
         _plan_active = true
         _plan_elapsed_ms = 0.0
-        _plan_sig = ""
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
         _apply_plan_at(0)
     var spawned := false
-    var veiled_any := false
     for st in steps:
         var dur_ms: int = int(st.get("duration_ms", 0))
         if dur_ms <= 0:
@@ -527,7 +544,9 @@ func _on_anim_plan_received(steps: Array) -> void:
         var to_loc: int = int(st.get("to", 2))
         var seat: int = int(st.get("seat", -1))
         var cards: Array = st.get("cards", [])
-        var count := maxi(1, cards.size())
+        if cards.is_empty():
+            continue    # a pause, or the shield moves: nothing flies
+        var count := cards.size()
         for ci in range(mini(count, 6)):
             var cdict: Dictionary = cards[ci] if ci < cards.size() else {"suit": -1, "value": -1}
             var cs: int = int(cdict["suit"])
@@ -536,11 +555,6 @@ func _on_anim_plan_received(steps: Array) -> void:
             var ckey := "%d-%d" % [cs, cv]
             var from_pos := _anchor_for_loc(from_loc, seat, ckey)
             var to_pos := _anchor_for_loc(to_loc, seat, ckey)
-            var veil_key := ""
-            if from_loc == 1 and seat == my_seat and not face_down:
-                veil_key = ckey
-                _veiled_keys[ckey] = true
-                veiled_any = true
             var ghost := CARD_SCENE.instantiate()
             ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
             ghost.draggable = false
@@ -560,10 +574,9 @@ func _on_anim_plan_received(steps: Array) -> void:
                 "start_s": start_s,
                 "dur_s": dur_s,
                 "elapsed": 0.0,
-                "veil_key": veil_key,
             })
             spawned = true
-    if veiled_any or _plan_active:
+    if _plan_active:
         var st_now: int = int(_snap.get("status", 1))
         _render_hand(trump_suit, st_now)
         _render_deck(trump_suit)
@@ -633,7 +646,7 @@ func _render_hand(trump_suit: int, status: int) -> void:
     var visible_hand: Array[Dictionary] = []
     for card in raw_hand:
         var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
-        if not _veiled_keys.has(ckey) and not kernel_veiled.has(ckey):
+        if not kernel_veiled.has(ckey):
             visible_hand.append(card)
 
     var vw := size.x if size.x > 100.0 else 1280.0

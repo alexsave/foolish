@@ -142,8 +142,9 @@ const char *fb_cue_take(int take);
 // rules). Writes int32s: step (-1 for none), elapsed_ms, landed, next_ms (-1 for never),
 // done, deck_pile, deck_badge, discard, deck_lifted, the flipped card's suit and value,
 // the suit and value of the trump in the air (-1, -1 for none), n_players, the hand count
-// of each seat, n_veiled, and the suit and value of each veiled card. The stock can still
-// be lifted when `done` is 1. Returns the number written, or -1 when there is no plan.
+// of each seat, n_veiled, the suit and value of each veiled card, and show_trump_icon (the
+// stock and the trump are gone at this moment). The stock can still be lifted when `done`
+// is 1. Returns the number written, or -1 when there is no plan.
 int  fb_plan_at(int now_ms, int32_t *out, int cap);
 
 #endif

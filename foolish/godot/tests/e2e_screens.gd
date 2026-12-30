@@ -192,7 +192,7 @@ func _lobby(my_name: String) -> void:
 # The plan of the opening deal (gdext fb_plan_at) and the takes of its cues.
 func _deal(cues: Array) -> void:
     var a: Dictionary = gs.plan_at(0)
-    check(a["deck_pile"] == 36 and a["flipped_suit"] == -1 and a["hand"] == [0, 0] and a["veiled_cards"].size() == 6 and a["deck_lifted"] and not a["done"],
+    check(a["deck_pile"] == 36 and a["flipped_suit"] == -1 and a["hand"] == [0, 0] and a["veiled_cards"].size() == 6 and a["deck_lifted"] and not a["done"] and not a["show_trump_icon"],
         "before the deal the stock is full and lifted, and my cards are veiled")
     var z: Dictionary = gs.plan_at(600000)
     check(z["done"] and z["deck_pile"] == 23 and z["deck_badge"] == 24 and z["flipped_suit"] == gs.live_game()["power_suit"] and z["hand"] == [6, 6] and z["veiled_cards"].is_empty() and not z["deck_lifted"],

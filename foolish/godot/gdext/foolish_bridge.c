@@ -664,7 +664,7 @@ const char *fb_cue_take(int take) {
 
 int fb_plan_at(int now_ms, int32_t *out, int cap) {
     AnimFrame f;
-    if (!out || cap < 15 + MAX_PLAYERS + 2 * 52 || g_plan.n_steps <= 0) return -1;
+    if (!out || cap < 16 + MAX_PLAYERS + 2 * 52 || g_plan.n_steps <= 0) return -1;
     if (anim_plan_at(&g_plan, now_ms, &f) != ANIM_EOK) return -1;
     // The view rules read the stock off a table: this one, with the stock of this moment.
     static TableView v;
@@ -708,6 +708,7 @@ int fb_plan_at(int now_ms, int32_t *out, int cap) {
         out[at++] = c.value;
         out[n_at]++;
     }
+    out[at++] = vr.show_trump_icon;
     return at;
 }
 

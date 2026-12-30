@@ -108,7 +108,8 @@ func set_flight_progress(p: float) -> void:
 func _draw_flight_shadow() -> void:
     if _flight_progress <= 0.01:
         return
-    var blur := maxf(1.0, roundf(20.0 * _flight_progress))
+    # Quantize blur to 4px steps (4, 8, 12, 16, 20) so WebStyle.box_shadow caches at most 5 textures
+    var blur := clampf(roundf(20.0 * _flight_progress / 4.0) * 4.0, 4.0, 20.0)
     var sb := WebStyle.box_shadow(blur, 0.4)
     _flight_shadow.draw_style_box(sb, Rect2(0.0, 10.0 * _flight_progress, CARD_SIZE.x, CARD_SIZE.y))
 
@@ -207,32 +208,14 @@ func _refresh() -> void:
 
     _bg.add_theme_stylebox_override("panel", style)
 
-func _update_lift(animate: bool) -> void:
+func _update_lift(_animate: bool) -> void:
     if not is_node_ready():
         return
-    var target_y := 0.0
-    if selected:
-        target_y = -22.0
-    elif _hovered and hover_lift_enabled:
-        target_y = -12.0
-
-    if hover_lift_enabled:
-        if _hovered:
-            z_index = _base_z_index + 40
-        elif selected:
-            z_index = _base_z_index + 20
-        else:
-            z_index = _base_z_index
-
+    # Cards do NOT lift vertically on select or hover - selected cards only turn red (matching web).
     if _lift_tween != null and _lift_tween.is_valid():
         _lift_tween.kill()
-    if animate:
-        _lift_tween = create_tween()
-        _lift_tween.set_trans(Tween.TRANS_CUBIC)
-        _lift_tween.set_ease(Tween.EASE_OUT)
-        _lift_tween.tween_property(_bg, "position:y", target_y, 0.14)
-    else:
-        _bg.position.y = target_y
+    _bg.position.y = 0.0
+    z_index = _base_z_index
 
 func _on_mouse_entered() -> void:
     _hovered = true

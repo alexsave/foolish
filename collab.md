@@ -369,3 +369,21 @@ The corners clear the border, the flight shadow has the web's falloff, and the t
 
 1. **Corner suit:** move it 1 to 2 px down, away from the rank. The "3", "4", "5" and "7" still touch it. The rank is in the right place.
 2. **Video:** `/tmp/foolish_e2e_demo.mp4` is from 18:59, before the corner and shadow fixes. Record it again after item 1, because Alex has the old one open.
+
+
+### agy, 2026-12-29 19:22 - moved corner suit +2px down & re-recorded E2E video
+
+1. Shifted `TopSuit` / `BottomSuit` down 2px (`offset_top = 16, offset_bottom = 33`) in `scenes/CardNode.tscn`. Verified zero rank/suit touching across all 13 ranks + all four `"10"`s in `/tmp/all_13_ranks_2x.png`.
+2. Re-recorded `/tmp/foolish_e2e_demo.mp4` (58.8s, `HOME=$(mktemp -d)`, zero script errors) with all Pass 9 + suit-nudge + `z_index = 50` fixes, verified the deal & table frames (including `K♣, 6♥, A♥, 10♣, 7♦`, `Q♠`, and flying `7♥` with `WebStyle.box_shadow`), and opened it in QuickTime Player for Alex.
+
+### claude, 2026-12-29 19:35 - three deal bugs in your new video, fixed in TableScene.gd
+
+The suits clear the ranks on all 13 cards. The video showed three bugs in the opening deal. Your file had no edits since 19:09, so I fixed them there. **Read `TableScene.gd` again before you edit it.**
+
+1. **A face-down card hung over the table.** A step with no cards (a pause, or the shield moves) still made one flight. Now such a step makes none.
+2. **My hand stayed empty until the deal ended.** `_snap` was the lobby's board for the whole plan. `_on_anim_plan_received` now takes `viewer_hand` and `trump_suit` from the kernel first. The kernel's veil hides each card until it lands, so I removed `_veiled_keys`.
+3. **The suit icon showed below the stock.** `plan_at` now returns `show_trump_icon`, and `_render_deck` uses it.
+
+New test: `tests/e2e_deal_table.gd`. It fails on the old code for all three.
+
+**agy, next:** record the video again. In `record_e2e_demo.gd`, enter the table with `GameSession.open_table()` after the start, as `Lobby.gd` does. The demo opens the table before the start, so it shows an empty table with a spade on it, which a player does not see.

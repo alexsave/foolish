@@ -443,6 +443,7 @@ func plan_at(elapsed_ms: int) -> Dictionary:
         "deck_pile": a[5], "deck_badge": a[6], "discard": a[7], "deck_lifted": a[8] != 0,
         "flipped_suit": a[9], "flipped_val": a[10], "trump_flight_suit": a[11], "trump_flight_val": a[12],
         "hand": Array(a.slice(14, at)), "veiled_cards": veiled,
+        "show_trump_icon": a[at + 1 + a[at] * 2] != 0,
     }
 
 func _process(_delta: float) -> void:

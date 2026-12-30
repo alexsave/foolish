@@ -11,7 +11,7 @@ func _wait_frames(n: int) -> void:
     for _i in range(n):
         await process_frame
 
-func _wait_flights(table: Control, max_frames: int = 120) -> void:
+func _wait_flights(table: Control, max_frames: int = 240) -> void:
     var waited := 0
     while waited < max_frames and table._active_flights.size() > 0:
         await process_frame
@@ -22,11 +22,11 @@ func _initialize() -> void:
     var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
-    # 1. Launch on SteamAuth (never Dashboard before signed in)
+    # 1. Launch on SteamAuth (never Dashboard before signed in) - 60fps timing
     var auth_scene: PackedScene = load("res://scenes/SteamAuth.tscn")
     var auth := auth_scene.instantiate()
     root.add_child(auth)
-    await _wait_frames(40)
+    await _wait_frames(55)
 
     # 2. Pre-seed ALEX on fresh DB, then trigger real 409 username collision
     var seed_body: PackedByteArray = backend.encode_plain_signup("ALEX", "SeedPass123!")
@@ -35,7 +35,7 @@ func _initialize() -> void:
     var col_res: Dictionary = await backend.post_binary("/v1/auth/signup", existing_body)
     print("E2E_COLLISION status=%d" % int(col_res["status"]))
     auth.show_collision("Alex")
-    await _wait_frames(65)
+    await _wait_frames(80)
 
     # 3. Resolve collision by typing AlexSteam and registering on cbase serve
     var new_edit: LineEdit = auth.get_node("Center/VBox/CollisionCard/VBox/NewNameEdit")
@@ -43,8 +43,8 @@ func _initialize() -> void:
     new_edit.text = ""
     for i in range(target_name.length()):
         new_edit.text += target_name[i]
-        await _wait_frames(4)
-    await _wait_frames(30)
+        await _wait_frames(5)
+    await _wait_frames(35)
 
     var signup_body: PackedByteArray = backend.encode_plain_signup(target_name, "FoolishDemo123!")
     var reg_res: Dictionary = await backend.post_binary("/v1/auth/signup", signup_body)
@@ -57,7 +57,7 @@ func _initialize() -> void:
     var dash := dash_scene.instantiate()
     root.add_child(dash)
     auth.queue_free()
-    await _wait_frames(60)
+    await _wait_frames(75)
 
     # 5. Create New Game on cbase serve -> enter Lobby
     var gid: String = await gs.create_server_game()
@@ -66,7 +66,7 @@ func _initialize() -> void:
     var lobby := lobby_scene.instantiate()
     root.add_child(lobby)
     dash.queue_free()
-    await _wait_frames(45)
+    await _wait_frames(55)
 
     # 6. Add 2 distinct real bots from server ladder (so rearrange swap is unmistakable)
     var bot_list: Variant = await gs.fetch_bots()
@@ -79,50 +79,48 @@ func _initialize() -> void:
     print("E2E_ADD_BOT_1 ok=%s id=%s" % [str(ok_b1), b1_id])
     if lobby.has_method("sync"):
         lobby.sync()
-    await _wait_frames(35)
+    await _wait_frames(45)
 
     var ok_b2: bool = await gs.add_server_bot(b2_id)
     print("E2E_ADD_BOT_2 ok=%s id=%s" % [str(ok_b2), b2_id])
     if lobby.has_method("sync"):
         lobby.sync()
-    await _wait_frames(35)
+    await _wait_frames(45)
 
     # 7. Real server-backed drag-to-rearrange swap in lobby
     if lobby.has_method("move_seat") and lobby.has_method("send_order"):
         lobby.move_seat(1, 2)
         await lobby.send_order()
-    await _wait_frames(45)
+    await _wait_frames(55)
 
     # 8. Start game -> enter TableScene BEFORE start so we watch the opening deal flights!
     var table_scene: PackedScene = load("res://scenes/TableScene.tscn")
     var table := table_scene.instantiate()
     root.add_child(table)
     lobby.queue_free()
-    await _wait_frames(10)
+    await _wait_frames(8)
     var started: bool = await gs.start_server_game()
     print("E2E_START started=%s" % str(started))
-    await _wait_frames(30)
-    await _wait_flights(table, 180)
+    await _wait_frames(20)
+    await _wait_flights(table, 320)
     table._refresh_from_kernel()
-    await _wait_frames(35)
+    await _wait_frames(25)
 
-    # 9. Play ~8 calm, readable moves using C kernel play_info() and letting every
-    #    500ms AnimPlan card flight land cleanly so the viewer can follow every card!
+    # 9. Play 8 smooth, responsive moves at 60fps letting every AnimPlan card flight land cleanly
     var moves_played := 0
-    for poll_idx in range(36):
+    for poll_idx in range(44):
         if moves_played >= 8:
             break
-        await _wait_flights(table, 90)
+        await _wait_flights(table, 180)
         if await gs.poll_server_game():
             table._refresh_from_kernel()
-            await _wait_flights(table, 90)
+            await _wait_flights(table, 180)
         var snap: Dictionary = gs.get_snapshot()
         if snap.is_empty() or int(snap.get("status", 0)) != 1:
             break
 
         var hand: Array = snap["viewer_hand"]
         var acted := false
-        # Ask the C kernel what each card in hand can legally play!
         for card in hand:
             var sel := [{"suit": int(card["suit"]), "value": int(card["value"])}]
             var info: Dictionary = gs.play_info(sel)
@@ -130,7 +128,7 @@ func _initialize() -> void:
             if (pills & gs.PILL_COVER) != 0:
                 table._selected_cards = sel
                 table._refresh_from_kernel()
-                await _wait_frames(22)
+                await _wait_frames(18)
                 acted = await gs.send_server_play(sel, gs.TARGET_COVER_BUTTON)
                 if acted:
                     print("E2E_MOVE #%d cover %d/%d" % [moves_played, int(card["suit"]), int(card["value"])])
@@ -138,7 +136,7 @@ func _initialize() -> void:
             elif (pills & (gs.PILL_ATTACK | gs.PILL_PASS)) != 0:
                 table._selected_cards = sel
                 table._refresh_from_kernel()
-                await _wait_frames(22)
+                await _wait_frames(18)
                 acted = await gs.send_server_play(sel, gs.TARGET_TABLE)
                 if acted:
                     print("E2E_MOVE #%d attack/pass %d/%d" % [moves_played, int(card["suit"]), int(card["value"])])
@@ -150,14 +148,14 @@ func _initialize() -> void:
             if (epills & gs.PILL_GOOD) != 0:
                 table._selected_cards = []
                 table._refresh_from_kernel()
-                await _wait_frames(26)
+                await _wait_frames(20)
                 acted = await gs.send_server_action(4, 0, 0, 0, 0)
                 if acted:
                     print("E2E_MOVE #%d good" % moves_played)
             elif (epills & gs.PILL_PICKUP) != 0:
                 table._selected_cards = []
                 table._refresh_from_kernel()
-                await _wait_frames(26)
+                await _wait_frames(20)
                 acted = await gs.send_server_action(3, 0, 0, 0, 0)
                 if acted:
                     print("E2E_MOVE #%d pickup" % moves_played)
@@ -165,15 +163,15 @@ func _initialize() -> void:
         if acted:
             moves_played += 1
             table._selected_cards = []
-            await _wait_frames(12)
-            await _wait_flights(table, 90)
+            await _wait_frames(8)
+            await _wait_flights(table, 180)
             table._refresh_from_kernel()
-            await _wait_frames(28)
+            await _wait_frames(16)
         else:
-            await _wait_frames(18)
+            await _wait_frames(12)
 
-    await _wait_flights(table, 90)
-    await _wait_frames(40)
+    await _wait_flights(table, 180)
+    await _wait_frames(45)
     table.queue_free()
     await _wait_frames(2)
     print("E2E_DEMO_COMPLETE moves=%d" % moves_played)
