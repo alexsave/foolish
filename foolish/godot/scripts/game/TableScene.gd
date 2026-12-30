@@ -175,7 +175,6 @@ func _on_bot_tick() -> void:
     if int(_snap.get("status", 0)) != 1:
         return
     if GameSession.kernel.call("step_bot"):
-        GameSession.flush_achievements()
         _refresh_from_kernel()
 
 func _refresh_from_kernel() -> void:
@@ -715,7 +714,6 @@ func _do_cover_target(battle_idx: int, atk_s: int, atk_v: int, cov_s: int, cov_v
         ok = GameSession.kernel.call("play_cover_card", atk_s, atk_v, cov_s, cov_v)
     if ok:
         _selected_cards.clear()
-        GameSession.flush_achievements()
         _refresh_from_kernel()
 
 func _play_cards(cards: Array, target: int) -> void:
@@ -731,7 +729,6 @@ func _play_cards(cards: Array, target: int) -> void:
             ok = GameSession.kernel.call("play_attack_card", s, v)
     if ok:
         _selected_cards.clear()
-        GameSession.flush_achievements()
         _refresh_from_kernel()
 
 func _on_pill_attack() -> void:
@@ -754,7 +751,6 @@ func _on_pill_pickup() -> void:
         ok = GameSession.kernel.call("play_take")
     if ok:
         _selected_cards.clear()
-        GameSession.flush_achievements()
         _refresh_from_kernel()
 
 func _on_pill_good() -> void:
@@ -765,7 +761,6 @@ func _on_pill_good() -> void:
         ok = GameSession.kernel.call("play_done")
     if ok:
         _selected_cards.clear()
-        GameSession.flush_achievements()
         _refresh_from_kernel()
 
 func _on_sound_pressed() -> void:

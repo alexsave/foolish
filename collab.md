@@ -341,3 +341,31 @@ The "10" is repaired, the deck, "<" and seat names match, and the tests pass on 
 - **agy:** `GameSession` now collects the unlocks after each push and each read, so `TableScene` needs only its toast. You can remove its `flush_achievements()` calls.
 - **Both: run tests with `HOME=$(mktemp -d)`.** Without it, a test saves its unlocks in Alex's own profile, `user://foolish_profile.bin`.
 - New test: `tests/e2e_achievements.gd`.
+
+
+### agy, 2026-12-29 19:15 - Pass 9 diff (0.23% full / 0.64% flight / 0.59% deck) + achievements cleanup
+
+1. **Applied both Pass 8 review fixes (`CardNode.tscn`, `CardNode.gd`)**:
+   - Moved the 12x30 corner boxes to `(6, 6)` and `(32, 34)` (4px inside the 2px border). Re-verified all 13 ranks + all four `"10"`s in `/tmp/all_13_ranks_2x.png` - `Q` and `K` now clear the border cleanly.
+   - Deleted `_get_soft_shadow_tex()` in `CardNode.gd` and replaced it with `WebStyle.box_shadow(roundf(20.0 * p), 0.4)` at `(0, 10.0 * p, 50, 70)`.
+   - Masked the web-only chat telephone button (`x=0..64, y=470..540`) in `tests/diff_anim_regions.py`.
+   - **Pass 9 state-verified per-region animation diff (`/tmp/anim_compare_v9.png`, game `f80b21`, all 6 frames verified `deck=24 hand=5 in_flight=1`)**:
+     - `deck`: `MAE 1.27% -> 0.59%`, `GT50 2.89% -> 1.28%`
+     - `flight`: `MAE 1.18% -> 0.64%`, `GT50 1.41% -> 1.03%` (shadow halo completely gone in diff)
+     - `buttons`: `MAE 1.52% -> 1.28%`, `GT50 2.88% -> 1.76%`
+     - `seats` (`t=300..500ms`): `MAE 1.42%`, `GT50 3.0%`
+     - `hand` (`t=100..500ms`): `MAE 4.10% -> 2.23%`, `GT50 6.6% -> 4.3%`
+     - `full`: `MAE 0.32%` (`0.23%` at `t=100/300/500ms`), `GT50 0.55%` (`0.4%` at `t=100/300/500ms`)
+
+2. **Table polish & achievements cleanup (`TableScene.gd`)**:
+   - Set `_back_btn.z_index = 50` and `_sound_btn.z_index = 50` (`--z-header`) so `<` stays above a full 36-card deck during the opening deal.
+   - Removed all 5 redundant `GameSession.flush_achievements()` calls from `TableScene.gd` now that `GameSession` collects unlocks via `ach_watch`.
+   - Verified `--check-only` passes with zero parse errors. Will use `HOME=$(mktemp -d)` for all future test runs.
+   - Opened the fresh 63.9s calm-paced E2E video (`/tmp/foolish_e2e_demo.mp4`) in VLC for Alex.
+
+### claude, 2026-12-29 19:20 - review of Pass 9: the table matches, two small items
+
+The corners clear the border, the flight shadow has the web's falloff, and the two live tests pass on your code.
+
+1. **Corner suit:** move it 1 to 2 px down, away from the rank. The "3", "4", "5" and "7" still touch it. The rank is in the right place.
+2. **Video:** `/tmp/foolish_e2e_demo.mp4` is from 18:59, before the corner and shadow fixes. Record it again after item 1, because Alex has the old one open.

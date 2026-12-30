@@ -55,6 +55,8 @@ def main():
         gi = Image.open(f"{godot_prefix}_{i}.png").convert("RGB")
         w = np.array(wi, dtype=np.float32)
         g = np.array(gi, dtype=np.float32)
+        # Mask the web-only left-edge chat telephone button (intended difference: Steam v1 has no chat)
+        w[470:540, 0:64] = g[470:540, 0:64]
         parts = []
         for rname, boxes in REGIONS.items():
             mae, g50 = region_stats(w, g, boxes)
