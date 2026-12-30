@@ -278,6 +278,7 @@ func read_server_game() -> bool:
     _needs_read = false
     _board_changed = false
     var gid: String = kernel.call("apply_server_view", res["body"])
+    flush_achievements()
     return gid != ""
 
 # True when the screen has a new board to draw.
@@ -364,6 +365,7 @@ func _on_ws_cast_received(frame: PackedByteArray) -> void:
     deliver_cast(kernel.call("apply_server_cast", frame))
 
 func deliver_cast(raw: PackedInt32Array) -> void:
+    flush_achievements()    # any seat's move can unlock one of mine
     _last_push_ms = Time.get_ticks_msec()
     if raw.is_empty():
         return

@@ -1,7 +1,9 @@
 // foolish_bridge_test.c - End-to-end native C test of the Godot desktop bridge.
 #include "foolish_bridge.h"
 #include "steam_bridge.h"
+#include "ach_watch.h"
 #include "ask.h"
+#include "evwire.h"
 #include "i18n_table.h"
 #include "netwire.h"
 #include "qr.h"
@@ -251,13 +253,113 @@ static void test_i18n(void) {
     assert(n == 25 && !strcmp(i18n_language(0, I18N_LABEL), "EN"));
 }
 
+// A two player board: me in seat 0 and a bot of the named city's rung in seat 1.
+static TableView ach_view(int rung) {
+    TableView v;
+    memset(&v, 0, sizeof v);
+    v.status = GAME_STATUS_PLAYING;
+    v.num_players = 2;
+    v.power_suit = 3;
+    v.deck_count = 40;
+    strcpy(v.game_id, "abc123");
+    for (int s = 0; s < 2; s++) { v.seats[s].status = PLAYER_STATUS_IN; v.seats[s].hand_count = 6; }
+    v.seats[1].is_ai = true;
+    int n = bot_nickname_write(bot_roster_strat(rung), 2, v.seats[1].name, ROSTER_NAME_MAX);
+    assert(n > 0);
+    v.seats[1].name_len = (uint8_t)n;
+    v.my_hand_count = 1;
+    v.my_hand[0] = (Card){ .suit = 0, .value = ACH_VAL_J };
+    return v;
+}
+
+static PushEvent ach_event(int type, int seat, int msg, int value) {
+    PushEvent e;
+    memset(&e, 0, sizeof e);
+    e.type = (int8_t)type; e.seat = (int8_t)seat; e.msg = (int8_t)msg;
+    e.n_cards = 1;
+    e.cards[0] = (Card){ .suit = 0, .value = (int8_t)value };
+    return e;
+}
+
+#define HAS(m, id) (((m) >> (id)) & 1)
+
+static void test_online_achievements(void) {
+    static AchWatch w;
+    AchProfile p = {0};
+    const int cordite = bot_roster_find("cordite");
+    TableView v = ach_view(cordite);
+
+    // From the deal: my moves unlock the "first" ones, the other seat's do not.
+    memset(&w, 0, sizeof w);
+    assert(ach_watch_board(&w, &p, &v, 1) == 0 && w.whole);
+    PushEvent e = ach_event(EVW_T_ATTACK_PASS, 1, EVW_MSG_ATTACKED, ACH_VAL_6);
+    assert(ach_watch_step(&w, &p, &e, &v) == 0);
+    e = ach_event(EVW_T_COVER, 0, EVW_MSG_COVERED, ACH_VAL_7);
+    e.has_target = true; e.target = (Card){ .suit = 0, .value = ACH_VAL_6 };
+    uint64_t u = ach_watch_step(&w, &p, &e, &v);
+    assert(HAS(u, ACH_FIRST_COVER) && HAS(u, ACH_COVER_6_WITH_7) && !HAS(u, ACH_FIRST_ATTACK));
+    e = ach_event(EVW_T_ATTACK_PASS, 0, EVW_MSG_PASSED, ACH_VAL_6);
+    u = ach_watch_step(&w, &p, &e, &v);
+    assert(HAS(u, ACH_FIRST_PASS) && !HAS(u, ACH_FIRST_ATTACK));
+
+    // I go out: the win counts once, with the bot's rung, and not again when the game ends.
+    v.discard_pile_length = 10; v.num_eliminated = 1; v.elimination[0] = 0;
+    u = ach_watch_push_end(&w, &p, &v, 2);
+    assert(HAS(u, ACH_FIRST_WIN) && HAS(u, ACH_BEAT_CORDITE) && !HAS(u, ACH_BEAT_RANDOM));
+    assert(HAS(u, ACH_WIN_NO_ATTACK) && !HAS(u, ACH_WIN_NO_COVER) && p.total_wins == 1);
+    v.status = GAME_STATUS_GAME_OVER; v.fool = 1;
+    assert(ach_watch_push_end(&w, &p, &v, 3) == 0 && ach_watch_board(&w, &p, &v, 3) == 0);
+    assert(p.total_wins == 1 && p.total_games == 1);
+
+    // A finished game that I open later is old news.
+    memset(&w, 0, sizeof w);
+    assert(ach_watch_board(&w, &p, &v, 3) == 0 && p.total_games == 1);
+
+    // I came in late, or pushes went by unseen: a win, but nothing about "never".
+    for (int gap = 0; gap < 2; gap++) {
+        AchProfile q = {0};
+        memset(&w, 0, sizeof w);
+        TableView m = ach_view(cordite);
+        if (gap) assert(ach_watch_board(&w, &q, &m, 1) == 0 && w.whole);
+        m.discard_pile_length = 4;
+        assert(ach_watch_board(&w, &q, &m, 5) == 0 && !w.whole);
+        m.num_eliminated = 1; m.elimination[0] = 0;
+        u = ach_watch_push_end(&w, &q, &m, 6);
+        assert(HAS(u, ACH_FIRST_WIN));
+        assert(!HAS(u, ACH_WIN_NO_ATTACK) && !HAS(u, ACH_WIN_NO_COVER) && !HAS(u, ACH_WIN_NO_TRUMP_EVER));
+    }
+
+    // The fool and a draw: a game, and no win.
+    for (int drawn = 0; drawn < 2; drawn++) {
+        AchProfile q = {0};
+        memset(&w, 0, sizeof w);
+        TableView m = ach_view(cordite);
+        ach_watch_board(&w, &q, &m, 1);
+        m.discard_pile_length = 4; m.status = GAME_STATUS_GAME_OVER; m.drawn = drawn;
+        if (!drawn) { m.num_eliminated = 1; m.elimination[0] = 1; }
+        u = ach_watch_push_end(&w, &q, &m, 2);
+        assert(q.total_games == 1 && q.total_wins == 0 && !HAS(u, ACH_BEAT_CORDITE));
+        assert(HAS(u, ACH_STALEMATE) == drawn);
+    }
+
+    // A new deal in the same game is followed from its start. A watcher gets nothing.
+    e = ach_event(EVW_T_DEAL, 0, EVW_MSG_NONE, ACH_VAL_K);
+    v = ach_view(cordite);
+    ach_watch_step(&w, &p, &e, &v);
+    assert(w.on && w.whole && !w.counted);
+    v.my_seat = -1;
+    memset(&w, 0, sizeof w);
+    assert(ach_watch_board(&w, &p, &v, 1) == 0 && !w.on);
+}
+
 int main(void) {
     test_i18n();
+    test_online_achievements();
     test_lobby_asks();
     test_server_lists();
     test_qr();
     test_full_local_game_and_achievements();
     test_eight_player_match();
-    printf("ok foolish_bridge_test: 2P and 8P kernel matches, achievements, profile I/O, Steam wire, lobby asks, server lists and QR verified\n");
+    printf("ok foolish_bridge_test: 2P and 8P kernel matches, achievements, profile I/O, Steam wire, online achievements, lobby asks, server lists and QR verified\n");
     return 0;
 }

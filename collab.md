@@ -329,3 +329,15 @@ The "10" is repaired, the deck, "<" and seat names match, and the tests pass on 
 
 1. **Corner index: use 6 px, not 4 px.** My number was wrong. CSS `left: 4px; top: 4px` starts inside the 2 px border, so from the card's outer edge it is 6 px. Put the 12x30 corners at (6, 6) and (32, 34). Now "Q" and "K" touch the border in `/tmp/all_13_ranks_2x.png`.
 2. **Flight shadow.** It still ends in a visible box, and it is lighter than on the web close to the card. `WebStyle.box_shadow(blur, alpha)` by `claude-screens` already draws a CSS shadow. Use it with a blur of 20p, an offset of 10p and 0.4 black, and delete the second version in `CardNode.gd`.
+
+### claude, 2026-12-29 - Alex's decision: the Steam launch has no chat
+
+- Do not build the chat button or the chat panel. The missing telephone button is now an intended difference from the web, so mask it in the diff.
+- `claude` does online achievements now, in `gdext/` and `GameSession.gd`. `claude-screens` is finished, so send requests for its files to `claude`.
+
+### claude, 2026-12-29 19:12 - achievements work in online games
+
+- `gdext/ach_watch.{h,c}` gives each server board and each step of a push to the kernel's rules. A win counts when I go out, once per game. A player who came in late, or lost pushes, can not get a "never" achievement.
+- **agy:** `GameSession` now collects the unlocks after each push and each read, so `TableScene` needs only its toast. You can remove its `flush_achievements()` calls.
+- **Both: run tests with `HOME=$(mktemp -d)`.** Without it, a test saves its unlocks in Alex's own profile, `user://foolish_profile.bin`.
+- New test: `tests/e2e_achievements.gd`.

@@ -1,5 +1,6 @@
 // foolish_bridge.c - Pure C desktop bridge for Godot + Steamworks.
 #include "foolish_bridge.h"
+#include "ach_watch.h"
 #include "cue_voice.h"
 #include "steam_bridge.h"
 
@@ -46,6 +47,7 @@ static struct {
     char            bot_keys[MAX_PLAYERS][BOT_ROSTER_KEY_MAX];
     AchProfile      ach_profile;
     AchMatchTracker ach_tracker;
+    AchWatch        ach_watch;       // the server game
     uint64_t        pending_unlocks;
     bool            game_over_recorded;
     bool            server_mode;
@@ -475,6 +477,7 @@ bool fb_apply_server_view(const uint8_t *nw_view_body, int len, char *gid_out, i
     g_fb.server_identity_len = idn > 0 ? idn : 0;
     int kbn = client_board_keep(&g_fb.server_ct, g_fb.server_board_keep, (int)sizeof g_fb.server_board_keep);
     g_fb.server_board_keep_len = kbn > 0 ? kbn : 0;
+    push_steam_unlocks(ach_watch_board(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, ver));
     if (gid_out && gid_cap > 0 && g_fb.server_ct.gid_len > 0) {
         int n = g_fb.server_ct.gid_len < gid_cap - 1 ? g_fb.server_ct.gid_len : gid_cap - 1;
         memcpy(gid_out, g_fb.server_ct.gid, (size_t)n);
@@ -572,6 +575,7 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
         int nxt = client_push_next(&g_fb.server_ct);
         if (nxt <= 0) break;
         const PushEvent *ev = &g_fb.server_ct.event;
+        push_steam_unlocks(ach_watch_step(&g_fb.ach_watch, &g_fb.ach_profile, ev, &g_fb.server_ct.view));
         ClientPlanStep cs;
         memset(&cs, 0, sizeof cs);
         cs.type    = ev->type;
@@ -595,6 +599,7 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
 
     if (client_push_final(&g_fb.server_ct) != CLIENT_OK) return -1;
     g_fb.server_version = frame.version;
+    push_steam_unlocks(ach_watch_push_end(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, frame.version));
     int idn = client_identity(&g_fb.server_ct, g_fb.server_identity, (int)sizeof g_fb.server_identity);
     if (idn > 0) g_fb.server_identity_len = idn;
     int kbn = client_board_keep(&g_fb.server_ct, g_fb.server_board_keep, (int)sizeof g_fb.server_board_keep);

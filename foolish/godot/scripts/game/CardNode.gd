@@ -8,6 +8,7 @@ extends Control
 signal card_clicked(card_node: Control)
 signal card_dropped_on_me(drag_data: Dictionary, target_card_node: Control)
 
+const WebStyle := preload("res://scripts/ui/WebStyle.gd")
 const SUIT_GLYPHS := ["\u2660", "\u2665", "\u2663", "\u2666"]
 const RANK_LABELS := ["?", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
 const CARD_SIZE := Vector2(50.0, 70.0)
@@ -15,32 +16,6 @@ const CARD_SIZE := Vector2(50.0, 70.0)
 static var _khokhloma_tex: Texture2D = null
 static var _card_font: SystemFont = null
 static var _card_font_ten: FontVariation = null
-static var _soft_shadow_tex: ImageTexture = null
-
-# Precomputed Gaussian-blurred card shadow (sigma = 6px card-local -> ~10.8px screen at 1.8x, PAD = 32 > 5*sigma)
-static func _get_soft_shadow_tex() -> ImageTexture:
-    if _soft_shadow_tex == null:
-        const PAD := 32
-        const W := 50 + PAD * 2
-        const H := 70 + PAD * 2
-        var im := Image.create(W, H, false, Image.FORMAT_RGBA8)
-        for y in range(H):
-            var dy := 0.0
-            if y < PAD:
-                dy = float(PAD - y)
-            elif y >= PAD + 70:
-                dy = float(y - (PAD + 69))
-            for x in range(W):
-                var dx := 0.0
-                if x < PAD:
-                    dx = float(PAD - x)
-                elif x >= PAD + 50:
-                    dx = float(x - (PAD + 49))
-                var d2 := dx * dx + dy * dy
-                var a := exp(-d2 / (2.0 * 6.0 * 6.0))
-                im.set_pixel(x, y, Color(0.0, 0.0, 0.0, a))
-        _soft_shadow_tex = ImageTexture.create_from_image(im)
-    return _soft_shadow_tex
 
 static func get_khokhloma() -> Texture2D:
     if _khokhloma_tex == null:
@@ -79,7 +54,7 @@ var hover_lift_enabled: bool = false
 var _hovered: bool = false
 var _drop_highlighted: bool = false
 var _flight_progress: float = -1.0
-var _flight_shadow: TextureRect = null
+var _flight_shadow: Control = null
 var _lift_tween: Tween = null
 var _base_z_index: int = 0
 
@@ -120,17 +95,22 @@ func set_flight_progress(p: float) -> void:
     _flight_progress = p
     if _flight_shadow == null and is_node_ready():
         _bg.clip_contents = false
-        _flight_shadow = TextureRect.new()
-        _flight_shadow.texture = _get_soft_shadow_tex()
+        _flight_shadow = Control.new()
         _flight_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
         _flight_shadow.show_behind_parent = true
-        _flight_shadow.position = Vector2(-32.0, -32.0)
-        _flight_shadow.size = Vector2(114.0, 134.0)
+        _flight_shadow.size = CARD_SIZE
+        _flight_shadow.draw.connect(_draw_flight_shadow)
         _bg.add_child(_flight_shadow)
     if _flight_shadow != null:
         _flight_shadow.visible = (p > 0.01)
-        _flight_shadow.position = Vector2(-32.0, -32.0 + 9.0 * p)
-        _flight_shadow.modulate = Color(1.0, 1.0, 1.0, 0.38 * p)
+        _flight_shadow.queue_redraw()
+
+func _draw_flight_shadow() -> void:
+    if _flight_progress <= 0.01:
+        return
+    var blur := maxf(1.0, roundf(20.0 * _flight_progress))
+    var sb := WebStyle.box_shadow(blur, 0.4)
+    _flight_shadow.draw_style_box(sb, Rect2(0.0, 10.0 * _flight_progress, CARD_SIZE.x, CARD_SIZE.y))
 
 func _ready() -> void:
     custom_minimum_size = CARD_SIZE
