@@ -12,7 +12,6 @@ const STALL_MS := 14000
 
 var _pushes := 0
 var _refused := 0
-var _repeats := 0
 var _bad_hands := 0
 var _plans := 0
 
@@ -25,24 +24,19 @@ func _initialize() -> void:
     var gs := root.get_node("GameSession")
     await _wait_frames(3)
     var user := "DROPS%d" % (Time.get_ticks_usec() % 1000000)
-    var res: Dictionary = await backend.post_binary("/v1/auth/signup", backend.encode_plain_signup(user, "DropsPass123!"))
-    if int(res["status"]) != 200 or not backend.apply_session_body(res["body"]):
+    var res: Dictionary = await backend.sign_up(user, "DropsPass123!")
+    if not res["ok"]:
         print("E2E_FAIL signup status=%d" % int(res["status"]))
         quit(1)
         return
 
-    # Count at the one place a push enters, then hand the same answer on.
-    backend.ws_cast_received.disconnect(gs._on_ws_cast_received)
-    backend.ws_cast_received.connect(func(frame: PackedByteArray) -> void:
+    # Count what the kernel made of each push of the game on screen.
+    backend.board_pushed.connect(func(raw: PackedInt32Array) -> void:
         _pushes += 1
-        var raw: PackedInt32Array = gs.kernel.call("apply_server_cast", frame)
-        if raw.is_empty():
-            _repeats += 1
-        elif raw[0] < 0:
+        if raw[0] < 0:
             _refused += 1
         elif raw[0] > 0:
             _plans += 1
-        gs.deliver_cast(raw)
     )
 
     await gs.create_server_game()
@@ -77,5 +71,5 @@ func _initialize() -> void:
         elif s["battles"].is_empty() and int(s["first_attacker"]) == 0 and not s["viewer_hand"].is_empty():
             var c: Dictionary = s["viewer_hand"][0]
             await gs.send_server_action(0, int(c["suit"]), int(c["value"]), 0, 0)
-    print("E2E_CASTS pushes=%d repeats=%d refused=%d bad_hands=%d plans=%d final_status=%d seconds=%d" % [_pushes, _repeats, _refused, _bad_hands, _plans, status, (Time.get_ticks_msec() - t0) / 1000])
+    print("E2E_CASTS pushes=%d refused=%d bad_hands=%d plans=%d final_status=%d seconds=%d" % [_pushes, _refused, _bad_hands, _plans, status, (Time.get_ticks_msec() - t0) / 1000])
     quit(0 if _refused == 0 and _bad_hands == 0 and _plans > 0 else 1)

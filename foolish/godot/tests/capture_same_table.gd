@@ -49,10 +49,9 @@ func _initialize() -> void:
     await _wait_frames(3)
     var do_create := OS.get_environment("FOOLISH_DIFF_CREATE") == "1"
     if do_create:
-        var sbody: PackedByteArray = backend.encode_plain_signup(uname, pwd)
-        var sres: Dictionary = await backend.post_binary("/v1/auth/signup", sbody)
+        var sres: Dictionary = await backend.sign_up(uname, pwd)
         print("DIFF_SIGNUP status=%d" % int(sres["status"]))
-        if int(sres["status"]) == 200 and backend.apply_session_body(sres["body"]):
+        if sres["ok"]:
             steam.steam_persona = backend.username
             gid = await gs.create_server_game()
             await gs.add_server_bot("")
@@ -78,10 +77,9 @@ func _initialize() -> void:
         quit(0)
         return
 
-    var body: PackedByteArray = backend.encode_plain_signin(uname, pwd)
-    var res: Dictionary = await backend.post_binary("/v1/auth/signin", body)
+    var res: Dictionary = await backend.sign_in(uname, pwd)
     print("DIFF_SIGNIN status=%d" % int(res["status"]))
-    if int(res["status"]) == 200 and backend.apply_session_body(res["body"]):
+    if res["ok"]:
         steam.steam_persona = backend.username
         gs.server_game_id = gid
         gs.is_online = true

@@ -23,6 +23,8 @@ const LanguageButton := preload("res://scripts/ui/LanguageButton.gd")
 @onready var _link_btn: Button = $Center/VBox/LinkCard/VBox/LinkButton
 @onready var _back_nick_btn: Button = $Center/VBox/LinkCard/VBox/BackToNickButton
 
+var _has_steam_ticket: bool = false
+
 func _ready() -> void:
     _card.visible = false
     _link_card.visible = false
@@ -58,7 +60,20 @@ func _ready() -> void:
     if GameSession.kernel != null:
         var ticket: String = GameSession.kernel.call("steam_auth_ticket_hex")
         if ticket != "":
+            _has_steam_ticket = true
             SteamManager.sign_in_with_steam(ticket, SteamManager.steam_persona)
+        else:
+            _show_plain_fallback()
+    else:
+        _show_plain_fallback()
+
+func _show_plain_fallback() -> void:
+    _status.visible = false
+    _card.visible = false
+    _link_msg.text = "Steam not detected - sign in with your foolish.cards account:"
+    _link_btn.text = I18n.t("login")
+    _back_nick_btn.visible = false
+    _link_card.visible = true
 
 func _mount_lang_button() -> void:
     var old := get_node_or_null("LangBtn")
@@ -76,6 +91,8 @@ func _mount_lang_button() -> void:
 func show_collision(suggested: String) -> void:
     _status.visible = false
     _link_card.visible = false
+    _back_nick_btn.visible = true
+    _link_btn.text = "Sign In & Link"
     _msg.text = "'%s' is already taken. Choose a new nickname:" % suggested
     _new_edit.text = suggested + "_2"
     _link_name.text = suggested

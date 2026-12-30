@@ -5,6 +5,7 @@ extends Node
 # AudioManager only caches WAV streams from res://assets/audio/ and plays them.
 
 const AUDIO_DIR := "res://assets/audio"
+const PREFS_PATH := "user://foolish_prefs.cfg"
 const POOL_SIZE := 12
 
 var muted: bool = false
@@ -14,6 +15,9 @@ var _next_player: int = 0
 var _stream_cache: Dictionary = {}
 
 func _ready() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load(PREFS_PATH) == OK:
+        muted = bool(cfg.get_value("audio", "muted", false))
     for i in range(POOL_SIZE):
         var player := AudioStreamPlayer.new()
         player.name = "CuePlayer_%d" % i
@@ -22,6 +26,10 @@ func _ready() -> void:
 
 func set_muted(value: bool) -> void:
     muted = value
+    var cfg := ConfigFile.new()
+    cfg.load(PREFS_PATH)
+    cfg.set_value("audio", "muted", muted)
+    cfg.save(PREFS_PATH)
     if muted:
         for player in _players:
             player.stop()

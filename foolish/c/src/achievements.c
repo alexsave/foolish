@@ -32,7 +32,7 @@ static const AchDef ACH_DEFS[ACH_COUNT] = {
     [ACH_WIN_NO_COVER]            = { ACH_WIN_NO_COVER,          "ACH_WIN_NO_COVER",          "Untouchable",          "Win a game without ever covering a card.",                             false, NULL },
     [ACH_HOLD_12_AND_WIN]         = { ACH_HOLD_12_AND_WIN,       "ACH_HOLD_12_AND_WIN",       "Heavy Burden",         "Hold 12 or more cards at once and still win the game.",                false, NULL },
     [ACH_COMEBACK_VS_1_CARD]      = { ACH_COMEBACK_VS_1_CARD,    "ACH_COMEBACK_VS_1_CARD",    "Against the Wall",     "Have the only remaining opponent hold 1 card and still win.",          false, NULL },
-    [ACH_THREE_SIXES]             = { ACH_THREE_SIXES,           "ACH_THREE_SIXES",           "Triple Sixes",         "Hold or attack with three 6s at once.",                                false, NULL },
+    [ACH_THREE_SIXES]             = { ACH_THREE_SIXES,           "ACH_THREE_SIXES",           "Triple Sixes",         "Attack with three 6s at once.",                                        false, NULL },
 };
 
 int ach_count(void) { return ACH_COUNT; }
@@ -88,14 +88,12 @@ uint64_t ach_on_hand_state(AchMatchTracker *t, AchProfile *p,
 
     if (hand_len >= 12) t->ever_held_12_plus = true;
 
-    // Check trump possession, royal flush (10,J,Q,K,A of same suit), and 3x 6s.
+    // Check trump possession and royal flush (10,J,Q,K,A of same suit).
     uint8_t royal_bits[NUM_SUITS] = { 0, 0, 0, 0 };
-    int six_count = 0;
     for (int i = 0; i < hand_len; i++) {
         Card c = hand[i];
         if (c.suit < 0 || c.suit >= NUM_SUITS) continue;
         if (c.suit == t->trump_suit) t->ever_held_trump = true;
-        if (c.value == ACH_VAL_6) six_count++;
         if (c.value >= ACH_VAL_10 && c.value <= ACH_VAL_A) {
             royal_bits[c.suit] |= (uint8_t)(1U << (c.value - ACH_VAL_10));
         }
@@ -103,7 +101,6 @@ uint64_t ach_on_hand_state(AchMatchTracker *t, AchProfile *p,
     for (int s = 0; s < NUM_SUITS; s++) {
         if (royal_bits[s] == 0x1F) unlocked |= grant(p, ACH_ROYAL_FLUSH);
     }
-    if (six_count >= 3) unlocked |= grant(p, ACH_THREE_SIXES);
 
     // Check "only remaining opponent holds 1 card".
     if (seat_hand_counts && seat_active && num_players > 1) {

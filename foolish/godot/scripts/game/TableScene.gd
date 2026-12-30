@@ -80,6 +80,9 @@ var _cardback_rot90_tex: Texture2D = null
 var _flight_layer: Control = null
 var _seat_centers: Dictionary = {}
 var _hand_nodes: Dictionary = {}
+var _hand_slides: Dictionary = {}
+var _drag_last_swap_key: String = ""
+const HAND_SLIDE_S := 0.10
 var _active_flights: Array[Dictionary] = []    # the steps of the plan that fly cards and have not landed
 var _cells_root: Control = null                # its origin is the middle of the table
 var _cells: Dictionary = {}                    # attack card -> its cell on the table
@@ -465,6 +468,8 @@ func _anchor_for_loc(loc: int, seat: int, card_key: String = "") -> Vector2:
             return _battle_center.global_position + _battle_center.size * 0.5
         1:
             if seat == my_seat:
+                if card_key != "" and _hand_slides.has(card_key):
+                    return _hand_box.global_position + (_hand_slides[card_key]["to"] as Vector2) + Vector2(25, 35)
                 if card_key != "" and _hand_nodes.has(card_key) and is_instance_valid(_hand_nodes[card_key]):
                     var cn: Control = _hand_nodes[card_key]
                     return cn.global_position + Vector2(25, 35)
@@ -513,6 +518,7 @@ func _process(delta: float) -> void:
         _plan_elapsed_ms += delta * 1000.0
         _apply_plan_at(int(_plan_elapsed_ms))
     _move_cells(delta)
+    _move_hand(delta)
     _draw_roles(delta)
     _follow_drag()
     var keys := GameSession.key(-1, 0, [])
@@ -597,6 +603,7 @@ func _in_hand_area(y: float) -> bool:
 
 func _follow_drag() -> void:
     if not get_viewport().gui_is_dragging():
+        _drag_last_swap_key = ""
         return
     var data: Variant = get_viewport().gui_get_drag_data()
     if data is Dictionary and is_instance_valid(data.get("ghost")):
@@ -605,7 +612,11 @@ func _follow_drag() -> void:
 func _on_dragged_over_hand(data: Dictionary, card: Dictionary) -> void:
     if int(data["suit"]) == card["suit"] and int(data["value"]) == card["value"]:
         return
+    var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
+    if ckey == _drag_last_swap_key and float(_hand_slides.get(ckey, {}).get("dur", 0.0)) > 0.0:
+        return
     if GameSession.hand_swap(data, card):
+        _drag_last_swap_key = ckey
         _order_timer.start()
         _show_hand_order()
 
@@ -739,8 +750,11 @@ func _open_step(fl: Dictionary) -> void:
         var a := {"at": _anchor_for_loc(leaves, seat), "angle": 0.0}
         if leaves == LOC_TABLE:
             a = _spot_on_table(key, a)
-        elif leaves == LOC_HAND and mine and _hand_was.has(key):
-            a["at"] = _hand_was[key]
+        elif leaves == LOC_HAND and mine:
+            if _hand_was.has(key):
+                a["at"] = _hand_was[key]
+            if _hand_nodes.has(key) and is_instance_valid(_hand_nodes[key]):
+                _hand_nodes[key].visible = false
         var b := {"at": _anchor_for_loc(to, seat, key), "angle": 0.0}
         var exact := to == LOC_HAND and mine and _hand_nodes.has(key)
         if to == LOC_TABLE:
@@ -889,21 +903,40 @@ func _move_cells(delta: float) -> void:
         cell["root"].position = (cell["from"] as Vector2).lerp(cell["to"], p)
         cell["atk"].rotation = lerpf(cell["turn_from"], cell["turn_to"], p)
 
-# Exact kernel hand_layout.h slots (matching handShape.tsx 1:1, bottom-anchored)
+func _move_hand(delta: float) -> void:
+    for key in _hand_slides:
+        if not _hand_nodes.has(key) or not is_instance_valid(_hand_nodes[key]):
+            continue
+        var sl: Dictionary = _hand_slides[key]
+        if sl["dur"] <= 0.0:
+            continue
+        sl["t"] = float(sl["t"]) + delta
+        var p := 1.0 if sl["t"] >= sl["dur"] else _ease_flight(sl["t"] / sl["dur"])
+        (_hand_nodes[key] as Control).position = (sl["from"] as Vector2).lerp(sl["to"], p)
+        if p >= 1.0:
+            sl["dur"] = 0.0
+
+# Exact kernel hand_layout.h slots (matching handShape.tsx 1:1, bottom-anchored).
+# Existing cards slide smoothly to their new slots instead of snapping when cards leave or arrive.
 func _render_hand(trump_suit: int, status: int) -> void:
-    for c in _hand_box.get_children():
-        c.queue_free()
-    _hand_nodes.clear()
     var raw_hand: Array = _snap["viewer_hand"]
     var kernel_veiled: Dictionary = {}
     if _plan_active and not _plan_state.is_empty():
         for vc in _plan_state.get("veiled_cards", []):
             kernel_veiled["%d-%d" % [int(vc["suit"]), int(vc["value"])]] = true
     var landing: Dictionary = {}
+    var in_air: Dictionary = {}
     for fl in _active_flights:
-        if fl["open"] and int(fl["step"]["to"]) == LOC_HAND and int(fl["step"]["seat"]) == _my_seat():
+        if not fl["open"]:
+            continue
+        if int(fl["step"]["to"]) == LOC_HAND and int(fl["step"]["seat"]) == _my_seat():
+            # The kernel's veil says when each of these cards is in my hand.
             for c in fl["step"]["cards"]:
                 landing["%d-%d" % [int(c["suit"]), int(c["value"])]] = true
+            continue
+        for g in fl["ghosts"]:
+            if is_instance_valid(g["node"]) and not g["node"].is_queued_for_deletion() and not g["node"].face_down:
+                in_air["%d-%d" % [g["node"].suit, g["node"].value]] = true
     var visible_hand: Array[Dictionary] = []
     for card in raw_hand:
         var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
@@ -922,27 +955,47 @@ func _render_hand(trump_suit: int, status: int) -> void:
     _action_col.offset_bottom = -90.0 - _hand_lift
     _action_col.offset_top = -220.0 - _hand_lift
 
+    var gone := _hand_nodes.duplicate()
     var slots: Array = lay.get("slots", [])
     for i in range(visible_hand.size()):
         var card: Dictionary = visible_hand[i]
-        var node := CARD_SCENE.instantiate()
-        node.draggable = (status == 1)
-        node.in_hand = true
-        node.hover_lift_enabled = true
-        _hand_box.add_child(node)
-        if i < slots.size():
-            var sl: Rect2 = slots[i]
-            node.position = sl.position
-            node.custom_minimum_size = sl.size
-            node.size = sl.size
-        node.setup(card["suit"], card["value"], false, card["suit"] == trump_suit)
         var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
-        _hand_nodes[ckey] = node
-        node.visible = not kernel_veiled.has(ckey)
+        var sl_rect: Rect2 = slots[i] if i < slots.size() else Rect2(Vector2.ZERO, Vector2(50, 70))
+        var node: Control
+        if _hand_nodes.has(ckey) and is_instance_valid(_hand_nodes[ckey]):
+            node = _hand_nodes[ckey]
+            gone.erase(ckey)
+            node.draggable = (status == 1)
+            node.custom_minimum_size = sl_rect.size
+            node.size = sl_rect.size
+            var prev_to: Vector2 = _hand_slides[ckey]["to"] if _hand_slides.has(ckey) else node.position
+            if not prev_to.is_equal_approx(sl_rect.position):
+                _hand_slides[ckey] = {"from": node.position, "to": sl_rect.position, "t": 0.0, "dur": HAND_SLIDE_S}
+        else:
+            node = CARD_SCENE.instantiate()
+            node.draggable = (status == 1)
+            node.in_hand = true
+            node.hover_lift_enabled = true
+            _hand_box.add_child(node)
+            node.position = sl_rect.position
+            node.custom_minimum_size = sl_rect.size
+            node.size = sl_rect.size
+            node.setup(card["suit"], card["value"], false, card["suit"] == trump_suit)
+            var c_copy := {"suit": int(card["suit"]), "value": int(card["value"])}
+            node.card_clicked.connect(func(_n): _on_hand_clicked(c_copy))
+            node.card_dragged_over_me.connect(func(data, _n): _on_dragged_over_hand(data, c_copy))
+            _hand_nodes[ckey] = node
+            _hand_slides[ckey] = {"from": sl_rect.position, "to": sl_rect.position, "t": 0.0, "dur": 0.0}
+        _hand_box.move_child(node, i)
+        # visibility switches at once (ActionButtons.tsx: visibility 0s)
+        node.visible = not kernel_veiled.has(ckey) and not in_air.has(ckey)
         node.set_selected(_is_card_selected(int(card["suit"]), int(card["value"])))
-        var c_copy := {"suit": int(card["suit"]), "value": int(card["value"])}
-        node.card_clicked.connect(func(_n): _on_hand_clicked(c_copy))
-        node.card_dragged_over_me.connect(func(data, _n): _on_dragged_over_hand(data, c_copy))
+
+    for gkey in gone:
+        if is_instance_valid(gone[gkey]):
+            gone[gkey].queue_free()
+        _hand_nodes.erase(gkey)
+        _hand_slides.erase(gkey)
 
 # Driven 100% by kernel GameSession.play_info(selected_cards) -> PLAY_PILL_* bits
 func _render_actions(status: int) -> void:

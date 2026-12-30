@@ -1,6 +1,7 @@
 // gdext_entry.c - Pure C11 Godot 4 GDExtension exposing FoolishKernel.
 #include "gdextension_interface.h"
 #include "foolish_bridge.h"
+#include "net_host.h"
 #include "i18n_table.h"
 #include "qr.h"
 #include "server_lists.h"
@@ -367,25 +368,6 @@ static void ret_bytes(GDExtensionVariantPtr r_ret, const uint8_t *data, int len)
     g_pba_dtor(&arr);
 }
 
-static void m_apply_server_view(void *ud, GDExtensionClassInstancePtr inst,
-                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
-                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
-    (void)ud; (void)inst;
-    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    GdPackedByteArray arr;
-    memset(&arr, 0, sizeof arr);
-    g_pba_from_var(&arr, (GDExtensionVariantPtr)args[0]);
-    int64_t len = 0;
-    g_pba_size(&arr, NULL, &len, 0);
-    char gid[64] = "";
-    if (len > 0) {
-        const uint8_t *p = g_pba_idx_c(&arr, 0);
-        if (p) fb_apply_server_view(p, (int)len, gid, (int)sizeof gid);
-    }
-    g_pba_dtor(&arr);
-    ret_str(r_ret, gid);
-}
-
 static void m_encode_ask(void *ud, GDExtensionClassInstancePtr inst,
                          const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                          GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
@@ -405,14 +387,12 @@ static void m_encode_action(void *ud, GDExtensionClassInstancePtr inst,
                             const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                             GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst;
-    if (argc < 6) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    char gid[64];
-    arg_str(args, 0, gid, (int)sizeof gid);
-    int move_type = (int)arg_i64(args, 1);
-    Card c1 = { .suit = (int8_t)arg_i64(args, 2), .value = (int8_t)arg_i64(args, 3) };
-    Card c2 = { .suit = (int8_t)arg_i64(args, 4), .value = (int8_t)arg_i64(args, 5) };
+    if (argc < 5) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int move_type = (int)arg_i64(args, 0);
+    Card c1 = { .suit = (int8_t)arg_i64(args, 1), .value = (int8_t)arg_i64(args, 2) };
+    Card c2 = { .suit = (int8_t)arg_i64(args, 3), .value = (int8_t)arg_i64(args, 4) };
     uint8_t buf[256];
-    int n = fb_encode_action(gid, move_type, c1, c2, buf, (int)sizeof buf);
+    int n = fb_encode_action(move_type, c1, c2, buf, (int)sizeof buf);
     ret_bytes(r_ret, buf, n > 0 ? n : 0);
 }
 
@@ -424,41 +404,6 @@ static void m_server_seat_name(void *ud, GDExtensionClassInstancePtr inst,
     char buf[128] = "";
     fb_server_seat_name((int)arg_i64(args, 0), buf, (int)sizeof buf);
     ret_str(r_ret, buf);
-}
-
-static void m_apply_server_cast(void *ud, GDExtensionClassInstancePtr inst,
-                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
-                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
-    (void)ud; (void)inst;
-    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    static int32_t out_buf[16384];
-    GdPackedByteArray in_arr;
-    memset(&in_arr, 0, sizeof in_arr);
-    g_pba_from_var(&in_arr, (GDExtensionVariantPtr)args[0]);
-    int64_t in_len = 0;
-    g_pba_size(&in_arr, NULL, &in_len, 0);
-    int n = 0;
-    if (in_len > 0) {
-        const uint8_t *p = g_pba_idx_c(&in_arr, 0);
-        if (p) n = fb_apply_server_cast(p, (int)in_len, out_buf, (int)(sizeof out_buf / sizeof out_buf[0]));
-    }
-    g_pba_dtor(&in_arr);
-    if (n < 0) { out_buf[0] = -1; n = 1; }   // [-1]: refused, read the game again
-
-    GdPackedInt32Array arr;
-    memset(&arr, 0, sizeof arr);
-    g_pi32_ctor(&arr, NULL);
-    if (n > 0) {
-        int64_t sz = n;
-        const void *rargs[1] = { &sz };
-        int64_t rret = 0;
-        g_pi32_resize(&arr, rargs, &rret, 1);
-        for (int i = 0; i < n; i++) {
-            *g_pi32_idx(&arr, i) = out_buf[i];
-        }
-    }
-    g_var_from_pi32(r_ret, &arr);
-    g_pi32_dtor(&arr);
 }
 
 static void ret_ints(GDExtensionVariantPtr r_ret, const int32_t *v, int n) {
@@ -543,13 +488,11 @@ static void m_encode_play(void *ud, GDExtensionClassInstancePtr inst,
                           const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                           GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst;
-    if (argc < 3) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    char gid[64];
-    arg_str(args, 0, gid, (int)sizeof gid);
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
     Card cards[MAX_MOVE_CARDS];
-    int n = arg_cards(args, 1, cards, MAX_MOVE_CARDS);
+    int n = arg_cards(args, 0, cards, MAX_MOVE_CARDS);
     uint8_t buf[512];
-    int len = n > 0 ? fb_encode_play(gid, cards, n, (int)arg_i64(args, 2), buf, (int)sizeof buf) : -1;
+    int len = n > 0 ? fb_encode_play(cards, n, (int)arg_i64(args, 1), buf, (int)sizeof buf) : -1;
     ret_bytes(r_ret, buf, len > 0 ? len : 0);
 }
 
@@ -565,22 +508,6 @@ static void m_encode_lobby_ask(void *ud, GDExtensionClassInstancePtr inst,
     uint8_t buf[MAX_PLAYERS * (ROSTER_ID_MAX + 1) + ASK_BYTES_MAX];
     const int n = fb_encode_lobby_ask((int)arg_i64(args, 0), gid, text, arg_bool(args, 3), buf, (int)sizeof buf);
     ret_bytes(r_ret, buf, n > 0 ? n : 0);
-}
-
-// list_load(kind, body) -> the row count, -1 for a body that is not this list (server_lists.h).
-static void m_list_load(void *ud, GDExtensionClassInstancePtr inst,
-                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
-                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
-    (void)ud; (void)inst;
-    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    GdPackedByteArray arr;
-    memset(&arr, 0, sizeof arr);
-    g_pba_from_var(&arr, (GDExtensionVariantPtr)args[1]);
-    int64_t len = 0;
-    g_pba_size(&arr, NULL, &len, 0);
-    const int n = len > 0 ? fl_load((int)arg_i64(args, 0), g_pba_idx_c(&arr, 0), (int)len) : -1;
-    g_pba_dtor(&arr);
-    ret_i64(r_ret, n);
 }
 
 // list_ints(kind, row) -> the row's numbers; empty for no row.
@@ -743,6 +670,171 @@ static void m_qr(void *ud, GDExtensionClassInstancePtr inst,
     ret_ints(r_ret, v, side > 0 ? 1 + side * side : 0);
 }
 
+// ---- the backend's client (net_host.h) --------------------------------------------------
+
+#define NET_METHOD(name, need) \
+    static void name(void *ud, GDExtensionClassInstancePtr inst, \
+                     const GDExtensionConstVariantPtr *args, GDExtensionInt argc, \
+                     GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) { \
+        (void)ud; (void)inst; \
+        if (argc < (need)) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; } \
+        name##_body(args, r_ret); \
+    } \
+    static void name(void *ud, GDExtensionClassInstancePtr inst, \
+                     const GDExtensionConstVariantPtr *args, GDExtensionInt argc, \
+                     GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err)
+#define NET_ARGS const GDExtensionConstVariantPtr *args, GDExtensionVariantPtr r_ret
+
+// Bytes argument `idx`: *arr holds them until g_pba_dtor.
+static const uint8_t *arg_bytes(const GDExtensionConstVariantPtr *args, int idx, GdPackedByteArray *arr, int *len) {
+    memset(arr, 0, sizeof *arr);
+    g_pba_from_var(arr, (GDExtensionVariantPtr)args[idx]);
+    int64_t n = 0;
+    g_pba_size(arr, NULL, &n, 0);
+    *len = (int)n;
+    return n > 0 ? g_pba_idx_c(arr, 0) : NULL;
+}
+
+// net_do(kind, gid, bytes, flag) -> the ticket, 0 when refused.
+static void m_net_do_body(NET_ARGS) {
+    char gid[64];
+    arg_str(args, 1, gid, (int)sizeof gid);
+    GdPackedByteArray arr;
+    int len;
+    const uint8_t *p = arg_bytes(args, 2, &arr, &len);
+    const uint32_t t = nh_do((int)arg_i64(args, 0), gid, p, len, (int)arg_i64(args, 3));
+    g_pba_dtor(&arr);
+    ret_i64(r_ret, t);
+}
+NET_METHOD(m_net_do, 4);
+
+// net_sign(kind, name, password) -> the ticket.
+static void m_net_sign_body(NET_ARGS) {
+    char name[256], password[256];
+    arg_str(args, 1, name, (int)sizeof name);
+    arg_str(args, 2, password, (int)sizeof password);
+    ret_i64(r_ret, nh_sign((int)arg_i64(args, 0), name, password));
+}
+NET_METHOD(m_net_sign, 3);
+
+// net_next() -> [id, 1 for a POST], or [] for no request.
+static void m_net_next_body(NET_ARGS) {
+    (void)args;
+    int post = 0;
+    const uint32_t id = nh_next(&post);
+    const int32_t v[2] = { (int32_t)id, post };
+    ret_ints(r_ret, v, id ? 2 : 0);
+}
+NET_METHOD(m_net_next, 0);
+
+static void m_net_body_body(NET_ARGS) {
+    (void)args;
+    int n;
+    const uint8_t *p = nh_body(&n);
+    ret_bytes(r_ret, p, n);
+}
+NET_METHOD(m_net_body, 0);
+
+static void m_net_text_body(NET_ARGS) {
+    char s[2304];
+    nh_text((int)arg_i64(args, 0), s, (int)sizeof s);
+    ret_str(r_ret, s);
+}
+NET_METHOD(m_net_text, 1);
+
+// net_answer(id, status, body) -> the ints of nh_answer.
+static void m_net_answer_body(NET_ARGS) {
+    GdPackedByteArray arr;
+    int len;
+    const uint8_t *p = arg_bytes(args, 2, &arr, &len);
+    int32_t v[NH_ANSWER_INTS];
+    const int n = nh_answer((uint32_t)arg_i64(args, 0), (int)arg_i64(args, 1), p, len, v, NH_ANSWER_INTS);
+    g_pba_dtor(&arr);
+    ret_ints(r_ret, v, n);
+}
+NET_METHOD(m_net_answer, 3);
+
+static void m_net_done_body(NET_ARGS) {
+    (void)args;
+    int32_t v[NH_ANSWER_INTS];
+    ret_ints(r_ret, v, nh_done(v, NH_ANSWER_INTS));
+}
+NET_METHOD(m_net_done, 0);
+
+static void m_net_opened_body(NET_ARGS) { (void)args; (void)r_ret; nh_opened(); }
+NET_METHOD(m_net_opened, 0);
+static void m_net_reset_body(NET_ARGS) { (void)args; (void)r_ret; nh_reset(); }
+NET_METHOD(m_net_reset, 0);
+static void m_net_closed_body(NET_ARGS) { (void)args; ret_i64(r_ret, nh_closed()); }
+NET_METHOD(m_net_closed, 0);
+
+// net_in(message, is_text)
+static void m_net_in_body(NET_ARGS) {
+    (void)r_ret;
+    GdPackedByteArray arr;
+    int len;
+    const uint8_t *p = arg_bytes(args, 0, &arr, &len);
+    nh_in(p, len, arg_bool(args, 1));
+    g_pba_dtor(&arr);
+}
+NET_METHOD(m_net_in, 2);
+
+// net_out() -> the next message; empty for none; one byte, 0, to close the socket (no message
+// of the stream is that short).
+static void m_net_out_body(NET_ARGS) {
+    (void)args;
+    static const uint8_t CLOSE[1] = { 0 };
+    const uint8_t *p = NULL;
+    const int n = nh_out(&p);
+    ret_bytes(r_ret, n < 0 ? CLOSE : p, n < 0 ? 1 : n);
+}
+NET_METHOD(m_net_out, 0);
+
+static void m_net_hear_body(NET_ARGS) {
+    char gid[64];
+    arg_str(args, 1, gid, (int)sizeof gid);
+    ret_i64(r_ret, nh_hear((int)arg_i64(args, 0), gid, arg_bool(args, 2)));
+}
+NET_METHOD(m_net_hear, 3);
+
+static void m_net_event_body(NET_ARGS) {
+    static int32_t v[16384];
+    ret_ints(r_ret, v, nh_event((int)arg_i64(args, 0), v, (int)(sizeof v / sizeof v[0])));
+}
+NET_METHOD(m_net_event, 1);
+
+// net_session(status, body) -> [why, code]
+static void m_net_session_body(NET_ARGS) {
+    GdPackedByteArray arr;
+    int len;
+    const uint8_t *p = arg_bytes(args, 1, &arr, &len);
+    int32_t v[2];
+    const int n = nh_session((int)arg_i64(args, 0), p, len, v);
+    g_pba_dtor(&arr);
+    ret_ints(r_ret, v, n);
+}
+NET_METHOD(m_net_session, 2);
+
+static void m_net_bearer_body(NET_ARGS) {
+    (void)args;
+    char s[2304];
+    nh_bearer(s, (int)sizeof s);
+    ret_str(r_ret, s);
+}
+NET_METHOD(m_net_bearer, 0);
+
+// encode_steam_oidc(ticket, name, link) -> the body of POST /v1/auth/oidc; empty when refused.
+static void m_encode_steam_oidc_body(NET_ARGS) {
+    static char ticket[8193];
+    char name[256];
+    static uint8_t out[8192 + 256];
+    arg_str(args, 0, ticket, (int)sizeof ticket);
+    arg_str(args, 1, name, (int)sizeof name);
+    const int n = fb_encode_steam_oidc_request(ticket, "foolish", name, arg_bool(args, 2), out, (int)sizeof out);
+    ret_bytes(r_ret, out, n > 0 ? n : 0);
+}
+NET_METHOD(m_encode_steam_oidc, 3);
+
 static void bind_method(GdStringName *cls, const char *name, GDExtensionClassMethodCall fn,
                         GDExtensionVariantType ret_type, int argc, const GDExtensionVariantType *arg_types) {
     GdStringName mname = sn_make(name);
@@ -832,38 +924,29 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "save_profile", m_save_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
     bind_method(&cls, "load_profile", m_load_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
 
-    const GDExtensionVariantType t_pba[1] = { GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY };
     const GDExtensionVariantType t_ask[4] = {
         GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING,
         GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_BOOL
     };
-    const GDExtensionVariantType t_act[6] = {
-        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_INT,
-        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT,
+    const GDExtensionVariantType t_act[5] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT,
         GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
     };
     const GDExtensionVariantType t_int[1] = { GDEXTENSION_VARIANT_TYPE_INT };
-    bind_method(&cls, "apply_server_view", m_apply_server_view, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_pba);
-    bind_method(&cls, "apply_server_cast", m_apply_server_cast, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_pba);
     bind_method(&cls, "encode_ask", m_encode_ask, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 4, t_ask);
-    bind_method(&cls, "encode_action", m_encode_action, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 6, t_act);
+    bind_method(&cls, "encode_action", m_encode_action, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 5, t_act);
     bind_method(&cls, "server_seat_name", m_server_seat_name, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_int);
 
     const GDExtensionVariantType t_layout[2] = { GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT };
     const GDExtensionVariantType t_play[2] = { GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_INT };
-    const GDExtensionVariantType t_enc[3] = {
-        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_INT
-    };
     bind_method(&cls, "hand_layout", m_hand_layout, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
     bind_method(&cls, "play", m_play, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_play);
-    bind_method(&cls, "encode_play", m_encode_play, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 3, t_enc);
+    bind_method(&cls, "encode_play", m_encode_play, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 2, t_play);
 
-    const GDExtensionVariantType t_load[2] = { GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY };
     const GDExtensionVariantType t_int3[3] = {
         GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT
     };
     bind_method(&cls, "encode_lobby_ask", m_encode_lobby_ask, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 4, t_ask);
-    bind_method(&cls, "list_load", m_list_load, GDEXTENSION_VARIANT_TYPE_INT, 2, t_load);
     bind_method(&cls, "list_ints", m_list_ints, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
     bind_method(&cls, "list_text", m_list_text, GDEXTENSION_VARIANT_TYPE_STRING, 3, t_int3);
     bind_method(&cls, "bot_nickname", m_bot_nickname, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_str);
@@ -877,11 +960,50 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "finish", m_finish, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_layout);
     bind_method(&cls, "key", m_key, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 3, t_key);
     bind_method(&cls, "hand_swap", m_hand_swap, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_play);
-    bind_method(&cls, "encode_hand_order", m_encode_hand_order, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 1, t_enc);
+    bind_method(&cls, "encode_hand_order", m_encode_hand_order, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 1, t_str);
     bind_method(&cls, "plan_at", m_plan_at, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_layout);
     bind_method(&cls, "i18n_str", m_i18n_str, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_str2);
     bind_method(&cls, "i18n_language", m_i18n_language, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_layout);
     bind_method(&cls, "qr", m_qr, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_str);
+
+    const GDExtensionVariantType t_net_do[4] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_INT
+    };
+    const GDExtensionVariantType t_net_sign[3] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING
+    };
+    const GDExtensionVariantType t_net_answer[3] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+    };
+    const GDExtensionVariantType t_net_in[2] = {
+        GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, GDEXTENSION_VARIANT_TYPE_BOOL
+    };
+    const GDExtensionVariantType t_net_hear[3] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_BOOL
+    };
+    const GDExtensionVariantType t_net_session[2] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+    };
+    const GDExtensionVariantType t_encode_steam_oidc[3] = {
+        GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_BOOL
+    };
+    bind_method(&cls, "net_do", m_net_do, GDEXTENSION_VARIANT_TYPE_INT, 4, t_net_do);
+    bind_method(&cls, "net_sign", m_net_sign, GDEXTENSION_VARIANT_TYPE_INT, 3, t_net_sign);
+    bind_method(&cls, "net_next", m_net_next, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 0, NULL);
+    bind_method(&cls, "net_body", m_net_body, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 0, NULL);
+    bind_method(&cls, "net_text", m_net_text, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_int);
+    bind_method(&cls, "net_answer", m_net_answer, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 3, t_net_answer);
+    bind_method(&cls, "net_done", m_net_done, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 0, NULL);
+    bind_method(&cls, "net_opened", m_net_opened, GDEXTENSION_VARIANT_TYPE_NIL, 0, NULL);
+    bind_method(&cls, "net_reset", m_net_reset, GDEXTENSION_VARIANT_TYPE_NIL, 0, NULL);
+    bind_method(&cls, "net_closed", m_net_closed, GDEXTENSION_VARIANT_TYPE_INT, 0, NULL);
+    bind_method(&cls, "net_in", m_net_in, GDEXTENSION_VARIANT_TYPE_NIL, 2, t_net_in);
+    bind_method(&cls, "net_hear", m_net_hear, GDEXTENSION_VARIANT_TYPE_INT, 3, t_net_hear);
+    bind_method(&cls, "net_event", m_net_event, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_int);
+    bind_method(&cls, "net_session", m_net_session, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_net_session);
+    bind_method(&cls, "net_bearer", m_net_bearer, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    bind_method(&cls, "encode_steam_oidc", m_encode_steam_oidc, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 3, t_encode_steam_oidc);
+    bind_method(&cls, "net_out", m_net_out, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 0, NULL);
 
     sn_free(&cls);
     sn_free(&parent);

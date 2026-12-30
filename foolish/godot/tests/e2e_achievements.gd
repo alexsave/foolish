@@ -19,8 +19,8 @@ func _initialize() -> void:
     for _i in 3:
         await process_frame
     var user := "ACHV%d" % (Time.get_ticks_usec() % 1000000)
-    var res: Dictionary = await backend.post_binary("/v1/auth/signup", backend.encode_plain_signup(user, "AchvPass123!"))
-    if not backend.apply_session_body(res["body"]):
+    var res: Dictionary = await backend.sign_up(user, "AchvPass123!")
+    if not res["ok"]:
         print("E2E_FAIL signup")
         quit(1)
         return

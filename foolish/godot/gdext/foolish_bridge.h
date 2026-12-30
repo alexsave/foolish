@@ -90,9 +90,10 @@ int fb_encode_steam_oidc_request(const char *ticket_hex, const char *nonce,
                                  uint8_t *out, int cap);
 
 // Server-backed gameplay over c_base binary surface (client_table.h, netwire.h, ask.h, awire.h):
-// Decodes a binary NW_VIEW response body from POST /v1/create or GET /v1/games/<gid>
-// into the active snapshot slot. Writes the game_id into gid_out and returns true on success.
-bool fb_apply_server_view(const uint8_t *nw_view_body, int len, char *gid_out, int gid_cap);
+// True when `gid` is the game on the board.
+bool fb_on_board(const char *gid);
+// Makes `env`, an envelope of version `version`, the board. netclient.c decides if it applies.
+bool fb_apply_envelope(const uint8_t *env, int len, uint32_t version);
 // Encodes a binary POST /v1/meta body (ASK_ADD_BOT=5, ASK_START=2, ASK_SET_RULES=9, etc.).
 int  fb_encode_ask(int kind, const char *gid, const char *bot_id, bool passing, uint8_t *out, int cap);
 // The /v1/meta body of a lobby ask that carries text, or -1 for a value that is not one:
@@ -103,8 +104,8 @@ int  fb_encode_ask(int kind, const char *gid, const char *bot_id, bool passing, 
 int  fb_encode_lobby_ask(int kind, const char *gid, const char *text, bool is_bot, uint8_t *out, int cap);
 // The board of the server game on screen, or NULL when there is none.
 const TableView *fb_server_view(void);
-// Encodes a binary POST /v1/action body (move_type: MOVE_ATTACK/COVER/PASS/PICKUP/GOOD).
-int  fb_encode_action(const char *gid, int move_type, Card c1, Card c2, uint8_t *out, int cap);
+// Encodes the action wire (awire.h) of a move (move_type: MOVE_ATTACK/COVER/PASS/PICKUP/GOOD).
+int  fb_encode_action(int move_type, Card c1, Card c2, uint8_t *out, int cap);
 // How `count` cards of my hand sit in `width` px: the same rule and the same units
 // as the website's hand (handShape.tsx WEB_HAND). HAND_EOK or a HAND_E*.
 int  fb_hand_layout(int count, double width, HandLayout *out);
@@ -113,8 +114,8 @@ int  fb_hand_layout(int count, double width, HandLayout *out);
 // PLAY_TARGET_*, or CLIENT_PLAY_COVER_BUTTON. False when there is no server board
 // with a seat of mine.
 bool fb_play(const Card *cards, int n, int target, ClientPlay *out);
-// The POST /v1/action body of the move that fb_play resolves, or -1 for no legal move.
-int  fb_encode_play(const char *gid, const Card *cards, int n, int target, uint8_t *out, int cap);
+// The action wire (awire.h) of the move that fb_play resolves, or -1 for no legal move.
+int  fb_encode_play(const Card *cards, int n, int target, uint8_t *out, int cap);
 // The role marks at this frame (role_coins.h), `dt_ms` after the last one. `plan_ms` is the
 // time in the running plan, or -1 when no plan runs. Writes:
 //   n_seats, per seat: mark (ROLE_*), width in millionths
@@ -143,7 +144,7 @@ int  fb_key(int key, int mods, const Card *sel, int n_sel, int32_t *out, int cap
 // Copies seat `s` name from the active server view into out.
 int  fb_server_seat_name(int s, char *out, int cap);
 
-// Applies a binary NW_WS_CAST / NW_WS_VIEW WebSocket push frame from c_base,
+// Applies a cast of the game on the board, one version on from it (netclient.c decides that),
 // decodes its evwire steps via client_cast_open + client_plan (anim_plan.c),
 // and packs the planned animation steps into out_ints:
 //   [0] = n_steps
@@ -155,10 +156,9 @@ int  fb_server_seat_name(int s, char *out, int cap);
 //   per strike: the index of its cue, take (fb_cue_take), start_ms from the plan's start,
 //   gain_pm and rate_pm (1000 = as written), backwards
 // Returns the number of int32s written. A push that changes the board and moves no
-// card writes n_steps = 0 and n_cues = 0. 0 is a push with nothing new: the watchers'
-// copy of a seated player's cast, or a version the board already holds. -1 is a push the kernel refused: read the
-// game again with GET /v1/games/<gid>.
-int  fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, int cap_ints);
+// card writes n_steps = 0 and n_cues = 0. -1 is a cast that the kernel refused: read the
+// game again.
+int  fb_apply_cast(const uint8_t *cast, int len, uint32_t version, int32_t *out_ints, int cap_ints);
 
 // The file stem of a take ("deal_3"), or "".
 const char *fb_cue_take(int take);

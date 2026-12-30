@@ -26,18 +26,19 @@ const PILL_PASS := 4
 const PILL_PICKUP := 8
 const PILL_GOOD := 16
 
-const RECONNECT_MS := 3000
-
 # A table whose bot may move and has not for this long gets a nudge, as on the website
 # (AnimationContext.tsx).
 const BUMP_MS := 5000
 var _last_push_ms: int = 0
 
+# An ask that changed nothing brings no push.
+const PUSH_WAIT_MS := 1000
+
 # A push moved the board and flew no card, so the screen has something to draw.
 var _board_changed: bool = false
-# The kernel refused a push: the board here is not the one the server is on.
+var _pushes: int = 0
+# My seat is gone, or the kernel refused a push: only a read says what the board is.
 var _needs_read: bool = false
-var _last_connect_ms: int = -RECONNECT_MS
 # What the last push that flew a card played.
 var _last_steps: Array = []
 var _last_cues: Array = []
@@ -67,13 +68,11 @@ const STATUS_GAME_OVER := 2
 const PLAYER_READY := 1
 
 # Reads a list from the server: its row count, or -1 when the read failed.
-func _load_list(kind: int, path: String) -> int:
+func _load_list(ask_kind: int) -> int:
     if kernel == null:
         return -1
-    var res := await BackendClient.get_binary(path, BackendClient.access_token)
-    if int(res["status"]) != 200:
-        return -1
-    return int(kernel.call("list_load", kind, res["body"]))
+    var a := await BackendClient.ask(ask_kind)
+    return a["rows"] if a["ok"] else -1
 
 func _text(kind: int, row: int, field: int) -> String:
     return kernel.call("list_text", kind, row, field)
@@ -97,7 +96,7 @@ func _game_row(kind: int, row: int) -> Dictionary:
 
 # Every game I sit at, or null when the read failed.
 func fetch_games() -> Variant:
-    var n := await _load_list(LIST_GAMES, "/v1/games")
+    var n := await _load_list(BackendClient.GAMES)
     if n < 0:
         return null
     var out: Array[Dictionary] = []
@@ -111,7 +110,7 @@ func live_game() -> Dictionary:
 
 # The server's bots, weakest first: [{id, name}], or null when the read failed.
 func fetch_bots() -> Variant:
-    var n := await _load_list(LIST_BOTS, "/v1/bots")
+    var n := await _load_list(BackendClient.BOTS)
     if n < 0:
         return null
     var out: Array[Dictionary] = []
@@ -121,7 +120,7 @@ func fetch_bots() -> Variant:
 
 # The best players: [{rank, is_ai, elo, games, id, name}], or null when the read failed.
 func fetch_leaderboard() -> Variant:
-    var n := await _load_list(LIST_BOARD, "/v1/leaderboard")
+    var n := await _load_list(BackendClient.LEADERBOARD)
     if n < 0:
         return null
     var out: Array[Dictionary] = []
@@ -135,7 +134,7 @@ func fetch_leaderboard() -> Variant:
 
 # My finished games, the newest first: {stats, rows}, or null when the read failed.
 func fetch_history() -> Variant:
-    var n := await _load_list(LIST_HISTORY, "/v1/history")
+    var n := await _load_list(BackendClient.HISTORY)
     if n < 0:
         return null
     var t: PackedInt32Array = kernel.call("list_ints", LIST_HISTORY, LIST_TOTALS)
@@ -174,12 +173,12 @@ func open_server_game(gid: String) -> bool:
     if not await read_server_game():
         leave_server_game()
         return false
-    BackendClient.connect_game_stream(gid)
+    BackendClient.hear_game(gid)
     return true
 
 # The screens hold no game any more. My seat stays mine.
 func leave_server_game() -> void:
-    BackendClient.disconnect_game_stream()
+    BackendClient.forget_game(server_game_id)
     server_game_id = ""
     is_online = false
 
@@ -189,11 +188,10 @@ func join_server_game(gid: String) -> bool:
         return false
     server_game_id = gid
     is_online = true
-    BackendClient.connect_game_stream(gid)
+    BackendClient.hear_game(gid)
     return true
 
-# One edit of a lobby. The answer is my view of the table after it, so the board is new
-# when this returns.
+# One edit of a lobby. Its change comes as a push, and the board is new when this returns.
 func _lobby_ask(kind: int, gid: String, text: String = "", is_bot: bool = false) -> bool:
     if kernel == null or gid == "" or not BackendClient.is_signed_in():
         return false
@@ -202,11 +200,16 @@ func _lobby_ask(kind: int, gid: String, text: String = "", is_bot: bool = false)
 func _post_ask(body: PackedByteArray) -> bool:
     if body.is_empty():
         return false
-    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
-    if int(res["status"]) != 200:
+    var before := _pushes
+    var a := await BackendClient.ask(BackendClient.ASK, "", body)
+    if not a["ok"]:
         return false
-    kernel.call("apply_server_view", res["body"])
-    _board_changed = true
+    if a["shown"]:
+        _board_changed = true
+        return true
+    var until := Time.get_ticks_msec() + PUSH_WAIT_MS
+    while _pushes == before and Time.get_ticks_msec() < until:
+        await get_tree().process_frame
     return true
 
 func rename_server_game(title: String) -> bool:
@@ -240,15 +243,13 @@ func open_table() -> void:
 func create_server_game() -> String:
     if not BackendClient.is_signed_in() or kernel == null:
         return ""
-    var res := await BackendClient.post_binary("/v1/create", PackedByteArray(), BackendClient.access_token)
-    if res["status"] == 200:
-        var gid: String = kernel.call("apply_server_view", res["body"])
-        if gid != "":
-            server_game_id = gid
-            is_online = true
-            BackendClient.connect_game_stream(gid)
-            return gid
-    return ""
+    var a := await BackendClient.ask(BackendClient.CREATE)
+    if not a["ok"] or not a["shown"]:
+        return ""
+    server_game_id = a["gid"]
+    is_online = true
+    BackendClient.hear_game(server_game_id)
+    return server_game_id
 
 func add_server_bot(bot_id: String = "") -> bool:
     if not is_online or server_game_id == "" or kernel == null:
@@ -258,47 +259,29 @@ func add_server_bot(bot_id: String = "") -> bool:
 func start_server_game() -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    var body: PackedByteArray = kernel.call("encode_ask", ASK_START, server_game_id, "", true)
-    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
-    if res["status"] != 200:
-        return false
-    # The push brings the board and the flights of the deal. The answer has no flights, so
-    # it is not applied; with no stream, the next poll reads the board.
-    if not BackendClient.is_streaming(server_game_id):
-        _needs_read = true
-    return true
+    # The push brings the board and the flights of the deal.
+    return (await BackendClient.ask(BackendClient.ASK, "", kernel.call("encode_ask", ASK_START, server_game_id, "", true)))["ok"]
 
 # Reads the whole game from the server and makes it the board.
 func read_server_game() -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    var res := await BackendClient.get_binary("/v1/games/" + server_game_id, BackendClient.access_token)
-    if res["status"] != 200:
-        return false
     _needs_read = false
-    _board_changed = false
-    var gid: String = kernel.call("apply_server_view", res["body"])
-    flush_achievements()
-    return gid != ""
+    var a := await BackendClient.ask(BackendClient.OPEN_GAME, server_game_id, PackedByteArray(), 1)
+    if a["shown"]:
+        _board_changed = false
+        flush_achievements()
+    return a["ok"]
 
 # True when the screen has a new board to draw.
-#
-# THE STREAM OWNS THE BOARD WHILE IT IS UP. A push is a delta on the version before
-# it, so a GET that lands first makes the kernel refuse the push, and its cards never
-# fly. The GET is for a stream that is down and for a push the kernel refused.
 func poll_server_game() -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    if BackendClient.is_streaming(server_game_id) and not _needs_read:
-        var changed := _board_changed
-        _board_changed = false
-        return changed
-    if not BackendClient.is_streaming(server_game_id):
-        var now := Time.get_ticks_msec()
-        if now - _last_connect_ms >= RECONNECT_MS:
-            _last_connect_ms = now
-            BackendClient.connect_game_stream(server_game_id)
-    return await read_server_game()
+    if _needs_read:
+        return await read_server_game()
+    var changed := _board_changed
+    _board_changed = false
+    return changed
 
 static func pack_cards(cards: Array) -> PackedByteArray:
     var out := PackedByteArray()
@@ -372,8 +355,7 @@ func save_hand_order() -> void:
     var body: PackedByteArray = kernel.call("encode_hand_order", server_game_id)
     if body.is_empty():
         return
-    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
-    if res["status"] != 200:
+    if not (await BackendClient.ask(BackendClient.ASK, "", body))["ok"]:
         kernel.call("hand_swap", PackedByteArray())
         _board_changed = true
 
@@ -390,11 +372,13 @@ func play_info(cards: Array, target: int = TARGET_COVER_BUTTON) -> Dictionary:
 func send_server_play(cards: Array, target: int = TARGET_TABLE) -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    var body: PackedByteArray = kernel.call("encode_play", server_game_id, pack_cards(cards), target)
+    var body: PackedByteArray = kernel.call("encode_play", pack_cards(cards), target)
     if body.is_empty():
         return false
-    var res := await BackendClient.post_binary("/v1/action", body, BackendClient.access_token)
-    return res["status"] == 200
+    return await _send_move(body)
+
+func _send_move(wire: PackedByteArray) -> bool:
+    return not wire.is_empty() and (await BackendClient.ask(BackendClient.PLAY, server_game_id, wire))["ok"]
 
 # The slot of every card of my hand in `width` px, the website's own layout:
 # {rows, height, slots: [Rect2]}, the origin at the top left of the hand.
@@ -413,12 +397,11 @@ func hand_layout(count: int, width: float) -> Dictionary:
 func send_server_action(move_type: int, s1: int, v1: int, s2: int, v2: int) -> bool:
     if not is_online or server_game_id == "" or kernel == null:
         return false
-    var body: PackedByteArray = kernel.call("encode_action", server_game_id, move_type, s1, v1, s2, v2)
-    var res := await BackendClient.post_binary("/v1/action", body, BackendClient.access_token)
-    return res["status"] == 200
+    var body: PackedByteArray = kernel.call("encode_action", move_type, s1, v1, s2, v2)
+    return await _send_move(body)
 
 func _ready() -> void:
-    BackendClient.ws_cast_received.connect(_on_ws_cast_received)
+    BackendClient.board_pushed.connect(deliver_cast)
     if ClassDB.class_exists(&"FoolishKernel"):
         kernel = ClassDB.instantiate(&"FoolishKernel")
         var profile_path := ProjectSettings.globalize_path("user://foolish_profile.bin")
@@ -427,16 +410,10 @@ func _ready() -> void:
         if persona != "":
             SteamManager.steam_persona = persona
 
-func _on_ws_cast_received(frame: PackedByteArray) -> void:
-    if kernel == null:
-        return
-    deliver_cast(kernel.call("apply_server_cast", frame))
-
 func deliver_cast(raw: PackedInt32Array) -> void:
     flush_achievements()    # any seat's move can unlock one of mine
     _last_push_ms = Time.get_ticks_msec()
-    if raw.is_empty():
-        return
+    _pushes += 1
     if raw[0] < 0:
         _needs_read = true
         return
@@ -535,7 +512,7 @@ func _bump_stalled_bots() -> void:
     if not bool(get_snapshot().get("bot_to_move", false)):
         return
     var body: PackedByteArray = kernel.call("encode_ask", ASK_BUMP, server_game_id, "", false)
-    await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
+    await BackendClient.ask(BackendClient.ASK, "", body)
 
 func _exit_tree() -> void:
     if kernel != null:

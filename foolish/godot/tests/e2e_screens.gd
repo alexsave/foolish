@@ -107,8 +107,7 @@ func names(g: Dictionary) -> Array:
     return g["seats"].map(func(s): return gs.display_name(s["name"]))
 
 func sign_up(client: Node, user: String) -> bool:
-    var res: Dictionary = await client.post_binary("/v1/auth/signup", client.encode_plain_signup(user, PASS))
-    return client.apply_session_body(res["body"])
+    return (await client.sign_up(user, PASS))["ok"]
 
 func _initialize() -> void:
     root.size = Vector2i(1280, 720)
@@ -116,7 +115,7 @@ func _initialize() -> void:
     await process_frame
     gs = root.get_node("GameSession")
     me = root.get_node("BackendClient")
-    friend = load("res://scripts/autoload/BackendClient.gd").new()
+    friend = load("res://tests/plain_client.gd").new()
     root.add_child(friend)
     var tag := Time.get_ticks_usec() % 1000000
     var my_name := "SCREEN%d" % tag
@@ -213,11 +212,8 @@ func _deal(cues: Array) -> void:
 
 func _dashboard(friend_name: String) -> void:
     # A table of the friend's
-    var res: Dictionary = await friend.post_binary("/v1/create", PackedByteArray(), friend.access_token)
-    var list: Dictionary = await friend.get_binary("/v1/games", friend.access_token)
-    gs.kernel.call("list_load", gs.LIST_GAMES, list["body"])
-    var gid: String = gs.kernel.call("list_text", gs.LIST_GAMES, 0, 0)
-    check(int(res["status"]) == 200 and gid.length() == 6, "a friend creates a game")
+    var gid: String = await friend.create(friend_name)
+    check(gid.length() == 6, "a friend creates a game")
 
     change_scene_to_file("res://scenes/Dashboard.tscn")
     await _until(func(): return _on("Dashboard") and current_scene._loaded)
@@ -238,7 +234,7 @@ func _dashboard(friend_name: String) -> void:
     for t in current_scene.find_children("*", "Timer", true, false):
         t.stop()
     var body: PackedByteArray = gs.kernel.call("encode_lobby_ask", gs.ASK_UPDATE_NAME, gid, "Renamed Far Away", false)
-    await friend.post_binary("/v1/meta", body, friend.access_token)
+    await friend.call_server("/v1/meta", body)
     check(await _until(func(): return "Renamed Far Away" in _lines(), 4.0), "the dashboard shows a friend's change")
     if _over:
         return
@@ -262,9 +258,9 @@ func _dashboard(friend_name: String) -> void:
     check((await served())["my_seat"] == 1, "Join game seats me again")
 
     # The door in the corner ends the session on the server too
-    var bearer: String = me.access_token
+    var bearer: String = gs.kernel.call("net_bearer").trim_prefix("Bearer ")
     await click(Vector2(32, 32))
     await _until(func(): return _on("Dashboard") and current_scene._loaded)
     await click(Vector2(1248, 32))
     check(await _until(func(): return _on("SteamAuth"), 4.0) and not me.is_signed_in(), "sign out goes to the sign-in screen")
-    check(int((await friend.get_binary("/v1/games", bearer))["status"]) == 401, "the server refuses the old session")
+    check(bearer != "" and (await friend.call_server("/v1/games", PackedByteArray(), false, bearer))["status"] == 401, "the server refuses the old session")

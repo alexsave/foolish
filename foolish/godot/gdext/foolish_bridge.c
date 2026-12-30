@@ -58,7 +58,6 @@ static struct {
     ClientSlot      server_slot;
     ClientDelta     server_delta;
     ClientTable     server_ct;
-    uint32_t        server_version;
     uint8_t         server_identity[2048];
     int             server_identity_len;
     uint8_t         server_board_keep[CLIENT_BOARD_KEEP_MAX];
@@ -486,39 +485,29 @@ int fb_encode_steam_oidc_request(const char *ticket_hex, const char *nonce,
     return at;
 }
 
-bool fb_apply_server_view(const uint8_t *nw_view_body, int len, char *gid_out, int gid_cap) {
-    if (gid_out && gid_cap > 0) gid_out[0] = 0;
-    if (!nw_view_body || len <= 0) return false;
-    uint32_t ver = 0;
-    NwBlob env;
-    const uint8_t *env_p = nw_view_body;
-    int env_len = len;
-    if (nw_view_decode(nw_view_body, len, &ver, &env) == NW_OK) {
-        env_p = env.p;
-        env_len = (int)env.len;
-    }
+bool fb_on_board(const char *gid) {
+    const ClientTable *t = &g_fb.server_ct;
+    return g_fb.server_mode && (int)strlen(gid) == t->gid_len && memcmp(gid, t->gid, (size_t)t->gid_len) == 0;
+}
+
+bool fb_apply_envelope(const uint8_t *env, int len, uint32_t version) {
+    if (!env || len <= 0) return false;
     char was[ROSTER_GAME_ID_MAX + 1];
     snprintf(was, sizeof was, "%s", g_fb.server_mode ? g_fb.server_ct.view.game_id : "");
     client_init(&g_fb.server_ct, &g_fb.server_slot);
     client_delta_attach(&g_fb.server_ct, &g_fb.server_delta);
-    if (client_adopt_envelope(&g_fb.server_ct, env_p, env_len) != CLIENT_OK) return false;
+    if (client_adopt_envelope(&g_fb.server_ct, env, len) != CLIENT_OK) return false;
     if (strcmp(was, g_fb.server_ct.view.game_id) != 0) {
         role_coins_reset(&g_fb.coins);
         key_play_reset(&g_fb.keys);
         g_fb.hand_memory_n = 0;
     }
     g_fb.server_mode = true;
-    g_fb.server_version = ver;
     int idn = client_identity(&g_fb.server_ct, g_fb.server_identity, (int)sizeof g_fb.server_identity);
     g_fb.server_identity_len = idn > 0 ? idn : 0;
     int kbn = client_board_keep(&g_fb.server_ct, g_fb.server_board_keep, (int)sizeof g_fb.server_board_keep);
     g_fb.server_board_keep_len = kbn > 0 ? kbn : 0;
-    push_steam_unlocks(ach_watch_board(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, ver));
-    if (gid_out && gid_cap > 0 && g_fb.server_ct.gid_len > 0) {
-        int n = g_fb.server_ct.gid_len < gid_cap - 1 ? g_fb.server_ct.gid_len : gid_cap - 1;
-        memcpy(gid_out, g_fb.server_ct.gid, (size_t)n);
-        gid_out[n] = 0;
-    }
+    push_steam_unlocks(ach_watch_board(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, version));
     return true;
 }
 
@@ -582,38 +571,12 @@ static int put_strikes(int n_cues, int32_t *out, int at, int cap) {
     return at;
 }
 
-int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, int cap_ints) {
-    if (!ws_frame || len <= 0 || !out_ints || cap_ints < 2) return -1;
-    NwFrame frame;
-    if (nw_frame_decode(ws_frame, len, &frame) != NW_OK) return -1;
-
-    // The stream carries every game of mine; the board on screen is one of them.
-    if (g_fb.server_mode && (frame.gid_len != g_fb.server_ct.gid_len
-        || memcmp(frame.gid, g_fb.server_ct.gid, frame.gid_len) != 0)) return 0;
-
-    if (frame.kind == NW_WS_VIEW) {
-        // No envelope: my seat is gone. Only a read says what a watcher sees now.
-        if (frame.blob.len == 0) return -1;
-        // The answer to my own ask can land before the push of an older board.
-        if (g_fb.server_mode && frame.version < g_fb.server_version) return 0;
-        if (!fb_apply_server_view(frame.blob.p, (int)frame.blob.len, NULL, 0)) return -1;
-        g_fb.server_version = frame.version;
-        out_ints[0] = 0;
-        out_ints[1] = 0;
-        return 2;
-    }
-    if (frame.kind != NW_WS_CAST && frame.kind != NW_WS_SPECT) return -1;
-    if (!g_fb.server_mode) return -1;
-    // A subscriber gets the watchers' cast too. A seated player's own cast carries the
-    // hand; the watchers' copy of the same move would put a board without it back.
-    if (frame.kind == NW_WS_SPECT && g_fb.server_ct.view.my_seat >= 0) return 0;
-    // A board read at or past this version already holds the move.
-    if (frame.version <= g_fb.server_version) return 0;
-
+int fb_apply_cast(const uint8_t *cast, int len, uint32_t version, int32_t *out_ints, int cap_ints) {
+    if (!cast || len <= 0 || !out_ints || cap_ints < 2 || !g_fb.server_mode) return -1;
     client_delta_attach(&g_fb.server_ct, &g_fb.server_delta);
     static FbRow before;
     keep_row(&before, &g_fb.server_ct.view);
-    int rc = client_cast_open(&g_fb.server_ct, frame.blob.p, (int)frame.blob.len,
+    int rc = client_cast_open(&g_fb.server_ct, cast, len,
                               g_fb.server_identity, g_fb.server_identity_len,
                               g_fb.server_board_keep, g_fb.server_board_keep_len);
     if (rc != CLIENT_OK) return -1;
@@ -651,8 +614,7 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
     }
 
     if (client_push_final(&g_fb.server_ct) != CLIENT_OK) return -1;
-    g_fb.server_version = frame.version;
-    push_steam_unlocks(ach_watch_push_end(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, frame.version));
+    push_steam_unlocks(ach_watch_push_end(&g_fb.ach_watch, &g_fb.ach_profile, &g_fb.server_ct.view, version));
     int idn = client_identity(&g_fb.server_ct, g_fb.server_identity, (int)sizeof g_fb.server_identity);
     if (idn > 0) g_fb.server_identity_len = idn;
     int kbn = client_board_keep(&g_fb.server_ct, g_fb.server_board_keep, (int)sizeof g_fb.server_board_keep);
@@ -879,7 +841,7 @@ int fb_finish(bool sound, int32_t *out, int cap) {
     ViewRules vr;
     if (client_view_rules(v, 0, 0, 0, &vr) != CLIENT_OK) return -1;
     AnimFinishAsk q = { .game_over = over ? v->fool : -1, .n_players = v->num_players, .my_seat = v->my_seat };
-    for (int i = 0; i < v->num_players && v->elimination[i] >= 0; i++)
+    for (int i = 0; i < v->num_eliminated && i < MAX_PLAYERS; i++)
         q.elimination[q.n_elim++] = (uint8_t)v->elimination[i];
     AnimFinish f;
     if (anim_finish_ask(&q, &f) < 0) return -1;
@@ -976,9 +938,9 @@ bool fb_play(const Card *cards, int n, int target, ClientPlay *out) {
     return client_play(&rules, &view, &g, &scratch, out) == CLIENT_OK;
 }
 
-int fb_encode_play(const char *gid, const Card *cards, int n, int target, uint8_t *out, int cap) {
+int fb_encode_play(const Card *cards, int n, int target, uint8_t *out, int cap) {
     ClientPlay p;
-    if (!gid || !out || !fb_play(cards, n, target, &p)) return -1;
+    if (!out || !fb_play(cards, n, target, &p)) return -1;
     ClientMove m;
     memset(&m, 0, sizeof m);
     switch (p.move_type) {
@@ -994,13 +956,7 @@ int fb_encode_play(const char *gid, const Card *cards, int n, int target, uint8_
         m.n_attacks = m.n_cards;
         for (int i = 0; i < p.n_cards; i++) m.attack_cards[i] = p.attack_cards[i];
     }
-    uint8_t aw[256];
-    int aw_len = client_move_wire(&m, aw, (int)sizeof aw);
-    int glen = (int)strlen(gid);
-    if (aw_len < 0 || glen + aw_len + 8 > cap) return -1;
-    memcpy(out, gid, (size_t)glen);
-    memcpy(out + glen, aw, (size_t)aw_len);
-    return table_request_encode(out, cap, glen, aw_len, false, 0);
+    return client_move_wire(&m, out, cap);
 }
 
 int fb_encode_ask(int kind, const char *gid, const char *bot_id, bool passing, uint8_t *out, int cap) {
@@ -1062,8 +1018,8 @@ int fb_encode_lobby_ask(int kind, const char *gid, const char *text, bool is_bot
 
 const TableView *fb_server_view(void) { return g_fb.server_mode ? &g_fb.server_ct.view : NULL; }
 
-int fb_encode_action(const char *gid, int move_type, Card c1, Card c2, uint8_t *out, int cap) {
-    if (!gid || !out) return -1;
+int fb_encode_action(int move_type, Card c1, Card c2, uint8_t *out, int cap) {
+    if (!out) return -1;
     AwireAction act;
     memset(&act, 0, sizeof act);
     switch (move_type) {
@@ -1092,14 +1048,7 @@ int fb_encode_action(const char *gid, int move_type, Card c1, Card c2, uint8_t *
         default:
             return -1;
     }
-    unsigned char aw[128];
-    int aw_len = awire_encode(&act, aw, (int)sizeof aw);
-    if (aw_len < 0) return -1;
-    int glen = (int)strlen(gid);
-    if (glen + aw_len + 8 > cap) return -1;
-    memcpy(out, gid, (size_t)glen);
-    memcpy(out + glen, aw, (size_t)aw_len);
-    return table_request_encode(out, cap, glen, aw_len, false, 0);
+    return awire_encode(&act, out, cap);
 }
 
 int fb_server_seat_name(int s, char *out, int cap) {

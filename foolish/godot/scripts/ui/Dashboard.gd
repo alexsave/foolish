@@ -12,6 +12,7 @@ var _read_again := false
 var _join_id := ""
 var _join_edit: LineEdit
 var _busy := false
+var _error := ""
 
 func _start() -> void:
     GameSession.leave_server_game()
@@ -30,7 +31,7 @@ func load_games() -> void:
         _read_again = true
         return
     _reading = true
-    BackendClient.connect_games_stream()
+    BackendClient.hear_games()
     var got: Variant = await GameSession.fetch_games()
     _reading = false
     if not is_inside_tree():
@@ -54,8 +55,14 @@ func _build() -> void:
     small_button(page, Rect2(left + 154, 150, 146, 36), 0.85, I18n.t("match_history"),
         func(): get_tree().change_scene_to_file("res://scenes/MatchHistory.tscn"))
 
+    # Inline error banner when join/create fails (non-blocking for Steam fullscreen)
+    var list_top := 190.0
+    if _error != "":
+        put_centered(page, text(_error, 13.6, 700, WebStyle.ERROR, WebStyle.SHADOW_LABEL), size.x / 2.0, 192)
+        list_top = 216.0
+
     # 8 px above the first card, for its shadow.
-    var body := scroller(190)
+    var body := scroller(list_top)
     var y := 8.0
     var w := size.x * 0.95
     for g in _games:
@@ -226,10 +233,12 @@ func _on_create() -> void:
     if _busy:
         return
     _busy = true
+    _error = ""
     if await GameSession.create_server_game() != "":
         _show_game()
     else:
-        OS.alert("Could not create game. Please try again.", "Foolish")
+        _error = I18n.t("create_game_failed") if I18n.t("create_game_failed") != "create_game_failed" else "Could not create game. Please try again."
+        refresh()
     _busy = false
 
 func _on_join(id: String) -> void:
@@ -237,9 +246,11 @@ func _on_join(id: String) -> void:
     if gid == "" or _busy:
         return
     _busy = true
+    _error = ""
     # A game I sit at already refuses a join, and one that is full or dealt can be watched.
     if await GameSession.join_server_game(gid) or await GameSession.open_server_game(gid):
         _show_game()
     else:
-        OS.alert("Game not found.", "Foolish")
+        _error = I18n.t("game_not_found") if I18n.t("game_not_found") != "game_not_found" else "Game not found."
+        refresh()
     _busy = false

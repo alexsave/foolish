@@ -8,8 +8,8 @@ func _initialize() -> void:
     var backend := root.get_node("BackendClient")
     var gs := root.get_node("GameSession")
     for _i in 3: await process_frame
-    var res: Dictionary = await backend.post_binary("/v1/auth/signup", backend.encode_plain_signup("WINS%d" % (Time.get_ticks_usec() % 1000000), "WinsPass123!"))
-    if not backend.apply_session_body(res["body"]):
+    var res: Dictionary = await backend.sign_up("WINS%d" % (Time.get_ticks_usec() % 1000000), "WinsPass123!")
+    if not res["ok"]:
         print("E2E_FAIL signup"); quit(1); return
     await gs.create_server_game()
     await gs.add_server_bot("")

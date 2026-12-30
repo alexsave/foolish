@@ -10,10 +10,9 @@ func _initialize() -> void:
     await process_frame
     var backend := root.get_node("BackendClient")
     var session := root.get_node("GameSession")
-    var body: PackedByteArray = backend.encode_plain_signin(OS.get_environment("CAP_USER"), OS.get_environment("CAP_PASS"))
-    var res: Dictionary = await backend.post_binary("/v1/auth/signin", body)
-    if int(res["status"]) != 200 or not backend.apply_session_body(res["body"]):
-        printerr("sign in failed: ", res["status"])
+    var res: Dictionary = await backend.sign_in(OS.get_environment("CAP_USER"), OS.get_environment("CAP_PASS"))
+    if not res["ok"]:
+        printerr("sign in failed: ", res["code"])
         quit(1)
         return
     var only := OS.get_environment("CAP_ONLY").split(",", false)

@@ -71,11 +71,18 @@ static void test_cover_and_attack_achievements(void) {
     assert(!(u & (1ULL << ACH_QUADRUPLE_ATTACK)));
     ach_on_bout_end(&t);
 
+    // Holding three 6s alone must NOT unlock Triple Sixes; attacking with three 6s must.
+    Card held_sixes[3] = { C(0, ACH_VAL_6), C(1, ACH_VAL_6), C(2, ACH_VAL_6) };
+    u = ach_on_hand_state(&t, &p, held_sixes, 3, NULL, NULL, 0);
+    assert(!(u & (1ULL << ACH_THREE_SIXES)));
+    u = ach_on_attack(&t, &p, 0, held_sixes, 3);
+    assert(u & (1ULL << ACH_THREE_SIXES));
+    ach_on_bout_end(&t);
+
     // Quadruple attack & 4-of-a-kind covered by 4-of-a-kind
     Card four_sixes[4] = { C(0, ACH_VAL_6), C(1, ACH_VAL_6), C(2, ACH_VAL_6), C(3, ACH_VAL_6) };
     u = ach_on_attack(&t, &p, 0, four_sixes, 4);
     assert(u & (1ULL << ACH_QUADRUPLE_ATTACK));
-    assert(u & (1ULL << ACH_THREE_SIXES));
 
     Card four_aces[4] = { C(0, ACH_VAL_A), C(1, ACH_VAL_A), C(2, ACH_VAL_A), C(3, ACH_VAL_A) };
     u = ach_on_cover(&t, &p, 0, four_sixes, four_aces, 4, 2);

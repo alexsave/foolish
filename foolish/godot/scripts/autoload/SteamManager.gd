@@ -25,35 +25,26 @@ func sanitize_persona(raw: String) -> String:
 func sign_in_with_steam(ticket_hex: String, persona: String) -> void:
     _pending_ticket_hex = ticket_hex
     steam_persona = sanitize_persona(persona)
-    var body := BackendClient.encode_steam_oidc(ticket_hex, "foolish", "", false)
-    var res := await BackendClient.post_binary("/v1/auth/oidc", body)
-    if res["status"] == 200 and BackendClient.apply_session_body(res["body"]):
+    var a := await BackendClient.steam_sign_in(ticket_hex, "", false)
+    if a["ok"]:
         auth_ready.emit(BackendClient.username)
-        return
-    var ref := BackendClient.parse_refusal(res["body"])
-    if ref["why"] == BackendClient.CBW_WHY_ACCOUNT and ref["code"] == BackendClient.CBW_ACCOUNT_E_NEEDS_NAME:
+    elif a["why"] == BackendClient.WHY_ACCOUNT and a["code"] == BackendClient.ACCOUNT_E_NEEDS_NAME:
         await submit_steam_username(steam_persona)
 
 func submit_steam_username(chosen_name: String) -> void:
     var clean := sanitize_persona(chosen_name)
-    var body := BackendClient.encode_steam_oidc(_pending_ticket_hex, "foolish", clean, false)
-    var res := await BackendClient.post_binary("/v1/auth/oidc", body)
-    if res["status"] == 200 and BackendClient.apply_session_body(res["body"]):
+    var a := await BackendClient.steam_sign_in(_pending_ticket_hex, clean, false)
+    if a["ok"]:
         auth_ready.emit(BackendClient.username)
-        return
-    var ref := BackendClient.parse_refusal(res["body"])
-    if ref["why"] == BackendClient.CBW_WHY_ACCOUNT and ref["code"] == BackendClient.CBW_ACCOUNT_E_EXISTS:
+    elif a["why"] == BackendClient.WHY_ACCOUNT and a["code"] == BackendClient.ACCOUNT_E_EXISTS:
         username_collision.emit(clean, "taken")
 
-# Option A escape hatch: sign into existing plain foolish.cards account, then link Steam via CBW_OIDC_LINK.
+# Option A escape hatch: sign into existing plain foolish.cards account, then link Steam via CBW_OIDC_LINK
+# (or sign in directly when launched without an active Steam ticket).
 func sign_in_and_link_existing(existing_name: String, password: String) -> bool:
-    var signin_body := BackendClient.encode_plain_signin(existing_name, password)
-    var sres := await BackendClient.post_binary("/v1/auth/signin", signin_body)
-    if sres["status"] != 200 or not BackendClient.apply_session_body(sres["body"]):
+    if not (await BackendClient.sign_in(existing_name, password))["ok"]:
         return false
-    var link_body := BackendClient.encode_steam_oidc(_pending_ticket_hex, "foolish", "", true)
-    var lres := await BackendClient.post_binary("/v1/auth/oidc", link_body, BackendClient.access_token)
-    if lres["status"] == 204:
-        auth_ready.emit(BackendClient.username)
-        return true
-    return false
+    if _pending_ticket_hex != "" and not (await BackendClient.steam_sign_in(_pending_ticket_hex, "", true))["ok"]:
+        return false
+    auth_ready.emit(BackendClient.username)
+    return true

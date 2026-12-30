@@ -187,11 +187,12 @@ static void gen_wood(const char *path, int out_width, int height) {
     free(out);
 }
 
-// 3. Exact port of foolish/src/utils/fernFractal.tsx + Welcome.tsx (60 deg rotation)
+// 3. Exact port of shared/swift/Textures/FernCardBack.swift & foolish/cards/fern.c (ios mode:
+//    1px dots, density 14/px, alpha 0.20 blended over black) + Welcome.tsx 60 deg rotation
 //    + typography.css (rgba(35,0,0,0.5) wash over black base).
 static void gen_fern(const char *path, int out_w, int out_h, const char *cardback_path) {
-    const int cw = 700;
-    const int ch = 980;
+    const int cw = 480;
+    const int ch = 672;
     uint8_t *portrait = (uint8_t *)calloc((size_t)cw * (size_t)ch * 3, 1);
 
     const double scale = (double)cw / 70.0;
@@ -212,7 +213,7 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
     double x = 0.0, y = 0.0;
     int prop_color = 0;
 
-    // 20 warmup iterations (exact match to fernFractal.tsx)
+    // 20 warmup iterations (exact match to fernFractal.tsx / FernCardBack.swift)
     for (int i = 0; i < 20; i++) {
         double r = rand01();
         int idx = 5;
@@ -227,8 +228,11 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
         x = nx; y = ny;
     }
 
-    // 4M IFS iterations with propagateColor + 50% point-reflection symmetry
-    for (int i = 0; i < 4000000; i++) {
+    // density 14 samples/px (~4.5M iters for 480x672) with alpha=0.20 blended over black
+    const long iters = (long)((double)cw * (double)ch * 14.0);
+    const double alpha = 0.20;
+    const double ia = 1.0 - alpha;
+    for (long i = 0; i < iters; i++) {
         double r = rand01();
         int idx = 5;
         for (int j = 0; j < 6; j++) { if (r < cum[j]) { idx = j; break; } }
@@ -265,9 +269,9 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
         int py = (int)(cy_c - ry * scaleY);
         if (px >= 0 && px < cw && py >= 0 && py < ch) {
             size_t pidx = ((size_t)py * (size_t)cw + (size_t)px) * 3;
-            portrait[pidx + 0] = pal[prop_color][0];
-            portrait[pidx + 1] = pal[prop_color][1];
-            portrait[pidx + 2] = pal[prop_color][2];
+            portrait[pidx + 0] = clamp_u8(pal[prop_color][0] * alpha + portrait[pidx + 0] * ia);
+            portrait[pidx + 1] = clamp_u8(pal[prop_color][1] * alpha + portrait[pidx + 1] * ia);
+            portrait[pidx + 2] = clamp_u8(pal[prop_color][2] * alpha + portrait[pidx + 2] * ia);
         }
     }
 

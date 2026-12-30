@@ -1,11 +1,19 @@
 #!/bin/bash
 # usage: PORT=8090 SPEED=1 tests/e2e.sh tests/<script>.gd - a live test on a server of its own
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+GODOT=${GODOT:-$(command -v godot 2>/dev/null || echo /Applications/Godot.app/Contents/MacOS/Godot)}
 S=${TMPDIR:-/tmp}/foolish_e2e; mkdir -p "$S"
 rm -f $S/e2e_${PORT:-8090}.sqlite $S/e2e_${PORT:-8090}.sqlite-wal $S/e2e_${PORT:-8090}.sqlite-shm
-CBASE_DEV=1 CBASE_LISTEN=127.0.0.1:${PORT:-8090} CBASE_DB=$S/e2e_${PORT:-8090}.sqlite CBASE_BOT_SPEEDUP=${SPEED:-1} CBASE_LIMIT_SIGNUP_IP=100 CBASE_LIMIT_SIGNUP_ALL=100 $ROOT/c_base/build/cbase serve >$S/cbase_${PORT:-8090}.log 2>&1 &
+CBASE_DEV=1 CBASE_RATED_MIN_AGE=${RATED_MIN_AGE:-0} CBASE_LISTEN=127.0.0.1:${PORT:-8090} CBASE_DB=$S/e2e_${PORT:-8090}.sqlite CBASE_BOT_SPEEDUP=${SPEED:-1} CBASE_LIMIT_SIGNUP_IP=100 CBASE_LIMIT_SIGNUP_ALL=100 $ROOT/c_base/build/cbase serve >$S/cbase_${PORT:-8090}.log 2>&1 &
 P=$!
 sleep 1
-H=$(mktemp -d $S/home.XXXXXX); HOME=$H FOOLISH_BACKEND_URL=http://127.0.0.1:${PORT:-8090} godot --headless --path ${PROJ:-$ROOT/foolish/godot} -s "$1" 2>&1 | grep -v '^E2E_ANIM_PLAN' | tail -25
-echo "exit ${PIPESTATUS[0]}"
-kill $P; rm -rf "$H"
+H=$(mktemp -d $S/home.XXXXXX)
+if [ -n "${SHOT:-}" ]; then
+    HOME=$H FOOLISH_BACKEND_URL=http://127.0.0.1:${PORT:-8090} "$GODOT" --path ${PROJ:-$ROOT/foolish/godot} --resolution 1280x720 -s "$1" 2>&1 | grep -v '^E2E_ANIM_PLAN' | tail -25
+else
+    HOME=$H FOOLISH_BACKEND_URL=http://127.0.0.1:${PORT:-8090} "$GODOT" --headless --path ${PROJ:-$ROOT/foolish/godot} -s "$1" 2>&1 | grep -v '^E2E_ANIM_PLAN' | tail -25
+fi
+EC=${PIPESTATUS[0]}
+echo "exit $EC"
+kill $P 2>/dev/null || true; rm -rf "$H"
+exit $EC

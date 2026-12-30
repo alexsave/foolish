@@ -58,11 +58,9 @@ func _initialize() -> void:
     await _wait_frames(55)
 
     # 2. Pre-seed ALEX on fresh DB, then trigger real 409 username collision
-    var seed_body: PackedByteArray = backend.encode_plain_signup("ALEX", "SeedPass123!")
-    await backend.post_binary("/v1/auth/signup", seed_body)
-    var existing_body: PackedByteArray = backend.encode_plain_signup("ALEX", "FoolishDemo123!")
-    var col_res: Dictionary = await backend.post_binary("/v1/auth/signup", existing_body)
-    print("E2E_COLLISION status=%d" % int(col_res["status"]))
+    await backend.sign_up("ALEX", "SeedPass123!")
+    var col_res: Dictionary = await backend.sign_up("ALEX", "FoolishDemo123!")
+    print("E2E_COLLISION code=%d" % int(col_res["code"]))
     auth.show_collision("Alex")
     await _wait_frames(75)
 
@@ -75,10 +73,9 @@ func _initialize() -> void:
         await _wait_frames(5)
     await _wait_frames(30)
 
-    var signup_body: PackedByteArray = backend.encode_plain_signup(target_name, "FoolishDemo123!")
-    var reg_res: Dictionary = await backend.post_binary("/v1/auth/signup", signup_body)
-    print("E2E_RESOLVE status=%d" % int(reg_res["status"]))
-    if int(reg_res["status"]) == 200 and backend.apply_session_body(reg_res["body"]):
+    var reg_res: Dictionary = await backend.sign_up(target_name, "FoolishDemo123!")
+    print("E2E_RESOLVE code=%d" % int(reg_res["code"]))
+    if reg_res["ok"]:
         steam.steam_persona = backend.username
 
     # 4. Enter Dashboard

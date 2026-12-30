@@ -45,9 +45,8 @@ func _initialize() -> void:
         prefix = "/tmp/anim_godot"
 
     await _wait_frames(3)
-    var body: PackedByteArray = backend.encode_plain_signin(uname, pwd)
-    var res: Dictionary = await backend.post_binary("/v1/auth/signin", body)
-    if int(res["status"]) != 200 or not backend.apply_session_body(res["body"]):
+    var res: Dictionary = await backend.sign_in(uname, pwd)
+    if not res["ok"]:
         print("ANIM_SIGNIN_FAIL")
         quit(1)
         return
