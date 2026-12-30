@@ -1,5 +1,7 @@
-// achievements_test.c - Unit tests for all 33 Steam achievements in achievements.c.
+// achievements_test.c - Unit tests for all Steam achievements in achievements.c.
 #include "achievements.h"
+#include "bot_roster.h"
+#include "bots.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,7 +18,23 @@ static void test_metadata_and_bots(void) {
         assert(d->title && d->title[0]);
         assert(ach_find_by_api_name(d->api_name) == i);
     }
+    // One for each bot that the website deals, by the city its players see, and for no other.
+    int beat = 0;
+    for (int i = 0; i < bot_roster_count(); i++) {
+        const BotDef *b = bot_roster_at(i);
+        const int id = ach_for_bot_key(b->key);
+        assert((id >= 0) == (b->seeded != 0));
+        if (id < 0) continue;
+        char want[64];
+        snprintf(want, sizeof want, "Beat %s for the first time.", b->city);
+        assert(strcmp(ach_def((AchId)id)->description, want) == 0);
+        beat++;
+    }
+    int with_key = 0;
+    for (int i = 0; i < ACH_COUNT; i++) with_key += ach_def((AchId)i)->bot_key != NULL;
+    assert(beat == 8 && with_key == beat);
     assert(ach_for_bot_key("random") == ACH_BEAT_RANDOM);
+    assert(ach_for_bot_key("fusion") == ACH_BEAT_FUSION);
     assert(ach_for_bot_key("cordite") == ACH_BEAT_CORDITE);
     assert(ach_for_bot_key("octogen") == ACH_BEAT_OCTOGEN);
     assert(ach_for_bot_key("unknown") == -1);
@@ -25,7 +43,7 @@ static void test_metadata_and_bots(void) {
 static void test_cover_and_attack_achievements(void) {
     AchProfile p = {0};
     AchMatchTracker t;
-    ach_tracker_init(&t, 0, SUIT_HEARTS, true);
+    ach_tracker_init(&t, 0, SUIT_HEARTS);
 
     // 67 & Nice
     Card a6 = C(SUIT_SPADES, ACH_VAL_6);
@@ -44,10 +62,18 @@ static void test_cover_and_attack_achievements(void) {
     assert(u & (1ULL << ACH_COVER_ALL_6_PLUS));
     ach_on_bout_end(&t);
 
+    // Four of a rank on the table, two of them mine and in two moves: not a quadruple attack.
+    Card eights[4] = { C(0, ACH_VAL_8), C(1, ACH_VAL_8), C(2, ACH_VAL_8), C(3, ACH_VAL_8) };
+    u = ach_on_attack(&t, &p, 1, eights, 2);
+    u |= ach_on_attack(&t, &p, 0, eights + 2, 1);
+    u |= ach_on_attack(&t, &p, 0, eights + 3, 1);
+    assert(u & (1ULL << ACH_FIRST_ATTACK));
+    assert(!(u & (1ULL << ACH_QUADRUPLE_ATTACK)));
+    ach_on_bout_end(&t);
+
     // Quadruple attack & 4-of-a-kind covered by 4-of-a-kind
     Card four_sixes[4] = { C(0, ACH_VAL_6), C(1, ACH_VAL_6), C(2, ACH_VAL_6), C(3, ACH_VAL_6) };
     u = ach_on_attack(&t, &p, 0, four_sixes, 4);
-    assert(u & (1ULL << ACH_FIRST_ATTACK));
     assert(u & (1ULL << ACH_QUADRUPLE_ATTACK));
     assert(u & (1ULL << ACH_THREE_SIXES));
 
@@ -59,7 +85,7 @@ static void test_cover_and_attack_achievements(void) {
 static void test_pass_chains_and_hands(void) {
     AchProfile p = {0};
     AchMatchTracker t;
-    ach_tracker_init(&t, 0, SUIT_DIAMONDS, false);
+    ach_tracker_init(&t, 0, SUIT_DIAMONDS);
 
     // Pass chain 3x and 4x
     Card pass_card = C(SUIT_SPADES, ACH_VAL_8);
@@ -104,11 +130,10 @@ static void test_milestones_stalemate_and_wire(void) {
     AchProfile p = {0};
     p.total_wins = 9;
     AchMatchTracker t;
-    ach_tracker_init(&t, 0, SUIT_HEARTS, true);
+    ach_tracker_init(&t, 0, SUIT_HEARTS);
     uint64_t u = ach_on_game_over(&t, &p, true, true, NULL, 0);
     assert(u & (1ULL << ACH_WINS_10));
     assert(u & (1ULL << ACH_STALEMATE));
-    assert(u & (1ULL << ACH_USE_LADDER));
 
     p.total_wins = 99;
     u = ach_on_game_over(&t, &p, true, false, NULL, 0);
@@ -121,6 +146,8 @@ static void test_milestones_stalemate_and_wire(void) {
     assert(p2.unlocked_mask == p.unlocked_mask);
     assert(p2.total_wins == p.total_wins);
     assert(p2.total_games == p.total_games);
+    buf[3] = 1;    // version 1 had other ids at these bits
+    assert(!ach_profile_decode(buf, sizeof buf, &p2));
 }
 
 int main(void) {
@@ -128,6 +155,6 @@ int main(void) {
     test_cover_and_attack_achievements();
     test_pass_chains_and_hands();
     test_milestones_stalemate_and_wire();
-    printf("ok achievements_test: all 33 achievements verified\n");
+    printf("ok achievements_test: all %d achievements verified\n", ach_count());
     return 0;
 }

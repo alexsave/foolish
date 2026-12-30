@@ -19,7 +19,7 @@ static void test_full_local_game_and_achievements(void) {
     assert(fb_bot_count() >= 10);
 
     const char *bots[1] = { "random" };
-    assert(fb_new_local_game(2, bots, false, true));
+    assert(fb_new_local_game(2, bots, false));
 
     FbSnapshot snap;
     fb_get_snapshot(&snap);
@@ -56,7 +56,7 @@ static void test_full_local_game_and_achievements(void) {
     assert(snap.status == GAME_STATUS_GAME_OVER);
     const AchProfile *prof = fb_ach_profile();
     assert(prof->total_games == 1);
-    assert(ach_is_unlocked(prof, ACH_USE_LADDER));
+    assert(ach_is_unlocked(prof, ACH_FIRST_ATTACK));
 
     // Save and reload binary profile.
     const char *tmp = "/tmp/foolish_bridge_profile.bin";
@@ -78,7 +78,7 @@ static void test_eight_player_match(void) {
     assert(fb_init(480));
 
     const char *bots[7] = { "random", "random", "random", "random", "random", "random", "random" };
-    assert(fb_new_local_game(8, bots, false, false));
+    assert(fb_new_local_game(8, bots, false));
 
     FbSnapshot snap;
     fb_get_snapshot(&snap);

@@ -6,22 +6,20 @@ static const AchDef ACH_DEFS[ACH_COUNT] = {
     [ACH_FIRST_WIN]             = { ACH_FIRST_WIN,             "ACH_FIRST_WIN",             "First Victory",         "Win your first game of Foolish.",                                     false },
     [ACH_WINS_10]               = { ACH_WINS_10,               "ACH_WINS_10",               "Seasoned Player",       "Win 10 games of Foolish.",                                            false },
     [ACH_WINS_100]              = { ACH_WINS_100,              "ACH_WINS_100",              "Durak Veteran",         "Win 100 games of Foolish.",                                           false },
-    [ACH_BEAT_RANDOM]           = { ACH_BEAT_RANDOM,           "ACH_BEAT_RANDOM",           "Beginner's Luck",       "Beat the Random bot for the first time.",                             false },
-    [ACH_BEAT_SIMPLE_HEURISTIC] = { ACH_BEAT_SIMPLE_HEURISTIC, "ACH_BEAT_SIMPLE_HEURISTIC", "Rule of Thumb",         "Beat the Simple Heuristic bot for the first time.",                   false },
-    [ACH_BEAT_HANDWRITTEN]      = { ACH_BEAT_HANDWRITTEN,      "ACH_BEAT_HANDWRITTEN",      "By the Book",           "Beat the Handwritten bot for the first time.",                        false },
-    [ACH_BEAT_ESPRESSO]         = { ACH_BEAT_ESPRESSO,         "ACH_BEAT_ESPRESSO",         "Short Shot",            "Beat the Espresso bot for the first time.",                           false },
-    [ACH_BEAT_ROBUSTA]          = { ACH_BEAT_ROBUSTA,          "ACH_BEAT_ROBUSTA",          "Dark Roast",            "Beat the Robusta bot for the first time.",                            false },
-    [ACH_BEAT_FIRECRACKER]      = { ACH_BEAT_FIRECRACKER,      "ACH_BEAT_FIRECRACKER",      "Spark",                 "Beat the Firecracker bot for the first time.",                        false },
-    [ACH_BEAT_GUNPOWDER]        = { ACH_BEAT_GUNPOWDER,        "ACH_BEAT_GUNPOWDER",        "Black Match",           "Beat the Gunpowder bot for the first time.",                          false },
-    [ACH_BEAT_BLACKPOWDER]      = { ACH_BEAT_BLACKPOWDER,      "ACH_BEAT_BLACKPOWDER",      "Heavy Charge",          "Beat the Blackpowder bot for the first time.",                        false },
-    [ACH_BEAT_CORDITE]          = { ACH_BEAT_CORDITE,          "ACH_BEAT_CORDITE",          "Smokeless",             "Beat the Cordite bot for the first time.",                            false },
-    [ACH_BEAT_OCTOGEN]          = { ACH_BEAT_OCTOGEN,          "ACH_BEAT_OCTOGEN",          "Grandmaster of Durak",  "Beat the Octogen bot for the first time.",                            false },
+    [ACH_BEAT_RANDOM]           = { ACH_BEAT_RANDOM,           "ACH_BEAT_RANDOM",           "Beginner's Luck",       "Beat Miami for the first time.",                                      false, "random" },
+    [ACH_BEAT_HANDWRITTEN]      = { ACH_BEAT_HANDWRITTEN,      "ACH_BEAT_HANDWRITTEN",      "By the Book",           "Beat New York for the first time.",                                   false, "handwritten" },
+    [ACH_BEAT_ROBUSTA]          = { ACH_BEAT_ROBUSTA,          "ACH_BEAT_ROBUSTA",          "Dark Roast",            "Beat Seoul for the first time.",                                      false, "robusta" },
+    [ACH_BEAT_FIRECRACKER]      = { ACH_BEAT_FIRECRACKER,      "ACH_BEAT_FIRECRACKER",      "Spark",                 "Beat Madrid for the first time.",                                     false, "firecracker" },
+    [ACH_BEAT_BLACKPOWDER]      = { ACH_BEAT_BLACKPOWDER,      "ACH_BEAT_BLACKPOWDER",      "Heavy Charge",          "Beat Vienna for the first time.",                                     false, "blackpowder" },
+    [ACH_BEAT_CORDITE]          = { ACH_BEAT_CORDITE,          "ACH_BEAT_CORDITE",          "Smokeless",             "Beat Warsaw for the first time.",                                     false, "cordite" },
+    [ACH_BEAT_OCTOGEN]          = { ACH_BEAT_OCTOGEN,          "ACH_BEAT_OCTOGEN",          "Grandmaster of Durak",  "Beat St. Petersburg for the first time.",                             false, "octogen" },
+    [ACH_BEAT_FUSION]           = { ACH_BEAT_FUSION,           "ACH_BEAT_FUSION",           "Red Square",            "Beat Moscow for the first time.",                                     false, "fusion" },
     [ACH_FIRST_ATTACK]          = { ACH_FIRST_ATTACK,          "ACH_FIRST_ATTACK",          "First Blood",           "Play your first attack or throw-in.",                                 false },
     [ACH_FIRST_COVER]           = { ACH_FIRST_COVER,           "ACH_FIRST_COVER",           "Shield Up",             "Cover an attacking card for the first time.",                         false },
     [ACH_FIRST_PASS]            = { ACH_FIRST_PASS,            "ACH_FIRST_PASS",            "Pass the Buck",         "Transfer an attack to the next player for the first time.",           false },
     [ACH_COVER_6_WITH_7]        = { ACH_COVER_6_WITH_7,        "ACH_COVER_6_WITH_7",        "67",                    "Cover a 6 with a 7.",                                                 false },
     [ACH_COVER_6_WITH_9]        = { ACH_COVER_6_WITH_9,        "ACH_COVER_6_WITH_9",        "Nice",                  "Cover a 6 with a 9.",                                                 false },
-    [ACH_QUADRUPLE_ATTACK]      = { ACH_QUADRUPLE_ATTACK,      "ACH_QUADRUPLE_ATTACK",      "Quadruple Attack",      "Attack or throw in with all four cards of the same rank in a bout.",  false },
+    [ACH_QUADRUPLE_ATTACK]      = { ACH_QUADRUPLE_ATTACK,      "ACH_QUADRUPLE_ATTACK",      "Quadruple Attack",      "Attack with all four cards of the same rank in a single move.",       false },
     [ACH_WIN_LAST_NONTRUMP_678] = { ACH_WIN_LAST_NONTRUMP_678, "ACH_WIN_LAST_NONTRUMP_678", "Humble Finisher",       "Win with your final move being a non-trump 6, 7, or 8.",              false },
     [ACH_WIN_NO_TRUMP_EVER]     = { ACH_WIN_NO_TRUMP_EVER,     "ACH_WIN_NO_TRUMP_EVER",     "No Trumps Needed",      "Win a game without ever holding a trump card.",                       false },
     [ACH_COVER_ALL_6_PLUS]      = { ACH_COVER_ALL_6_PLUS,      "ACH_COVER_ALL_6_PLUS",      "Full Wall",             "Cover using 6 or more cards in a single bout.",                       false },
@@ -34,7 +32,6 @@ static const AchDef ACH_DEFS[ACH_COUNT] = {
     [ACH_WIN_NO_COVER]          = { ACH_WIN_NO_COVER,          "ACH_WIN_NO_COVER",          "Untouchable",           "Win a game without ever covering a card.",                            false },
     [ACH_HOLD_12_AND_WIN]       = { ACH_HOLD_12_AND_WIN,       "ACH_HOLD_12_AND_WIN",       "Heavy Burden",          "Hold 12 or more cards at once and still win the game.",               false },
     [ACH_COMEBACK_VS_1_CARD]    = { ACH_COMEBACK_VS_1_CARD,    "ACH_COMEBACK_VS_1_CARD",    "Against the Wall",      "Have the only remaining opponent hold 1 card and still win.",         false },
-    [ACH_USE_LADDER]            = { ACH_USE_LADDER,            "ACH_USE_LADDER",            "Ladder Climber",        "Play a game on the bot ladder.",                                      false },
     [ACH_THREE_SIXES]           = { ACH_THREE_SIXES,           "ACH_THREE_SIXES",           "Triple Sixes",          "Hold or attack with three 6s at once.",                               false },
 };
 
@@ -55,16 +52,9 @@ int ach_find_by_api_name(const char *api_name) {
 
 int ach_for_bot_key(const char *bot_key) {
     if (!bot_key) return -1;
-    if (strcmp(bot_key, "random") == 0)           return ACH_BEAT_RANDOM;
-    if (strcmp(bot_key, "simple_heuristic") == 0) return ACH_BEAT_SIMPLE_HEURISTIC;
-    if (strcmp(bot_key, "handwritten") == 0)      return ACH_BEAT_HANDWRITTEN;
-    if (strcmp(bot_key, "espresso") == 0)         return ACH_BEAT_ESPRESSO;
-    if (strcmp(bot_key, "robusta") == 0)          return ACH_BEAT_ROBUSTA;
-    if (strcmp(bot_key, "firecracker") == 0)      return ACH_BEAT_FIRECRACKER;
-    if (strcmp(bot_key, "gunpowder") == 0)        return ACH_BEAT_GUNPOWDER;
-    if (strcmp(bot_key, "blackpowder") == 0)      return ACH_BEAT_BLACKPOWDER;
-    if (strcmp(bot_key, "cordite") == 0)          return ACH_BEAT_CORDITE;
-    if (strcmp(bot_key, "octogen") == 0)          return ACH_BEAT_OCTOGEN;
+    for (int i = 0; i < ACH_COUNT; i++) {
+        if (ACH_DEFS[i].bot_key && strcmp(ACH_DEFS[i].bot_key, bot_key) == 0) return i;
+    }
     return -1;
 }
 
@@ -76,11 +66,10 @@ static uint64_t grant(AchProfile *p, AchId id) {
     return bit;
 }
 
-void ach_tracker_init(AchMatchTracker *t, int viewer_seat, int trump_suit, bool is_ladder) {
+void ach_tracker_init(AchMatchTracker *t, int viewer_seat, int trump_suit) {
     memset(t, 0, sizeof *t);
     t->viewer_seat = (int8_t)viewer_seat;
     t->trump_suit  = (int8_t)trump_suit;
-    t->is_ladder   = is_ladder;
 }
 
 static void record_last_move(AchMatchTracker *t, const Card *cards, int count) {
@@ -96,8 +85,6 @@ uint64_t ach_on_hand_state(AchMatchTracker *t, AchProfile *p,
                            const int *seat_hand_counts, const bool *seat_active, int num_players) {
     if (!t || !p) return 0;
     uint64_t unlocked = 0;
-
-    if (t->is_ladder) unlocked |= grant(p, ACH_USE_LADDER);
 
     if (hand_len >= 12) t->ever_held_12_plus = true;
 
@@ -143,9 +130,10 @@ uint64_t ach_on_attack(AchMatchTracker *t, AchProfile *p, int actor_seat,
     uint64_t unlocked = 0;
 
     int sixes_in_move = 0;
+    int ranks_in_move[16] = {0};
     for (int i = 0; i < count; i++) {
         int v = cards[i].value;
-        if (v >= 0 && v < 16) t->bout_attack_rank_counts[v]++;
+        if (v >= 0 && v < 16) { t->bout_attack_rank_counts[v]++; ranks_in_move[v]++; }
         if (v == ACH_VAL_6) sixes_in_move++;
     }
 
@@ -154,11 +142,9 @@ uint64_t ach_on_attack(AchMatchTracker *t, AchProfile *p, int actor_seat,
         record_last_move(t, cards, count);
         unlocked |= grant(p, ACH_FIRST_ATTACK);
         if (sixes_in_move >= 3) unlocked |= grant(p, ACH_THREE_SIXES);
+        // My own four, in one move: four of a rank that came down one by one are not it.
         for (int v = 0; v < 16; v++) {
-            if (t->bout_attack_rank_counts[v] >= 4) {
-                unlocked |= grant(p, ACH_QUADRUPLE_ATTACK);
-                break;
-            }
+            if (ranks_in_move[v] == 4) unlocked |= grant(p, ACH_QUADRUPLE_ATTACK);
         }
     }
     return unlocked;
@@ -242,7 +228,6 @@ uint64_t ach_on_game_over(AchMatchTracker *t, AchProfile *p,
     uint64_t unlocked = 0;
 
     p->total_games++;
-    if (t->is_ladder) unlocked |= grant(p, ACH_USE_LADDER);
     if (is_stalemate) unlocked |= grant(p, ACH_STALEMATE);
 
     if (viewer_won) {
@@ -293,7 +278,7 @@ static uint32_t get_u32(const uint8_t *p) {
 
 int ach_profile_encode(const AchProfile *p, uint8_t *out, int cap) {
     if (!p || !out || cap < ACH_PROFILE_WIRE_SIZE) return -1;
-    out[0] = 'F'; out[1] = 'A'; out[2] = 'C'; out[3] = 1; // Foolish Achievements v1
+    out[0] = 'F'; out[1] = 'A'; out[2] = 'C'; out[3] = 2; // Foolish Achievements v2: the bits are the ids of this AchId
     put_u32(out + 4,  (uint32_t)(p->unlocked_mask & 0xFFFFFFFFULL));
     put_u32(out + 8,  (uint32_t)(p->unlocked_mask >> 32));
     put_u32(out + 12, p->total_wins);
@@ -303,7 +288,7 @@ int ach_profile_encode(const AchProfile *p, uint8_t *out, int cap) {
 
 bool ach_profile_decode(const uint8_t *in, int len, AchProfile *out) {
     if (!in || !out || len < ACH_PROFILE_WIRE_SIZE) return false;
-    if (in[0] != 'F' || in[1] != 'A' || in[2] != 'C' || in[3] != 1) return false;
+    if (in[0] != 'F' || in[1] != 'A' || in[2] != 'C' || in[3] != 2) return false;
     uint64_t lo = get_u32(in + 4);
     uint64_t hi = get_u32(in + 8);
     out->unlocked_mask = lo | (hi << 32);

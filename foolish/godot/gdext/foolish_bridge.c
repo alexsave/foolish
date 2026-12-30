@@ -1,7 +1,11 @@
 // foolish_bridge.c - Pure C desktop bridge for Godot + Steamworks.
 #include "foolish_bridge.h"
 #include "ach_watch.h"
+#include "ask.h"
 #include "cue_voice.h"
+#include "evwire.h"
+#include "key_play.h"
+#include "role_coins.h"
 #include "steam_bridge.h"
 
 #include "bot_roster.h"
@@ -59,7 +63,35 @@ static struct {
     int             server_identity_len;
     uint8_t         server_board_keep[CLIENT_BOARD_KEEP_MAX];
     int             server_board_keep_len;
+    RoleCoins       coins;
+    KeyPlay         keys;
+    // My hand as I arranged it: every card I held, in my order. A card that left keeps its
+    // place for a return (reconcileHandMemory, clientReconcile.ts).
+    Card            hand_memory[52];
+    int             hand_memory_n;
 } g_fb;
+
+// The inverse of card_of_id.
+static int id_of(Card c) { return c.suit * 13 + c.value - 1; }
+
+// My hand in my order. Returns its size.
+static int hand_shown(Card *out) {
+    const TableView *v = &g_fb.server_ct.view;
+    if (v->status != GAME_STATUS_PLAYING) g_fb.hand_memory_n = 0;
+    Card *mem = g_fb.hand_memory;
+    uint64_t kept = 0, held = 0;
+    for (int i = 0; i < g_fb.hand_memory_n; i++) kept |= 1ULL << id_of(mem[i]);
+    for (int i = 0; i < v->my_hand_count; i++) {
+        if (card_is_none(v->my_hand[i])) continue;
+        const uint64_t bit = 1ULL << id_of(v->my_hand[i]);
+        held |= bit;
+        if (!(kept & bit)) mem[g_fb.hand_memory_n++] = v->my_hand[i];
+        kept |= bit;
+    }
+    int n = 0;
+    for (int i = 0; i < g_fb.hand_memory_n; i++) if (held >> id_of(mem[i]) & 1) out[n++] = mem[i];
+    return n;
+}
 
 static void push_steam_unlocks(uint64_t mask) {
     if (!mask) return;
@@ -132,7 +164,7 @@ void fb_poll(void) {
     steam_bridge_run_callbacks();
 }
 
-bool fb_new_local_game(int num_players, const char *const *bot_keys, bool no_pass, bool is_ladder) {
+bool fb_new_local_game(int num_players, const char *const *bot_keys, bool no_pass) {
     if (num_players < 2 || num_players > MAX_PLAYERS) return false;
     memset(&g_fb.game, 0, sizeof g_fb.game);
     memset(g_fb.bot_keys, 0, sizeof g_fb.bot_keys);
@@ -167,7 +199,7 @@ bool fb_new_local_game(int num_players, const char *const *bot_keys, bool no_pas
     g_fb.active = true;
     g_fb.server_mode = false;
 
-    ach_tracker_init(&g_fb.ach_tracker, 0, g_fb.game.power_suit, is_ladder);
+    ach_tracker_init(&g_fb.ach_tracker, 0, g_fb.game.power_suit);
     observe_hands_and_finish();
 
     char rp[96];
@@ -198,10 +230,7 @@ void fb_get_snapshot(FbSnapshot *out) {
             out->hand_counts[s]   = v->seats[s].hand_count;
             out->player_status[s] = v->seats[s].status;
         }
-        out->viewer_hand_len = v->my_hand_count;
-        for (int i = 0; i < v->my_hand_count && i < MAX_HAND_SIZE; i++) {
-            out->viewer_hand[i] = v->my_hand[i];
-        }
+        out->viewer_hand_len = hand_shown(out->viewer_hand);
         ViewRules vr;
         client_view_rules(v, 0, 0, 0, &vr);
         bool is_def = (v->status == GAME_STATUS_PLAYING && v->my_seat >= 0 && v->defender == v->my_seat);
@@ -468,9 +497,16 @@ bool fb_apply_server_view(const uint8_t *nw_view_body, int len, char *gid_out, i
         env_p = env.p;
         env_len = (int)env.len;
     }
+    char was[ROSTER_GAME_ID_MAX + 1];
+    snprintf(was, sizeof was, "%s", g_fb.server_mode ? g_fb.server_ct.view.game_id : "");
     client_init(&g_fb.server_ct, &g_fb.server_slot);
     client_delta_attach(&g_fb.server_ct, &g_fb.server_delta);
     if (client_adopt_envelope(&g_fb.server_ct, env_p, env_len) != CLIENT_OK) return false;
+    if (strcmp(was, g_fb.server_ct.view.game_id) != 0) {
+        role_coins_reset(&g_fb.coins);
+        key_play_reset(&g_fb.keys);
+        g_fb.hand_memory_n = 0;
+    }
     g_fb.server_mode = true;
     g_fb.server_version = ver;
     int idn = client_identity(&g_fb.server_ct, g_fb.server_identity, (int)sizeof g_fb.server_identity);
@@ -495,6 +531,19 @@ typedef struct {
 
 // The plan of the last push that moved a card.
 static AnimPlan g_plan;
+
+// The battles before the plan's first step, and after each step: what the table draws while
+// the plan plays. `cards` are the ones that each step moves.
+typedef struct { int8_t n; int good_mask; Battle b[MAX_BATTLES]; } FbRow;
+static FbRow g_rows[ANIM_MAX_STEPS + 1];
+static FbStepCards g_step_cards[ANIM_MAX_STEPS];
+static int g_roles_step = -1;   // the plan's steps whose marks have moved; -1: the push just came
+
+static void keep_row(FbRow *r, const TableView *v) {
+    r->n = v->num_battles;
+    r->good_mask = (int)v->good_mask;
+    memcpy(r->b, v->battles, sizeof r->b);
+}
 
 // The takes the plan's first `n_cues` cues play, by the kernel's voice, from `at` on.
 // A dealt card lands as loud as its seat is near mine, and the first card of a deal opens
@@ -562,13 +611,16 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
     if (frame.version <= g_fb.server_version) return 0;
 
     client_delta_attach(&g_fb.server_ct, &g_fb.server_delta);
+    static FbRow before;
+    keep_row(&before, &g_fb.server_ct.view);
     int rc = client_cast_open(&g_fb.server_ct, frame.blob.p, (int)frame.blob.len,
                               g_fb.server_identity, g_fb.server_identity_len,
                               g_fb.server_board_keep, g_fb.server_board_keep_len);
     if (rc != CLIENT_OK) return -1;
+    g_rows[0] = before;
 
     static AnimPlanAsk ask;
-    static FbStepCards sc[ANIM_MAX_STEPS];
+    FbStepCards *sc = g_step_cards;
     int n_steps = 0;
 
     while (n_steps < ANIM_MAX_STEPS) {
@@ -593,6 +645,7 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
         for (int i = 0; i < sc[n_steps].n_cards; i++) sc[n_steps].cards[i] = ev->cards[i];
 
         if (client_plan_step(&ask, n_steps, &cs, &g_fb.server_ct.view) == ANIM_EOK) {
+            keep_row(&g_rows[n_steps + 1], &g_fb.server_ct.view);
             n_steps++;
         }
     }
@@ -612,6 +665,7 @@ int fb_apply_server_cast(const uint8_t *ws_frame, int len, int32_t *out_ints, in
     }
 
     memset(&g_plan, 0, sizeof g_plan);
+    g_roles_step = -1;
     if (client_plan(&ask, n_steps, &g_fb.server_ct.view, &g_plan) != ANIM_EOK) {
         g_plan.n_steps = 0;
         out_ints[0] = 0;
@@ -662,9 +716,42 @@ const char *fb_cue_take(int take) {
     return t ? t->name : "";
 }
 
+static bool step_moves(const FbStepCards *s, Card c) {
+    for (int i = 0; i < s->n_cards; i++) if (!card_is_none(c) && card_eq(s->cards[i], c)) return true;
+    return false;
+}
+
+// The row at `now_ms`, the website's rule (TableBattles.tsx): a card thrown in has its cell
+// from the start of its flight, an attack turns while its cover flies, and a card in the air
+// is not on the table.
+static int put_row(int landed, int now_ms, int32_t *out) {
+    const FbRow *row = &g_rows[landed];
+    int open_end = landed;
+    while (open_end < g_plan.n_steps && g_plan.steps[open_end].start_ms <= now_ms) open_end++;
+    for (int i = landed; i < open_end; i++) if (g_plan.steps[i].type == EVW_T_ATTACK_PASS) row = &g_rows[i + 1];
+    int at = 0;
+    out[at++] = row->n;
+    for (int b = 0; b < row->n; b++) {
+        const Card atk = row->b[b].attack, def = row->b[b].defense;
+        int flags = card_is_none(def) ? 0 : FB_CELL_TURNED;
+        for (int i = landed; i < open_end; i++) {
+            const FbStepCards *s = &g_step_cards[i];
+            if (step_moves(s, atk)) flags |= FB_CELL_ATTACK_FLIES;
+            if (step_moves(s, def)) flags |= FB_CELL_COVER_FLIES;
+            if (g_plan.steps[i].type == EVW_T_COVER && s->has_target && card_eq(s->target, atk)) flags |= FB_CELL_TURNED;
+        }
+        out[at++] = atk.suit;
+        out[at++] = atk.value;
+        out[at++] = card_is_none(def) ? -1 : def.suit;
+        out[at++] = card_is_none(def) ? -1 : def.value;
+        out[at++] = flags;
+    }
+    return at;
+}
+
 int fb_plan_at(int now_ms, int32_t *out, int cap) {
     AnimFrame f;
-    if (!out || cap < 16 + MAX_PLAYERS + 2 * 52 || g_plan.n_steps <= 0) return -1;
+    if (!out || cap < FB_PLAN_AT_MAX || g_plan.n_steps <= 0) return -1;
     if (anim_plan_at(&g_plan, now_ms, &f) != ANIM_EOK) return -1;
     // The view rules read the stock off a table: this one, with the stock of this moment.
     static TableView v;
@@ -709,13 +796,129 @@ int fb_plan_at(int now_ms, int32_t *out, int cap) {
         out[n_at]++;
     }
     out[at++] = vr.show_trump_icon;
-    return at;
+    return at + put_row(f.landed, now_ms, out + at);
 }
 
 // The website's units (foolish/src/components/GameDisplay/handShape.tsx WEB_HAND).
 static const HandMetrics WEB_HAND = {
     .card_w_max = 50, .card_w_min = 20, .card_h = 70, .gap = 2, .row_gap = 6, .row_pad = 0, .split_below = 34,
 };
+
+static unsigned seats_out(const TableView *v) {
+    unsigned m = 0;
+    for (int s = 0; s < v->num_players; s++) if (v->seats[s].status == PLAYER_STATUS_OUT) m |= 1u << s;
+    return m;
+}
+
+int fb_roles_at(int plan_ms, double dt_ms, int32_t *out, int cap) {
+    if (!out || cap < FB_ROLES_AT_MAX || !g_fb.server_mode) return -1;
+    const TableView *v = &g_fb.server_ct.view;
+    RoleCoins *c = &g_fb.coins;
+    int cue = ANIM_CUE_NONE;
+    if (plan_ms >= 0 && g_plan.n_steps > 0 && c->seeded) {
+        AnimRoles next;
+        const int n = c->n_seats;
+        if (g_roles_step < 0) {
+            g_roles_step = 0;
+            if (anim_goods_opening(c->roles, g_rows[1].good_mask, &next))
+                cue = role_coins_sync(c, next, c->table_open, c->out_mask, n, true);
+        }
+        for (; g_roles_step < g_plan.n_steps && g_plan.steps[g_roles_step].start_ms <= plan_ms; g_roles_step++) {
+            if (g_plan.steps[g_roles_step].to == EVW_LOC_TABLE
+                && anim_goods_cleared(c->roles, g_rows[g_roles_step + 1].good_mask, &next))
+                role_coins_sync(c, next, true, c->out_mask, n, true);
+        }
+        // A transfer hands the shield on with the sound of its slide.
+        for (int i = 0; i < g_plan.n_cues; i++) {
+            const AnimCue *q = &g_plan.cues[i];
+            if (q->kind != ANIM_CUE_PASS || q->at_ms + cue_table_late_us(q->kind) / 1000 > plan_ms) continue;
+            const int seat = g_plan.steps[q->step].seat;
+            if (seat >= 0 && anim_pass_hand_off(c->roles, 1u << seat, v->defender, &next))
+                cue = role_coins_sync(c, next, true, c->out_mask, n, true);
+        }
+    } else if (plan_ms < 0) {
+        // Everything else moves when the cards are down.
+        const bool plays = v->status == GAME_STATUS_PLAYING;
+        const AnimRoles roles = plays ? (AnimRoles){ v->defender, v->first_attacker, (int)v->good_mask }
+                                      : (AnimRoles){ -1, -1, 0 };
+        cue = role_coins_sync(c, roles, plays && v->num_battles > 0, seats_out(v), v->num_players,
+                              v->status != GAME_STATUS_GAME_OVER);
+    }
+    RoleFrame f;
+    role_coins_step(c, dt_ms, &f);
+    int at = 0;
+    out[at++] = c->n_seats;
+    for (int s = 0; s < c->n_seats; s++) { out[at++] = f.face[s]; out[at++] = f.scale_ppm[s]; }
+    out[at++] = c->n_flights;
+    out[at++] = f.flight_ppm;
+    for (int i = 0; i < c->n_flights; i++) {
+        out[at++] = c->flight[i].kind;
+        out[at++] = c->flight[i].from;
+        out[at++] = c->flight[i].to;
+    }
+    const CueStrike *s = cue == ANIM_CUE_NONE ? NULL : cue_table_strike(cue, 0, 1, 0, 1000);
+    out[at++] = s && s->take >= 0;
+    if (s && s->take >= 0) {
+        out[at++] = s->take;
+        out[at++] = s->start_us / 1000;
+        out[at++] = s->gain_pm;
+        out[at++] = s->rate_pm;
+        out[at++] = s->backwards;
+    }
+    return at;
+}
+
+bool fb_hand_swap(Card a, Card b) {
+    int ia = -1, ib = -1;
+    for (int i = 0; i < g_fb.hand_memory_n; i++) {
+        if (card_eq(g_fb.hand_memory[i], a)) ia = i;
+        if (card_eq(g_fb.hand_memory[i], b)) ib = i;
+    }
+    if (ia < 0 || ib < 0 || ia == ib) return false;
+    g_fb.hand_memory[ia] = b;
+    g_fb.hand_memory[ib] = a;
+    return true;
+}
+
+void fb_hand_order_reset(void) { g_fb.hand_memory_n = 0; }
+
+int fb_encode_hand_order(const char *gid, uint8_t *out, int cap) {
+    if (!gid || !out || !g_fb.server_mode || strlen(gid) > ROSTER_GAME_ID_MAX) return -1;
+    const TableView *v = &g_fb.server_ct.view;
+    Card hand[MAX_HAND_SIZE];
+    const int n = hand_shown(hand);
+    if (n == 0 || n != v->my_hand_count) return -1;
+    TableAsk a;
+    memset(&a, 0, sizeof a);
+    a.kind = ASK_REARRANGE_HAND;
+    a.gid_len = (uint8_t)strlen(gid);
+    memcpy(a.gid, gid, a.gid_len);
+    a.n_idx = (uint8_t)n;
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) if (card_eq(hand[i], v->my_hand[j])) a.idx[i] = (uint8_t)j;
+    return ask_encode(&a, out, cap);
+}
+
+int fb_key(int key, int mods, const Card *sel, int n_sel, int32_t *out, int cap) {
+    if (!out || cap < FB_KEY_MAX || !g_fb.server_mode) return -1;
+    Card hand[MAX_HAND_SIZE];
+    const int n = hand_shown(hand);
+    KeyAct a = {0};
+    KeyPlay *k = &g_fb.keys;
+    if (key >= 0) key_play_press(k, key, mods, &g_fb.server_ct.view, hand, n, sel, n_sel, &a);
+    else          key_play_fit(k, &g_fb.server_ct.view, n);
+    if (a.act == KEY_ACT_SWAP) fb_hand_swap(a.cards[0], a.cards[1]);
+    const bool aims = k->n_targets > 0;
+    int at = 0;
+    out[at++] = a.act;
+    out[at++] = k->cursor;
+    out[at++] = aims;
+    out[at++] = aims ? k->targets[k->target] : 0;
+    out[at++] = a.target;
+    out[at++] = a.n_cards;
+    for (int i = 0; i < a.n_cards; i++) { out[at++] = a.cards[i].suit; out[at++] = a.cards[i].value; }
+    return at;
+}
 
 int fb_hand_layout(int count, double width, HandLayout *out) {
     return hand_layout(&WEB_HAND, count, width, out);

@@ -58,8 +58,8 @@ KERNEL_SRC := \
 	$(C_DIR)/src/netwire.c \
 	$(C_DIR)/src/achievements.c
 
-BRIDGE_SRC := foolish_bridge.c ach_watch.c steam_bridge.c server_lists.c qr.c i18n_table.c $(sort $(wildcard $(C_DIR)/i18n/strings_*.c))
-BRIDGE_HDR := foolish_bridge.h ach_watch.h steam_bridge.h server_lists.h qr.h i18n_table.h
+BRIDGE_SRC := foolish_bridge.c ach_watch.c role_coins.c key_play.c steam_bridge.c server_lists.c qr.c i18n_table.c $(sort $(wildcard $(C_DIR)/i18n/strings_*.c))
+BRIDGE_HDR := foolish_bridge.h ach_watch.h role_coins.h key_play.h steam_bridge.h server_lists.h qr.h i18n_table.h
 GDEXT_LIB := $(OUT_DIR)/libfoolish_gdext.$(SHARED_EXT)
 TEST_BIN := build/foolish_bridge_test
 

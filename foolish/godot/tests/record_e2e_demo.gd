@@ -22,10 +22,10 @@ func _initialize() -> void:
     var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
-    # 1. Launch on SteamAuth (never Dashboard before signed in) - 60fps timing
-    var auth_scene: PackedScene = load("res://scenes/SteamAuth.tscn")
-    var auth := auth_scene.instantiate()
-    root.add_child(auth)
+    # 1. Launch on SteamAuth (never Dashboard before signed in) - real-time 60fps
+    change_scene_to_file("res://scenes/SteamAuth.tscn")
+    await scene_changed
+    var auth := current_scene
     await _wait_frames(55)
 
     # 2. Pre-seed ALEX on fresh DB, then trigger real 409 username collision
@@ -35,7 +35,7 @@ func _initialize() -> void:
     var col_res: Dictionary = await backend.post_binary("/v1/auth/signup", existing_body)
     print("E2E_COLLISION status=%d" % int(col_res["status"]))
     auth.show_collision("Alex")
-    await _wait_frames(80)
+    await _wait_frames(75)
 
     # 3. Resolve collision by typing AlexSteam and registering on cbase serve
     var new_edit: LineEdit = auth.get_node("Center/VBox/CollisionCard/VBox/NewNameEdit")
@@ -44,7 +44,7 @@ func _initialize() -> void:
     for i in range(target_name.length()):
         new_edit.text += target_name[i]
         await _wait_frames(5)
-    await _wait_frames(35)
+    await _wait_frames(30)
 
     var signup_body: PackedByteArray = backend.encode_plain_signup(target_name, "FoolishDemo123!")
     var reg_res: Dictionary = await backend.post_binary("/v1/auth/signup", signup_body)
@@ -53,20 +53,17 @@ func _initialize() -> void:
         steam.steam_persona = backend.username
 
     # 4. Enter Dashboard
-    var dash_scene: PackedScene = load("res://scenes/Dashboard.tscn")
-    var dash := dash_scene.instantiate()
-    root.add_child(dash)
-    auth.queue_free()
-    await _wait_frames(75)
+    change_scene_to_file("res://scenes/Dashboard.tscn")
+    await scene_changed
+    await _wait_frames(70)
 
     # 5. Create New Game on cbase serve -> enter Lobby
     var gid: String = await gs.create_server_game()
     print("E2E_CREATE gid=%s" % gid)
-    var lobby_scene: PackedScene = load("res://scenes/Lobby.tscn")
-    var lobby := lobby_scene.instantiate()
-    root.add_child(lobby)
-    dash.queue_free()
-    await _wait_frames(55)
+    change_scene_to_file("res://scenes/Lobby.tscn")
+    await scene_changed
+    var lobby := current_scene
+    await _wait_frames(50)
 
     # 6. Add 2 distinct real bots from server ladder (so rearrange swap is unmistakable)
     var bot_list: Variant = await gs.fetch_bots()
@@ -93,28 +90,28 @@ func _initialize() -> void:
         await lobby.send_order()
     await _wait_frames(55)
 
-    # 8. Start game -> enter TableScene BEFORE start so we watch the opening deal flights!
-    var table_scene: PackedScene = load("res://scenes/TableScene.tscn")
-    var table := table_scene.instantiate()
-    root.add_child(table)
-    lobby.queue_free()
-    await _wait_frames(8)
+    # 8. Start game from Lobby -> let Lobby.gd enter TableScene via GameSession.open_table()
+    #    (exactly as a real player experiences it, with no empty pre-deal table!)
     var started: bool = await gs.start_server_game()
     print("E2E_START started=%s" % str(started))
+    var wait_tbl := 0
+    while (current_scene == null or current_scene.name != "TableScene") and wait_tbl < 240:
+        await process_frame
+        wait_tbl += 1
+    if current_scene == null or current_scene.name != "TableScene":
+        gs.open_table()
+        await scene_changed
+    var table: Control = current_scene
+    await _wait_frames(15)
+    await _wait_flights(table, 360)
     await _wait_frames(20)
-    await _wait_flights(table, 320)
-    table._refresh_from_kernel()
-    await _wait_frames(25)
 
-    # 9. Play 8 smooth, responsive moves at 60fps letting every AnimPlan card flight land cleanly
+    # 9. Play 6 natural real-time moves at CBASE_BOT_SPEEDUP=1
     var moves_played := 0
-    for poll_idx in range(44):
-        if moves_played >= 8:
+    for poll_idx in range(90):
+        if moves_played >= 6:
             break
-        await _wait_flights(table, 180)
-        if await gs.poll_server_game():
-            table._refresh_from_kernel()
-            await _wait_flights(table, 180)
+        await _wait_flights(table, 240)
         var snap: Dictionary = gs.get_snapshot()
         if snap.is_empty() or int(snap.get("status", 0)) != 1:
             break
@@ -163,16 +160,13 @@ func _initialize() -> void:
         if acted:
             moves_played += 1
             table._selected_cards = []
-            await _wait_frames(8)
-            await _wait_flights(table, 180)
-            table._refresh_from_kernel()
-            await _wait_frames(16)
-        else:
             await _wait_frames(12)
+            await _wait_flights(table, 240)
+            await _wait_frames(24)
+        else:
+            await _wait_frames(20)
 
-    await _wait_flights(table, 180)
+    await _wait_flights(table, 240)
     await _wait_frames(45)
-    table.queue_free()
-    await _wait_frames(2)
     print("E2E_DEMO_COMPLETE moves=%d" % moves_played)
     quit(0)

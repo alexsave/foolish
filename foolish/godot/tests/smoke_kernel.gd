@@ -11,7 +11,7 @@ func _initialize() -> void:
     var k: Object = ClassDB.instantiate(&"FoolishKernel")
     assert(k != null)
 
-    var ok: bool = k.call("new_local_game", 8, "random", false, true)
+    var ok: bool = k.call("new_local_game", 8, "random", false)
     assert(ok)
 
     var snap: PackedInt32Array = k.call("get_snapshot_ints")
@@ -32,7 +32,7 @@ func _initialize() -> void:
 
     var ach_mask: int = k.call("take_unlocked_achievements")
     print("GODOT_KERNEL_SMOKE: unlocked_mask=%d persona=%s" % [ach_mask, k.call("steam_persona_name")])
-    assert(ach_mask != 0) # ACH_USE_LADDER unlocked on ladder deal
+    assert(k.call("achievement_text", 0, 0) == "ACH_FIRST_WIN" and k.call("achievement_text", 64, 0) == "")
 
     k.free()
     print("ok smoke_kernel.gd: Godot 4 loaded libfoolish_gdext.dylib and ran real 8P C kernel")

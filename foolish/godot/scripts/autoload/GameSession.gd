@@ -11,7 +11,6 @@ var kernel: Object = null
 var selected_bot_key: String = "handwritten"
 var selected_players: int = 2
 var rule_no_pass: bool = false
-var is_ladder_match: bool = true
 var is_online: bool = false
 var server_game_id: String = ""
 
@@ -309,6 +308,53 @@ static func pack_cards(cards: Array) -> PackedByteArray:
 
 # What `cards` dropped on `target` means, by the kernel: the PILL_* bits of the buttons
 # to draw, and the battles the cards can cover. {} when I have no seat on this board.
+# The role marks at this frame (foolish_bridge.h fb_roles_at).
+func roles_at(plan_ms: int, delta: float) -> Dictionary:
+    if kernel == null:
+        return {}
+    var a: PackedInt32Array = kernel.call("roles_at", plan_ms, int(delta * 1e6))
+    if a.is_empty():
+        return {}
+    var coins: Array[Dictionary] = []
+    for s in range(a[0]):
+        coins.append({"mark": a[1 + s * 2], "width": a[2 + s * 2] / 1e6})
+    var at := 1 + a[0] * 2
+    var flights: Array[Dictionary] = []
+    for i in range(a[at]):
+        flights.append({"mark": a[at + 2 + i * 3], "from": a[at + 3 + i * 3], "to": a[at + 4 + i * 3]})
+    var way := a[at + 1] / 1e6
+    at += 2 + a[at] * 3
+    var strike := {}
+    if a[at] > 0:
+        strike = {"take": kernel.call("cue_take", a[at + 1]), "start_ms": a[at + 2],
+            "gain_db": linear_to_db(a[at + 3] / 1000.0), "pitch": a[at + 4] / 1000.0, "backwards": a[at + 5] != 0}
+    return {"coins": coins, "flights": flights, "way": way, "strike": strike}
+
+# One key press (key_play.h), or key -1 for the state of the cursor.
+func key(k: int, mods: int, selected: Array) -> Dictionary:
+    if kernel == null:
+        return {}
+    var a: PackedInt32Array = kernel.call("key", k, mods, pack_cards(selected))
+    if a.is_empty():
+        return {}
+    var cards: Array[Dictionary] = []
+    for i in range(a[5]):
+        cards.append({"suit": a[6 + i * 2], "value": a[7 + i * 2]})
+    return {"act": a[0], "cursor": a[1], "aims": a[2] != 0, "aim": a[3], "target": a[4], "cards": cards}
+
+func hand_swap(a: Dictionary, b: Dictionary) -> bool:
+    return kernel != null and bool(kernel.call("hand_swap", pack_cards([a, b])))
+
+# Saves the order of my hand on the server. A refused order goes back.
+func save_hand_order() -> void:
+    var body: PackedByteArray = kernel.call("encode_hand_order", server_game_id)
+    if body.is_empty():
+        return
+    var res := await BackendClient.post_binary("/v1/meta", body, BackendClient.access_token)
+    if res["status"] != 200:
+        kernel.call("hand_swap", PackedByteArray())
+        _board_changed = true
+
 func play_info(cards: Array, target: int = TARGET_COVER_BUTTON) -> Dictionary:
     if kernel == null:
         return {}
@@ -438,12 +484,18 @@ func plan_at(elapsed_ms: int) -> Dictionary:
     var at := 14 + a[13]
     for i in range(a[at]):
         veiled.append({"suit": a[at + 1 + i * 2], "value": a[at + 2 + i * 2]})
+    var row: Array[Dictionary] = []
+    var r := at + 2 + a[at] * 2
+    for i in range(a[r]):
+        var c := r + 1 + i * 5
+        row.append({"atk_suit": a[c], "atk_val": a[c + 1], "def_suit": a[c + 2], "def_val": a[c + 3],
+            "atk_flies": a[c + 4] & 1 != 0, "def_flies": a[c + 4] & 2 != 0, "turned": a[c + 4] & 4 != 0})
     return {
         "step": a[0], "elapsed_ms": a[1], "landed": a[2], "next_ms": a[3], "done": a[4] != 0,
         "deck_pile": a[5], "deck_badge": a[6], "discard": a[7], "deck_lifted": a[8] != 0,
         "flipped_suit": a[9], "flipped_val": a[10], "trump_flight_suit": a[11], "trump_flight_val": a[12],
         "hand": Array(a.slice(14, at)), "veiled_cards": veiled,
-        "show_trump_icon": a[at + 1 + a[at] * 2] != 0,
+        "show_trump_icon": a[at + 1 + a[at] * 2] != 0, "battles": row,
     }
 
 func _process(_delta: float) -> void:
@@ -470,14 +522,13 @@ func _exit_tree() -> void:
         kernel.free()
         kernel = null
 
-func start_local_match(bot_key: String, num_players: int, no_pass: bool, ladder: bool) -> void:
+func start_local_match(bot_key: String, num_players: int, no_pass: bool) -> void:
     selected_bot_key = bot_key
     selected_players = clampi(num_players, 2, 8)
     rule_no_pass = no_pass
-    is_ladder_match = ladder
     is_online = false
     if kernel != null:
-        kernel.call("new_local_game", selected_players, selected_bot_key, rule_no_pass, is_ladder_match)
+        kernel.call("new_local_game", selected_players, selected_bot_key, rule_no_pass)
         flush_achievements()
     get_tree().change_scene_to_file("res://scenes/TableScene.tscn")
 
@@ -487,9 +538,10 @@ func flush_achievements() -> void:
     var mask: int = kernel.call("take_unlocked_achievements")
     if mask == 0:
         return
-    for i in range(SteamManager.ACHIEVEMENTS.size()):
+    for i in range(64):
         if (mask & (1 << i)) != 0:
-            SteamManager.notify_achievement(SteamManager.ACHIEVEMENTS[i]["id"])
+            SteamManager.achievement_unlocked.emit(kernel.call("achievement_text", i, 0),
+                kernel.call("achievement_text", i, 1), kernel.call("achievement_text", i, 2))
     var profile_path := ProjectSettings.globalize_path("user://foolish_profile.bin")
     kernel.call("save_profile", profile_path)
 

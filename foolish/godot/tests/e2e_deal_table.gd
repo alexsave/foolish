@@ -42,9 +42,12 @@ func _initialize() -> void:
     var icons := 0
     var late := 0    # frames where the hand on screen is not the cards that have landed
     while not table._active_flights.is_empty() and Time.get_ticks_msec() - t0 < 20000:
-        sizes[table._hand_nodes.size()] = true
+        var shown := 0    # a card in the air has a slot, and is not drawn in it
+        for n in table._hand_nodes.values():
+            shown += 1 if n.visible else 0
+        sizes[shown] = true
         var landed: Array = table._plan_state.get("hand", [])
-        if not landed.is_empty() and int(landed[table._my_seat()]) != table._hand_nodes.size():
+        if not landed.is_empty() and int(landed[table._my_seat()]) != shown:
             late += 1
         for c in table._deck_area.get_children():
             if c is Label and not c.is_queued_for_deletion() and SUITS.has(c.text.left(1)):

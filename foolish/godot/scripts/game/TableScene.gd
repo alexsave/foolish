@@ -9,6 +9,11 @@ const FoolishTheme := preload("res://scripts/ui/FoolishTheme.gd")
 const WebStyle := preload("res://scripts/ui/WebStyle.gd")
 const WebText := preload("res://scripts/ui/WebText.gd")
 const CARD_SCENE := preload("res://scenes/CardNode.tscn")
+const COVER_TURN := PI / 16.0    # TableBattles.tsx COVER_ROTATION
+const ROW_CELLS := 4              # cells of 60 px and gaps of 10 px in 300 px
+const LOC_HAND := 1               # evwire.h EVW_LOC_*
+const LOC_TABLE := 2
+const LOC_FLIPPED := 4
 const SUIT_GLYPHS := ["\u2660", "\u2665", "\u2663", "\u2666"]
 
 # Exact SVGs copied verbatim from RoleMark.tsx and SoundButton.tsx
@@ -62,7 +67,6 @@ static func _ease_flight(u: float) -> float:
 @onready var _discard_area: Control = $DiscardArea
 @onready var _ring: Control = $PlayerRing
 @onready var _battle_center: CenterContainer = $BattleCenter
-@onready var _battle_box: HBoxContainer = $BattleCenter/BattleSlots
 @onready var _action_col: VBoxContainer = $ActionRow
 @onready var _hand_box: Control = $HandContainer
 @onready var _toast: PanelContainer = $AchievementToast
@@ -77,7 +81,10 @@ var _cardback_rot90_tex: Texture2D = null
 var _flight_layer: Control = null
 var _seat_centers: Dictionary = {}
 var _hand_nodes: Dictionary = {}
-var _active_flights: Array[Dictionary] = []
+var _active_flights: Array[Dictionary] = []    # the steps of the plan that fly cards and have not landed
+var _cells_root: Control = null                # its origin is the middle of the table
+var _cells: Dictionary = {}                    # attack card -> its cell on the table
+var _hand_was: Dictionary = {}                 # where each card of my hand lay when the plan came
 var _plan_active: bool = false
 var _plan_elapsed_ms: float = 0.0
 var _plan_state: Dictionary = {}
@@ -85,7 +92,13 @@ var _sig_deck: String = ""
 var _sig_disc: String = ""
 var _sig_hand: String = ""
 var _sig_ring: String = ""
+var _sig_row: String = ""
 var _hand_lift: float = 0.0
+var _coins: Dictionary = {}                    # seat -> the mark over it
+var _role_flights: Array[TextureRect] = []     # the shield and the lead sword in the air
+var _keys_layer: Control = null
+var _keys: Dictionary = {}
+var _order_timer: Timer
 var _pill_buttons: Dictionary = {}
 
 func _ready() -> void:
@@ -102,8 +115,6 @@ func _ready() -> void:
         WebStyle.box_shadow(b, 0.4)
 
     FoolishTheme.apply_wool_bg(_bg)
-    _back_btn.z_index = 50
-    _sound_btn.z_index = 50
     FoolishTheme.style_icon_button(_back_btn)
     _back_btn.text = ""
     var back_lbl := Label.new()
@@ -157,11 +168,39 @@ func _ready() -> void:
     GameSession.anim_plan_received.connect(_on_anim_plan_received)
     GameSession.anim_cues_received.connect(_on_anim_cues_received)
 
+    _cells_root = Control.new()
+    _cells_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _battle_center.add_child(_cells_root)
     _flight_layer = Control.new()
     _flight_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
     _flight_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
     _flight_layer.z_index = 100
     add_child(_flight_layer)
+    for _i in range(2):
+        var mark := TextureRect.new()
+        mark.size = Vector2(40, 40)
+        mark.pivot_offset = Vector2(20, 20)
+        mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        mark.visible = false
+        _flight_layer.add_child(mark)
+        _role_flights.append(mark)
+    _keys_layer = Control.new()
+    _keys_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+    _keys_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    _keys_layer.z_index = 90
+    _keys_layer.draw.connect(_draw_keys)
+    add_child(_keys_layer)
+    _order_timer = Timer.new()
+    _order_timer.one_shot = true
+    _order_timer.wait_time = 5.0
+    _order_timer.timeout.connect(GameSession.save_hand_order)
+    add_child(_order_timer)
+    # Last in the tree: a click goes by tree order, and the table above fills the screen.
+    for btn in [_back_btn, _sound_btn]:
+        move_child(btn, -1)
+        btn.z_index = 50
 
     _bot_timer = Timer.new()
     _bot_timer.wait_time = 0.5
@@ -207,6 +246,13 @@ func _refresh_from_kernel() -> void:
             _title_lbl.text = "Victory!"
     else:
         _title_lbl.visible = false
+
+    # While cards fly, the plan says what lies where.
+    if _plan_active:
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""; _sig_row = ""
+        _apply_plan_at(int(_plan_elapsed_ms))
+        _render_actions(status)
+        return
 
     # Render hand first so _hand_lift is known for PlayerRing and ActionRow
     _render_hand(trump_suit, status)
@@ -295,10 +341,15 @@ func _render_discard() -> void:
         disc = int(_plan_state.get("discard", disc))
     if disc <= 0:
         return
-    var back := CARD_SCENE.instantiate()
-    back.position = Vector2(25, 85)
-    _discard_area.add_child(back)
-    back.setup(0, 5, true, false)
+    # CardBack.tsx with enableRandomRotation: every card lies across, each at its own angle.
+    for i in range(disc):
+        var back := CARD_SCENE.instantiate()
+        _discard_area.add_child(back)
+        back.setup(0, 5, true, false)
+        back.position = Vector2(25, 85)
+        back.pivot_offset = Vector2(25, 35)
+        back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        back.rotation_degrees = 90.0 + _discard_turn(i)
 
     var badge := Label.new()
     badge.text = str(disc)
@@ -308,6 +359,10 @@ func _render_discard() -> void:
     badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     FoolishTheme.style_wool_label(badge, 16)
     _discard_area.add_child(badge)
+
+func _discard_turn(i: int) -> float:
+    var x := sin(42.0 + i * 1000.0) * 10000.0
+    return (x - floorf(x)) * 40.0 - 20.0
 
 # Exact PlayerRing.tsx circular layout driven by kernel badges + good_mask
 func _render_player_ring(status: int) -> void:
@@ -339,30 +394,17 @@ func _render_player_ring(status: int) -> void:
         col.add_theme_constant_override("separation", 0)
 
         # Row 1: Exact RoleMark.tsx SVG (shield / leadSword / sword / check)
-        var role_wrap := CenterContainer.new()
+        var role_wrap := Control.new()
         role_wrap.custom_minimum_size = Vector2(100, 40)
-        if status == 1:
-            var rtex: TextureRect = null
-            if s == def_badge:
-                rtex = TextureRect.new()
-                rtex.texture = _tex_shield
-                rtex.custom_minimum_size = Vector2(33, 33)
-            elif (good_mask & (1 << s)) != 0:
-                rtex = TextureRect.new()
-                rtex.texture = _tex_check
-                rtex.custom_minimum_size = Vector2(26, 26)
-            elif s == lead_badge:
-                rtex = TextureRect.new()
-                rtex.texture = _tex_sword_lead
-                rtex.custom_minimum_size = Vector2(40, 40)
-            elif battles.size() > 0 and s != def_badge and int(counts[s]) > 0:
-                rtex = TextureRect.new()
-                rtex.texture = _tex_sword_white
-                rtex.custom_minimum_size = Vector2(40, 40)
-            if rtex != null:
-                rtex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-                rtex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-                role_wrap.add_child(rtex)
+        var coin := TextureRect.new()
+        coin.size = Vector2(40, 40)
+        coin.position = Vector2(30, 0)
+        coin.pivot_offset = Vector2(20, 20)
+        coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        role_wrap.add_child(coin)
+        _coins[s] = coin
         col.add_child(role_wrap)
 
         # Row 2: Crisp 12px seat name via WebText (--text-shadow-label) + localized bot city
@@ -456,8 +498,9 @@ func _apply_plan_at(elapsed_ms: int) -> void:
     var st: int = int(_snap.get("status", 1))
     var s_deck := "%d:%d:%s:%d:%d" % [int(pa["deck_pile"]), int(pa["deck_badge"]), str(pa["deck_lifted"]), int(pa["flipped_suit"]), int(pa["flipped_val"])]
     var s_disc := str(int(pa["discard"]))
-    var s_hand := str((pa["veiled_cards"] as Array).size())
+    var s_hand := str(pa["veiled_cards"])
     var s_ring := str(pa["hand"])
+    var s_row := str(pa["battles"])
     if s_deck != _sig_deck:
         _sig_deck = s_deck
         _render_deck(ts)
@@ -467,123 +510,289 @@ func _apply_plan_at(elapsed_ms: int) -> void:
     if s_hand != _sig_hand:
         _sig_hand = s_hand
         _render_hand(ts, st)
+    if s_row != _sig_row:
+        _sig_row = s_row
+        _sync_row(pa["battles"], ts)
     if s_ring != _sig_ring:
         _sig_ring = s_ring
         _render_player_ring(st)
     if bool(pa["done"]) and not bool(pa["deck_lifted"]):
         _plan_active = false
         _plan_state = {}
-        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""; _sig_row = ""
 
 func _process(delta: float) -> void:
     if _plan_active:
         _plan_elapsed_ms += delta * 1000.0
         _apply_plan_at(int(_plan_elapsed_ms))
+    _move_cells(delta)
+    _draw_roles(delta)
+    _follow_drag()
+    var keys := GameSession.key(-1, 0, [])
+    if not keys.is_empty() and (keys["cursor"] >= 0 or _keys.get("cursor", -1) >= 0):
+        _keys_layer.queue_redraw()
+    _keys = keys
     if _active_flights.is_empty():
         return
     var keep: Array[Dictionary] = []
-    var any_finished := false
     for fl in _active_flights:
         fl["elapsed"] = float(fl["elapsed"]) + delta
-        var ghost: Control = fl["ghost"]
-        if not is_instance_valid(ghost):
-            continue
-        var t_local: float = float(fl["elapsed"]) - float(fl["start_s"])
-        if t_local < 0.0:
+        var t: float = float(fl["elapsed"]) - float(fl["start_s"])
+        if t < 0.0:
             keep.append(fl)
             continue
-        ghost.visible = true
-        var dur: float = float(fl["dur_s"])
-        var u := clampf(t_local / dur, 0.0, 1.0)
-        # Exact FlightCard.tsx curve & scale: cubic-bezier(0.25, 0.46, 0.45, 0.94), scale = 1.5 + p * 0.3
-        var p := _ease_flight(u)
-        var center: Vector2 = (fl["from_pos"] as Vector2).lerp(fl["to_pos"] as Vector2, p)
-        var sc := 1.5 + p * 0.3
-        ghost.pivot_offset = Vector2.ZERO
-        ghost.scale = Vector2(sc, sc)
-        ghost.global_position = center - Vector2(25.0, 35.0) * sc
-        if ghost.has_method("set_flight_progress"):
-            ghost.call("set_flight_progress", p)
-        if u >= 1.0:
-            ghost.queue_free()
-            any_finished = true
-        else:
+        if not fl["open"]:
+            fl["open"] = true
+            _open_step(fl)
+        var u := clampf(t / float(fl["dur_s"]), 0.0, 1.0)
+        for g in fl["ghosts"]:
+            if u >= 1.0:
+                g["node"].queue_free()
+            else:
+                _pose_flight(g, _ease_flight(u))
+        if u < 1.0:
             keep.append(fl)
     _active_flights = keep
-    if any_finished and _active_flights.is_empty():
+    if _active_flights.is_empty():
         _plan_active = false
         _plan_state = {}
-        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
+        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""; _sig_row = ""
         _refresh_from_kernel()
+
+# RoleCoin.tsx, RoleFlightsLayer.tsx: the kernel says which mark, how wide, and how far.
+func _draw_roles(delta: float) -> void:
+    var flying := _plan_active or not _active_flights.is_empty()
+    var r := GameSession.roles_at(int(_plan_elapsed_ms) if flying else -1, delta)
+    if r.is_empty():
+        return
+    var faces: Array = [null, _tex_shield, _tex_sword_lead, _tex_sword_white, _tex_check]
+    for s in range(r["coins"].size()):
+        if _coins.has(s) and is_instance_valid(_coins[s]):
+            _show_mark(_coins[s], faces, r["coins"][s]["mark"], Vector2(r["coins"][s]["width"], 1.0))
+    for i in range(_role_flights.size()):
+        var node := _role_flights[i]
+        node.visible = i < r["flights"].size()
+        if not node.visible:
+            continue
+        var f: Dictionary = r["flights"][i]
+        var p: float = r["way"]
+        var from: Vector2 = _coin_center(f["from"])
+        var to: Vector2 = _coin_center(f["to"])
+        var arc := minf(56.0, from.distance_to(to) * 0.28)
+        node.position = from.lerp(to, p) - Vector2(20, 20 + 2.0 * p * (1.0 - p) * arc) - _flight_layer.global_position
+        node.rotation = TAU * p
+        _show_mark(node, faces, f["mark"], Vector2.ONE * (1.0 + 0.45 * (1.0 - absf(p - 0.5) * 2.0)))
+    if not r["strike"].is_empty():
+        _on_anim_cues_received([{"strikes": [r["strike"]]}])
+
+# RoleMark.tsx: the shield is 33 px, the swords 40 px, the check 26 px, in a box of 40 px.
+func _show_mark(node: TextureRect, faces: Array, mark: int, at_scale: Vector2) -> void:
+    node.texture = faces[mark]
+    node.scale = at_scale * [1.0, 33.0, 40.0, 40.0, 26.0][mark] / 40.0
+
+func _coin_center(seat: int) -> Vector2:
+    return _coins[seat].get_parent().global_position + Vector2(50, 20) if _coins.has(seat) else size * 0.5
+
+# DragContext.tsx: over the hand a drag moves the card in the hand, and above it the card
+# follows the pointer.
+func _in_hand_area(y: float) -> bool:
+    return y >= _hand_box.global_position.y - 70.0
+
+func _follow_drag() -> void:
+    if not get_viewport().gui_is_dragging():
+        return
+    var data: Variant = get_viewport().gui_get_drag_data()
+    if data is Dictionary and is_instance_valid(data.get("ghost")):
+        data["ghost"].visible = not _in_hand_area(get_global_mouse_position().y)
+
+func _on_dragged_over_hand(data: Dictionary, card: Dictionary) -> void:
+    if int(data["suit"]) == card["suit"] and int(data["value"]) == card["value"]:
+        return
+    if GameSession.hand_swap(data, card):
+        _order_timer.start()
+        _show_hand_order()
+
+func _show_hand_order() -> void:
+    _snap["viewer_hand"] = GameSession.get_snapshot()["viewer_hand"]
+    _render_hand(int(_snap["trump_suit"]), int(_snap["status"]))
+
+const KEYS := {KEY_LEFT: 0, KEY_RIGHT: 1, KEY_UP: 2, KEY_DOWN: 3, KEY_SHIFT: 4}    # key_play.h
+
+func _input(event: InputEvent) -> void:
+    if not (event is InputEventKey and event.pressed and KEYS.has(event.keycode)):
+        return
+    if get_viewport().gui_get_focus_owner() is LineEdit:
+        return
+    var mods := (1 if event.shift_pressed else 0) | (2 if event.meta_pressed else 0) | (4 if event.ctrl_pressed or event.alt_pressed else 0)
+    var r := GameSession.key(KEYS[event.keycode], mods, _selected_cards)
+    if r.is_empty() or r["act"] == 0:
+        return
+    get_viewport().set_input_as_handled()
+    _keys_layer.queue_redraw()
+    match int(r["act"]):
+        2: _on_hand_clicked(r["cards"][0])
+        3: _show_hand_order()
+        4: _play_cards(r["cards"], r["target"])
+        5: _on_pill_pickup()
+        6: _on_pill_good()
+
+# KeyboardPlayMode.tsx: a black line under the card at the cursor; a red arrow to the target.
+func _draw_keys() -> void:
+    var hand: Array = _snap.get("viewer_hand", [])
+    var at := int(_keys.get("cursor", -1))
+    if at < 0 or at >= hand.size():
+        return
+    var node: Control = _hand_nodes.get("%d-%d" % [hand[at]["suit"], hand[at]["value"]])
+    if node == null or not node.visible:
+        return
+    var o := _keys_layer.global_position
+    var card := Rect2(node.global_position - o, node.size)
+    var line := StyleBoxFlat.new()
+    line.bg_color = Color("#111111")
+    line.set_corner_radius_all(2)
+    line.shadow_color = Color(1, 1, 1, 0.7)
+    line.shadow_size = 4
+    _keys_layer.draw_style_box(line, Rect2(card.position.x + card.size.x * 0.15, card.end.y + 4.0, card.size.x * 0.7, 3.0))
+    if not _keys["aims"]:
+        return
+    var red := Color("#ff2d2d")
+    var from := Vector2(card.get_center().x, card.position.y)
+    var to := Vector2.ZERO
+    if int(_keys["aim"]) >= 0:
+        for key in _cells:
+            if _cells[key]["idx"] == int(_keys["aim"]):
+                to = _cells_root.global_position + _cells[key]["root"].position - o
+        var frame := StyleBoxFlat.new()
+        frame.draw_center = false
+        frame.border_color = red
+        frame.set_border_width_all(3)
+        frame.set_corner_radius_all(8)
+        _keys_layer.draw_style_box(frame, Rect2(to - Vector2(29.5, 39.5), Vector2(59, 79)))
+        _keys_layer.draw_line(from, to, red, 3.0, true)
+    else:
+        var box := Rect2(_cells_root.global_position - o, Vector2.ZERO)
+        for key in _cells:
+            box = box.merge(Rect2(_cells_root.global_position - o + _cells[key]["root"].position - Vector2(30, 40), Vector2(60, 80)))
+        to = Vector2(box.end.x + 46.0, box.get_center().y)
+        _keys_layer.draw_dashed_line(from, to, red, 3.0, 7.0)
+        var r := Rect2(to - Vector2(26, 36), Vector2(52, 72))
+        var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+        for i in range(4):
+            _keys_layer.draw_dashed_line(corners[i], corners[(i + 1) % 4], red, 3.0, 6.0)
+        _keys_layer.draw_string(FoolishTheme._get_ui_font_black(), to + Vector2(-26, 54), "PASS", HORIZONTAL_ALIGNMENT_CENTER, 52, 13, red)
+    var way := (to - from).normalized()
+    var side := way.orthogonal() * 12.0
+    _keys_layer.draw_colored_polygon(PackedVector2Array([to + way * 6.0, to - way * 27.0 + side, to - way * 27.0 - side]), red)
 
 func _on_anim_plan_received(steps: Array) -> void:
     if _flight_layer == null:
         return
+    # A plan that comes before the last one ended: its cards are down.
+    for fl in _active_flights:
+        for g in fl["ghosts"]:
+            g["node"].queue_free()
+    _active_flights.clear()
+    _hand_was.clear()
+    for key in _hand_nodes:
+        if is_instance_valid(_hand_nodes[key]):
+            _hand_was[key] = _hand_nodes[key].global_position + Vector2(25, 35)
     # The hand and the trump are those of the new board: the plan veils each card until it
-    # lands. The battles and the roles stay as they were until the flights end.
+    # lands. The roles stay as they were until the flights end.
     var board := GameSession.get_snapshot()
     for key in ["viewer_hand", "trump_suit"]:
         if board.has(key):
             _snap[key] = board[key]
-    var trump_suit: int = int(_snap.get("trump_suit", -1))
-    var my_seat := _my_seat()
-    var pa0 := GameSession.plan_at(0)
-    if not pa0.is_empty():
-        _plan_active = true
-        _plan_elapsed_ms = 0.0
-        _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""
-        _apply_plan_at(0)
-    var spawned := false
     for st in steps:
-        var dur_ms: int = int(st.get("duration_ms", 0))
-        if dur_ms <= 0:
-            continue
-        var start_s := float(int(st.get("start_ms", 0))) / 1000.0
-        var dur_s := maxf(0.10, float(dur_ms) / 1000.0)
-        var from_loc: int = int(st.get("from", 2))
-        var to_loc: int = int(st.get("to", 2))
-        var seat: int = int(st.get("seat", -1))
-        var cards: Array = st.get("cards", [])
-        if cards.is_empty():
+        if int(st["duration_ms"]) <= 0 or st["cards"].is_empty():
             continue    # a pause, or the shield moves: nothing flies
-        var count := cards.size()
-        for ci in range(mini(count, 6)):
-            var cdict: Dictionary = cards[ci] if ci < cards.size() else {"suit": -1, "value": -1}
-            var cs: int = int(cdict["suit"])
-            var cv: int = int(cdict["value"])
-            var face_down := (cs < 0 or cv < 1)
-            var ckey := "%d-%d" % [cs, cv]
-            var from_pos := _anchor_for_loc(from_loc, seat, ckey)
-            var to_pos := _anchor_for_loc(to_loc, seat, ckey)
-            var ghost := CARD_SCENE.instantiate()
-            ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            ghost.draggable = false
-            ghost.hover_lift_enabled = false
-            ghost.accept_cover_drop = false
-            ghost.visible = (start_s <= 0.0)
-            ghost.pivot_offset = Vector2.ZERO
-            ghost.scale = Vector2(1.5, 1.5)
-            _flight_layer.add_child(ghost)
-            ghost.setup(maxi(0, cs), maxi(1, cv), face_down, (not face_down and cs == trump_suit))
-            var jitter := Vector2(float(ci) * 10.0, float(ci) * 4.0)
-            ghost.global_position = from_pos + jitter - Vector2(25.0, 35.0) * 1.5
-            _active_flights.append({
-                "ghost": ghost,
-                "from_pos": from_pos + jitter,
-                "to_pos": to_pos + jitter,
-                "start_s": start_s,
-                "dur_s": dur_s,
-                "elapsed": 0.0,
-            })
-            spawned = true
-    if _plan_active:
-        var st_now: int = int(_snap.get("status", 1))
-        _render_hand(trump_suit, st_now)
-        _render_deck(trump_suit)
-        _render_discard()
-        _render_player_ring(st_now)
-    if not spawned:
+        _active_flights.append({"step": st, "start_s": int(st["start_ms"]) / 1000.0, "dur_s": int(st["duration_ms"]) / 1000.0,
+            "elapsed": 0.0, "open": false, "ghosts": []})
+    if _active_flights.is_empty():
         _refresh_from_kernel()
+        return
+    _plan_active = true
+    _plan_elapsed_ms = 0.0
+    _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""; _sig_row = ""
+    _apply_plan_at(0)
+    _render_actions(int(board.get("status", 1)))
+
+# The cards of a step leave now: each from where it lies to where it will lie, both read off
+# the table as it is drawn at this moment (flightGeometry.ts).
+func _open_step(fl: Dictionary) -> void:
+    var st: Dictionary = fl["step"]
+    var cards: Array = st["cards"]
+    var from: int = int(st["from"])
+    var to: int = int(st["to"])
+    var seat: int = int(st["seat"])
+    var trump_suit: int = int(_snap.get("trump_suit", -1))
+    var mine := seat == _my_seat()
+    if to == LOC_HAND and mine:
+        _render_hand(trump_suit, int(_snap.get("status", 1)))    # the cards in the air get their slots
+    for i in range(cards.size()):
+        var cs: int = int(cards[i]["suit"])
+        var cv: int = int(cards[i]["value"])
+        var leaves := from
+        # The trump is the last card of the draw that takes it, and everybody sees it.
+        if i == cards.size() - 1 and int(_plan_state.get("trump_flight_suit", -1)) >= 0:
+            cs = int(_plan_state["trump_flight_suit"])
+            cv = int(_plan_state["trump_flight_val"])
+            leaves = LOC_FLIPPED
+        var back := cs < 0 or cv < 1
+        var key := "%d-%d" % [cs, cv]
+        var a := {"at": _anchor_for_loc(leaves, seat), "angle": 0.0}
+        if leaves == LOC_TABLE:
+            a = _spot_on_table(key, a)
+        elif leaves == LOC_HAND and mine and _hand_was.has(key):
+            a["at"] = _hand_was[key]
+        var b := {"at": _anchor_for_loc(to, seat, key), "angle": 0.0}
+        var exact := to == LOC_HAND and mine and _hand_nodes.has(key)
+        if to == LOC_TABLE:
+            var lands := key
+            if st["has_target"]:
+                lands = "%d-%d" % [int(st["target_suit"]), int(st["target_val"])]
+            exact = _cells.has(lands)
+            if exact:
+                var tilt := COVER_TURN if st["has_target"] else 0.0
+                b = {"at": _cells_root.global_position + _cells[lands]["to"] + _turned_center(tilt), "angle": tilt}
+        # Backs fly as one pile; the faces that share a place lie a little apart.
+        if back:
+            a["at"] += Vector2(-1.0, -2.0) * float(i)
+            b["at"] += Vector2(-1.0, -2.0) * float(i)
+        elif not exact:
+            b["at"] += Vector2(3.0, 3.0) * float(i)
+        var node := CARD_SCENE.instantiate()
+        node.draggable = false
+        node.hover_lift_enabled = false
+        node.accept_cover_drop = false
+        _flight_layer.add_child(node)
+        node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        node.setup(maxi(0, cs), maxi(1, cv), back, not back and cs == trump_suit)
+        node.pivot_offset = Vector2(25, 35)
+        var g := {"node": node, "from": a, "to": b}
+        fl["ghosts"].append(g)
+        _pose_flight(g, 0.0)
+
+# FlightCard.tsx: the card grows from 1.5 to 1.8 and turns to the angle it lands at.
+func _pose_flight(g: Dictionary, p: float) -> void:
+    var node: Control = g["node"]
+    node.position = (g["from"]["at"] as Vector2).lerp(g["to"]["at"], p) - Vector2(25, 35) - _flight_layer.global_position
+    node.rotation = lerpf(g["from"]["angle"], g["to"]["angle"], p)
+    node.scale = Vector2.ONE * (1.5 + p * 0.3)
+    node.set_flight_progress(p)
+
+# The middle of a card turned by `angle` about its bottom edge, from the middle of its cell.
+func _turned_center(angle: float) -> Vector2:
+    return Vector2(sin(angle) * 35.0, 35.0 - cos(angle) * 35.0)
+
+func _spot_on_table(key: String, otherwise: Dictionary) -> Dictionary:
+    for atk_key in _cells:
+        var cell: Dictionary = _cells[atk_key]
+        var middle: Vector2 = _cells_root.global_position + cell["root"].position
+        if atk_key == key:
+            return {"at": middle + _turned_center(cell["atk"].rotation), "angle": cell["atk"].rotation}
+        if cell["def_key"] == key:
+            return {"at": middle + _turned_center(COVER_TURN), "angle": COVER_TURN}
+    return otherwise
 
 func _on_anim_cues_received(cues: Array) -> void:
     for cue in cues:
@@ -601,37 +810,87 @@ func _on_anim_cues_received(cues: Array) -> void:
                 tw.tween_interval(delay_s)
                 tw.tween_callback(func(): AudioManager.play_strike(take, gain_db, pitch, backwards))
 
-# Exact TableBattles.tsx geometry: 60x80 cell, 5px margin, cover rotated PI/16 (11.25 deg) about bottom center
-func _render_battles(trump_suit: int, status: int) -> void:
-    for c in _battle_box.get_children():
-        c.queue_free()
-    var battles: Array = _snap["battles"]
-    var my_seat := _my_seat()
-    var is_def: bool = (status == 1 and int(_snap["defender"]) == my_seat)
-    for bi in range(battles.size()):
-        var b: Dictionary = battles[bi]
-        var slot := Control.new()
-        slot.custom_minimum_size = Vector2(60, 80)
-        var atk_node := CARD_SCENE.instantiate()
-        atk_node.position = Vector2(5, 5)
-        slot.add_child(atk_node)
-        atk_node.setup(b["atk_suit"], b["atk_val"], false, b["atk_suit"] == trump_suit)
-        var atk_s: int = int(b["atk_suit"])
-        var atk_v: int = int(b["atk_val"])
-        var is_cov: bool = int(b["def_suit"]) >= 0
-        var b_idx := bi
-        if is_def and not is_cov:
-            atk_node.accept_cover_drop = true
-            atk_node.card_dropped_on_me.connect(func(data, _target): _do_cover_target(b_idx, atk_s, atk_v, int(data["suit"]), int(data["value"])))
-            atk_node.card_clicked.connect(func(_n): _try_cover_selected(b_idx, atk_s, atk_v))
-        if is_cov:
-            var def_node := CARD_SCENE.instantiate()
-            def_node.position = Vector2(5, 5)
-            def_node.pivot_offset = Vector2(25, 70)
-            def_node.rotation = PI / 16.0
-            slot.add_child(def_node)
-            def_node.setup(b["def_suit"], b["def_val"], false, b["def_suit"] == trump_suit)
-        _battle_box.add_child(slot)
+# TableBattles.tsx: cells of 60x80, 10 px apart, in centred rows of up to 300 px.
+func _render_battles(trump_suit: int, _status: int) -> void:
+    var row: Array = []
+    for b in _snap["battles"]:
+        row.append({"atk_suit": b["atk_suit"], "atk_val": b["atk_val"], "def_suit": b["def_suit"], "def_val": b["def_val"],
+            "atk_flies": false, "def_flies": false, "turned": int(b["def_suit"]) >= 0})
+    _sync_row(row, trump_suit)
+
+func _cell_place(i: int, n: int) -> Vector2:
+    var rows := ceili(n / float(ROW_CELLS))
+    var line := floori(i / float(ROW_CELLS))
+    var here := mini(ROW_CELLS, n - line * ROW_CELLS)
+    return Vector2((i % ROW_CELLS - (here - 1) * 0.5) * 70.0, (line - (rows - 1) * 0.5) * 90.0)
+
+# Makes the table show `row`. A cell that was there slides to its new place, and an attack
+# turns, on the curve and in the time of the flight that causes it.
+func _sync_row(row: Array, trump_suit: int) -> void:
+    var dur := 0.0
+    for fl in _active_flights:
+        if _plan_active and float(fl["start_s"]) * 1000.0 <= _plan_elapsed_ms:
+            dur = maxf(dur, float(fl["dur_s"]))
+    var gone := _cells.duplicate()
+    for i in range(row.size()):
+        var b: Dictionary = row[i]
+        var key := "%d-%d" % [int(b["atk_suit"]), int(b["atk_val"])]
+        var place := _cell_place(i, row.size())
+        var turn := -COVER_TURN if b["turned"] else 0.0
+        if not _cells.has(key):
+            var root := Control.new()
+            root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            root.position = place
+            _cells_root.add_child(root)
+            var fresh := {"root": root, "atk": _table_card(root, b["atk_suit"], b["atk_val"], trump_suit), "def": null, "def_key": "",
+                "idx": i, "from": place, "to": place, "turn_from": turn, "turn_to": turn, "t": 0.0, "dur": 0.0}
+            fresh["atk"].rotation = turn
+            fresh["atk"].card_dropped_on_me.connect(func(data, _target): _do_cover_target(fresh["idx"], int(b["atk_suit"]), int(b["atk_val"]), int(data["suit"]), int(data["value"])))
+            fresh["atk"].card_clicked.connect(func(_n): _try_cover_selected(fresh["idx"], int(b["atk_suit"]), int(b["atk_val"])))
+            _cells[key] = fresh
+        gone.erase(key)
+        var cell: Dictionary = _cells[key]
+        cell["idx"] = i
+        if cell["to"] != place or cell["turn_to"] != turn:
+            cell["from"] = cell["root"].position
+            cell["turn_from"] = cell["atk"].rotation
+            cell["to"] = place
+            cell["turn_to"] = turn
+            cell["t"] = 0.0
+            cell["dur"] = dur
+        var covered := int(b["def_suit"]) >= 0
+        if covered and cell["def"] == null:
+            cell["def"] = _table_card(cell["root"], b["def_suit"], b["def_val"], trump_suit)
+            cell["def"].rotation = COVER_TURN
+            cell["def_key"] = "%d-%d" % [int(b["def_suit"]), int(b["def_val"])]
+        elif not covered and cell["def"] != null:
+            cell["def"].queue_free()
+            cell["def"] = null
+            cell["def_key"] = ""
+        if covered:
+            cell["def"].visible = not b["def_flies"]
+        cell["atk"].visible = not b["atk_flies"]
+        cell["atk"].accept_cover_drop = not covered and int(_snap.get("status", 0)) == 1 and int(_snap["defender"]) == _my_seat()
+    for key in gone:
+        gone[key]["root"].queue_free()
+        _cells.erase(key)
+    _move_cells(0.0)
+
+func _table_card(root: Control, card_suit: int, card_value: int, trump_suit: int) -> Control:
+    var node := CARD_SCENE.instantiate()
+    root.add_child(node)
+    node.setup(card_suit, card_value, false, card_suit == trump_suit)
+    node.position = Vector2(-25, -35)
+    node.pivot_offset = Vector2(25, 70)
+    return node
+
+func _move_cells(delta: float) -> void:
+    for key in _cells:
+        var cell: Dictionary = _cells[key]
+        cell["t"] += delta
+        var p := 1.0 if cell["t"] >= cell["dur"] else _ease_flight(cell["t"] / cell["dur"])
+        cell["root"].position = (cell["from"] as Vector2).lerp(cell["to"], p)
+        cell["atk"].rotation = lerpf(cell["turn_from"], cell["turn_to"], p)
 
 # Exact kernel hand_layout.h slots (matching handShape.tsx 1:1, bottom-anchored)
 func _render_hand(trump_suit: int, status: int) -> void:
@@ -643,10 +902,15 @@ func _render_hand(trump_suit: int, status: int) -> void:
     if _plan_active and not _plan_state.is_empty():
         for vc in _plan_state.get("veiled_cards", []):
             kernel_veiled["%d-%d" % [int(vc["suit"]), int(vc["value"])]] = true
+    var landing: Dictionary = {}
+    for fl in _active_flights:
+        if fl["open"] and int(fl["step"]["to"]) == LOC_HAND and int(fl["step"]["seat"]) == _my_seat():
+            for c in fl["step"]["cards"]:
+                landing["%d-%d" % [int(c["suit"]), int(c["value"])]] = true
     var visible_hand: Array[Dictionary] = []
     for card in raw_hand:
         var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
-        if not kernel_veiled.has(ckey):
+        if not kernel_veiled.has(ckey) or landing.has(ckey):
             visible_hand.append(card)
 
     var vw := size.x if size.x > 100.0 else 1280.0
@@ -666,6 +930,7 @@ func _render_hand(trump_suit: int, status: int) -> void:
         var card: Dictionary = visible_hand[i]
         var node := CARD_SCENE.instantiate()
         node.draggable = (status == 1)
+        node.in_hand = true
         node.hover_lift_enabled = true
         _hand_box.add_child(node)
         if i < slots.size():
@@ -676,9 +941,11 @@ func _render_hand(trump_suit: int, status: int) -> void:
         node.setup(card["suit"], card["value"], false, card["suit"] == trump_suit)
         var ckey := "%d-%d" % [int(card["suit"]), int(card["value"])]
         _hand_nodes[ckey] = node
+        node.visible = not kernel_veiled.has(ckey)
         node.set_selected(_is_card_selected(int(card["suit"]), int(card["value"])))
         var c_copy := {"suit": int(card["suit"]), "value": int(card["value"])}
         node.card_clicked.connect(func(_n): _on_hand_clicked(c_copy))
+        node.card_dragged_over_me.connect(func(data, _n): _on_dragged_over_hand(data, c_copy))
 
 # Driven 100% by kernel GameSession.play_info(selected_cards) -> PLAY_PILL_* bits
 func _render_actions(status: int) -> void:
@@ -710,6 +977,8 @@ func _can_drop_on_table(_pos: Vector2, data: Variant) -> bool:
     return typeof(data) == TYPE_DICTIONARY and data.get("type", "") == "foolish_card"
 
 func _drop_on_table(_pos: Vector2, data: Variant) -> void:
+    if _in_hand_area(get_global_mouse_position().y):
+        return
     var cards := [{"suit": int(data["suit"]), "value": int(data["value"])}]
     _play_cards(cards, GameSession.TARGET_TABLE)
 

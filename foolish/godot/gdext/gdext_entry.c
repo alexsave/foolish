@@ -149,15 +149,14 @@ static void m_new_local_game(void *ud, GDExtensionClassInstancePtr inst,
                              const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                              GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst;
-    if (argc < 4) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    if (argc < 3) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
     int num_players = (int)arg_i64(args, 0);
     char bot_key[64];
     arg_str(args, 1, bot_key, (int)sizeof bot_key);
-    bool no_pass   = arg_bool(args, 2);
-    bool is_ladder = arg_bool(args, 3);
+    bool no_pass = arg_bool(args, 2);
     const char *bots[MAX_PLAYERS];
     for (int i = 0; i < MAX_PLAYERS; i++) bots[i] = bot_key;
-    bool ok = fb_new_local_game(num_players, bots, no_pass, is_ladder);
+    bool ok = fb_new_local_game(num_players, bots, no_pass);
     ret_bool(r_ret, ok);
 }
 
@@ -215,6 +214,18 @@ static void m_take_unlocked(void *ud, GDExtensionClassInstancePtr inst,
                             GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
     ret_i64(r_ret, (int64_t)fb_take_unlocked_achievements());
+}
+
+// achievement_text(id, field) -> the kernel's API name (0), title (1) or description (2)
+// of an achievement, "" past the last one.
+static void m_achievement_text(void *ud, GDExtensionClassInstancePtr inst,
+                               const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                               GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    const AchDef *d = ach_def((AchId)arg_i64(args, 0));
+    const int64_t field = arg_i64(args, 1);
+    ret_str(r_ret, !d ? "" : field == 0 ? d->api_name : field == 1 ? d->title : d->description);
 }
 
 static void m_poll(void *ud, GDExtensionClassInstancePtr inst,
@@ -626,9 +637,58 @@ static void m_plan_at(void *ud, GDExtensionClassInstancePtr inst,
                       GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst;
     if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
-    int32_t out[256];
-    const int n = fb_plan_at((int)arg_i64(args, 0), out, 256);
+    int32_t out[FB_PLAN_AT_MAX];
+    const int n = fb_plan_at((int)arg_i64(args, 0), out, FB_PLAN_AT_MAX);
     ret_ints(r_ret, out, n > 0 ? n : 0);
+}
+
+// roles_at(ms in the plan or -1, microseconds since the last call) -> the ints of fb_roles_at.
+static void m_roles_at(void *ud, GDExtensionClassInstancePtr inst,
+                       const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                       GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int32_t out[FB_ROLES_AT_MAX];
+    const int n = fb_roles_at((int)arg_i64(args, 0), (double)arg_i64(args, 1) / 1000.0, out, FB_ROLES_AT_MAX);
+    ret_ints(r_ret, out, n > 0 ? n : 0);
+}
+
+// key(key, mods, selected cards) -> the ints of fb_key.
+static void m_key(void *ud, GDExtensionClassInstancePtr inst,
+                  const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                  GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 3) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card sel[MAX_MOVE_CARDS];
+    int32_t out[FB_KEY_MAX];
+    const int n_sel = arg_cards(args, 2, sel, MAX_MOVE_CARDS);
+    const int n = n_sel < 0 ? -1 : fb_key((int)arg_i64(args, 0), (int)arg_i64(args, 1), sel, n_sel, out, FB_KEY_MAX);
+    ret_ints(r_ret, out, n > 0 ? n : 0);
+}
+
+// hand_swap(two cards) -> true when they changed places; no cards: the server's order again.
+static void m_hand_swap(void *ud, GDExtensionClassInstancePtr inst,
+                        const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                        GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    Card c[2];
+    const int n = arg_cards(args, 0, c, 2);
+    if (n == 0) fb_hand_order_reset();
+    ret_bool(r_ret, n == 2 && fb_hand_swap(c[0], c[1]));
+}
+
+// encode_hand_order(gid) -> the body that saves my hand's order.
+static void m_encode_hand_order(void *ud, GDExtensionClassInstancePtr inst,
+                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    char gid[64];
+    arg_str(args, 0, gid, (int)sizeof gid);
+    uint8_t buf[ASK_BYTES_MAX];
+    const int n = fb_encode_hand_order(gid, buf, (int)sizeof buf);
+    ret_bytes(r_ret, buf, n > 0 ? n : 0);
 }
 
 // i18n_str(language code, key) -> the string, or the key itself when there is none.
@@ -746,7 +806,7 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     };
     const GDExtensionVariantType t_str[1] = { GDEXTENSION_VARIANT_TYPE_STRING };
 
-    bind_method(&cls, "new_local_game", m_new_local_game, GDEXTENSION_VARIANT_TYPE_BOOL, 4, t_new_game);
+    bind_method(&cls, "new_local_game", m_new_local_game, GDEXTENSION_VARIANT_TYPE_BOOL, 3, t_new_game);
     bind_method(&cls, "step_bot", m_step_bot, GDEXTENSION_VARIANT_TYPE_BOOL, 0, NULL);
     bind_method(&cls, "play_attack_card", m_play_attack_card, GDEXTENSION_VARIANT_TYPE_BOOL, 2, t_card);
     bind_method(&cls, "play_cover_card", m_play_cover_card, GDEXTENSION_VARIANT_TYPE_BOOL, 4, t_cover);
@@ -797,7 +857,15 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "list_text", m_list_text, GDEXTENSION_VARIANT_TYPE_STRING, 3, t_int3);
     bind_method(&cls, "bot_nickname", m_bot_nickname, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_str);
     const GDExtensionVariantType t_str2[2] = { GDEXTENSION_VARIANT_TYPE_STRING, GDEXTENSION_VARIANT_TYPE_STRING };
+    bind_method(&cls, "achievement_text", m_achievement_text, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_layout);
     bind_method(&cls, "cue_take", m_cue_take, GDEXTENSION_VARIANT_TYPE_STRING, 1, t_layout);
+    const GDExtensionVariantType t_key[3] = {
+        GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
+    };
+    bind_method(&cls, "roles_at", m_roles_at, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
+    bind_method(&cls, "key", m_key, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 3, t_key);
+    bind_method(&cls, "hand_swap", m_hand_swap, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_play);
+    bind_method(&cls, "encode_hand_order", m_encode_hand_order, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 1, t_enc);
     bind_method(&cls, "plan_at", m_plan_at, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_layout);
     bind_method(&cls, "i18n_str", m_i18n_str, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_str2);
     bind_method(&cls, "i18n_language", m_i18n_language, GDEXTENSION_VARIANT_TYPE_STRING, 2, t_layout);

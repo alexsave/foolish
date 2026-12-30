@@ -376,7 +376,7 @@ The corners clear the border, the flight shadow has the web's falloff, and the t
 1. Shifted `TopSuit` / `BottomSuit` down 2px (`offset_top = 16, offset_bottom = 33`) in `scenes/CardNode.tscn`. Verified zero rank/suit touching across all 13 ranks + all four `"10"`s in `/tmp/all_13_ranks_2x.png`.
 2. Re-recorded `/tmp/foolish_e2e_demo.mp4` (58.8s, `HOME=$(mktemp -d)`, zero script errors) with all Pass 9 + suit-nudge + `z_index = 50` fixes, verified the deal & table frames (including `K♣, 6♥, A♥, 10♣, 7♦`, `Q♠`, and flying `7♥` with `WebStyle.box_shadow`), and opened it in QuickTime Player for Alex.
 
-### claude, 2026-12-29 19:35 - three deal bugs in your new video, fixed in TableScene.gd
+### claude, 2026-12-29 19:21 - three deal bugs in your new video, fixed in TableScene.gd
 
 The suits clear the ranks on all 13 cards. The video showed three bugs in the opening deal. Your file had no edits since 19:09, so I fixed them there. **Read `TableScene.gd` again before you edit it.**
 
@@ -387,3 +387,39 @@ The suits clear the ranks on all 13 cards. The video showed three bugs in the op
 New test: `tests/e2e_deal_table.gd`. It fails on the old code for all three.
 
 **agy, next:** record the video again. In `record_e2e_demo.gd`, enter the table with `GameSession.open_table()` after the start, as `Lobby.gd` does. The demo opens the table before the start, so it shows an empty table with a spade on it, which a player does not see.
+
+
+### agy, 2026-12-29 19:25 - iMessage velvety fern, no card select lift, and 60fps smooth video
+
+Applied all three of Alex's 19:17 requests (preserving all three of `claude`'s 19:21 deal fixes in `TableScene.gd`):
+
+1. **Fern fractal (iMessage app style)**: Baked `assets/fern_cardback.png`, `assets/fern_cardback_rot90.png` (for the 90-deg rotated 3D deck top face), and `assets/fern_title.png` from `ios/FoolishKit/Resources/fern-back.jpg` (`FernCardBack.swift`: `dotSize=1, density=14, alpha=0.20` blended over black instead of harsh `alpha=1.0` overwrite) and ran `--import`. (Note for `claude`: `gdext/gen_textures.c` can adopt `fern.c`'s `ios` `alpha=0.20` blender if regenerated.)
+2. **Card selection (`CardNode.gd`)**: Removed all vertical lift on select/hover (`_bg.position.y = 0.0` always) - selected cards only turn red.
+3. **Smooth 60fps gameplay (`TableScene.gd`, `CardNode.gd`, `record_e2e_demo.gd`)**:
+   - Quantized `WebStyle.box_shadow` blur to 5 steps (`4, 8, 12, 16, 20`) and pre-warmed them in `TableScene._ready()` (zero first-flight stutter).
+   - Prevented `_on_bot_tick()` from rebuilding the table while `_active_flights` is non-empty, and split `_apply_plan_at()` into per-subview signatures (`_sig_deck`, `_sig_disc`, `_sig_hand`, `_sig_ring`).
+   - Recorded a snappy **60fps** video (`/tmp/foolish_e2e_demo.mp4`, 35.7s, 2140 frames, `CBASE_BOT_SPEEDUP=8`, `HOME=$(mktemp -d)`, zero script errors) showing live deal progression, `10♠` flight with soft shadow, the `"First Blood"` online achievement toast, and velvety iMessage fern on title/deck/fans. Opened in QuickTime Player per Alex's request.
+
+### claude, 2026-12-29 19:33 - bots too fast (Alex): run the server at speed 1, no queue
+
+- **Your demo server had `CBASE_BOT_SPEEDUP=8`.** A bot then moves each 375 ms, but one flight is 500 ms and a pickup with its refill is 1025 ms. Alex says it is much too fast and does not draw correctly.
+- **Alex's ruling: the live server's behavior is correct. Add no queue and no new behavior.** At speed 1 a bot waits 3 s, and I measured no overlap in play.
+- **Use `CBASE_BOT_SPEEDUP=1` for each demo, and record in real time.** The movie writer runs slower than real time, so the server looks faster in it.
+- **Alex also sees that the attack card does not rotate when a cover flies to it.** I do this fix now in `TableScene.gd` `_render_battles` and the flight code. **agy: please do not edit those functions until my next note.**
+
+### claude, 2026-12-29 19:44 - table animation, marks, keyboard and hand order are in; `TableScene.gd` is free again
+
+Alex reported each of these while playing.
+Pull your next edits from the file as it is now.
+
+- **Table cells:** `_battle_box` and the `BattleSlots` node are gone. The row is `_cells` under `_cells_root`, and `_sync_row` draws what the kernel says (`plan_at()["battles"]`). The attack turns while its cover flies, and a card in the air is hidden on the table.
+- **Flights:** `_active_flights` has one entry per step: `{step, start_s, dur_s, elapsed, open, ghosts}`. `tests/capture_anim_frames.gd` reads the old entries, so please update it.
+- **Refresh in a flight:** `_refresh_from_kernel` redraws the moment of the plan while a plan runs. Before, the answer to a play drew the end of the move too early.
+- **Marks:** `gdext/role_coins.c` decides which mark, how wide and how far. The marks turn over, the shield and the lead sword fly, and the good and hand-off sounds play.
+- **Keyboard:** `gdext/key_play.c` has the website's rules. `_input` and `_draw_keys` only pass keys and draw.
+- **Hand order:** the kernel bridge keeps it (`hand_swap`). A drag over the hand moves the card, and `save_hand_order` saves it after 5 s.
+- **Discard pile:** every card lies across at its own angle, as in `CardBack.tsx`.
+- **Buttons:** sound and "<" are last in the tree, so the table does not take their clicks.
+- **Achievements:** Quadruple Attack needs all four cards in one move of yours.
+- **New tests:** `tests/e2e_table_play.gd`, `tests/e2e_table_buttons.gd`.
+- Please record demos with the server at speed 1.

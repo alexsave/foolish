@@ -26,7 +26,7 @@ void fb_poll(void);
 // Start a local match: seat 0 is the human, seats 1..num_players-1 are bots
 // chosen by roster keys (e.g. "cordite", "espresso", "random").
 // `no_pass`: true for Podkidnoy, false for Perevodnoy.
-bool fb_new_local_game(int num_players, const char *const *bot_keys, bool no_pass, bool is_ladder);
+bool fb_new_local_game(int num_players, const char *const *bot_keys, bool no_pass);
 
 // Read-only snapshot of the current game for the renderer.
 typedef struct {
@@ -115,6 +115,24 @@ int  fb_hand_layout(int count, double width, HandLayout *out);
 bool fb_play(const Card *cards, int n, int target, ClientPlay *out);
 // The POST /v1/action body of the move that fb_play resolves, or -1 for no legal move.
 int  fb_encode_play(const char *gid, const Card *cards, int n, int target, uint8_t *out, int cap);
+// The role marks at this frame (role_coins.h), `dt_ms` after the last one. `plan_ms` is the
+// time in the running plan, or -1 when no plan runs. Writes:
+//   n_seats, per seat: mark (ROLE_*), width in millionths
+//   n_flights, the way they have come in millionths, per flight: mark, from seat, to seat
+//   n_strikes (0 or 1): take, start_ms, gain_pm, rate_pm, backwards
+#define FB_ROLES_AT_MAX (1 + 2 * MAX_PLAYERS + 2 + 6 + 6)
+int  fb_roles_at(int plan_ms, double dt_ms, int32_t *out, int cap);
+// My hand on screen is in my own order: two cards change places. False for a card not held.
+bool fb_hand_swap(Card a, Card b);
+// The order of the server's board again.
+void fb_hand_order_reset(void);
+// The /v1/meta body that saves my order, or -1.
+int  fb_encode_hand_order(const char *gid, uint8_t *out, int cap);
+// A key press (key_play.h KEY_*), or key -1 to read the state. Writes KEY_ACT_*, the cursor's
+// card in the hand (-1 none), whether a target is open, the battle it aims at (KEY_TARGET_PASS
+// for a pass), then the target and the cards of the act: target, n, (suit, value) * n.
+#define FB_KEY_MAX (6 + 2 * MAX_MOVE_CARDS)
+int  fb_key(int key, int mods, const Card *sel, int n_sel, int32_t *out, int cap);
 // Copies seat `s` name from the active server view into out.
 int  fb_server_seat_name(int s, char *out, int cap);
 
@@ -144,7 +162,13 @@ const char *fb_cue_take(int take);
 // the suit and value of the trump in the air (-1, -1 for none), n_players, the hand count
 // of each seat, n_veiled, the suit and value of each veiled card, and show_trump_icon (the
 // stock and the trump are gone at this moment). The stock can still be lifted when `done`
-// is 1. Returns the number written, or -1 when there is no plan.
+// is 1. Then the battles on the table at this moment: their number, and for each one the
+// attack, the cover (-1, -1 for none) and its FB_CELL_* bits. Returns the number written, or
+// -1 when there is no plan.
+#define FB_CELL_ATTACK_FLIES 1    // the attack card is in the air: its cell is empty
+#define FB_CELL_COVER_FLIES  2    // the cover card is in the air
+#define FB_CELL_TURNED       4    // the attack lies turned, or turns now under its cover
+#define FB_PLAN_AT_MAX (17 + MAX_PLAYERS + 2 * 52 + 5 * MAX_BATTLES)
 int  fb_plan_at(int now_ms, int32_t *out, int cap);
 
 #endif

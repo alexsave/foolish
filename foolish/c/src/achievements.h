@@ -24,15 +24,13 @@ typedef enum {
     ACH_WINS_10,
     ACH_WINS_100,
     ACH_BEAT_RANDOM,
-    ACH_BEAT_SIMPLE_HEURISTIC,
     ACH_BEAT_HANDWRITTEN,
-    ACH_BEAT_ESPRESSO,
     ACH_BEAT_ROBUSTA,
     ACH_BEAT_FIRECRACKER,
-    ACH_BEAT_GUNPOWDER,
     ACH_BEAT_BLACKPOWDER,
     ACH_BEAT_CORDITE,
     ACH_BEAT_OCTOGEN,
+    ACH_BEAT_FUSION,
     ACH_FIRST_ATTACK,
     ACH_FIRST_COVER,
     ACH_FIRST_PASS,
@@ -51,7 +49,6 @@ typedef enum {
     ACH_WIN_NO_COVER,
     ACH_HOLD_12_AND_WIN,
     ACH_COMEBACK_VS_1_CARD,
-    ACH_USE_LADDER,
     ACH_THREE_SIXES,
     ACH_COUNT
 } AchId;
@@ -64,6 +61,7 @@ typedef struct {
     const char *title;
     const char *description;
     bool        hidden;
+    const char *bot_key;      // ACH_BEAT_*: the roster key (bot_roster.h) of the bot to beat, or NULL
 } AchDef;
 
 // Metadata lookup.
@@ -88,7 +86,6 @@ static inline bool ach_is_unlocked(const AchProfile *p, AchId id) {
 typedef struct {
     int8_t  viewer_seat;
     int8_t  trump_suit;
-    bool    is_ladder;
     bool    ever_held_trump;
     bool    ever_attacked;
     bool    ever_covered;
@@ -103,7 +100,7 @@ typedef struct {
     bool    last_move_valid;
 } AchMatchTracker;
 
-void ach_tracker_init(AchMatchTracker *t, int viewer_seat, int trump_suit, bool is_ladder);
+void ach_tracker_init(AchMatchTracker *t, int viewer_seat, int trump_suit);
 
 // Observe the viewer's current hand + remaining opponents' hand counts (after deal / move / refill).
 // Returns bitmask of newly unlocked achievements.

@@ -4,7 +4,7 @@
 #include <string.h>
 
 static void start(AchWatch *w, const TableView *v, bool whole) {
-    ach_tracker_init(&w->t, v->my_seat, v->power_suit, false);
+    ach_tracker_init(&w->t, v->my_seat, v->power_suit);
     memcpy(w->gid, v->game_id, sizeof w->gid);
     w->on = true;
     w->whole = whole;

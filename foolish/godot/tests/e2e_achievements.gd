@@ -25,8 +25,8 @@ func _initialize() -> void:
         quit(1)
         return
     var did := {"ACH_FIRST_ATTACK": false, "ACH_FIRST_COVER": false}
-    steam.achievement_unlocked.connect(func(id: String, _t: String, _d: String) -> void:
-        _seen[id] = true
+    steam.achievement_unlocked.connect(func(id: String, title: String, desc: String) -> void:
+        _seen[id] = title != "" and desc != ""
         if did.has(id) and not did[id]:
             _early = id)
     await gs.create_server_game()
@@ -55,6 +55,6 @@ func _initialize() -> void:
             await gs.send_server_action(4, 0, 0, 0, 0)
         elif not moved and bool(s["can_take"]):
             await gs.send_server_action(3, 0, 0, 0, 0)
-    var ok := _seen.has("ACH_FIRST_ATTACK") and _seen.has("ACH_FIRST_COVER") and _early == ""
+    var ok: bool = _seen.get("ACH_FIRST_ATTACK", false) and _seen.get("ACH_FIRST_COVER", false) and _early == ""
     print("E2E_ACHIEVEMENTS ok=%s early=%s seconds=%d unlocked=%s" % [ok, _early, (Time.get_ticks_msec() - t0) / 1000, _seen.keys()])
     quit(0 if ok else 1)

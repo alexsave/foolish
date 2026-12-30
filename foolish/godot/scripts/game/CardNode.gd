@@ -6,6 +6,7 @@ extends Control
 # hover lift, click selection, and Godot drag-and-drop.
 
 signal card_clicked(card_node: Control)
+signal card_dragged_over_me(drag_data: Dictionary, target_card_node: Control)
 signal card_dropped_on_me(drag_data: Dictionary, target_card_node: Control)
 
 const WebStyle := preload("res://scripts/ui/WebStyle.gd")
@@ -49,6 +50,7 @@ var is_trump: bool = false
 var selected: bool = false
 var draggable: bool = false
 var accept_cover_drop: bool = false
+var in_hand: bool = false
 var hover_lift_enabled: bool = false
 
 var _hovered: bool = false
@@ -229,7 +231,7 @@ func _on_mouse_exited() -> void:
         _update_lift(true)
 
 func _on_gui_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+    if event is InputEventMouseButton and not event.pressed and not get_viewport().gui_is_dragging() and event.button_index == MOUSE_BUTTON_LEFT:
         card_clicked.emit(self)
 
 func _get_drag_data(_at_position: Vector2) -> Variant:
@@ -256,9 +258,13 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
         "suit": suit,
         "value": value,
         "source_global_pos": global_position,
+        "ghost": preview_wrap,
     }
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+    if in_hand and data is Dictionary and data.get("type", "") == "foolish_card":
+        card_dragged_over_me.emit(data, self)
+        return true
     if not accept_cover_drop:
         return false
     if data is Dictionary and data.get("type", "") == "foolish_card":
@@ -268,5 +274,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
     set_drop_highlight(false)
+    if in_hand:
+        return
     if data is Dictionary and data.get("type", "") == "foolish_card":
         card_dropped_on_me.emit(data, self)
