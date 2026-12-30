@@ -218,8 +218,9 @@ func open_game(gid: String) -> void:
     _busy = false
 
 func _show_game() -> void:
-    var lobby: bool = GameSession.live_game().get("status", 0) == GameSession.STATUS_WAITING
-    get_tree().change_scene_to_file("res://scenes/Lobby.tscn" if lobby else "res://scenes/TableScene.tscn")
+    var status: int = GameSession.live_game().get("status", 0)
+    get_tree().change_scene_to_file("res://scenes/Lobby.tscn" if status == GameSession.STATUS_WAITING
+        else "res://scenes/WinScreen.tscn" if status == GameSession.STATUS_GAME_OVER else "res://scenes/TableScene.tscn")
 
 func _on_create() -> void:
     if _busy:

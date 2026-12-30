@@ -62,7 +62,6 @@ static func _ease_flight(u: float) -> float:
 @onready var _bg: TextureRect = $TableFelt
 @onready var _back_btn: Button = $BackButton
 @onready var _sound_btn: Button = $SoundButton
-@onready var _title_lbl: Label = $TitleLabel
 @onready var _deck_area: Control = $DeckArea
 @onready var _discard_area: Control = $DiscardArea
 @onready var _ring: Control = $PlayerRing
@@ -97,6 +96,7 @@ var _hand_lift: float = 0.0
 var _coins: Dictionary = {}                    # seat -> the mark over it
 var _role_flights: Array[TextureRect] = []     # the shield and the lead sword in the air
 var _keys_layer: Control = null
+var _left := false
 var _keys: Dictionary = {}
 var _order_timer: Timer
 var _pill_buttons: Dictionary = {}
@@ -130,7 +130,6 @@ func _ready() -> void:
     back_lbl.add_theme_color_override("font_color", Color(0.0, 0.0, 0.0))
     _back_btn.add_child(back_lbl)
     FoolishTheme.style_icon_button(_sound_btn)
-    FoolishTheme.style_wool_label(_title_lbl, 22)
     _toast.add_theme_stylebox_override("panel", FoolishTheme.create_dark_modal_style())
     _toast_label.add_theme_color_override("font_color", Color(1, 1, 1))
 
@@ -234,18 +233,6 @@ func _refresh_from_kernel() -> void:
         return
     var trump_suit: int = int(_snap["trump_suit"])
     var status: int = int(_snap["status"])
-    var my_seat := _my_seat()
-
-    if status == 2:
-        _title_lbl.visible = true
-        if _snap["is_stalemate"]:
-            _title_lbl.text = "Stalemate"
-        elif int(_snap["fool_seat"]) == my_seat:
-            _title_lbl.text = "Game Over - You are the Fool"
-        else:
-            _title_lbl.text = "Victory!"
-    else:
-        _title_lbl.visible = false
 
     # While cards fly, the plan says what lies where.
     if _plan_active:
@@ -533,6 +520,8 @@ func _process(delta: float) -> void:
         _keys_layer.queue_redraw()
     _keys = keys
     if _active_flights.is_empty():
+        if not _plan_active:
+            _leave_when_over()
         return
     var keep: Array[Dictionary] = []
     for fl in _active_flights:
@@ -558,6 +547,14 @@ func _process(delta: float) -> void:
         _plan_state = {}
         _sig_deck = ""; _sig_disc = ""; _sig_hand = ""; _sig_ring = ""; _sig_row = ""
         _refresh_from_kernel()
+
+# GameView.tsx: the results take the place of the board when its last card is down.
+func _leave_when_over() -> void:
+    if _left or not GameSession.is_online or not GameSession.finish().get("over", false):
+        return
+    _left = true
+    _on_anim_cues_received([{"strikes": [GameSession.finish(true)["strike"]]}])
+    get_tree().change_scene_to_file("res://scenes/WinScreen.tscn")
 
 # RoleCoin.tsx, RoleFlightsLayer.tsx: the kernel says which mark, how wide, and how far.
 func _draw_roles(delta: float) -> void:

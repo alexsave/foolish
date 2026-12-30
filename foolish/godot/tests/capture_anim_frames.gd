@@ -78,21 +78,18 @@ func _initialize() -> void:
         f.store_string("%d,%d" % [int(c0["suit"]), int(c0["value"])])
         f.close()
 
-    # Construct the exact server AnimPlan step for attacking with c0 (duration_ms = 500, from=HAND=1, to=TABLE=2, seat=0)
-    var step := {
-        "type": 4, # ANIM_EVT_ATTACK_PASS
-        "seat": 0,
-        "from": 1, # HAND
-        "to": 2,   # TABLE
-        "start_ms": 0,
-        "duration_ms": 500,
-        "hold_ms": 0,
-        "has_target": false,
-        "target_suit": -1,
-        "target_val": -1,
-        "cards": [{"suit": int(c0["suit"]), "value": int(c0["value"])}],
-    }
-    table._on_anim_plan_received([step])
+    # Send the real attack on the live server so GameSession.plan_at() owns the veil + step!
+    var got_plan := [false]
+    gs.anim_plan_received.connect(func(_steps: Array) -> void:
+        got_plan[0] = true)
+    var played: bool = await gs.send_server_play([{"suit": int(c0["suit"]), "value": int(c0["value"])}], gs.TARGET_TABLE)
+    if not played:
+        print("ANIM_PLAY_FAIL")
+        quit(1)
+        return
+    var t0 := Time.get_ticks_msec()
+    while not got_plan[0] and Time.get_ticks_msec() - t0 < 5000:
+        await process_frame
     # Step exact timestamps t = 0, 100, 200, 300, 400, 495ms (matching capture_web_anim.mjs)
     # Pause automatic _process on TableScene so exact elapsed times are deterministic.
     table.set_process(false)
@@ -100,17 +97,21 @@ func _initialize() -> void:
     var times_ms := [0, 100, 200, 300, 400, 495]
     var state_lines: PackedStringArray = []
     for fi in range(times_ms.size()):
-        var target_s := float(times_ms[fi]) / 1000.0
+        var target_ms: int = times_ms[fi]
+        var target_s := float(target_ms) / 1000.0
+        table._plan_elapsed_ms = float(target_ms)
         for fl in table._active_flights:
             fl["elapsed"] = target_s
         table._process(0.0)
         await _wait_frames(2)
         var vis_hand := 0
         for c in table._hand_box.get_children():
-            if c.visible:
+            if c.visible and not c.is_queued_for_deletion():
                 vis_hand += 1
-        var in_fl: int = table._active_flights.size()
-        state_lines.append("frame=%d t=%d deck=%d hand=%d in_flight=%d" % [fi, times_ms[fi], deck_badge, vis_hand, in_fl])
+        var in_fl: int = 0
+        for fl in table._active_flights:
+            in_fl += (fl["ghosts"] as Array).size()
+        state_lines.append("frame=%d t=%d deck=%d hand=%d in_flight=%d" % [fi, target_ms, deck_badge, vis_hand, in_fl])
         var img: Image = root.get_viewport().get_texture().get_image()
         img.save_png("%s_%d.png" % [prefix, fi])
     var sf := FileAccess.open("/tmp/anim_godot_state.txt", FileAccess.WRITE)

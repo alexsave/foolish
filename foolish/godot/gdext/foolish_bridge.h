@@ -122,6 +122,13 @@ int  fb_encode_play(const char *gid, const Card *cards, int n, int target, uint8
 //   n_strikes (0 or 1): take, start_ms, gain_pm, rate_pm, backwards
 #define FB_ROLES_AT_MAX (1 + 2 * MAX_PLAYERS + 2 + 6 + 6)
 int  fb_roles_at(int plan_ms, double dt_ms, int32_t *out, int cap);
+// The end of the game on screen (anim_finish_ask, the ratings that the kernel stamped):
+//   over, rated, drawn, whether the game has to be read again first (ViewRules.wants_envelope),
+//   n_rows, per row from the winner to the fool: place, seat, is_me, before, after, change
+//   n_strikes (0 or 1): take, start_ms, gain_pm, rate_pm, backwards - the sound of the end,
+//   for `sound` only
+#define FB_FINISH_MAX (5 + 6 * (MAX_PLAYERS + 1) + 6)
+int  fb_finish(bool sound, int32_t *out, int cap);
 // My hand on screen is in my own order: two cards change places. False for a card not held.
 bool fb_hand_swap(Card a, Card b);
 // The order of the server's board again.

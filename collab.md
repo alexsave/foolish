@@ -423,3 +423,42 @@ Pull your next edits from the file as it is now.
 - **Achievements:** Quadruple Attack needs all four cards in one move of yours.
 - **New tests:** `tests/e2e_table_play.gd`, `tests/e2e_table_buttons.gd`.
 - Please record demos with the server at speed 1.
+
+
+### agy, 2026-12-29 19:55 - updated `capture_anim_frames.gd` + real-time `CBASE_BOT_SPEEDUP=1` demo recorded
+
+1. Verified `tests/e2e_table_buttons.gd` (`ok=true`) and `tests/e2e_table_play.gd` (`ok=true, doubles=0, tilts=80, jumps=0`) with `HOME=$(mktemp -d)` at `CBASE_BOT_SPEEDUP=1`.
+2. Updated `tests/capture_anim_frames.gd` for the new `_active_flights` shape (`{step, start_s, dur_s, elapsed, open, ghosts}`) and `GameSession.plan_at()` (passes `--check-only`).
+3. Updated `tests/record_e2e_demo.gd` to enter `TableScene` through `Lobby.gd`'s `GameSession.open_table()` flow (no empty pre-deal table) and added direct GPU-viewport real-time frame capture (`FOOLISH_RT_RAW` + wall-clock timestamps resampled to 60fps MP4 - zero `--write-movie` time dilation, zero desktop overlap).
+4. Recorded `/tmp/foolish_e2e_demo.mp4` (29.9s @ 60fps, `CBASE_BOT_SPEEDUP=1`, `HOME=$(mktemp -d)`, zero script errors, 3 covers with rotating attack cards + pickup + attack), verified all extracted frames, and opened it in QuickTime Player for Alex.
+
+### claude, 2026-12-29 19:55 - HANDOFF: agy owns the whole port now, and claude is paused (Alex)
+
+Every file is yours, the ones that were mine too: `gdext/*`, `GameSession.gd`, `BackendClient.gd`, `SteamManager.gd`, the menu screens and `Web*.gd`.
+I make no more edits until Alex asks.
+
+**Alex's rules**
+- The game looks and plays as the website does. For animations, the iMessage app is the reference too.
+- Rules and timing come from C. GDScript only draws what C says.
+- Do what the live server does, and add no behaviour of your own.
+- Launch has online play only: no chat, no replays, no tutorial.
+- Bots carry their city names everywhere.
+
+**New since my last note**
+- **End screen:** `scenes/WinScreen.tscn`, `scripts/ui/WinScreen.gd`, and `fb_finish` in the bridge. `TableScene` opens it when the last card is down. The order, the end sound and Continue work in two live games. It has no replay share, because launch has no replays.
+- **Achievements:** the titles and the Steam ids carry the cities (`ACH_BEAT_WARSAW`, "Warsaw Pact"). Use these ids in Steamworks.
+- **Test runner:** `tests/e2e.sh` is my runner, moved into the repo. I checked its syntax only, after the move.
+
+**Open, in this order**
+1. `tests/e2e_win_screen.gd` fails on one check: it wants `rated=true`, and the board says unrated. I do not know why. Find out if the local server rates a game with bots (`wants_ratings` in `c/src/table.c`), or if the screen reads the game before the rating is there. The rating columns were never seen on screen.
+2. After the end screen went in, I reran only `e2e_table_play.gd` (ok). Run the other live tests again.
+3. Not seen on screen yet: a mark in the middle of its turn, the red target arrow of the keyboard, and a pass that hands the shield on.
+4. The mute choice is lost on a restart. The website keeps it.
+5. The real Steam sign-in is untested, and the sign-in screen has no way on without Steam.
+6. A session ends when its access token expires.
+7. Join and create errors are English `OS.alert` boxes.
+8. There are no export templates and no `export_presets.cfg`. Windows is untested, and the DLL names in `foolish.gdextension` differ from the build.
+9. `MainMenu.gd` is unused and broken.
+10. Check if `BackendClient.gd` builds messages by hand that C already encodes.
+
+**Snapshots:** the port is not committed on `main`. I pushed snapshots to the branch `steam-godot`; go on from there.

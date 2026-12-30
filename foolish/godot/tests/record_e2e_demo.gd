@@ -7,6 +7,30 @@ extends SceneTree
 #   7. Drag-to-rearrange bots -> 8. Start game + watch opening deal flights ->
 #   9. Play readable moves using C kernel play_info() + live AnimPlan flights!
 
+var _rt_file: FileAccess = null
+var _rt_times: PackedInt64Array = PackedInt64Array()
+var _rt_last_ms: int = 0
+
+func _capture_rt_frame() -> void:
+    if _rt_file == null:
+        return
+    var now := Time.get_ticks_msec()
+    if now - _rt_last_ms < 25:
+        return
+    _rt_last_ms = now
+    var tex := root.get_viewport().get_texture()
+    if tex == null:
+        return
+    var img := tex.get_image()
+    if img == null or img.is_empty():
+        return
+    if img.get_width() != 1280 or img.get_height() != 720:
+        img.resize(1280, 720, Image.INTERPOLATE_BILINEAR)
+    if img.get_format() != Image.FORMAT_RGB8:
+        img.convert(Image.FORMAT_RGB8)
+    _rt_file.store_buffer(img.get_data())
+    _rt_times.append(now)
+
 func _wait_frames(n: int) -> void:
     for _i in range(n):
         await process_frame
@@ -22,7 +46,12 @@ func _initialize() -> void:
     var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
-    # 1. Launch on SteamAuth (never Dashboard before signed in) - real-time 60fps
+    # 1. Launch on SteamAuth (never Dashboard before signed in) - real-time
+    var out_path := OS.get_environment("FOOLISH_RT_RAW")
+    if out_path != "":
+        _rt_file = FileAccess.open(out_path, FileAccess.WRITE)
+        if _rt_file != null:
+            process_frame.connect(_capture_rt_frame)
     change_scene_to_file("res://scenes/SteamAuth.tscn")
     await scene_changed
     var auth := current_scene
@@ -106,10 +135,10 @@ func _initialize() -> void:
     await _wait_flights(table, 360)
     await _wait_frames(20)
 
-    # 9. Play 6 natural real-time moves at CBASE_BOT_SPEEDUP=1
+    # 9. Play 5 natural real-time moves at CBASE_BOT_SPEEDUP=1
     var moves_played := 0
-    for poll_idx in range(90):
-        if moves_played >= 6:
+    for poll_idx in range(180):
+        if moves_played >= 5:
             break
         await _wait_flights(table, 240)
         var snap: Dictionary = gs.get_snapshot()
@@ -168,5 +197,15 @@ func _initialize() -> void:
 
     await _wait_flights(table, 240)
     await _wait_frames(45)
+    if _rt_file != null:
+        _rt_file.flush()
+        _rt_file.close()
+        _rt_file = null
+        var tf := FileAccess.open(OS.get_environment("FOOLISH_RT_RAW") + ".times", FileAccess.WRITE)
+        if tf != null:
+            for t in _rt_times:
+                tf.store_line(str(t))
+            tf.close()
+        print("E2E_RT_FRAMES count=%d" % _rt_times.size())
     print("E2E_DEMO_COMPLETE moves=%d" % moves_played)
     quit(0)

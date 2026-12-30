@@ -810,6 +810,19 @@ static unsigned seats_out(const TableView *v) {
     return m;
 }
 
+// One cue that sounds now: n (0 or 1), then its take. Returns the ints written.
+static int put_strike(int cue, int32_t *out) {
+    const CueStrike *s = cue == ANIM_CUE_NONE ? NULL : cue_table_strike(cue, 0, 1, 0, 1000);
+    out[0] = s && s->take >= 0;
+    if (!out[0]) return 1;
+    out[1] = s->take;
+    out[2] = s->start_us / 1000;
+    out[3] = s->gain_pm;
+    out[4] = s->rate_pm;
+    out[5] = s->backwards;
+    return 6;
+}
+
 int fb_roles_at(int plan_ms, double dt_ms, int32_t *out, int cap) {
     if (!out || cap < FB_ROLES_AT_MAX || !g_fb.server_mode) return -1;
     const TableView *v = &g_fb.server_ct.view;
@@ -856,16 +869,36 @@ int fb_roles_at(int plan_ms, double dt_ms, int32_t *out, int cap) {
         out[at++] = c->flight[i].from;
         out[at++] = c->flight[i].to;
     }
-    const CueStrike *s = cue == ANIM_CUE_NONE ? NULL : cue_table_strike(cue, 0, 1, 0, 1000);
-    out[at++] = s && s->take >= 0;
-    if (s && s->take >= 0) {
-        out[at++] = s->take;
-        out[at++] = s->start_us / 1000;
-        out[at++] = s->gain_pm;
-        out[at++] = s->rate_pm;
-        out[at++] = s->backwards;
+    return at + put_strike(cue, out + at);
+}
+
+int fb_finish(bool sound, int32_t *out, int cap) {
+    if (!out || cap < FB_FINISH_MAX || !g_fb.server_mode) return -1;
+    const TableView *v = &g_fb.server_ct.view;
+    const bool over = v->status == GAME_STATUS_GAME_OVER;
+    ViewRules vr;
+    if (client_view_rules(v, 0, 0, 0, &vr) != CLIENT_OK) return -1;
+    AnimFinishAsk q = { .game_over = over ? v->fool : -1, .n_players = v->num_players, .my_seat = v->my_seat };
+    for (int i = 0; i < v->num_players && v->elimination[i] >= 0; i++)
+        q.elimination[q.n_elim++] = (uint8_t)v->elimination[i];
+    AnimFinish f;
+    if (anim_finish_ask(&q, &f) < 0) return -1;
+    int at = 0;
+    out[at++] = over;
+    out[at++] = v->rated;
+    out[at++] = v->drawn;
+    out[at++] = vr.wants_envelope;
+    out[at++] = f.n;
+    for (int i = 0; i < f.n; i++) {
+        const int s = f.rows[i].seat;
+        out[at++] = f.rows[i].place;
+        out[at++] = s;
+        out[at++] = f.rows[i].is_you;
+        out[at++] = v->rating_before[s];
+        out[at++] = v->rating_after[s];
+        out[at++] = v->rating_delta[s];
     }
-    return at;
+    return at + put_strike(sound ? anim_finish_cue(&q) : ANIM_CUE_NONE, out + at);
 }
 
 bool fb_hand_swap(Card a, Card b) {

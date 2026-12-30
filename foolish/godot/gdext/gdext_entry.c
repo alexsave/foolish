@@ -653,6 +653,17 @@ static void m_roles_at(void *ud, GDExtensionClassInstancePtr inst,
     ret_ints(r_ret, out, n > 0 ? n : 0);
 }
 
+// finish(1 for its sound) -> the ints of fb_finish.
+static void m_finish(void *ud, GDExtensionClassInstancePtr inst,
+                     const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                     GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst;
+    if (argc < 1) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
+    int32_t out[FB_FINISH_MAX];
+    const int n = fb_finish(arg_i64(args, 0) != 0, out, FB_FINISH_MAX);
+    ret_ints(r_ret, out, n > 0 ? n : 0);
+}
+
 // key(key, mods, selected cards) -> the ints of fb_key.
 static void m_key(void *ud, GDExtensionClassInstancePtr inst,
                   const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
@@ -863,6 +874,7 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
         GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_INT, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY
     };
     bind_method(&cls, "roles_at", m_roles_at, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_layout);
+    bind_method(&cls, "finish", m_finish, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_layout);
     bind_method(&cls, "key", m_key, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 3, t_key);
     bind_method(&cls, "hand_swap", m_hand_swap, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_play);
     bind_method(&cls, "encode_hand_order", m_encode_hand_order, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 1, t_enc);

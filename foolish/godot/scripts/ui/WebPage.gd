@@ -173,8 +173,8 @@ func scroller(top: float) -> Control:
 
 # .win-screen__results: a frame round `content` px of rows, that ends 6.4 px above the
 # bottom of the window at the latest. Returns the inside of the frame, which scrolls.
-func results_list(y: float, content: float) -> Control:
-    var f := wood(page, Rect2(size.x / 2.0 - 210, y, 420, minf(content + 4, roundf(size.y - 6.4 - y))), 0.5, 2)
+func results_list(y: float, content: float, width: float = 420) -> Control:
+    var f := wood(page, Rect2(size.x / 2.0 - width / 2.0, y, width, minf(content + 4, roundf(size.y - 6.4 - y))), 0.5, 2)
     f.picture = false
     f.hollow = true
     f.drop = [3, 6, 0.4]
@@ -186,7 +186,7 @@ func results_list(y: float, content: float) -> Control:
     s.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
     f.add_child(s)
     var body := Control.new()
-    body.custom_minimum_size = Vector2(416, content)
+    body.custom_minimum_size = Vector2(width - 4, content)
     body.size = body.custom_minimum_size
     body.mouse_filter = Control.MOUSE_FILTER_PASS
     s.add_child(body)

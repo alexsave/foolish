@@ -46,6 +46,7 @@ const ASK_JOIN := 1
 const ASK_START := 2
 const ASK_ADD_BOT := 3
 const ASK_EXIT := 4
+const ASK_CONTINUE := 5
 const ASK_REARRANGE_PLAYERS := 7
 const ASK_UPDATE_NAME := 8
 const ASK_SET_RULES := 9
@@ -324,11 +325,32 @@ func roles_at(plan_ms: int, delta: float) -> Dictionary:
         flights.append({"mark": a[at + 2 + i * 3], "from": a[at + 3 + i * 3], "to": a[at + 4 + i * 3]})
     var way := a[at + 1] / 1e6
     at += 2 + a[at] * 3
-    var strike := {}
-    if a[at] > 0:
-        strike = {"take": kernel.call("cue_take", a[at + 1]), "start_ms": a[at + 2],
-            "gain_db": linear_to_db(a[at + 3] / 1000.0), "pitch": a[at + 4] / 1000.0, "backwards": a[at + 5] != 0}
-    return {"coins": coins, "flights": flights, "way": way, "strike": strike}
+    return {"coins": coins, "flights": flights, "way": way, "strike": _strike_at(a, at)}
+
+func _strike_at(a: PackedInt32Array, at: int) -> Dictionary:
+    if a[at] == 0:
+        return {}
+    return {"take": kernel.call("cue_take", a[at + 1]), "start_ms": a[at + 2],
+        "gain_db": linear_to_db(a[at + 3] / 1000.0), "pitch": a[at + 4] / 1000.0, "backwards": a[at + 5] != 0}
+
+# The end of the game on screen (foolish_bridge.h fb_finish), or {} with no board.
+func finish(sound := false) -> Dictionary:
+    if kernel == null:
+        return {}
+    var a: PackedInt32Array = kernel.call("finish", int(sound))
+    if a.is_empty():
+        return {}
+    var rows: Array[Dictionary] = []
+    for i in range(a[4]):
+        var r := 5 + i * 6
+        rows.append({"place": a[r], "seat": a[r + 1], "mine": a[r + 2] != 0,
+            "before": a[r + 3], "after": a[r + 4], "change": a[r + 5]})
+    return {"over": a[0] != 0, "rated": a[1] != 0, "drawn": a[2] != 0, "wants_read": a[3] != 0,
+        "rows": rows, "strike": _strike_at(a, 5 + a[4] * 6)}
+
+# The finished game goes back to its lobby.
+func continue_server_game() -> bool:
+    return kernel != null and await _post_ask(kernel.call("encode_ask", ASK_CONTINUE, server_game_id, "", false))
 
 # One key press (key_play.h), or key -1 for the state of the cursor.
 func key(k: int, mods: int, selected: Array) -> Dictionary:
