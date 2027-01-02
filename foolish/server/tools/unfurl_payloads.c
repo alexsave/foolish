@@ -1,66 +1,136 @@
-// unfurl_payloads.c - prints the /m/<payload> cases foolish/server/test/fixture_unfurl.h holds.
+// unfurl_payloads.c - prints the replay-format fixtures of two server tests:
+// the /m/<payload> cases in foolish/server/test/fixture_unfurl.h, and REAL_CODE
+// in foolish/server/test/unit_v1.c. Run it again when the replay or message
+// format changes.
 //
-// Every envelope is made by the kernel: a fixture the kernel's own tests sealed
-// (foolish/e2e/msg_wire.test.ts, foolish/c/tests/msg_wire_test.c) is decoded with
-// msg_decode, its roster edited where a case needs other names, encoded again
-// with msg_encode and checked with msg_replay, then written as base32 with
-// b32_encode. No byte of an envelope is laid out here.
+// The kernel makes every byte. It deals from a fixed seed, plays legal moves,
+// seals with msg_seal (or msg_rematch_lobby), and encodes with msg_encode. Names
+// are edited where a case needs other names. No byte of an envelope is laid out
+// here. The moves are not random: the lowest seat that can act plays the first
+// legal move. The only input is FIRST_SEED, so each run prints the same bytes.
 //
-// Output: one "label<TAB>payload" line per case, the payload exactly as it
-// goes after /m/ in the URL (already percent-encoded where a case needs it).
-// The goldens are what the TypeScript route (foolish/src/app/m/[payload]/
-// layout.tsx) answered for these payloads under `next start`; see the header
-// comment of foolish/server/test/fixture_unfurl.h for the whole regeneration recipe.
+// Output: one "label<TAB>payload" line per unfurl case, the payload exactly as
+// it goes after /m/ in the URL (already percent-encoded where a case needs it).
+// The last line is "REAL_CODE<TAB>" and the bytes of the C array.
+//
+// The expected tags in fixture_unfurl.h are an independent oracle. Do not make
+// them from the output of the C route.
 //
 //   make -C c_base build/unfurl-payloads && c_base/build/unfurl-payloads
 #include "game.h"
+#include "legal.h"
 #include "msg_wire.h"
 #include "replay.h"
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static int unhex(const char *h, unsigned char *out, int cap) {
-    int n = 0;
-    for (; h[0] && h[1]; h += 2) {
-        if (n == cap) return -1;
-        unsigned v;
-        if (sscanf(h, "%2x", &v) != 1) return -1;
-        out[n++] = (unsigned char)v;
-    }
-    return n;
+// The one seed value. Each fixture tries the seeds from here upward and keeps
+// the first game that reaches its target.
+#define FIRST_SEED 1u
+#define LAST_SEED  (FIRST_SEED + 10000u)
+
+static const char *const ANNS[] = { "Ann0", "Ann1", "Ann2" };
+static const char *const FOUR[] = { "Alex", "Mira", "Jonas", "Priya" };
+
+typedef struct {
+    unsigned char bytes[1024];
+    int n;
+} Wire;
+
+static unsigned char g_out[8192];
+static char g_b32[16384];
+static Game g_game, g_scratch;
+
+static void set_name(MsgEnvelope *e, int i, const char *name) {
+    size_t n = strlen(name);
+    memcpy(e->joins[i].name, name, n);
+    e->joins[i].name_len = (uint8_t)n;
 }
 
-// The kernel-sealed fixtures this file starts from.
-// msg_wire.test.ts FIXTURES[1]: 3 seats, Ann0..Ann2, live at turn 10 (format 2).
-static const char *LIVE3 =
-    "f7020002efcdab89674523010a0000030001000000000000000079d87206410d37d302c19dfb6cacbc8bebf879d242622082315709cc0f"
-    "183788030004416e6e300104416e6e310204416e6e320a00014e7c15a76d16a9d936b7129ac3ea1675b2bb";
-// msg_wire.test.ts FIXTURES5[0]: 2 seats, Ann0 and Ann1, live at turn 12 (format 5).
-static const char *LIVE2 =
-    "f7050002efcdab89674523010c000002000200000000000000001e9986e393a186985bc91663988c3c607d4fe2267201f3652ebe7c89db"
-    "67cc55341200020004416e6e300104416e6e310c0020ba83944e63ab6407e3dd6aa1f98b";
-// msg_wire_test.c REMATCH_FINISHED_HEX: 4 seats, Alex Mira Jonas Priya, finished (format 5).
-static const char *FINISHED4 =
-    "f7050003606000000000000064000004011100000000000000006d380f1cae7638124850ee2cbae14e7fc19e018780f568cd99f0b18252"
-    "d0fe21e43400040004416c657801044d69726102054a6f6e617303055072697961640003def4995bc39e204f84e6a040800c1a6118dde2"
-    "fb7137ae6e01172d2970d56d54b0f194ee783465605cf2ddd2ca31a9bc65f2b1fb";
-// msg_wire_test.c REMATCH_LOBBY_HEX: the rematch lobby of FINISHED4 (format 6).
-static const char *REMATCH4 =
-    "f70600006060000000000000000002040100f887535ca3ce410d5792a42bb5bb707687ad8735658d6b9311cd750e096921e6a88a4dea"
-    "8f3814aa34120000ff44c9ed0100040004416c657801044d69726102054a6f6e6173030550726979610000";
+static void fill_seed(unsigned char *seed, uint32_t s) {
+    for (int i = 0; i < MSG_SEED_LEN; i++) seed[i] = (unsigned char)((s >> (8 * (i % 4))) + i);
+}
 
-static unsigned char g_bytes[8192], g_out[8192];
-static char g_b32[16384];
-static Game g_game;
+static void deal(Game *g, const unsigned char *seed, int n_players) {
+    game_set_deal_seed_bytes(seed, MSG_SEED_LEN);
+    memset(g, 0, sizeof *g);
+    g->num_players = (int8_t)n_players;
+    for (int i = 0; i < n_players; i++) g->players[i].status = PLAYER_STATUS_READY;
+    start_game(g);
+}
 
-// Decodes `hex`, lets `edit` change the envelope, encodes it again, proves it
+// One move: the lowest seat that can act plays its first legal move.
+static int step(Game *g) {
+    static LegalMoves ml;
+    if (game_done(g) >= 0) return 0;
+    for (int s = 0; s < g->num_players; s++) {
+        if (g->players[s].status != PLAYER_STATUS_IN) continue;
+        calculate_legal_moves(g, s, &ml);
+        for (int i = 0; i < ml.n; i++)
+            if (ml.moves[i].type != MOVE_WAIT) return legal_move_apply(g, s, &ml.moves[i]);
+    }
+    return 0;
+}
+
+// A sealed game of `n_players`: live at exactly `turn`, or, when `turn` is 0,
+// played to its end.
+static Wire sealed_game(const char *const *names, int n_players, int turn) {
+    for (uint32_t s = FIRST_SEED; s < LAST_SEED; s++) {
+        MsgEnvelope e;
+        msg_envelope_init(&e);
+        fill_seed(e.seed, s);
+        e.game_id = 0x0123456789abcdefULL;
+        e.n_players = (uint8_t)n_players;
+        e.n_joins = n_players;
+        for (int i = 0; i < n_players; i++) {
+            e.joins[i].seat = (uint8_t)i;
+            set_name(&e, i, names[i]);
+        }
+        deal(&g_game, e.seed, n_players);
+        for (int moves = 0; moves < 2000 && step(&g_game); moves++) {
+            const int over = game_done(&g_game) >= 0;
+            if (turn == 0 && !over) continue;
+            e.phase = over ? MSG_PHASE_FINISHED : MSG_PHASE_LIVE;
+            static unsigned char body[1024];
+            if (msg_seal(&e, &g_game, MSG_NO_BASE, body, sizeof body, &g_scratch) != MSG_EOK) break;
+            if (turn != 0 && (over || e.turn > turn)) break;
+            if (turn != 0 && e.turn < turn) continue;
+            Wire w;
+            w.n = msg_encode(&e, w.bytes, sizeof w.bytes);
+            if (w.n < 0) { fprintf(stderr, "msg_encode: %d\n", w.n); exit(1); }
+            return w;
+        }
+    }
+    fprintf(stderr, "no seed makes a %d player game for turn %d\n", n_players, turn);
+    exit(1);
+}
+
+// The replay code of a two player game played to its end (unit_v1.c REAL_CODE).
+static void print_real_code(void) {
+    for (uint32_t s = FIRST_SEED; s < LAST_SEED; s++) {
+        unsigned char seed[MSG_SEED_LEN], code[512];
+        fill_seed(seed, s);
+        deal(&g_game, seed, 2);
+        for (int moves = 0; moves < 2000 && step(&g_game); moves++) {}
+        if (game_done(&g_game) < 0) continue;
+        int n = replay_encode_v6_from_game(&g_game, seed, MSG_SEED_LEN, INT_MAX, code, sizeof code);
+        if (n < 0) { fprintf(stderr, "replay_encode_v6_from_game: %d\n", n); exit(1); }
+        printf("REAL_CODE\t");
+        for (int i = 0; i < n; i++) printf("0x%02x,%s", code[i], i + 1 < n ? " " : "\n");
+        return;
+    }
+    fprintf(stderr, "no seed makes a finished two player game\n");
+    exit(1);
+}
+
+// Decodes `from`, lets `edit` change the envelope, encodes it again, proves it
 // replays (when `must_replay`), and returns its base32 in g_b32.
-static const char *make(const char *hex, void (*edit)(MsgEnvelope *), int must_replay) {
-    int n = unhex(hex, g_bytes, sizeof g_bytes);
+static const char *make(const Wire *from, void (*edit)(MsgEnvelope *), int must_replay) {
     MsgEnvelope e;
-    if (n < 0 || msg_decode(g_bytes, n, &e) != MSG_EOK) { fprintf(stderr, "fixture does not decode\n"); exit(1); }
+    if (msg_decode(from->bytes, from->n, &e) != MSG_EOK) { fprintf(stderr, "fixture does not decode\n"); exit(1); }
     if (edit) edit(&e);
     int m = msg_encode(&e, g_out, sizeof g_out);
     if (m < 0) { fprintf(stderr, "msg_encode: %d\n", m); exit(1); }
@@ -74,12 +144,6 @@ static const char *make(const char *hex, void (*edit)(MsgEnvelope *), int must_r
     }
     if (b32_encode(g_out, m, g_b32, sizeof g_b32) < 0) { fprintf(stderr, "b32\n"); exit(1); }
     return g_b32;
-}
-
-static void set_name(MsgEnvelope *e, int i, const char *name) {
-    size_t n = strlen(name);
-    memcpy(e->joins[i].name, name, n);
-    e->joins[i].name_len = (uint8_t)n;
 }
 
 // Names an HTML page must escape, one of each of the five characters.
@@ -122,18 +186,26 @@ static void edit_plain_lobby(MsgEnvelope *e) {
 static void edit_lying_round(MsgEnvelope *e) { e->round = (uint8_t)(e->round + 1); }
 
 int main(void) {
-    char *live3 = strdup(make(LIVE3, NULL, 1));
+    const Wire w3 = sealed_game(ANNS, 3, 10);
+    const Wire w2 = sealed_game(ANNS, 2, 12);
+    const Wire w4 = sealed_game(FOUR, 4, 0);
+    // The rematch lobby of the finished game, as the kernel builds it on a tap.
+    Wire re;
+    re.n = msg_rematch_lobby(w4.bytes, w4.n, 1700000000000ULL, 0, re.bytes, sizeof re.bytes, &g_scratch);
+    if (re.n < 0) { fprintf(stderr, "msg_rematch_lobby: %d\n", re.n); exit(1); }
+
+    char *live3 = strdup(make(&w3, NULL, 1));
     printf("live3_turn10\t1%s\n", live3);
-    printf("live2_turn12\t1%s\n", make(LIVE2, NULL, 1));
-    printf("finished4\t1%s\n", make(FINISHED4, NULL, 1));
-    printf("rematch4\t1%s\n", make(REMATCH4, NULL, 1));
-    printf("lobby_one_name\t1%s\n", make(REMATCH4, edit_one_join, 1));
-    printf("lobby_plain\t1%s\n", make(REMATCH4, edit_plain_lobby, 1));
-    printf("names_html\t1%s\n", make(LIVE2, edit_html, 1));
-    printf("names_utf8\t1%s\n", make(LIVE2, edit_utf8, 1));
-    printf("names_bad_utf8\t1%s\n", make(LIVE2, edit_bad_utf8, 1));
-    printf("names_one_empty\t1%s\n", make(LIVE2, edit_one_empty, 1));
-    char *share = strdup(make(LIVE2, NULL, 1));
+    printf("live2_turn12\t1%s\n", make(&w2, NULL, 1));
+    printf("finished4\t1%s\n", make(&w4, NULL, 1));
+    printf("rematch4\t1%s\n", make(&re, NULL, 1));
+    printf("lobby_one_name\t1%s\n", make(&re, edit_one_join, 1));
+    printf("lobby_plain\t1%s\n", make(&re, edit_plain_lobby, 1));
+    printf("names_html\t1%s\n", make(&w2, edit_html, 1));
+    printf("names_utf8\t1%s\n", make(&w2, edit_utf8, 1));
+    printf("names_bad_utf8\t1%s\n", make(&w2, edit_bad_utf8, 1));
+    printf("names_one_empty\t1%s\n", make(&w2, edit_one_empty, 1));
+    char *share = strdup(make(&w2, NULL, 1));
     // A share link's extras suffix: b32_decode stops at the dash.
     printf("share_suffix\t1%s-ABCDEFGH\n", share);
     // Base32 is case-blind in the kernel's decoder.
@@ -144,17 +216,18 @@ int main(void) {
     // Cut in half: msg_decode or msg_replay refuses it.
     live3[strlen(live3) / 2] = 0;
     printf("truncated\t1%s\n", live3);
-    printf("other_version\t2%s\n", make(LIVE3, NULL, 1));
+    printf("other_version\t2%s\n", make(&w3, NULL, 1));
     printf("garbage\thello-world\n");
     printf("one_garbage\t1zzzz9999\n");
     printf("bad_escape\t1%%E0%%A4%%A\n");
     // A good game with an escape that is not UTF-8 after it: decodeURIComponent
     // throws on it, so the whole link is generic, though the base32 decoder
     // would have skipped the byte.
-    printf("bad_utf8_escape\t1%s%%FF\n", make(LIVE2, NULL, 1));
+    printf("bad_utf8_escape\t1%s%%FF\n", make(&w2, NULL, 1));
     // A header that claims a bout the chain never closed: msg_decode accepts it
     // and only msg_replay (MSG_EROUND) refuses it, so a route that skipped the
     // replay would claim "turn 10" here.
-    printf("replay_refuses\t1%s\n", make(LIVE3, edit_lying_round, 0));
+    printf("replay_refuses\t1%s\n", make(&w3, edit_lying_round, 0));
+    print_real_code();
     return 0;
 }

@@ -230,7 +230,8 @@ $(call prog,build,build/obj/cbase,build/obj/kernel,cbase-import,$(IMPORT_SRC),CB
 $(call prog,build,build/obj/cbase,build/obj/kernel,cbase-export,$(EXPORT_SRC),CB_CFLAGS)
 # The /m/<payload> cases foolish/server/test/fixture_unfurl.h holds, made by the kernel
 # ($(C_ROOT)/foolish/server/tools/unfurl_payloads.c). Not part of any check: it
-# is run by hand when the goldens are regenerated.
+# is run by hand when the goldens are regenerated. It also prints unit_v1.c
+# REAL_CODE.
 $(call prog,build,build/obj/cbase,build/obj/kernel,unfurl-payloads,$(C_ROOT)/foolish/server/tools/unfurl_payloads.c,CB_CFLAGS)
 $(call prog,build/asan,build/obj/asan,build/obj/asan-kernel,cbase,$(MAIN_SERVE),ASAN_CB_CFLAGS)
 $(call prog,build/asan,build/obj/asan,build/obj/asan-kernel,bootstrap,$(MAIN_LAMBDA),ASAN_CB_CFLAGS)

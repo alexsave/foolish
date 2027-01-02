@@ -1,11 +1,15 @@
 // fixture_unfurl.h - the /m/<payload> goldens unit_unfurl.c holds the C route to.
 //
-// WHERE THEY CAME FROM (2026-10-14). The payloads are kernel-made
-// (foolish/server/tools/unfurl_payloads.c: kernel-sealed fixtures decoded, renamed where a case
-// needs other names, encoded again, base32'd). The tags are what the TypeScript
-// route, foolish/src/app/m/[payload]/layout.tsx generateMetadata, answered for
-// each payload, run under tsx with bots.wasm loaded, its Metadata mapped to tags
-// in the order and spelling Next 16 renders them and each tag rendered by
+// WHERE THEY CAME FROM. The payloads are kernel-made by
+// foolish/server/tools/unfurl_payloads.c: games dealt from a fixed seed and
+// played to the turn each case names, sealed by the kernel, renamed where a case
+// needs other names, base32'd. When the replay or message format changes, run
+// that tool again and paste its payloads here.
+//
+// The tags are NOT the tool's and not the C route's. On 2026-10-14 they were
+// taken from the TypeScript route, foolish/src/app/m/[payload]/layout.tsx
+// generateMetadata, run under tsx with bots.wasm loaded, its Metadata mapped to
+// tags in the order and spelling Next 16 renders them and each tag rendered by
 // react-dom/server's renderToStaticMarkup, so the HTML escaping is React's own.
 // The mapping was checked against a real `next start` page for the generic
 // case, tag for tag.
@@ -19,9 +23,8 @@
 // route was written to say, which is what the C route says.
 //
 // The TS route is deleted (foolish/src/app/m/ is gone), so these strings are
-// the contract from here on, not something to regenerate. The payloads were
-// re-made once by unfurl_payloads.c when the replay format went to 11 (each
-// body the same game, its trump symbol re-radixed); the tags did not move.
+// the contract from here on, not something to regenerate. A new payload for a
+// case keeps its names, seat count, phase and turn, so the tags stay.
 #ifndef CB_FIXTURE_UNFURL_H
 #define CB_FIXTURE_UNFURL_H
 
@@ -35,7 +38,7 @@ typedef struct {
 
 static const unfurl_golden UNFURL_GOLDENS[] = {
     { "live3_turn10",
-      "164BAAAXPZWVYSZ2FEMAQUAAAAMAACAAAAAAAAAAAAB45Q4QGIEGTPUYCYGO7W3FMXSF6X6DZ2JBGEIECGFLQTTAPDA3YQAYAARAW43RQAECEC3TOGEBAIQLONYZAUAABJZ6BLJ3NC2U5SNVXCKNMH2QWOWZLW",
+      "164CQAAXPZWVYSZ2FEMAQUAAAAMAQAAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABQABCBNZXDAAIEIFXG4MICARAW43RSBIAAMOXLEJDQSEWICGEZYIILMW6A",
       {
         "<title>Ann0 vs Ann1 vs Ann2 - turn 10</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -49,7 +52,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "live2_turn12",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAABCBNZXDAAIEIFXG4MIMAAQLVA4UJZR2WZAH4POWVIPZRM",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAABCBNZXDAAIEIFXG4MIMAAIEBABT2MIEQZ2BQPRBBJIFDACPY",
       {
         "<title>Ann0 vs Ann1 - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -63,7 +66,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "finished4",
-      "164CQAA3AMAAAAAAAAAAGIAAAAQARCAAAAAAAAAAAABWTQDY4VZ3DQESIKDXCZOXBJZ74DHQBQ6APK2GNTHYLDASS2D7CDZBUAACAABCBNRSXQAIEJVUXEYICAVFG63TBOMBQKUDSNF4WCZAAAPPPJGK3YOPCAT4E42QEBAAMDJQRRXPC7NYTPLTOAELS2KLQ2VWVJMHRSTXHQNDFMBOPFXOSZIY2TPDF6KY7W",
+      "164CQAA7PZWVYSZ2FEMAXEAAAAQARCAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAACAABCBNRSXQAIEJVUXEYICAVFG63TBOMBQKUDSNF4WC4QAA4AMFZMVRF6D7Y6YL2GLJTXCKTBHGXN533NPMY3HURQ2XHY2G2I6VG7ICKTJOA5OABZYU4GH37Y3IQNRS4DXQLK5JLLSAOX4",
       {
         "<title>Alex vs Mira vs Jonas vs Priya - a finished Durak game</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -77,7 +80,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "rematch4",
-      "164DAAADAMAAAAAAAAAAAAAACAQAQB6EHKNOKHTSBBVLZFJBLWW5XA5UHVWDTKZMNNOJRDTLVBYEWSIPGVCFE32UPHAKKUNASAAAP6RGJ5UAQABAAARAWYZLYAECE22LSMEBAKSTPNZQXGAYFKBZGS6LBAAAA",
+      "164DAAAHPZWVYSZ2FEMAQAAAAAQAQAJLGOBW3QJS4ZDA5INGESF6RNI7M4BQKH7MOGX3OMOIAGDEORE7EBALIIWCAH32BCAHRAAAP6RGJ5UAQEBAAARAWYZLYAECE22LSMEBAKSTPNZQXGAYFKBZGS6LBAAAA",
       {
         "<title>Alex vs Mira vs Jonas vs Priya - a rematch, waiting to start</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -91,7 +94,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "lobby_one_name",
-      "164DAAADAMAAAAAAAAAAAAAACAQAQB6EHKNOKHTSBBVLZFJBLWW5XA5UHVWDTKZMNNOJRDTLVBYEWSIPGVCFE32UPHAKKUNASAAAP6AAAAAAP6AIAARAWYZLYAAAA",
+      "164DAAAHPZWVYSZ2FEMAQAAAAAQAQAJLGOBW3QJS4ZDA5INGESF6RNI7M4BQKH7MOGX3OMOIAGDEORE7EBALIIWCAH32BCAHRAAAP6AAAAAAP6AIAARAWYZLYAAAA",
       {
         "<title>4 players - turn 0</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -105,7 +108,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "lobby_plain",
-      "164DAAADAMAAAAAAAAAAAAAACAQAQB6EHKNOKHTSBBVLZFJBLWW5XA5UHVWDTKZMNNOJRDTLVBYEWSIPGVCFE32UPHAKKUNASAAAP6AAAAAAP6AQAARAWYZLYAECE22LSMEAAA",
+      "164DAAAHPZWVYSZ2FEMAQAAAAAQAQAJLGOBW3QJS4ZDA5INGESF6RNI7M4BQKH7MOGX3OMOIAGDEORE7EBALIIWCAH32BCAHRAAAP6AAAAAAP6AQAARAWYZLYAECE22LSMEAAA",
       {
         "<title>Alex vs Mira - turn 0</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -119,7 +122,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "names_html",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAACR4MI7EC3TOHQXWEPQBCFKG63JAEYQCESTFOJZHSIRAE5FCODAAEC5IHFCOMOVWIB7D3VVKD6ML",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAACR4MI7EC3TOHQXWEPQBCFKG63JAEYQCESTFOJZHSIRAE5FCODAACBAIAM6TCBEGOQMD4IIKKBIYAT6A",
       {
         "<title>&lt;b&gt;Ann&lt;/b&gt; vs Tom &amp; &quot;Jerry&quot; &#x27;J&#x27; - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -133,7 +136,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "names_utf8",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAACGQQHILXUF22CYACCK2N7B2WIHQT6BY6DAAEC5IHFCOMOVWIB7D3VVKD6ML",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAACGQQHILXUF22CYACCK2N7B2WIHQT6BY6DAACBAIAM6TCBEGOQMD4IIKKBIYAT6A",
       {
         "<title>\320\201\320\273\320\272\320\260 vs Zo\303\253 \360\237\203\217 - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -147,7 +150,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "names_bad_utf8",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAAA2BQBBACA2D4KBAYABAXKBZITTDVNSAPY65NKQ7TCY",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAAA2BQBBACA2D4KBAYAAQICADHUYQJBTUDA7CCCSQKGAE7Q",
       {
         "<title>A\357\277\275B vs C\357\277\275 - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -161,7 +164,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "names_one_empty",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAAAABANBG6YQMAAQLVA4UJZR2WZAH4POWVIPZRM",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAAAABANBG6YQMAAIEBABT2MIEQZ2BQPRBBJIFDACPY",
       {
         "<title>2 players - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -175,7 +178,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "share_suffix",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAABCBNZXDAAIEIFXG4MIMAAQLVA4UJZR2WZAH4POWVIPZRM-ABCDEFGH",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAABCBNZXDAAIEIFXG4MIMAAIEBABT2MIEQZ2BQPRBBJIFDACPY-ABCDEFGH",
       {
         "<title>Ann0 vs Ann1 - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -189,7 +192,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "lowercase",
-      "164cqaaxpzwvysz2femaqyaaaaiaaeaaaaaaaaaaaaapjtbxdsoqyngc3zelghgemhrqh2t7cezzad43ff27hzco3m7gfknasaabaabcbnzxdaaieifxg4mimaaqlva4ujzr2wzah4powvipzrm",
+      "164cqaaxpzwvysz2femaqyaaaaiaqeaaaaaaaaaaaaaaqcaqdaucqmbyjbefawdinbyhrceiscmkrkfqxdemrugy5dupb6aaaaabaabcbnzxdaaieifxg4mimaaiebabt2mieqz2bqprbbjifdacpy",
       {
         "<title>Ann0 vs Ann1 - turn 12</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -203,7 +206,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "percent_blanks",
-      "%20%0A164BAAAXPZWVYSZ2FEMAQUAAAAMAACAAAAAAAAAAAAB45Q4QGIEGTPUYCYGO7W3FMXSF6X6DZ2JBGEIECGFLQTTAPDA3YQAYAARAW43RQAECEC3TOGEBAIQLONYZAUAABJZ6BLJ3NC2U5SNVXCKNMH2QWOWZLW%20",
+      "%20%0A164CQAAXPZWVYSZ2FEMAQUAAAAMAQAAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABQABCBNZXDAAIEIFXG4MICARAW43RSBIAAMOXLEJDQSEWICGEZYIILMW6A%20",
       {
         "<title>Ann0 vs Ann1 vs Ann2 - turn 10</title>",
         "<meta name=\"description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
@@ -217,7 +220,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"A Durak game in iMessage. Foolish turns a message thread into a card table.\"/>",
       } },
     { "truncated",
-      "164BAAAXPZWVYSZ2FEMAQUAAAAMAACAAAAAAAAAAAAB45Q4QGIEGTPUYCYGO7W3FMXSF6X6DZ2JBGEI",
+      "164CQAAXPZWVYSZ2FEMAQUAAAAMAQAAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKF",
       {
         "<title>A Durak game in iMessage</title>",
         "<meta name=\"description\" content=\"Foolish turns a message thread into a card table.\"/>",
@@ -231,7 +234,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"Foolish turns a message thread into a card table.\"/>",
       } },
     { "other_version",
-      "264BAAAXPZWVYSZ2FEMAQUAAAAMAACAAAAAAAAAAAAB45Q4QGIEGTPUYCYGO7W3FMXSF6X6DZ2JBGEIECGFLQTTAPDA3YQAYAARAW43RQAECEC3TOGEBAIQLONYZAUAABJZ6BLJ3NC2U5SNVXCKNMH2QWOWZLW",
+      "264CQAAXPZWVYSZ2FEMAQUAAAAMAQAAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABQABCBNZXDAAIEIFXG4MICARAW43RSBIAAMOXLEJDQSEWICGEZYIILMW6A",
       {
         "<title>A Durak game in iMessage</title>",
         "<meta name=\"description\" content=\"Foolish turns a message thread into a card table.\"/>",
@@ -287,7 +290,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"Foolish turns a message thread into a card table.\"/>",
       } },
     { "bad_utf8_escape",
-      "164CQAAXPZWVYSZ2FEMAQYAAAAIAAEAAAAAAAAAAAAAPJTBXDSOQYNGC3ZELGHGEMHRQH2T7CEZZAD43FF27HZCO3M7GFKNASAABAABCBNZXDAAIEIFXG4MIMAAQLVA4UJZR2WZAH4POWVIPZRM%FF",
+      "164CQAAXPZWVYSZ2FEMAQYAAAAIAQEAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABAABCBNZXDAAIEIFXG4MIMAAIEBABT2MIEQZ2BQPRBBJIFDACPY%FF",
       {
         "<title>A Durak game in iMessage</title>",
         "<meta name=\"description\" content=\"Foolish turns a message thread into a card table.\"/>",
@@ -301,7 +304,7 @@ static const unfurl_golden UNFURL_GOLDENS[] = {
         "<meta name=\"twitter:description\" content=\"Foolish turns a message thread into a card table.\"/>",
       } },
     { "replay_refuses",
-      "164BAAAXPZWVYSZ2FEMAQUAAAAMAAEAAAAAAAAAAAAB45Q4QGIEGTPUYCYGO7W3FMXSF6X6DZ2JBGEIECGFLQTTAPDA3YQAYAARAW43RQAECEC3TOGEBAIQLONYZAUAABJZ6BLJ3NC2U5SNVXCKNMH2QWOWZLW",
+      "164CQAAXPZWVYSZ2FEMAQUAAAAMAQCAAAAAAAAAAAAAAQCAQDAUCQMBYJBEFAWDINBYHRCEISCMKRKFQXDEMRUGY5DUPB6AAAAABQABCBNZXDAAIEIFXG4MICARAW43RSBIAAMOXLEJDQSEWICGEZYIILMW6A",
       {
         "<title>A Durak game in iMessage</title>",
         "<meta name=\"description\" content=\"Foolish turns a message thread into a card table.\"/>",
