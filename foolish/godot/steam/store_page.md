@@ -46,7 +46,11 @@ Durak means "fool". Everybody tries to empty their hand, and the last player wit
 
 - Violence, sex, drugs, gambling: none. Cards are played for points, with no money or stake.
 - Players see each other's names. The names go through the server's name filter. There is no chat.
-- Content made with AI: Alex answers this one. Steam asks about art, sound and text that ship in the game.
+- Content made with AI: yes, pre-generated (Alex, 2027-01-02). The sound and the translations were made with AI. The wood, the wool and the fern are Alex's own work, and so is the English text. Nothing is generated while the game runs.
+
+The text for the AI section, which players see on the store page:
+
+> The sound effects were made with AI tools. The game's text was written in English by the developer and translated into the other languages with AI. The artwork was made by the developer. The game does not generate any content while it runs.
 
 ## Pictures
 
