@@ -243,6 +243,8 @@ $(call prog,build/test,build/obj/cbase,build/obj/kernel,auth_diff,core/test/auth
 # A stand-in Apple for trying Sign in with Apple in a browser or the simulator (core/test/fake_apple.c,
 # docs/AUTH_APPLE.md): never part of a server, never part of check.
 $(call prog,build/test,build/obj/cbase,build/obj/kernel,fake_apple,core/test/fake_apple.c $(TLIB_SRC),CB_CFLAGS)
+# The same for Sign in with Steam (foolish/godot/tests/e2e.sh starts it).
+$(call prog,build/test,build/obj/cbase,build/obj/kernel,fake_steam,core/test/fake_steam.c $(TLIB_SRC),CB_CFLAGS)
 # The bench (bench/, the harness and its statistics, and each side's
 # bench/): its own program, and a unit test of its statistics and report that
 # runs with the others.

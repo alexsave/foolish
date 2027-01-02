@@ -43,7 +43,6 @@ func _wait_flights(table: Control, max_frames: int = 240) -> void:
 
 func _initialize() -> void:
     var backend := root.get_node("BackendClient")
-    var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
     # 1. Launch on SteamAuth (never Dashboard before signed in) - real-time
@@ -76,7 +75,6 @@ func _initialize() -> void:
     var reg_res: Dictionary = await backend.sign_up(target_name, "FoolishDemo123!")
     print("E2E_RESOLVE code=%d" % int(reg_res["code"]))
     if reg_res["ok"]:
-        steam.steam_persona = backend.username
 
     # 4. Enter Dashboard
     change_scene_to_file("res://scenes/Dashboard.tscn")

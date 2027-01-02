@@ -1,50 +1,43 @@
 extends Node
 
-# SteamManager.gd - Manages Steam identity, Option A username collision flow,
-# account linking (Steam <-> Plain <-> Apple), Rich Presence, and Achievements.
+# SteamManager.gd - Who the player is on Steam, and the window keys of a desktop game. The
+# calls to Steam are in C (gdext/steam_bridge.h); SteamAuth.gd is the screen.
 
-signal auth_ready(username: String)
-signal username_collision(suggested_name: String, reason: String)
 signal achievement_unlocked(api_name: String, title: String, description: String)
 
-var steam_available: bool = false
-var steam_persona: String = "Player"
-var _pending_ticket_hex: String = ""
+# Steam answers a ticket in well under a second. A client that is offline may never answer.
+const TICKET_WAIT_MS := 10000
 
-func sanitize_persona(raw: String) -> String:
-    var cleaned := raw.replace("%", "").strip_edges()
-    if cleaned.length() > 32:
-        cleaned = cleaned.substr(0, 32)
-    return cleaned if cleaned != "" else "Player"
+# The player asked to sign out, so the sign-in screen waits for a click.
+var signed_out: bool = false
 
-# Option A Steam Auth flow:
-# 1. Send Steam ticket with no username. Existing Steam accounts sign in at once.
-# 2. If server answers CBW_ACCOUNT_E_NEEDS_NAME, retry automatically with Steam persona name.
-# 3. If server answers CBW_ACCOUNT_E_EXISTS (collision), emit username_collision so the UI
-#    offers "Sign in & Link existing account" or "Pick another username".
-func sign_in_with_steam(ticket_hex: String, persona: String) -> void:
-    _pending_ticket_hex = ticket_hex
-    steam_persona = sanitize_persona(persona)
-    var a := await BackendClient.steam_sign_in(ticket_hex, "", false)
-    if a["ok"]:
-        auth_ready.emit(BackendClient.username)
-    elif a["why"] == BackendClient.WHY_ACCOUNT and a["code"] == BackendClient.ACCOUNT_E_NEEDS_NAME:
-        await submit_steam_username(steam_persona)
+func available() -> bool:
+    return GameSession.kernel != null and GameSession.kernel.call("steam_user") != ""
 
-func submit_steam_username(chosen_name: String) -> void:
-    var clean := sanitize_persona(chosen_name)
-    var a := await BackendClient.steam_sign_in(_pending_ticket_hex, clean, false)
-    if a["ok"]:
-        auth_ready.emit(BackendClient.username)
-    elif a["why"] == BackendClient.WHY_ACCOUNT and a["code"] == BackendClient.ACCOUNT_E_EXISTS:
-        username_collision.emit(clean, "taken")
+func persona() -> String:
+    return GameSession.kernel.call("steam_persona_name") if GameSession.kernel != null else ""
 
-# Option A escape hatch: sign into existing plain foolish.cards account, then link Steam via CBW_OIDC_LINK
-# (or sign in directly when launched without an active Steam ticket).
-func sign_in_and_link_existing(existing_name: String, password: String) -> bool:
-    if not (await BackendClient.sign_in(existing_name, password))["ok"]:
-        return false
-    if _pending_ticket_hex != "" and not (await BackendClient.steam_sign_in(_pending_ticket_hex, "", true))["ok"]:
-        return false
-    auth_ready.emit(BackendClient.username)
-    return true
+# A new sign-in ticket in hex, or "" when Steam gives none.
+func ticket() -> String:
+    if not available() or not GameSession.kernel.call("steam_ticket_ask"):
+        return ""
+    var until := Time.get_ticks_msec() + TICKET_WAIT_MS
+    while Time.get_ticks_msec() < until:
+        await get_tree().process_frame
+        var t: String = GameSession.kernel.call("steam_ticket")
+        if t != "":
+            return "" if t == "-" else t
+    return ""
+
+# A new account's first name: the Steam name without what the server refuses (c_base
+# auth/names.h). The player can change it when it is taken or still refused.
+static func username_from(steam_name: String) -> String:
+    var words := steam_name.replace("%", "").split(" ", false)
+    return " ".join(words).left(32).strip_edges()
+
+# F11 or Alt+Enter: full screen and back.
+func _unhandled_key_input(e: InputEvent) -> void:
+    if e.is_pressed() and not e.is_echo() and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)):
+        var w := get_window()
+        w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+        get_viewport().set_input_as_handled()

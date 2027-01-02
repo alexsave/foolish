@@ -954,6 +954,8 @@ static void steam_ticket_and_config(void) {
     cb_strlcpy(cfg.steam_web_api_key, "TESTKEY123", sizeof cfg.steam_web_api_key);
     cb_strlcpy(cfg.steam_app_id, "480", sizeof cfg.steam_app_id);
     cb_strlcpy(cfg.steam_api_url, "https://127.0.0.1:1", sizeof cfg.steam_api_url);
+    T_EQ_INT(cb_oidc_new(&cfg, &o, err, sizeof err), CB_E_INVALID);    // no identity: no sign-in
+    cb_strlcpy(cfg.steam_identity, "foolish", sizeof cfg.steam_identity);
     T_EQ_INT(cb_oidc_new(&cfg, &o, err, sizeof err), CB_OK);
     T_CHECK(cb_oidc_on(o, CBW_IDP_STEAM));
     T_CHECK(!cb_oidc_can_exchange(o, CBW_IDP_STEAM));
@@ -961,6 +963,10 @@ static void steam_ticket_and_config(void) {
     T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "not-hex!", 8, "foolish", 7, g_now, &id), CB_E_AUTH);
     T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "abc", 3, "foolish", 7, g_now, &id), CB_E_AUTH);
     T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "", 0, "foolish", 7, g_now, &id), CB_E_AUTH);
+    // A ticket for another service is refused before Steam is asked; ours is asked about.
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "deadbeef", 8, "other", 5, g_now, &id), CB_E_AUTH);
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "deadbeef", 8, "", 0, g_now, &id), CB_E_AUTH);
+    T_EQ_INT(cb_oidc_verify(o, CBW_IDP_STEAM, "deadbeef", 8, "foolish", 7, g_now, &id), CB_E_IO);
     cb_oidc_free(o);
 }
 

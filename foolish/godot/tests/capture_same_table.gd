@@ -36,7 +36,6 @@ func _wait_frames(n: int) -> void:
 
 func _initialize() -> void:
     var backend := root.get_node("BackendClient")
-    var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
     var uname := OS.get_environment("FOOLISH_DIFF_USER")
@@ -52,7 +51,6 @@ func _initialize() -> void:
         var sres: Dictionary = await backend.sign_up(uname, pwd)
         print("DIFF_SIGNUP status=%d" % int(sres["status"]))
         if sres["ok"]:
-            steam.steam_persona = backend.username
             gid = await gs.create_server_game()
             await gs.add_server_bot("")
             await gs.add_server_bot("")
@@ -80,7 +78,6 @@ func _initialize() -> void:
     var res: Dictionary = await backend.sign_in(uname, pwd)
     print("DIFF_SIGNIN status=%d" % int(res["status"]))
     if res["ok"]:
-        steam.steam_persona = backend.username
         gs.server_game_id = gid
         gs.is_online = true
         await gs.poll_server_game()

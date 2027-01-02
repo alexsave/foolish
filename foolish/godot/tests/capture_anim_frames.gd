@@ -34,7 +34,6 @@ func _apply_solid_diff_colors(table: Control) -> void:
 
 func _initialize() -> void:
     var backend := root.get_node("BackendClient")
-    var steam := root.get_node("SteamManager")
     var gs := root.get_node("GameSession")
 
     var uname := OS.get_environment("FOOLISH_DIFF_USER")
@@ -51,7 +50,6 @@ func _initialize() -> void:
         quit(1)
         return
 
-    steam.steam_persona = backend.username
     gs.server_game_id = gid
     gs.is_online = true
     await gs.poll_server_game()

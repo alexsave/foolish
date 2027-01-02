@@ -403,7 +403,7 @@ func _render_player_ring(status: int) -> void:
             raw_name = str(GameSession.kernel.call("server_seat_name", s))
         var sname := GameSession.display_name(raw_name) if raw_name != "" else ""
         if sname == "":
-            sname = SteamManager.steam_persona if s == self_idx else ("Bot %d" % s)
+            sname = BackendClient.username if s == self_idx else ("Bot %d" % s)
         var name_wrap := CenterContainer.new()
         name_wrap.custom_minimum_size = Vector2(100, 16)
         name_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE

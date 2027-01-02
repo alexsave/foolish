@@ -77,6 +77,7 @@ func _build() -> void:
 func _sign_out_button() -> void:
     var b := icon_button(true, 0.2, func():
         await BackendClient.sign_out()
+        SteamManager.signed_out = true
         get_tree().change_scene_to_file("res://scenes/SteamAuth.tscn"))
     var ic := Control.new()
     ic.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -149,6 +149,9 @@ typedef struct {
     char steam_web_api_key[128];
     char steam_app_id[32];
     char steam_api_url[256];
+    // The identity a ticket must be made for (GetAuthTicketForWebApi). It is this server's own
+    // word and never the request's: a ticket that a player gave to another service is refused.
+    char steam_identity[64];
 } cb_config;
 
 // Reads the environment into cfg. CB_OK, or CB_E_INVALID with a sentence in err.
