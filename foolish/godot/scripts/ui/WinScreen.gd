@@ -38,6 +38,7 @@ func _continue() -> void:
 func _build() -> void:
     if _end.is_empty():
         return
+    sound_button()
     put_centered(page, text("done - %s" % GameSession.live_game()["title"], 32, 700, WebStyle.WHITE), size.x / 2.0, 8)
     var y := 50.0
     if _end["drawn"]:
@@ -45,7 +46,7 @@ func _build() -> void:
         sub.modulate.a = 0.8
         y = 97.0
     var rows: Array = _end["rows"]
-    var tall := rows.map(func(r): return 43.0 if _medal(r["place"]) != "" else 34.0)
+    var tall := rows.map(func(r): return 41.0 if _medal(r["place"]) != "" else 34.0)
     var content: float = tall.reduce(func(a, b): return a + b, -1.0)
     var list := results_list(y, content, WIDTH)
     var plank := wood(list, Rect2(0, 0, WIDTH - 4, content), 0.42, 0)
@@ -73,7 +74,7 @@ func _medal(place: int) -> String:
 
 func _row(list: Control, r: Dictionary, y: float, h: float) -> void:
     var medal := _medal(r["place"])
-    var icon := text(medal, 22, 400, WebStyle.WHITE) if medal != "" else text("#%d" % r["place"], 17.6, 700, WebStyle.WHITE, WebStyle.SHADOW_DARK)
+    var icon := text(medal, 17.6, 400, WebStyle.WHITE) if medal != "" else text("#%d" % r["place"], 17.6, 700, WebStyle.WHITE, WebStyle.SHADOW_DARK)
     put_centered(list, icon, 27, y + (h - icon.text_size.y) / 2.0)
     var name_y := y + (h - 18.0) / 2.0
     var mine: bool = r["mine"]
@@ -81,7 +82,7 @@ func _row(list: Control, r: Dictionary, y: float, h: float) -> void:
         WebStyle.SUCCESS if mine else WebStyle.BLACK, WebStyle.SHADOW_LABEL if mine else [])
     put(list, who, Vector2(54, name_y))
     if mine:
-        put(list, text("(%s)" % I18n.t("you"), 12, 600, WebStyle.SUCCESS, WebStyle.SHADOW_LABEL), Vector2(54 + who.text_size.x + 8, name_y + 4))
+        put(list, text("(%s)" % I18n.t("you"), 12, 600, WebStyle.SUCCESS, WebStyle.SHADOW_LABEL), Vector2(54 + who.text_size.x + 8, name_y))
     if not _end["rated"]:
         return
     var d: int = r["change"]

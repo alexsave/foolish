@@ -21,6 +21,7 @@ const LOC_FLIPPED := 4
 const HAND_SLIDE_S := 0.10
 const ORDER_WAIT := 5.0           # how long a new order of my hand rests before it is saved
 const NOTICE_S := 4.0
+const DRAG_LABEL_H := 30.0        # a line of 14 px with an emoji is 22 px high
 const SUIT_ICONS := ["♠️", "♥️", "♣️", "♦️"]
 const AIM := Color("#d29002")     # a place where the dragged card would go
 
@@ -914,7 +915,7 @@ func _show_drag() -> void:
         var cards := _dragged_cards()
         _aim = GameSession.play_info(cards, _drop_target(_drag["at"]))
         var move := int(_aim.get("move_type", -1))
-        var tall := 70.0 + (25.0 if move >= 0 else 0.0)
+        var tall := 70.0 + (DRAG_LABEL_H if move >= 0 else 0.0)
         var top: float = _drag["at"].y - 40.0 - tall / 2.0
         if move >= 0:
             _label_drag(move, Vector2(_drag["at"].x, top))
@@ -943,7 +944,7 @@ func _label_drag(move: int, top: Vector2) -> void:
     var box := Panel.new()
     box.mouse_filter = Control.MOUSE_FILTER_IGNORE
     box.add_theme_stylebox_override("panel", CardNode.frame(Color(0, 0, 0, 0.8), Color.TRANSPARENT, 0, 4))
-    box.size = Vector2(maxf(100.0, t.text_size.x + 16.0), 25)
+    box.size = Vector2(maxf(100.0, t.text_size.x + 16.0), DRAG_LABEL_H)
     box.position = top - Vector2(box.size.x / 2.0, 0)
     _drag_layer.add_child(box)
     box.add_child(t)
@@ -970,8 +971,8 @@ func _draw_zones() -> void:
         _zones.draw_style_box(CardNode.frame(Color(AIM, 0.1), Color.TRANSPARENT, 0, 8), Rect2(mid - Vector2(30, 40), Vector2(60, 80)))
         _dashed(_zones, Rect2(mid - Vector2(30, 40), Vector2(60, 80)), 3, 8, AIM)
         _dashed(_zones, Rect2(mid - Vector2(20, 30), Vector2(40, 60)), 2, 4, Color(AIM, 0.7))
-        _zones.draw_line(mid + Vector2(-6, 1), mid + Vector2(6, 1), Color(AIM, 0.7), 2)
-        _zones.draw_line(mid + Vector2(0, -5), mid + Vector2(0, 7), Color(AIM, 0.7), 2)
+        _zones.draw_line(mid + Vector2(-6, 2), mid + Vector2(6, 2), Color(AIM, 0.7), 2)
+        _zones.draw_line(mid + Vector2(0, -4), mid + Vector2(0, 8), Color(AIM, 0.7), 2)
 
 # A CSS dashed border: on each side, dashes of twice its width with gaps of about one width.
 func _dashed(on: Control, box: Rect2, width: float, radius: float, color: Color) -> void:
@@ -1133,7 +1134,8 @@ func _notice(s: String) -> void:
         box.draw_style_box(WebStyle.box_shadow(10, 0.35), Rect2(Vector2(0, 2), box.size))
         box.draw_style_box(CardNode.frame(Color8(20, 20, 20, 235), Color.TRANSPARENT, 0, 8), Rect2(Vector2.ZERO, box.size)))
     _toast.add_child(box)
-    box.add_child(t.place(Vector2(14, 8)))
+    box.add_child(t)
+    t.center_in(Rect2(Vector2.ZERO, box.size))
     await get_tree().create_timer(NOTICE_S).timeout
     if is_instance_valid(box):
         box.queue_free()
