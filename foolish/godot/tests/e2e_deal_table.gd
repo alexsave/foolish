@@ -6,8 +6,6 @@ extends SceneTree
 #
 #   HOME=<temp> FOOLISH_BACKEND_URL=http://127.0.0.1:8090 godot --headless --path . -s tests/e2e_deal_table.gd
 
-const SUITS := ["♠", "♥", "♣", "♦"]
-
 func _initialize() -> void:
     var backend := root.get_node("BackendClient")
     var gs := root.get_node("GameSession")
@@ -49,9 +47,7 @@ func _initialize() -> void:
         var landed: Array = table._plan_state.get("hand", [])
         if not landed.is_empty() and int(landed[table._my_seat()]) != shown:
             late += 1
-        for c in table._deck_area.get_children():
-            if c is Label and not c.is_queued_for_deletion() and SUITS.has(c.text.left(1)):
-                icons += 1
+        icons += 1 if table._trump_icon.visible else 0
         await process_frame
     var grew := true
     for n in range(0, 7):

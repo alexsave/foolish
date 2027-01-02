@@ -1,280 +1,121 @@
 extends Control
 
-# CardNode.gd - Authentic foolish.cards playing card: crisp white face (#FFFFFF),
-# 2px black border, crimson #B22222 red suits / black suits, top-left and rotated
-# bottom-right corner indices, large centered suit, Khokhloma card back, smooth
-# hover lift, click selection, and Godot drag-and-drop.
-
-signal card_clicked(card_node: Control)
-signal card_dragged_over_me(drag_data: Dictionary, target_card_node: Control)
-signal card_dropped_on_me(drag_data: Dictionary, target_card_node: Control)
+# CardNode.gd - A card as the website draws it (CardFace.tsx, CardBack.tsx, FlightCard.tsx).
 
 const WebStyle := preload("res://scripts/ui/WebStyle.gd")
-const SUIT_GLYPHS := ["\u2660", "\u2665", "\u2663", "\u2666"]
+const SUIT_GLYPHS := ["♠", "♥", "♣", "♦"]
 const RANK_LABELS := ["?", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
-const CARD_SIZE := Vector2(50.0, 70.0)
+const CARD_SIZE := Vector2(50, 70)
+const RED := Color("#dc2626")
+const BACK_BORDER := Color("#8B0000")
 
-static var _khokhloma_tex: Texture2D = null
-static var _card_font: SystemFont = null
-static var _card_font_ten: FontVariation = null
+var suit := 0
+var value := 5
+var face_down := false
+var layers := 1            # of a card that lies face down: the cards of its pile
+var selected := false
+var lifted := false        # the small shadow of a card that the pointer holds
+var _flight := -1.0        # how far its flight is, -1 for a card that lies
 
-static func get_khokhloma() -> Texture2D:
-    if _khokhloma_tex == null:
-        _khokhloma_tex = load("res://assets/fern_cardback.png") as Texture2D
-        if _khokhloma_tex == null:
-            _khokhloma_tex = load("res://assets/khokhloma-pattern.png") as Texture2D
-        if _khokhloma_tex == null:
-            var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/khokhloma-pattern.png"))
-            if img != null and not img.is_empty():
-                _khokhloma_tex = ImageTexture.create_from_image(img)
-    return _khokhloma_tex
+static var _back: Texture2D = null
+static var _boxes := {}
 
-static func _get_card_font() -> SystemFont:
-    if _card_font == null:
-        _card_font = SystemFont.new()
-        _card_font.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
-        _card_font.font_weight = 700
-    return _card_font
-
-static func _get_card_font_ten() -> FontVariation:
-    if _card_font_ten == null:
-        _card_font_ten = FontVariation.new()
-        _card_font_ten.base_font = _get_card_font()
-        _card_font_ten.spacing_glyph = -2 # ~ -0.08em at 20px, matching CardFace.tsx tenStyle
-    return _card_font_ten
-
-var suit: int = 0
-var value: int = 5
-var face_down: bool = false
-var is_trump: bool = false
-var selected: bool = false
-var draggable: bool = false
-var accept_cover_drop: bool = false
-var in_hand: bool = false
-var hover_lift_enabled: bool = false
-
-var _hovered: bool = false
-var _drop_highlighted: bool = false
-var _flight_progress: float = -1.0
-var _flight_shadow: Control = null
-var _lift_tween: Tween = null
-var _base_z_index: int = 0
-
-@onready var _bg: Panel = $Panel
-@onready var _back_tex: TextureRect = $Panel/BackTex
-@onready var _top_corner: Control = $Panel/TopCorner
-@onready var _top_rank: Label = $Panel/TopCorner/TopRank
-@onready var _top_suit: Label = $Panel/TopCorner/TopSuit
-@onready var _bottom_corner: Control = $Panel/BottomCorner
-@onready var _bottom_rank: Label = $Panel/BottomCorner/BottomRank
-@onready var _bottom_suit: Label = $Panel/BottomCorner/BottomSuit
-@onready var _center_label: Label = $Panel/CenterLabel
-
-func setup(p_suit: int, p_value: int, p_face_down: bool = false, p_trump: bool = false) -> void:
+func setup(p_suit: int, p_value: int, p_face_down: bool = false) -> void:
     suit = p_suit
     value = p_value
     face_down = p_face_down
-    is_trump = p_trump
-    _refresh()
+    queue_redraw()
 
-func set_base_z_index(z: int) -> void:
-    _base_z_index = z
-    if not _hovered and not selected:
-        z_index = _base_z_index
-
-func set_selected(val: bool) -> void:
-    selected = val
-    _update_lift(true)
-    _refresh()
-
-func set_drop_highlight(val: bool) -> void:
-    if _drop_highlighted == val:
-        return
-    _drop_highlighted = val
-    _refresh()
+func set_selected(on: bool) -> void:
+    if selected != on:
+        selected = on
+        queue_redraw()
 
 func set_flight_progress(p: float) -> void:
-    _flight_progress = p
-    if _flight_shadow == null and is_node_ready():
-        _bg.clip_contents = false
-        _flight_shadow = Control.new()
-        _flight_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        _flight_shadow.show_behind_parent = true
-        _flight_shadow.size = CARD_SIZE
-        _flight_shadow.draw.connect(_draw_flight_shadow)
-        _bg.add_child(_flight_shadow)
-    if _flight_shadow != null:
-        _flight_shadow.visible = (p > 0.01)
-        _flight_shadow.queue_redraw()
-
-func _draw_flight_shadow() -> void:
-    if _flight_progress <= 0.01:
-        return
-    # Quantize blur to 4px steps (4, 8, 12, 16, 20) so WebStyle.box_shadow caches at most 5 textures
-    var blur := clampf(roundf(20.0 * _flight_progress / 4.0) * 4.0, 4.0, 20.0)
-    var sb := WebStyle.box_shadow(blur, 0.4)
-    _flight_shadow.draw_style_box(sb, Rect2(0.0, 10.0 * _flight_progress, CARD_SIZE.x, CARD_SIZE.y))
+    _flight = p
+    queue_redraw()
 
 func _ready() -> void:
-    custom_minimum_size = CARD_SIZE
-    size = CARD_SIZE
-    pivot_offset = CARD_SIZE * 0.5
-    mouse_filter = Control.MOUSE_FILTER_STOP
-    gui_input.connect(_on_gui_input)
-    mouse_entered.connect(_on_mouse_entered)
-    mouse_exited.connect(_on_mouse_exited)
+    texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    resized.connect(queue_redraw)
 
-    var font := _get_card_font()
-    _top_rank.add_theme_font_override("font", font)
-    _top_suit.add_theme_font_override("font", font)
-    _bottom_rank.add_theme_font_override("font", font)
-    _bottom_suit.add_theme_font_override("font", font)
-    _center_label.add_theme_font_override("font", font)
-
-    _refresh()
-    _update_lift(false)
-
-func _notification(what: int) -> void:
-    if what == NOTIFICATION_DRAG_END:
-        set_drop_highlight(false)
-
-func _refresh() -> void:
-    if not is_node_ready():
-        return
-    var style := StyleBoxFlat.new()
-    style.corner_radius_top_left = 5
-    style.corner_radius_top_right = 5
-    style.corner_radius_bottom_left = 5
-    style.corner_radius_bottom_right = 5
-    style.border_width_left = 1 if face_down else 2
-    style.border_width_top = 1 if face_down else 2
-    style.border_width_right = 1 if face_down else 2
-    style.border_width_bottom = 1 if face_down else 2
-    style.shadow_size = 0
-
+func _draw() -> void:
     if face_down:
-        style.bg_color = Color(180.0 / 255.0, 14.0 / 255.0, 9.0 / 255.0)
-        style.border_color = Color("#8B0000")
-        _back_tex.texture = get_khokhloma()
-        _back_tex.visible = true
-        _top_corner.visible = false
-        _bottom_corner.visible = false
-        _center_label.visible = false
-    else:
-        style.bg_color = Color(1.0, 1.0, 1.0)
-        if _drop_highlighted:
-            style.border_color = Color(0.824, 0.565, 0.008)
-            style.border_width_left = 3
-            style.border_width_top = 3
-            style.border_width_right = 3
-            style.border_width_bottom = 3
-        elif selected:
-            style.border_color = Color(1.0, 0.0, 0.0) # Exact StyleContext.tsx selectedBorderColor: 'red'
-        else:
-            style.border_color = Color(0.0, 0.0, 0.0)
-
-        _back_tex.visible = false
-        _top_corner.visible = true
-        _bottom_corner.visible = true
-        _center_label.visible = true
-
-        var is_red := (suit == 1 or suit == 3)
-        var ink := Color("#dc2626") if is_red else Color(0.0, 0.0, 0.0) # Exact CardFace.tsx
-        var rank_str: String = RANK_LABELS[value] if (value >= 1 and value <= 13) else "?"
-        var suit_str: String = SUIT_GLYPHS[suit] if (suit >= 0 and suit < 4) else "?"
-
-        # Keep 20px for all ranks including "10" (matching CardFace.tsx tenStyle: -0.08em, marginLeft 3px)
-        var is_ten := (rank_str == "10")
-        var rfont: Font = _get_card_font_ten() if is_ten else _get_card_font()
-        _top_rank.add_theme_font_override("font", rfont)
-        _bottom_rank.add_theme_font_override("font", rfont)
-        _top_rank.add_theme_font_size_override("font_size", 20)
-        _bottom_rank.add_theme_font_size_override("font_size", 20)
-        var rx_shift := 2.5 if is_ten else 0.0
-        _top_rank.offset_left = -10.0 + rx_shift
-        _top_rank.offset_right = 22.0 + rx_shift
-        _bottom_rank.offset_left = -10.0 + rx_shift
-        _bottom_rank.offset_right = 22.0 + rx_shift
-
-        _top_rank.text = rank_str
-        _top_suit.text = suit_str
-        _bottom_rank.text = rank_str
-        _bottom_suit.text = suit_str
-        _center_label.text = suit_str
-
-        _top_rank.add_theme_color_override("font_color", ink)
-        _top_suit.add_theme_color_override("font_color", ink)
-        _bottom_rank.add_theme_color_override("font_color", ink)
-        _bottom_suit.add_theme_color_override("font_color", ink)
-        _center_label.add_theme_color_override("font_color", ink)
-
-    _bg.add_theme_stylebox_override("panel", style)
-
-func _update_lift(_animate: bool) -> void:
-    if not is_node_ready():
+        for i in range(layers):
+            draw_back(self, size / 2.0 + Vector2(-1, -2) * i, CARD_SIZE, PI / 2.0)
+        draw_set_transform(Vector2.ZERO)
         return
-    # Cards do NOT lift vertically on select or hover - selected cards only turn red (matching web).
-    if _lift_tween != null and _lift_tween.is_valid():
-        _lift_tween.kill()
-    _bg.position.y = 0.0
-    z_index = _base_z_index
+    var box := Rect2(Vector2.ZERO, size)
+    if _flight > 0.0:
+        # The blur goes in steps of 4 px, so a flight uses five pictures.
+        var blur := clampf(roundf(_flight * 5.0) * 4.0, 4.0, 20.0)
+        draw_style_box(WebStyle.box_shadow(blur, 0.4), Rect2(Vector2(0, 10.0 * _flight), size))
+    if lifted:
+        draw_style_box(WebStyle.box_shadow(4, 0.3), Rect2(Vector2(0, 2), size))
+    draw_style_box(frame(Color.WHITE, Color.RED if selected else Color.BLACK, 2, 5), box)
+    _draw_face()
 
-func _on_mouse_entered() -> void:
-    _hovered = true
-    if hover_lift_enabled:
-        _update_lift(true)
+static func frame(fill: Color, line: Color, width: int, radius: int) -> StyleBoxFlat:
+    var key := [fill, line, width, radius]
+    if not _boxes.has(key):
+        var sb := StyleBoxFlat.new()
+        sb.bg_color = fill
+        sb.draw_center = fill.a > 0.0
+        sb.border_color = line
+        sb.set_border_width_all(width)
+        sb.set_corner_radius_all(radius)
+        _boxes[key] = sb
+    return _boxes[key]
 
-func _on_mouse_exited() -> void:
-    _hovered = false
-    set_drop_highlight(false)
-    if hover_lift_enabled:
-        _update_lift(true)
+# One card back of `s` px about `middle`, turned by `angle`. Leaves the transform set.
+static func draw_back(on: CanvasItem, middle: Vector2, s: Vector2, angle: float, radius: int = 5) -> void:
+    if _back == null:
+        _back = load("res://assets/fern_cardback.png")
+    on.draw_set_transform(middle, angle)
+    var box := Rect2(-s / 2.0, s)
+    var inner := box.grow(-0.5)
+    var r := radius - 0.5
+    var points := PackedVector2Array()
+    var uvs := PackedVector2Array()
+    for corner in range(4):
+        var c := Vector2(inner.end.x - r if corner in [0, 3] else inner.position.x + r,
+            inner.end.y - r if corner < 2 else inner.position.y + r)
+        for step in range(5):
+            var at := c + Vector2.from_angle((corner + step / 4.0) * PI / 2.0) * r
+            points.append(at)
+            uvs.append((at - inner.position) / inner.size)
+    on.draw_colored_polygon(points, Color.WHITE, uvs, _back)
+    on.draw_style_box(frame(Color.TRANSPARENT, BACK_BORDER, 1, radius), box)
 
-func _on_gui_input(event: InputEvent) -> void:
-    if event is InputEventMouseButton and not event.pressed and not get_viewport().gui_is_dragging() and event.button_index == MOUSE_BUTTON_LEFT:
-        card_clicked.emit(self)
-
-func _get_drag_data(_at_position: Vector2) -> Variant:
-    if not draggable or face_down:
-        return null
-    var preview_wrap := Control.new()
-    preview_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var card_scene := load("res://scenes/CardNode.tscn") as PackedScene
-    if card_scene != null:
-        var ghost := card_scene.instantiate()
-        ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        ghost.draggable = false
-        ghost.hover_lift_enabled = false
-        ghost.accept_cover_drop = false
-        preview_wrap.add_child(ghost)
-        ghost.setup(suit, value, false, is_trump)
-        ghost.position = -CARD_SIZE * 0.5
-        ghost.rotation = 0.06
-        ghost.scale = Vector2(1.06, 1.06)
-        ghost.modulate = Color(1.0, 1.0, 1.0, 0.94)
-    set_drag_preview(preview_wrap)
-    return {
-        "type": "foolish_card",
-        "suit": suit,
-        "value": value,
-        "source_global_pos": global_position,
-        "ghost": preview_wrap,
-    }
-
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-    if in_hand and data is Dictionary and data.get("type", "") == "foolish_card":
-        card_dragged_over_me.emit(data, self)
-        return true
-    if not accept_cover_drop:
-        return false
-    if data is Dictionary and data.get("type", "") == "foolish_card":
-        set_drop_highlight(true)
-        return true
-    return false
-
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
-    set_drop_highlight(false)
-    if in_hand:
+func _draw_face() -> void:
+    var rank: String = RANK_LABELS[value] if value >= 1 and value <= 13 else "?"
+    var pip: String = SUIT_GLYPHS[suit] if suit >= 0 and suit < 4 else "?"
+    var mid := size / 2.0
+    if size.x - 4.0 < 40.0:
+        # A card of a long hand is thin: the rank over the suit, in the middle.
+        _put(rank, 20, Vector2(mid.x, mid.y - 1))
+        _put(pip, 20, Vector2(mid.x, mid.y + 14))
         return
-    if data is Dictionary and data.get("type", "") == "foolish_card":
-        card_dropped_on_me.emit(data, self)
+    for turn in [0.0, PI]:
+        # "10" is 0.08 em tighter and starts 3 px on.
+        _put(rank, 20, Vector2(13.5 if rank == "10" else 12.0, 20), turn, -1.6 if rank == "10" else 0.0)
+        _put(pip, 14, Vector2(12, 35), turn)
+    _put(pip, 32, Vector2(mid.x, 46))
+    draw_set_transform(Vector2.ZERO)
+
+# `s` in `px`, its middle and its baseline at `at`; with `turn`, from the other end of the card.
+func _put(s: String, px: int, at: Vector2, turn: float = 0.0, tighter: float = 0.0) -> void:
+    var f := WebStyle.font(WebStyle.GEORGIA, 700, px)
+    var n := px * WebStyle.UNITS
+    var u := 1.0 / WebStyle.UNITS
+    var over := get_viewport().get_oversampling() * 2.0 * u * scale.x
+    var w := tighter * s.length()
+    for i in range(s.length()):
+        w += WebStyle.text_width(s[i], f, px)
+    var x := at.x - w / 2.0
+    var ink := RED if suit % 2 == 1 else Color.BLACK
+    for i in range(s.length()):
+        var from := Vector2(x, at.y)
+        draw_set_transform(size - from if turn > 0.0 else from, turn, Vector2(u, u))
+        f.draw_string(get_canvas_item(), Vector2.ZERO, s[i], HORIZONTAL_ALIGNMENT_LEFT, -1, n, ink, 3, 0, 0, over)
+        x += WebStyle.text_width(s[i], f, px) + tighter

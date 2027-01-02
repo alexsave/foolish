@@ -4,12 +4,18 @@
 // picks up or says Good. A card that can go to several places opens the targets: Left and
 // Right change the target, Up plays, Down goes back. Shift selects the card at the cursor;
 // Shift with an arrow moves and selects; Command with an arrow moves the card in the hand.
+//
+// The letters are KeyboardInputHandler.tsx's: 1 to 9, 0, - and = select a card by its place.
+// Each letter presses the button of its name, when the board shows it: A attacks, C covers,
+// P passes, U picks up, G says Good. Space attacks or covers.
 #ifndef FOOLISH_KEY_PLAY_H
 #define FOOLISH_KEY_PLAY_H
 
 #include "client_table.h"
 
-enum { KEY_LEFT = 0, KEY_RIGHT = 1, KEY_UP = 2, KEY_DOWN = 3, KEY_SHIFT = 4 };
+enum { KEY_LEFT = 0, KEY_RIGHT = 1, KEY_UP = 2, KEY_DOWN = 3, KEY_SHIFT = 4,
+       KEY_SPACE = 5, KEY_ATTACK = 6, KEY_COVER = 7, KEY_PASS = 8, KEY_PICKUP = 9, KEY_GOOD = 10,
+       KEY_CARD = 16 };    // and on: KEY_CARD + i selects card i of my hand
 enum { KEY_MOD_SHIFT = 1, KEY_MOD_CMD = 2, KEY_MOD_OTHER = 4 };
 enum {
     KEY_ACT_IGNORED = 0,   // not a key of this mode now

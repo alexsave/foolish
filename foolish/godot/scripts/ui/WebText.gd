@@ -97,8 +97,8 @@ func fit(width: float) -> Control:
     return self
 
 # Words in lines no wider than `width`.
-static func wrap(s: String, px: float, weight: int, width: float) -> PackedStringArray:
-    var f := WebStyle.font(WebStyle.SANS, weight, px)
+static func wrap(s: String, px: float, weight: int, width: float, family: int = WebStyle.SANS) -> PackedStringArray:
+    var f := WebStyle.font(family, weight, px)
     var lines := PackedStringArray()
     var line := ""
     for word in s.split(" "):

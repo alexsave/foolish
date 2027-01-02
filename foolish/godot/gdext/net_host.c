@@ -1,5 +1,6 @@
 // net_host.c - see net_host.h.
 #include "net_host.h"
+#include "table.h"
 
 #include "foolish_bridge.h"
 #include "netclient.h"
@@ -77,7 +78,7 @@ static int put_done(const NcDone *d, const uint8_t *body, int32_t *out, int cap)
     name_game(d->gid, d->gid_len);
     out[0] = (int32_t)d->ticket;
     out[1] = d->why;
-    out[2] = d->code;
+    out[2] = d->action_status == TABLE_STATUS_REJECTED ? d->reject_code : d->code;
     out[3] = d->status;
     out[4] = d->action_status;
     out[5] = rows;

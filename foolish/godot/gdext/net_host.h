@@ -24,8 +24,8 @@ const uint8_t *nh_body(int *n);
 
 // The answer to request `id` (status 0: it never arrived). A board goes to the table and a
 // list to its rows. Then nh_event reads what else it changed.
-//   out: ticket, why (0: done), code, HTTP status, TABLE_STATUS_* of a play, the rows of a
-//   list, 1 when the board on screen is new
+//   out: ticket, why (0: done), code (of a refused play: its TABLE_REJECT_* or ENGINE_REJECT_*),
+//   HTTP status, TABLE_STATUS_* of a play, the rows of a list, 1 when the board on screen is new
 // Returns the count, or 0 when no ticket finished. nh_text(NH_TEXT_GID) names its game.
 int nh_answer(uint32_t id, int status, const uint8_t *body, int len, int32_t *out, int cap);
 // A ticket that finished with no answer of its own, or that the socket answered: the same.
