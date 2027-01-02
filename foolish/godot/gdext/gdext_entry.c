@@ -220,7 +220,7 @@ static void m_take_unlocked(void *ud, GDExtensionClassInstancePtr inst,
 }
 
 // achievement_text(id, field) -> the kernel's API name (0), title (1) or description (2)
-// of an achievement, "" past the last one.
+// of an achievement, or "hidden" (3) when Steam keeps it secret; "" past the last one.
 static void m_achievement_text(void *ud, GDExtensionClassInstancePtr inst,
                                const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                                GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
@@ -228,7 +228,7 @@ static void m_achievement_text(void *ud, GDExtensionClassInstancePtr inst,
     if (argc < 2) { r_err->error = GDEXTENSION_CALL_ERROR_TOO_FEW_ARGUMENTS; return; }
     const AchDef *d = ach_def((AchId)arg_i64(args, 0));
     const int64_t field = arg_i64(args, 1);
-    ret_str(r_ret, !d ? "" : field == 0 ? d->api_name : field == 1 ? d->title : d->description);
+    ret_str(r_ret, !d ? "" : field == 0 ? d->api_name : field == 1 ? d->title : field == 2 ? d->description : d->hidden ? "hidden" : "");
 }
 
 static void m_poll(void *ud, GDExtensionClassInstancePtr inst,

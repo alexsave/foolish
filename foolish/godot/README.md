@@ -1,34 +1,47 @@
-# Foolish for Steam (Godot 4)
+# Foolish for Steam
 
 ## Quick start
 
-1. Build and test the C GDExtension:
 ```bash
-cd foolish/godot/gdext && make test && make all
+brew install --cask godot        # 4.8
+make -C gdext all                # the C library for this computer
+make -C ../../c_base build/cbase build/test/fake_steam
+tests/all.sh                     # the C tests and every live test
+godot --path .                   # the game
 ```
-2. Install Godot 4.3 from https://godotengine.org or `brew install --cask godot`.
-3. Open `foolish/godot/project.godot` in Godot 4.3 and run the project.
 
-## Architecture
+## What is where
 
-This desktop client runs on the shared C kernel in `foolish/c/src`.
-The pure C GDExtension in `gdext/` compiles the full rules engine, all 21 bots, the 33-achievement tracker (`foolish/c/src/achievements.c`), and the flat C Steamworks bridge (`gdext/steam_bridge.c`) into `bin/libfoolish_gdext.dylib`.
-Online play and Steam sign-in use the binary wire protocol of `c_base` (`POST /v1/auth/oidc` with `CBW_IDP_STEAM = 2`).
+| Path | What it is |
+|---|---|
+| `gdext/` | The C library: the game kernel (`../c/src`), the website's server client, and the bridge to Steam. |
+| `scripts/`, `scenes/` | The GDScript that draws. It takes every rule, time and string from C. |
+| `tests/` | `e2e.sh` runs one live test on a server of its own, `all.sh` runs them all. |
+| `tools/ship.sh` | The builds for Steam. |
+| `tools/store_art.gd` | The capsules, the library art, the achievement icons and the achievement import files. |
+| `steam/store_page.md` | The text of the store page and the answers that Steamworks asks for. |
 
-## Steam Auth and Username Collisions (Option A)
+`FOOLISH_BACKEND_URL` names another server than foolish.cards.
 
-1. The client sends the Steam auth ticket to `POST /v1/auth/oidc` with `CBW_IDP_STEAM`.
-2. Existing Steam accounts sign in at once.
-3. For a new Steam account, the client submits the player's sanitized Steam persona name.
-4. If that username exists on `foolish.cards` (`CBW_ACCOUNT_E_EXISTS`), the collision dialog offers two actions:
-   - Sign in with the existing `foolish.cards` account and link Steam (`CBW_OIDC_LINK`).
-   - Pick a new username and create the account with the same unspent Steam ticket.
+## Sign in with Steam
 
-## Steamworks $5 Release Checklist
+1. The game asks Steam for a web API ticket for the identity `foolish` and sends it to `POST /v1/auth/oidc`.
+2. The server asks Steam about the ticket. It knows the player by the Steam ID.
+3. A new player gets an account with the Steam name. If that name is taken, the game asks for another one, or for the foolish.cards account to link.
+4. The session stays in `user://foolish_session.bin`, which only the player can read.
 
-1. Register the app in Steamworks Partner (`https://partner.steamgames.com`) and set the price to $4.99 USD.
-2. Replace `480` in `steam_appid.txt` with your assigned Steam App ID.
-3. Set `CBASE_STEAM_WEB_API_KEY` and `CBASE_STEAM_APP_ID` in `~/.config/cbase/ops.env` on the backend.
-4. Copy `libsteam_api.dylib` (macOS), `steam_api64.dll` (Windows), and `libsteam_api.so` (Linux) from the Steamworks SDK into `foolish/godot/bin/`.
-5. Configure the 33 achievement API names from `foolish/c/src/achievements.c` in Steamworks -> Stats & Achievements.
-6. Export macOS, Windows, and Linux builds from Godot and upload depots with `steamcmd`.
+If Steam does not run, the game shows the website's sign-in form.
+`STEAM=1 tests/e2e.sh tests/e2e_steam.gd` tests all of this against a fake Steam, in the client and behind the server.
+
+## Release
+
+1. Put the app ID into `gdext/steam_app.h`. It is the only place.
+2. Set these on the server, then deploy it:
+   - `CBASE_STEAM_WEB_API_KEY`: a publisher web API key from Steamworks, Users & Permissions -> Manage Groups.
+   - `CBASE_STEAM_APP_ID`: the app ID.
+   - `CBASE_STEAM_IDENTITY`: `foolish`.
+3. Run `STEAM_SDK=<sdk folder> NOTARY=<notarytool profile> tools/ship.sh`.
+4. Upload with `steamcmd +login <build account> +run_app_build "$PWD/build/steam/app_build.vdf" +quit`.
+5. In Steamworks, set the launch options: `Foolish.exe` (Windows), `Foolish.app` (macOS), `Foolish.x86_64` (Linux).
+6. Draw the store material: `godot --path . -s tools/store_art.gd -- build/store`.
+7. Test the uploaded build on a Windows computer and on a Linux computer or a Steam Deck before the release.
