@@ -19,7 +19,9 @@
 void fb_set_fixed_seed(uint64_t seed);
 
 // Lifecycle.
-bool fb_init(uint32_t steam_app_id);
+void fb_init(void);
+// Connects to Steam: STEAM_* (steam_bridge.h).
+int  fb_steam_start(void);
 void fb_shutdown(void);
 void fb_poll(void);
 

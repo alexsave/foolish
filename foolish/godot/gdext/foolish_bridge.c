@@ -6,6 +6,7 @@
 #include "evwire.h"
 #include "key_play.h"
 #include "role_coins.h"
+#include "steam_app.h"
 #include "steam_bridge.h"
 
 #include "bot_roster.h"
@@ -144,13 +145,12 @@ static void observe_hands_and_finish(void) {
     }
 }
 
-bool fb_init(uint32_t steam_app_id) {
+void fb_init(void) {
     memset(&g_fb, 0, sizeof g_fb);
-    steam_bridge_init(steam_app_id);
     g_fb.initialized = true;
-    steam_bridge_set_rich_presence("status", "In Main Menu");
-    return true;
 }
+
+int fb_steam_start(void) { return steam_bridge_init(FOOLISH_STEAM_APP_ID); }
 
 void fb_shutdown(void) {
     if (!g_fb.initialized) return;

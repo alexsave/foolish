@@ -1,0 +1,5 @@
+# Made by Godot, gdext/Makefile and tools/ship.sh.
+.godot/
+bin/
+build/
+gdext/build/

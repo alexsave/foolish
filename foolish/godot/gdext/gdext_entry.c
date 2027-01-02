@@ -2,9 +2,11 @@
 #include "gdextension_interface.h"
 #include "foolish_bridge.h"
 #include "net_host.h"
+#include "netclient.h"
 #include "i18n_table.h"
 #include "qr.h"
 #include "server_lists.h"
+#include "steam_app.h"
 #include "steam_bridge.h"
 
 #include <stdbool.h>
@@ -236,6 +238,15 @@ static void m_poll(void *ud, GDExtensionClassInstancePtr inst,
     fb_poll();
 }
 
+// steam_start() -> STEAM_* (steam_bridge.h). The game calls it, so that the editor and an
+// export, which load this library too, do not show as the game in Steam.
+static void m_steam_start(void *ud, GDExtensionClassInstancePtr inst,
+                          const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                          GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_i64(r_ret, fb_steam_start());
+}
+
 static void m_steam_persona(void *ud, GDExtensionClassInstancePtr inst,
                             const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                             GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
@@ -245,13 +256,31 @@ static void m_steam_persona(void *ud, GDExtensionClassInstancePtr inst,
     ret_str(r_ret, buf);
 }
 
+// steam_user() -> the player's Steam ID in decimal, or "" without Steam.
+static void m_steam_user(void *ud, GDExtensionClassInstancePtr inst,
+                         const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                         GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    char buf[24] = "";
+    const uint64_t id = steam_bridge_user_id();
+    if (id) snprintf(buf, sizeof buf, "%llu", (unsigned long long)id);
+    ret_str(r_ret, buf);
+}
+
+static void m_steam_ticket_ask(void *ud, GDExtensionClassInstancePtr inst,
+                               const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
+                               GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+    (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
+    ret_bool(r_ret, steam_bridge_ticket_ask(FOOLISH_STEAM_IDENTITY));
+}
+
+// steam_ticket() -> the ticket in hex, "" while Steam has not answered, "-" when there is none.
 static void m_steam_ticket(void *ud, GDExtensionClassInstancePtr inst,
                            const GDExtensionConstVariantPtr *args, GDExtensionInt argc,
                            GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
     (void)ud; (void)inst; (void)args; (void)argc; (void)r_err;
-    char buf[2048];
-    steam_bridge_auth_ticket_hex("foolish", buf, sizeof buf);
-    ret_str(r_ret, buf);
+    char buf[STEAM_TICKET_HEX_MAX];
+    ret_str(r_ret, steam_bridge_ticket_hex(buf, sizeof buf) < 0 ? "-" : buf);
 }
 
 static void m_save_profile(void *ud, GDExtensionClassInstancePtr inst,
@@ -815,6 +844,24 @@ static void m_net_session_body(NET_ARGS) {
 }
 NET_METHOD(m_net_session, 2);
 
+// net_save() -> the session to keep on this computer, empty when signed out; net_load(bytes)
+// signs in with it again.
+static void m_net_save_body(NET_ARGS) {
+    (void)args;
+    uint8_t b[NC_SESSION_BLOB_MAX];
+    const int n = nc_session_save(b, (int)sizeof b);
+    ret_bytes(r_ret, b, n > 0 ? n : 0);
+}
+NET_METHOD(m_net_save, 0);
+static void m_net_load_body(NET_ARGS) {
+    GdPackedByteArray arr;
+    int len;
+    const uint8_t *p = arg_bytes(args, 0, &arr, &len);
+    ret_bool(r_ret, nc_session_load(p, len) == NW_OK);
+    g_pba_dtor(&arr);
+}
+NET_METHOD(m_net_load, 1);
+
 static void m_net_bearer_body(NET_ARGS) {
     (void)args;
     char s[2304];
@@ -830,7 +877,7 @@ static void m_encode_steam_oidc_body(NET_ARGS) {
     static uint8_t out[8192 + 256];
     arg_str(args, 0, ticket, (int)sizeof ticket);
     arg_str(args, 1, name, (int)sizeof name);
-    const int n = fb_encode_steam_oidc_request(ticket, "foolish", name, arg_bool(args, 2), out, (int)sizeof out);
+    const int n = fb_encode_steam_oidc_request(ticket, FOOLISH_STEAM_IDENTITY, name, arg_bool(args, 2), out, (int)sizeof out);
     ret_bytes(r_ret, out, n > 0 ? n : 0);
 }
 NET_METHOD(m_encode_steam_oidc, 3);
@@ -884,7 +931,7 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     (void)userdata;
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
 
-    fb_init(480);
+    fb_init();
 
     GdStringName cls    = sn_make("FoolishKernel");
     GdStringName parent = sn_make("Object");
@@ -920,7 +967,10 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "take_unlocked_achievements", m_take_unlocked, GDEXTENSION_VARIANT_TYPE_INT, 0, NULL);
     bind_method(&cls, "poll", m_poll, GDEXTENSION_VARIANT_TYPE_NIL, 0, NULL);
     bind_method(&cls, "steam_persona_name", m_steam_persona, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
-    bind_method(&cls, "steam_auth_ticket_hex", m_steam_ticket, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    bind_method(&cls, "steam_start", m_steam_start, GDEXTENSION_VARIANT_TYPE_INT, 0, NULL);
+    bind_method(&cls, "steam_user", m_steam_user, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    bind_method(&cls, "steam_ticket_ask", m_steam_ticket_ask, GDEXTENSION_VARIANT_TYPE_BOOL, 0, NULL);
+    bind_method(&cls, "steam_ticket", m_steam_ticket, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
     bind_method(&cls, "save_profile", m_save_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
     bind_method(&cls, "load_profile", m_load_profile, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_str);
 
@@ -1002,6 +1052,9 @@ static void foolish_gdext_initialize(void *userdata, GDExtensionInitializationLe
     bind_method(&cls, "net_event", m_net_event, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 1, t_int);
     bind_method(&cls, "net_session", m_net_session, GDEXTENSION_VARIANT_TYPE_PACKED_INT32_ARRAY, 2, t_net_session);
     bind_method(&cls, "net_bearer", m_net_bearer, GDEXTENSION_VARIANT_TYPE_STRING, 0, NULL);
+    const GDExtensionVariantType t_net_load[1] = { GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY };
+    bind_method(&cls, "net_save", m_net_save, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 0, NULL);
+    bind_method(&cls, "net_load", m_net_load, GDEXTENSION_VARIANT_TYPE_BOOL, 1, t_net_load);
     bind_method(&cls, "encode_steam_oidc", m_encode_steam_oidc, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 3, t_encode_steam_oidc);
     bind_method(&cls, "net_out", m_net_out, GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, 0, NULL);
 

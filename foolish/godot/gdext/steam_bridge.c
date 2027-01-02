@@ -1,5 +1,6 @@
-// steam_bridge.c - Runtime dlopen wrapper over Valve's flat C Steamworks API.
+// steam_bridge.c - Steamworks through its flat C API (steam_bridge.h).
 #include "steam_bridge.h"
+#include "steam_app.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,187 +8,265 @@
 
 #if defined(_WIN32)
 #include <windows.h>
-typedef HMODULE lib_handle;
-static lib_handle lib_open(const char *name) { return LoadLibraryA(name); }
-static void *lib_sym(lib_handle h, const char *sym) { return (void *)GetProcAddress(h, sym); }
-static void lib_close(lib_handle h) { if (h) FreeLibrary(h); }
-static const char *STEAM_LIB_NAME = "steam_api64.dll";
+#define STEAM_LIB "steam_api64.dll"
+static void *lib_open(const char *path) { return (void *)LoadLibraryA(path); }
+static void *lib_sym(void *lib, const char *name) { return (void *)GetProcAddress((HMODULE)lib, name); }
+static void  lib_close(void *lib) { FreeLibrary((HMODULE)lib); }
 #else
 #include <dlfcn.h>
-typedef void *lib_handle;
-static lib_handle lib_open(const char *name) { return dlopen(name, RTLD_LAZY); }
-static void *lib_sym(lib_handle h, const char *sym) { return dlsym(h, sym); }
-static void lib_close(lib_handle h) { if (h) dlclose(h); }
 #if defined(__APPLE__)
-static const char *STEAM_LIB_NAME = "libsteam_api.dylib";
+#define STEAM_LIB "libsteam_api.dylib"
 #else
-static const char *STEAM_LIB_NAME = "libsteam_api.so";
+#define STEAM_LIB "libsteam_api.so"
 #endif
+static void *lib_open(const char *path) { return dlopen(path, RTLD_NOW); }
+static void *lib_sym(void *lib, const char *name) { return dlsym(lib, name); }
+static void  lib_close(void *lib) { dlclose(lib); }
 #endif
 
-typedef bool        (*fn_init)(void);
-typedef void        (*fn_void)(void);
-typedef void *      (*fn_iface)(void);
-typedef uint64_t    (*fn_get_steam_id)(void *);
-typedef const char *(*fn_get_persona)(void *);
-typedef bool        (*fn_set_rp)(void *, const char *, const char *);
-typedef void        (*fn_clear_rp)(void *);
-typedef bool        (*fn_set_ach)(void *, const char *);
-typedef bool        (*fn_store_stats)(void *);
-typedef bool        (*fn_file_write)(void *, const char *, const void *, int32_t);
-typedef int32_t     (*fn_file_read)(void *, const char *, void *, int32_t);
-typedef uint32_t    (*fn_get_ticket)(void *, void *, int, uint32_t *, const void *);
+// What the calls below take and give, as steam_api_flat.h and steam_api_common.h declare it.
+#define INIT_OK          0              // k_ESteamAPIInitResult_OK
+#define RESULT_OK        1              // k_EResultOK
+#define CB_WEBAPI_TICKET 168            // GetTicketForWebApiResponse_t
+#define TICKET_MAX       2560
+
+typedef struct {
+    int32_t  user;
+    int32_t  id;
+    uint8_t *param;
+    int32_t  param_size;
+} CallbackMsg;
+
+typedef struct {
+    uint32_t ticket;                    // the handle that GetAuthTicketForWebApi returned
+    int32_t  result;
+    int32_t  len;
+    uint8_t  bytes[TICKET_MAX];
+} WebApiTicket;
+
+typedef enum { TICKET_NONE, TICKET_ASKED, TICKET_READY } TicketState;
 
 static struct {
-    lib_handle      lib;
-    bool            ok;
-    uint32_t        app_id;
-    fn_void         run_callbacks;
-    fn_void         shutdown;
-    void           *user;
-    void           *friends;
-    void           *stats;
-    void           *storage;
-    fn_get_steam_id get_steam_id;
-    fn_get_persona  get_persona;
-    fn_set_rp       set_rp;
-    fn_clear_rp     clear_rp;
-    fn_set_ach      set_ach;
-    fn_store_stats  store_stats;
-    fn_file_write   file_write;
-    fn_file_read    file_read;
-    fn_get_ticket   get_ticket;
+    void *lib;
+    bool  on;
+    int32_t pipe;
+    void *user, *friends, *stats, *storage;
+
+    TicketState ticket_state;
+    uint32_t    ticket;
+    char        ticket_hex[STEAM_TICKET_HEX_MAX];
+
+    void        (*shutdown)(void);
+    void        (*run_frame)(int32_t pipe);
+    bool        (*next_callback)(int32_t pipe, CallbackMsg *msg);
+    void        (*free_callback)(int32_t pipe);
+    uint64_t    (*steam_id)(void *user);
+    uint32_t    (*ticket_ask)(void *user, const char *identity);
+    void        (*ticket_cancel)(void *user, uint32_t ticket);
+    const char *(*persona)(void *friends);
+    bool        (*set_presence)(void *friends, const char *key, const char *value);
+    void        (*clear_presence)(void *friends);
+    bool        (*set_achievement)(void *stats, const char *name);
+    bool        (*store_stats)(void *stats);
+    bool        (*file_write)(void *storage, const char *name, const void *data, int32_t len);
+    int32_t     (*file_read)(void *storage, const char *name, void *data, int32_t cap);
 } g_st;
 
-static void *resolve_iface(lib_handle lib, const char *const *names, int n) {
-    for (int i = 0; i < n; i++) {
-        fn_iface f = (fn_iface)lib_sym(lib, names[i]);
-        if (f) {
-            void *p = f();
-            if (p) return p;
-        }
+// dlsym gives an object pointer, and C has no cast from it to a function pointer.
+#define BIND(field, name) sym_to(&g_st.field, sizeof g_st.field, name)
+static bool sym_to(void *field, size_t size, const char *name) {
+    void *p = lib_sym(g_st.lib, name);
+    memcpy(field, &p, size);
+    return p != NULL;
+}
+
+// The library exports one accessor per interface, and its name holds the version, which
+// changes with the SDK: SteamAPI_SteamUser_v023.
+static void *interface_of(const char *accessor) {
+    for (int v = 60; v > 0; v--) {
+        char name[64];
+        snprintf(name, sizeof name, "%s_v%03d", accessor, v);
+        void *(*get)(void);
+        void *p = lib_sym(g_st.lib, name);
+        memcpy(&get, &p, sizeof get);
+        if (get) return get();
     }
     return NULL;
 }
 
-bool steam_bridge_init(uint32_t app_id) {
+static void *open_steam_lib(void) {
+#if !defined(FOOLISH_SHIP)
+    const char *test = getenv("FOOLISH_STEAM_LIB");    // the tests' fake_steam.c
+    if (test) return lib_open(test);
+#endif
+#if !defined(_WIN32)
+    // Windows searches the folder of the game by itself.
+    Dl_info me;
+    static const char here = 0;
+    if (dladdr(&here, &me) && me.dli_fname) {
+        const char *slash = strrchr(me.dli_fname, '/');
+        char path[1024];
+        const int dir = slash ? (int)(slash - me.dli_fname) + 1 : 0;
+        if (snprintf(path, sizeof path, "%.*s" STEAM_LIB, dir, me.dli_fname) < (int)sizeof path) {
+            void *lib = lib_open(path);
+            if (lib) return lib;
+        }
+    }
+#endif
+    return lib_open(STEAM_LIB);
+}
+
+int steam_bridge_init(uint32_t app_id) {
+    if (g_st.on) return STEAM_ON;
     memset(&g_st, 0, sizeof g_st);
-    g_st.app_id = app_id;
+    g_st.lib = open_steam_lib();
+    if (!g_st.lib) return STEAM_NONE;
 
-    g_st.lib = lib_open(STEAM_LIB_NAME);
-    if (!g_st.lib) return false;
-
-    fn_init init_fn = (fn_init)lib_sym(g_st.lib, "SteamAPI_Init");
-    if (!init_fn) init_fn = (fn_init)lib_sym(g_st.lib, "SteamAPI_InitFlat");
-    if (!init_fn || !init_fn()) {
+    bool    (*restart)(uint32_t) = NULL;
+    int32_t (*init)(char *err) = NULL;       // SteamErrMsg: char[1024]
+    void    (*manual)(void) = NULL;
+    int32_t (*get_pipe)(void) = NULL;
+    char err[1024] = "";
+    sym_to(&restart, sizeof restart, "SteamAPI_RestartAppIfNecessary");
+    const bool have = sym_to(&init, sizeof init, "SteamAPI_InitFlat") &&
+                      sym_to(&manual, sizeof manual, "SteamAPI_ManualDispatch_Init") &&
+                      sym_to(&get_pipe, sizeof get_pipe, "SteamAPI_GetHSteamPipe") &&
+                      BIND(run_frame, "SteamAPI_ManualDispatch_RunFrame") &&
+                      BIND(next_callback, "SteamAPI_ManualDispatch_GetNextCallback") &&
+                      BIND(free_callback, "SteamAPI_ManualDispatch_FreeLastCallback") &&
+                      BIND(shutdown, "SteamAPI_Shutdown");
+    int got = STEAM_NONE;
+    if (have && restart && app_id != FOOLISH_STEAM_TEST_APP_ID && restart(app_id)) got = STEAM_RELAUNCH;
+    else if (have && init(err) == INIT_OK) got = STEAM_ON;
+    if (got != STEAM_ON) {
+        if (got == STEAM_NONE) fprintf(stderr, "steam: %s\n", err[0] ? err : "the library has not the calls of this SDK");
         lib_close(g_st.lib);
-        g_st.lib = NULL;
-        return false;
+        memset(&g_st, 0, sizeof g_st);
+        return got;
     }
 
-    g_st.run_callbacks = (fn_void)lib_sym(g_st.lib, "SteamAPI_RunCallbacks");
-    g_st.shutdown      = (fn_void)lib_sym(g_st.lib, "SteamAPI_Shutdown");
+    manual();
+    g_st.pipe    = get_pipe();
+    g_st.user    = interface_of("SteamAPI_SteamUser");
+    g_st.friends = interface_of("SteamAPI_SteamFriends");
+    g_st.stats   = interface_of("SteamAPI_SteamUserStats");
+    g_st.storage = interface_of("SteamAPI_SteamRemoteStorage");
+    BIND(steam_id, "SteamAPI_ISteamUser_GetSteamID");
+    BIND(ticket_ask, "SteamAPI_ISteamUser_GetAuthTicketForWebApi");
+    BIND(ticket_cancel, "SteamAPI_ISteamUser_CancelAuthTicket");
+    BIND(persona, "SteamAPI_ISteamFriends_GetPersonaName");
+    BIND(set_presence, "SteamAPI_ISteamFriends_SetRichPresence");
+    BIND(clear_presence, "SteamAPI_ISteamFriends_ClearRichPresence");
+    BIND(set_achievement, "SteamAPI_ISteamUserStats_SetAchievement");
+    BIND(store_stats, "SteamAPI_ISteamUserStats_StoreStats");
+    BIND(file_write, "SteamAPI_ISteamRemoteStorage_FileWrite");
+    BIND(file_read, "SteamAPI_ISteamRemoteStorage_FileRead");
+    g_st.on = true;
+    return STEAM_ON;
+}
 
-    static const char *USER_FNS[]    = { "SteamAPI_SteamUser_v023", "SteamAPI_SteamUser_v021" };
-    static const char *FRIENDS_FNS[] = { "SteamAPI_SteamFriends_v017" };
-    static const char *STATS_FNS[]   = { "SteamAPI_SteamUserStats_v013", "SteamAPI_SteamUserStats_v012" };
-    static const char *STORE_FNS[]   = { "SteamAPI_SteamRemoteStorage_v016" };
-
-    g_st.user    = resolve_iface(g_st.lib, USER_FNS, 2);
-    g_st.friends = resolve_iface(g_st.lib, FRIENDS_FNS, 1);
-    g_st.stats   = resolve_iface(g_st.lib, STATS_FNS, 2);
-    g_st.storage = resolve_iface(g_st.lib, STORE_FNS, 1);
-
-    g_st.get_steam_id = (fn_get_steam_id)lib_sym(g_st.lib, "SteamAPI_ISteamUser_GetSteamID");
-    g_st.get_ticket   = (fn_get_ticket)lib_sym(g_st.lib, "SteamAPI_ISteamUser_GetAuthSessionTicket");
-    g_st.get_persona  = (fn_get_persona)lib_sym(g_st.lib, "SteamAPI_ISteamFriends_GetPersonaName");
-    g_st.set_rp       = (fn_set_rp)lib_sym(g_st.lib, "SteamAPI_ISteamFriends_SetRichPresence");
-    g_st.clear_rp     = (fn_clear_rp)lib_sym(g_st.lib, "SteamAPI_ISteamFriends_ClearRichPresence");
-    g_st.set_ach      = (fn_set_ach)lib_sym(g_st.lib, "SteamAPI_ISteamUserStats_SetAchievement");
-    g_st.store_stats  = (fn_store_stats)lib_sym(g_st.lib, "SteamAPI_ISteamUserStats_StoreStats");
-    g_st.file_write   = (fn_file_write)lib_sym(g_st.lib, "SteamAPI_ISteamRemoteStorage_FileWrite");
-    g_st.file_read    = (fn_file_read)lib_sym(g_st.lib, "SteamAPI_ISteamRemoteStorage_FileRead");
-
-    g_st.ok = true;
-    return true;
+static void drop_ticket(void) {
+    if (g_st.ticket && g_st.ticket_cancel) g_st.ticket_cancel(g_st.user, g_st.ticket);
+    g_st.ticket = 0;
+    g_st.ticket_hex[0] = 0;
+    g_st.ticket_state = TICKET_NONE;
 }
 
 void steam_bridge_shutdown(void) {
-    if (g_st.ok && g_st.shutdown) g_st.shutdown();
-    if (g_st.lib) lib_close(g_st.lib);
+    if (!g_st.on) return;
+    drop_ticket();
+    g_st.shutdown();
+    lib_close(g_st.lib);
     memset(&g_st, 0, sizeof g_st);
 }
 
-void steam_bridge_run_callbacks(void) {
-    if (g_st.ok && g_st.run_callbacks) g_st.run_callbacks();
+static void on_ticket(const WebApiTicket *t) {
+    if (g_st.ticket_state != TICKET_ASKED || t->ticket != g_st.ticket) return;    // an older ask's
+    if (t->result != RESULT_OK || t->len <= 0 || t->len > TICKET_MAX) {
+        drop_ticket();
+        return;
+    }
+    static const char HEX[] = "0123456789abcdef";
+    for (int i = 0; i < t->len; i++) {
+        g_st.ticket_hex[i * 2]     = HEX[t->bytes[i] >> 4];
+        g_st.ticket_hex[i * 2 + 1] = HEX[t->bytes[i] & 0x0F];
+    }
+    g_st.ticket_hex[t->len * 2] = 0;
+    g_st.ticket_state = TICKET_READY;
 }
 
-bool steam_bridge_is_available(void) { return g_st.ok; }
+void steam_bridge_run_callbacks(void) {
+    if (!g_st.on) return;
+    g_st.run_frame(g_st.pipe);
+    CallbackMsg msg;
+    while (g_st.next_callback(g_st.pipe, &msg)) {
+        if (msg.id == CB_WEBAPI_TICKET && msg.param && msg.param_size >= (int32_t)sizeof(WebApiTicket))
+            on_ticket((const WebApiTicket *)(const void *)msg.param);
+        g_st.free_callback(g_st.pipe);
+    }
+}
+
+bool steam_bridge_is_available(void) { return g_st.on; }
 
 uint64_t steam_bridge_user_id(void) {
-    if (!g_st.ok || !g_st.user || !g_st.get_steam_id) return 0;
-    return g_st.get_steam_id(g_st.user);
+    return g_st.user && g_st.steam_id ? g_st.steam_id(g_st.user) : 0;
 }
 
 int steam_bridge_persona_name(char *out, size_t cap) {
     if (!out || cap == 0) return 0;
     out[0] = 0;
-    if (!g_st.ok || !g_st.friends || !g_st.get_persona) {
-        int n = snprintf(out, cap, "Player");
-        return n > 0 ? n : 0;
-    }
-    const char *name = g_st.get_persona(g_st.friends);
-    if (!name || !name[0]) name = "Player";
+    const char *name = g_st.friends && g_st.persona ? g_st.persona(g_st.friends) : NULL;
+    if (!name) return 0;
     size_t len = strlen(name);
-    if (len >= cap) len = cap - 1;
+    if (len >= cap) {
+        len = cap - 1;
+        while (len > 0 && ((unsigned char)name[len] & 0xC0) == 0x80) len--;
+    }
     memcpy(out, name, len);
     out[len] = 0;
     return (int)len;
 }
 
-int steam_bridge_auth_ticket_hex(const char *identity, char *out, size_t cap) {
-    (void)identity;
-    if (!out || cap == 0) return 0;
+bool steam_bridge_ticket_ask(const char *identity) {
+    if (!g_st.user || !g_st.ticket_ask || !identity) return false;
+    drop_ticket();
+    g_st.ticket = g_st.ticket_ask(g_st.user, identity);
+    if (g_st.ticket) g_st.ticket_state = TICKET_ASKED;
+    return g_st.ticket != 0;
+}
+
+int steam_bridge_ticket_hex(char *out, size_t cap) {
+    if (!out || cap == 0) return -1;
     out[0] = 0;
-    if (!g_st.ok || !g_st.user || !g_st.get_ticket) return 0;
-    uint8_t raw[1024];
-    uint32_t raw_len = 0;
-    uint32_t handle = g_st.get_ticket(g_st.user, raw, (int)sizeof raw, &raw_len, NULL);
-    if (handle == 0 || raw_len == 0 || (size_t)(raw_len * 2 + 1) > cap) return 0;
-    static const char HEX[] = "0123456789abcdef";
-    for (uint32_t i = 0; i < raw_len; i++) {
-        out[i * 2]     = HEX[raw[i] >> 4];
-        out[i * 2 + 1] = HEX[raw[i] & 0x0F];
-    }
-    out[raw_len * 2] = 0;
-    return (int)(raw_len * 2);
+    if (g_st.ticket_state == TICKET_ASKED) return 0;
+    const size_t len = strlen(g_st.ticket_hex);
+    if (g_st.ticket_state != TICKET_READY || len >= cap) return -1;
+    memcpy(out, g_st.ticket_hex, len + 1);
+    return (int)len;
 }
 
 bool steam_bridge_unlock_achievement(const char *api_name) {
-    if (!g_st.ok || !g_st.stats || !g_st.set_ach || !api_name) return false;
-    return g_st.set_ach(g_st.stats, api_name);
+    return g_st.stats && g_st.set_achievement && api_name && g_st.set_achievement(g_st.stats, api_name);
 }
 
 bool steam_bridge_store_stats(void) {
-    if (!g_st.ok || !g_st.stats || !g_st.store_stats) return false;
-    return g_st.store_stats(g_st.stats);
+    return g_st.stats && g_st.store_stats && g_st.store_stats(g_st.stats);
 }
 
 bool steam_bridge_set_rich_presence(const char *key, const char *value) {
-    if (!g_st.ok || !g_st.friends || !g_st.set_rp || !key || !value) return false;
-    return g_st.set_rp(g_st.friends, key, value);
+    return g_st.friends && g_st.set_presence && key && value && g_st.set_presence(g_st.friends, key, value);
 }
 
 void steam_bridge_clear_rich_presence(void) {
-    if (g_st.ok && g_st.friends && g_st.clear_rp) g_st.clear_rp(g_st.friends);
+    if (g_st.friends && g_st.clear_presence) g_st.clear_presence(g_st.friends);
 }
 
 bool steam_bridge_cloud_write(const char *filename, const uint8_t *data, int len) {
-    if (!g_st.ok || !g_st.storage || !g_st.file_write || !filename || !data || len <= 0) return false;
-    return g_st.file_write(g_st.storage, filename, data, len);
+    return g_st.storage && g_st.file_write && filename && data && len > 0 &&
+           g_st.file_write(g_st.storage, filename, data, len);
 }
 
 int steam_bridge_cloud_read(const char *filename, uint8_t *out, int cap) {
-    if (!g_st.ok || !g_st.storage || !g_st.file_read || !filename || !out || cap <= 0) return -1;
+    if (!g_st.storage || !g_st.file_read || !filename || !out || cap <= 0) return -1;
     return g_st.file_read(g_st.storage, filename, out, cap);
 }

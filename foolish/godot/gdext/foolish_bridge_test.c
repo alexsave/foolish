@@ -15,7 +15,7 @@
 
 static void test_full_local_game_and_achievements(void) {
     fb_set_fixed_seed(0x123456789ABCDEF0ULL);
-    assert(fb_init(480));
+    fb_init();
     assert(fb_bot_count() >= 10);
 
     const char *bots[1] = { "random" };
@@ -75,7 +75,7 @@ static void test_full_local_game_and_achievements(void) {
 
 static void test_eight_player_match(void) {
     fb_set_fixed_seed(0x8888777766665555ULL);
-    assert(fb_init(480));
+    fb_init();
 
     const char *bots[7] = { "random", "random", "random", "random", "random", "random", "random" };
     assert(fb_new_local_game(8, bots, false));
