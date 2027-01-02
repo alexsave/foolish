@@ -22,19 +22,21 @@ die() { say "$*" >&2; exit 1; }
 [ "$APP" != 480 ] || [ -n "${NO_STEAM:-}" ] || die "gdext/steam_app.h still has Valve's test app 480"
 
 mkdir -p build/logs build/steam
-# An old build must not mix with this one.
+# An old build must not mix with this one. It goes to TMPDIR, which macOS empties.
 if [ -d build/macos ] || [ -d build/windows ] || [ -d build/linux ]; then
-    OLD=build/old/$(date +%Y%m%d-%H%M%S); mkdir -p "$OLD"
+    OLD=$(mktemp -d)
     for d in macos windows linux; do if [ -d build/$d ]; then mv build/$d "$OLD/"; fi; done
 fi
 mkdir -p build/macos build/windows build/linux
 
 make -C gdext ship >build/logs/gdext.log 2>&1 || die "the C build failed: build/logs/gdext.log"
 "$GODOT" --headless --path . --import >build/logs/import.log 2>&1 || die "the import failed: build/logs/import.log"
+# Godot writes project.binary to one fixed name in TMPDIR, so each export has a TMPDIR of its own.
 pids=()
-"$GODOT" --headless --path . --export-release "Windows Desktop" build/windows/Foolish.exe >build/logs/windows.log 2>&1 & pids+=($!)
-"$GODOT" --headless --path . --export-release "macOS" build/macos/Foolish.app >build/logs/macos.log 2>&1 & pids+=($!)
-"$GODOT" --headless --path . --export-release "Linux" build/linux/Foolish.x86_64 >build/logs/linux.log 2>&1 & pids+=($!)
+export_() { TMPDIR=$(mktemp -d)/ "$GODOT" --headless --path . --export-release "$1" "$2" >"build/logs/$3.log" 2>&1; }
+export_ "Windows Desktop" build/windows/Foolish.exe windows & pids+=($!)
+export_ "macOS" build/macos/Foolish.app macos & pids+=($!)
+export_ "Linux" build/linux/Foolish.x86_64 linux & pids+=($!)
 for p in "${pids[@]}"; do wait "$p" || die "an export failed: build/logs"; done
 if grep -l '^ERROR' build/logs/{windows,macos,linux}.log; then die "an export had errors"; fi
 

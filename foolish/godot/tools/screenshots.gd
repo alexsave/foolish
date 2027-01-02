@@ -17,10 +17,11 @@ func keep(name: String) -> void:
 
 func _initialize() -> void:
     DirAccess.make_dir_recursive_absolute(out)
-    root.size = Vector2i(1920, 1080)
     var players := maxi(2, OS.get_environment("PLAYERS").to_int())
     var backend := root.get_node("BackendClient")
     gs = root.get_node("GameSession")
+    for _i in 3: await process_frame
+    root.size = Vector2i(1920, 1080)    # e2e.sh opened the window at 1280x720
     for _i in 3: await process_frame
     if not (await backend.sign_up("ROBIN", "ShotPass123!"))["ok"]:
         print("no account"); quit(1); return
