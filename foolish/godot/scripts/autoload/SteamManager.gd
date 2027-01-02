@@ -12,8 +12,10 @@ const TICKET_WAIT_MS := 10000
 var signed_out: bool = false
 
 # The window opens at 1280x720 points. On a screen of 2 px a point that is twice the px, or
-# as much as fits the screen.
+# as much as fits the screen. A test or a tool (godot -s) sets its own size.
 func _ready() -> void:
+    if get_tree().get_script() != null:
+        return
     var w := get_window()
     var scale := DisplayServer.screen_get_scale(w.current_screen)
     if scale > 1.0 and w.mode == Window.MODE_WINDOWED:

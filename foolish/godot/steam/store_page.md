@@ -24,7 +24,7 @@ Durak means "fool". Everybody tries to empty their hand, and the last player wit
 
 **How a bout goes.** One player attacks with cards of one rank. The defender covers each card with a higher one of its suit, or with a trump. Or the defender passes the attack to the next player with a card of the same rank. Or the defender picks everything up. Meanwhile the others throw in more.
 
-**What is different here.** This is the version that Alex brought to school and that got muddled up over a lot of lunches, usually with 8 players. Throw-ins are first come, first served. You can attack with as many cards as the defender holds, even if that is more than 6. It gets crazy with a full table.
+**What is different here.** I brought this game to school years ago, and it got muddled up over a lot of lunches, usually with 8 players. Throw-ins are first come, first served. You can attack with as many cards as the defender holds, even if that is more than 6. It gets crazy with a full table.
 
 - 2 to 8 players online, in private games or open tables
 - Eight bots named after cities, from Miami, who plays anything, to Moscow
