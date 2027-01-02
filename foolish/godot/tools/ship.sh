@@ -31,13 +31,12 @@ mkdir -p build/macos build/windows build/linux
 
 make -C gdext ship >build/logs/gdext.log 2>&1 || die "the C build failed: build/logs/gdext.log"
 "$GODOT" --headless --path . --import >build/logs/import.log 2>&1 || die "the import failed: build/logs/import.log"
-# Godot writes project.binary to one fixed name in TMPDIR, so each export has a TMPDIR of its own.
-pids=()
-export_() { TMPDIR=$(mktemp -d)/ "$GODOT" --headless --path . --export-release "$1" "$2" >"build/logs/$3.log" 2>&1; }
-export_ "Windows Desktop" build/windows/Foolish.exe windows & pids+=($!)
-export_ "macOS" build/macos/Foolish.app macos & pids+=($!)
-export_ "Linux" build/linux/Foolish.x86_64 linux & pids+=($!)
-for p in "${pids[@]}"; do wait "$p" || die "an export failed: build/logs"; done
+# One after another: every export writes the same project.binary in the computer's temporary
+# folder (macOS ignores TMPDIR there), and two at once leave a build with an empty one.
+export_() { "$GODOT" --headless --path . --export-release "$1" "$2" >"build/logs/$3.log" 2>&1 || die "the $3 export failed: build/logs/$3.log"; }
+export_ "Windows Desktop" build/windows/Foolish.exe windows
+export_ "macOS" build/macos/Foolish.app macos
+export_ "Linux" build/linux/Foolish.x86_64 linux
 if grep -l '^ERROR' build/logs/{windows,macos,linux}.log; then die "an export had errors"; fi
 
 FW=build/macos/Foolish.app/Contents/Frameworks
