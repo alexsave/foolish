@@ -59,6 +59,7 @@ typedef struct {
     int  port;
     char api_key[128];
     char app_id[32];
+    char identity[64];
 } steam_idp;
 
 struct cb_oidc {
@@ -176,6 +177,11 @@ static int steam_setup(steam_idp *s, const cb_config *cfg, char *err, size_t cap
     s->port = (int)port;
     cb_strlcpy(s->api_key, cfg->steam_web_api_key, sizeof s->api_key);
     cb_strlcpy(s->app_id, cfg->steam_app_id, sizeof s->app_id);
+    cb_strlcpy(s->identity, cfg->steam_identity, sizeof s->identity);
+    if (!s->identity[0]) {
+        snprintf(err, cap, "steam: no identity");
+        return CB_E_INVALID;
+    }
     s->on = true;
     return CB_OK;
 }
@@ -437,6 +443,7 @@ out:
 
 static int verify_steam(const steam_idp *s, const char *token, size_t n, const char *nonce, size_t nonce_len, int64_t now_ms,
                         cb_oidc_identity *out) {
+    if (nonce_len != strlen(s->identity) || memcmp(nonce, s->identity, nonce_len) != 0) return CB_E_AUTH;
     if (!token || n == 0 || n > CB_OIDC_TOKEN_MAX || (n % 2) != 0) return CB_E_AUTH;
     for (size_t i = 0; i < n; i++) {
         char c = token[i];
@@ -445,22 +452,9 @@ static int verify_steam(const steam_idp *s, const char *token, size_t n, const c
     }
     cb_buf path;
     cb_buf_init(&path);
-    cb_buf_printf(&path, "/ISteamUserAuth/AuthenticateUserTicket/v1/?key=%s&appid=%s&ticket=", s->api_key, s->app_id);
+    cb_buf_printf(&path, "/ISteamUserAuth/AuthenticateUserTicket/v1/?key=%s&appid=%s&identity=%s&ticket=", s->api_key, s->app_id,
+                  s->identity);
     cb_buf_append(&path, token, n);
-    if (nonce && nonce_len > 0 && nonce_len <= CB_OIDC_NONCE_MAX) {
-        bool safe = true;
-        for (size_t i = 0; i < nonce_len; i++) {
-            unsigned char c = (unsigned char)nonce[i];
-            if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')) {
-                safe = false;
-                break;
-            }
-        }
-        if (safe) {
-            cb_buf_append(&path, "&identity=", 10);
-            cb_buf_append(&path, nonce, nonce_len);
-        }
-    }
     if (path.oom) {
         cb_buf_free(&path);
         return CB_E_NOMEM;

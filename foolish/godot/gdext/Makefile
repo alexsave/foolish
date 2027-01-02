@@ -38,7 +38,7 @@ build/$(1)/%.o: %.c | build/$(1)
 	@$(2) $$(CFLAGS) -c $$< -o $$@
 build/$(1):
 	@mkdir -p $$@
-$(3): $$(OBJ_$(1)) build/$(1)/gdext_entry.o | $$(OUT_DIR) build/ship
+$(3): $$(OBJ_$(1)) build/$(1)/gdext_entry.o | $$(OUT_DIR) $$(OUT_DIR)/ship
 	@$(2) -shared $$^ -o $$@.new $(4)
 	@mv -f $$@.new $$@   # a new inode: a running Godot keeps the library it mapped
 	@echo built $$@
@@ -55,9 +55,10 @@ HOST_LIB := $(OUT_DIR)/libfoolish_gdext.so
 HOST_LINK := -lm -ldl -lpthread
 FAKE_STEAM := build/fake_steam/libsteam_api.so
 endif
-MAC_LIB := build/ship/libfoolish_gdext.dylib
-WIN_LIB := build/ship/libfoolish_gdext.dll
-LINUX_LIB := build/ship/libfoolish_gdext.so
+# Release exports take these (../foolish.gdextension); the editor and the tests take $(HOST_LIB).
+MAC_LIB := $(OUT_DIR)/ship/libfoolish_gdext.dylib
+WIN_LIB := $(OUT_DIR)/ship/libfoolish_gdext.dll
+LINUX_LIB := $(OUT_DIR)/ship/libfoolish_gdext.so
 
 $(eval $(call platform,host,clang -fPIC,$(HOST_LIB),$(HOST_LINK)))
 $(eval $(call platform,macos,clang -DFOOLISH_SHIP -fPIC -arch arm64 -arch x86_64 -mmacosx-version-min=11.0,$(MAC_LIB),-install_name @rpath/libfoolish_gdext.dylib -lm))
@@ -74,11 +75,8 @@ STEAM_TEST_BIN := build/steam_bridge_test
 all: $(HOST_LIB)
 
 ship: $(MAC_LIB) $(WIN_LIB) $(LINUX_LIB)
-	cp $(WIN_LIB) $(LINUX_LIB) $(OUT_DIR)/
-	cp $(MAC_LIB) $(OUT_DIR)/libfoolish_gdext.dylib.new
-	mv -f $(OUT_DIR)/libfoolish_gdext.dylib.new $(OUT_DIR)/libfoolish_gdext.dylib
 
-$(OUT_DIR) build/ship build/fake_steam:
+$(OUT_DIR) $(OUT_DIR)/ship build/fake_steam:
 	mkdir -p $@
 
 $(TEST_BIN): $(OBJ_host) foolish_bridge_test.c

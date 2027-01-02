@@ -56,6 +56,7 @@ static const char *const VARS[] = {
     "CBASE_BOT_SPEEDUP", "CBASE_DEV", "CBASE_MAX_CONNS", "CBASE_LISTEN_BACKLOG",
     "CBASE_APPLE_CLIENT_IDS", "CBASE_APPLE_TEAM_ID", "CBASE_APPLE_KEY_ID", "CBASE_APPLE_PRIVATE_KEY",
     "CBASE_APPLE_REDIRECT_URI", "CBASE_APPLE_ISSUER",
+    "CBASE_STEAM_WEB_API_KEY", "CBASE_STEAM_APP_ID", "CBASE_STEAM_API_URL", "CBASE_STEAM_IDENTITY",
 };
 
 static void env_clear(void) {
@@ -78,7 +79,7 @@ static void refused(const char *name, const char *value, const char *says) {
 typedef struct { int n, secrets; bool leaked, unknown, wrong_secret; } seen;
 static bool is_secret_name(const char *n) {
     return !strcmp(n, "CBASE_JWT_SECRET") || !strcmp(n, "CBASE_ADMIN_TOKEN") || !strcmp(n, "CBASE_ORIGIN_SECRET") ||
-           !strcmp(n, "CBASE_APPLE_PRIVATE_KEY");
+           !strcmp(n, "CBASE_APPLE_PRIVATE_KEY") || !strcmp(n, "CBASE_STEAM_WEB_API_KEY");
 }
 static void see(const char *name, const char *value, bool secret, void *ud) {
     seen *s = ud;
@@ -95,6 +96,12 @@ static void configuration_refusals(void) {
     refused("CBASE_APPLE_ISSUER", "http://appleid.apple.com", "CBASE_APPLE_ISSUER");
     refused("CBASE_APPLE_ISSUER", "https://appleid.apple.com/auth", "CBASE_APPLE_ISSUER");
     refused("CBASE_APPLE_ISSUER", "https://", "CBASE_APPLE_ISSUER");
+    // Sign in with Steam: all three settings or none.
+    refused("CBASE_STEAM_WEB_API_KEY", "0123456789ABCDEF", "go together");
+    refused("CBASE_STEAM_APP_ID", "480", "go together");
+    refused("CBASE_STEAM_IDENTITY", "a-service", "go together");
+    refused("CBASE_STEAM_IDENTITY", "a&key=b", "must be letters, digits");
+    refused("CBASE_STEAM_API_URL", "http://partner.steam-api.com", "CBASE_STEAM_API_URL");
     refused("CBASE_APPLE_CLIENT_IDS", "a b", "CBASE_APPLE_CLIENT_IDS");
     refused("CBASE_APPLE_CLIENT_IDS", "a\"b", "CBASE_APPLE_CLIENT_IDS");
     refused("CBASE_APPLE_TEAM_ID", "TEAM123456", "go together");
@@ -219,7 +226,7 @@ static void configuration_refusals(void) {
     seen s = { 0 };
     cb_config_each(&c, see, &s);
     T_CHECK(s.n >= (int)(sizeof VARS / sizeof VARS[0]));   // every setting this test knows, and any added since
-    T_EQ_INT(s.secrets, 4);
+    T_EQ_INT(s.secrets, 5);
     T_CHECK(!s.leaked);
     T_CHECK(!s.unknown);
     T_CHECK(!s.wrong_secret);

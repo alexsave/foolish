@@ -1,0 +1,14 @@
+// tools/ship.sh fills in the app ID and writes build/steam/app_build.vdf for steamcmd.
+"AppBuild"
+{
+    "AppID" "@APP@"
+    "Desc" "@DESC@"
+    "ContentRoot" "../"
+    "BuildOutput" "./output/"
+    "Depots"
+    {
+        "@WINDOWS@" { "FileMapping" { "LocalPath" "windows/*" "DepotPath" "." "recursive" "1" } }
+        "@MACOS@"   { "FileMapping" { "LocalPath" "macos/*"   "DepotPath" "." "recursive" "1" } }
+        "@LINUX@"   { "FileMapping" { "LocalPath" "linux/*"   "DepotPath" "." "recursive" "1" } }
+    }
+}

@@ -8,7 +8,7 @@ config_version=5
 config/name="Foolish"
 config/description="Foolish - Durak Card Game"
 run/main_scene="res://scenes/SteamAuth.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://assets/icon.png"
 
 [autoload]
@@ -33,5 +33,6 @@ theme/custom="res://assets/default_theme.tres"
 
 [rendering]
 
-renderer/rendering_method="forward_plus"
+; A card game needs no 3D pipeline: this one starts on old GPUs too and takes 100 MB less.
+renderer/rendering_method="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.678, 0.510, 0.431, 1)

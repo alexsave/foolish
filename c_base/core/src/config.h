@@ -145,10 +145,13 @@ typedef struct {
     char apple_issuer[256];
     // SIGN IN WITH STEAM (auth/oidc.h, CBW_IDP_STEAM): verifies a Steam
     // AuthenticateUserTicket/v1 hex ticket against partner.steam-api.com. Off
-    // unless both CBASE_STEAM_WEB_API_KEY and CBASE_STEAM_APP_ID are set.
+    // unless CBASE_STEAM_WEB_API_KEY, CBASE_STEAM_APP_ID and CBASE_STEAM_IDENTITY are all set.
     char steam_web_api_key[128];
     char steam_app_id[32];
     char steam_api_url[256];
+    // The identity a ticket must be made for (GetAuthTicketForWebApi). It is this server's own
+    // word and never the request's: a ticket that a player gave to another service is refused.
+    char steam_identity[64];
 } cb_config;
 
 // Reads the environment into cfg. CB_OK, or CB_E_INVALID with a sentence in err.

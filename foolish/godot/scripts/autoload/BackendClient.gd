@@ -40,7 +40,12 @@ const TEXT_STREAM_PATH := 5
 
 const WHY_ACCOUNT := 8          # ask.h ASK_WHY_ACCOUNT
 const ACCOUNT_E_EXISTS := 2     # cbase/auth_wire.h CBW_ACCOUNT_E_*
+const ACCOUNT_E_WEAK_PASSWORD := 3
+const ACCOUNT_E_BAD_NAME := 5
 const ACCOUNT_E_NEEDS_NAME := 11
+
+# The session of the last player, so that a start without Steam does not ask again.
+const SESSION_PATH := "user://foolish_session.bin"
 
 const DEFAULT_API_URL := "https://api.foolish.cards"
 
@@ -48,6 +53,7 @@ var api_url: String = DEFAULT_API_URL
 var user_id: String = ""
 var username: String = ""
 
+var _saved := PackedByteArray()
 var _ws: WebSocketPeer = null
 var _ws_open: bool = false
 var _reopen_at_ms: int = 0
@@ -81,6 +87,24 @@ func steam_sign_in(ticket_hex: String, name: String, link: bool) -> Dictionary:
     var a: PackedInt32Array = _kernel().call("net_session", res[0], res[1])
     _show_session()
     return {"ok": a[0] == 0, "why": a[0], "code": a[1]}
+
+# Opens the session that this computer kept. The server must still know it: false when it
+# does not, or does not answer.
+func resume() -> bool:
+    var kept := FileAccess.get_file_as_bytes(SESSION_PATH)
+    if kept.is_empty() or not _kernel().call("net_load", kept):
+        return false
+    _saved = kept
+    var a := await ask(GAMES)
+    if a["ok"]:
+        _show_session()
+        return true
+    # A refused session is gone (the kernel forgot it); one that did not arrive stays kept.
+    if (_kernel().call("net_save") as PackedByteArray).is_empty():
+        _keep_session()
+    else:
+        _kernel().call("net_reset")
+    return false
 
 # Ends this session on the server and forgets it here.
 func sign_out() -> void:
@@ -178,7 +202,23 @@ func _changed() -> void:
         if e[0] == EV_VIEW and e[1] == SUB_GAMES:
             games_changed.emit()
 
+# Keeps the session's newest tokens: a refresh makes the old ones useless.
+func _keep_session() -> void:
+    var now: PackedByteArray = _kernel().call("net_save")
+    if now == _saved:
+        return
+    _saved = now
+    if now.is_empty():
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_PATH))
+        return
+    var f := FileAccess.open(SESSION_PATH, FileAccess.WRITE)
+    if f != null:
+        f.store_buffer(now)
+        f.close()
+        FileAccess.set_unix_permissions(SESSION_PATH, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+
 func _show_session() -> void:
+    _keep_session()
     var id: String = _kernel().call("net_text", TEXT_USER_ID)
     var name: String = _kernel().call("net_text", TEXT_USERNAME)
     if id == user_id and name == username:

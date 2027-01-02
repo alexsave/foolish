@@ -9,6 +9,9 @@ signal anim_cues_received(cues: Array)
 # The server refused my move: its round closed before the move came.
 signal round_was_over()
 
+# Steam starts the game again, so this process ends (gdext/steam_bridge.h STEAM_RELAUNCH).
+const STEAM_RELAUNCH := 2
+
 var kernel: Object = null
 var selected_bot_key: String = "handwritten"
 var selected_players: int = 2
@@ -425,11 +428,15 @@ func _ready() -> void:
     BackendClient.board_pushed.connect(deliver_cast)
     if ClassDB.class_exists(&"FoolishKernel"):
         kernel = ClassDB.instantiate(&"FoolishKernel")
-        var profile_path := ProjectSettings.globalize_path("user://foolish_profile.bin")
-        kernel.call("load_profile", profile_path)
-        var persona: String = kernel.call("steam_persona_name")
-        if persona != "":
-            SteamManager.steam_persona = persona
+        if kernel.call("steam_start") == STEAM_RELAUNCH:
+            get_tree().quit()
+            return
+        kernel.call("load_profile", _profile_path())
+
+# The achievements on this computer, a file for each Steam account.
+func _profile_path() -> String:
+    var id: String = kernel.call("steam_user")
+    return ProjectSettings.globalize_path("user://foolish_profile%s.bin" % ("" if id == "" else "_" + id))
 
 func deliver_cast(raw: PackedInt32Array) -> void:
     flush_achievements()    # any seat's move can unlock one of mine
@@ -537,7 +544,7 @@ func _bump_stalled_bots() -> void:
 
 func _exit_tree() -> void:
     if kernel != null:
-        var profile_path := ProjectSettings.globalize_path("user://foolish_profile.bin")
+        var profile_path := _profile_path()
         kernel.call("save_profile", profile_path)
         kernel.free()
         kernel = null
@@ -562,7 +569,7 @@ func flush_achievements() -> void:
         if (mask & (1 << i)) != 0:
             SteamManager.achievement_unlocked.emit(kernel.call("achievement_text", i, 0),
                 kernel.call("achievement_text", i, 1), kernel.call("achievement_text", i, 2))
-    var profile_path := ProjectSettings.globalize_path("user://foolish_profile.bin")
+    var profile_path := _profile_path()
     kernel.call("save_profile", profile_path)
 
 func get_snapshot() -> Dictionary:
