@@ -5,7 +5,22 @@ extends Node
 
 signal language_changed(code: String)
 
+const PREFS_PATH := "user://foolish_prefs.cfg"    # AudioManager keeps the mute choice there too
+
 var language: String = "en"
+
+# LocalizationContext.tsx: English, until the player chooses a language. The choice stays.
+func _ready() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load(PREFS_PATH) == OK:
+        language = str(cfg.get_value("i18n", "language", "en"))
+        _check.call_deferred()
+
+# The kernel has the list of languages, and it loads after this node.
+func _check() -> void:
+    if _find_lang_field(language, 0) == "":
+        language = "en"
+        language_changed.emit(language)
 
 func languages() -> PackedStringArray:
     var out := PackedStringArray()
@@ -49,6 +64,10 @@ func set_language(code: String) -> void:
     if normalized == language:
         return
     language = normalized
+    var cfg := ConfigFile.new()
+    cfg.load(PREFS_PATH)
+    cfg.set_value("i18n", "language", language)
+    cfg.save(PREFS_PATH)
     language_changed.emit(language)
 
 func t(key: String, params: Dictionary = {}) -> String:
