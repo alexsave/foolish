@@ -5,7 +5,7 @@
 //
 // It answers GET /ISteamUserAuth/AuthenticateUserTicket/v1/ on a TLS server on localhost, and
 // writes the settings a server needs to ask it into <env file>: CBASE_STEAM_API_URL,
-// CBASE_STEAM_WEB_API_KEY, CBASE_STEAM_APP_ID and CBASE_CA_FILE. It serves until it is killed.
+// CBASE_STEAM_WEB_API_KEY, CBASE_STEAM_APP_ID, CBASE_STEAM_IDENTITY and CBASE_CA_FILE. It serves until it is killed.
 // A ticket is the hex of "ticket:<identity>:<steam id>:<n>" (foolish/godot/gdext/fake_steam.c
 // makes them). As Steam does, it refuses a ticket whose identity is not the one in the request.
 #include "lib_tls.h"
@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
     }
     FILE *f = fopen(argv[1], "w");
     if (!f) { perror(argv[1]); return 1; }
-    fprintf(f, "CBASE_STEAM_API_URL=https://localhost:%d\nCBASE_STEAM_WEB_API_KEY=" KEY "\nCBASE_STEAM_APP_ID=" APP "\nCBASE_CA_FILE=%s\n",
+    fprintf(f, "CBASE_STEAM_API_URL=https://localhost:%d\nCBASE_STEAM_WEB_API_KEY=" KEY "\nCBASE_STEAM_IDENTITY=foolish\nCBASE_STEAM_APP_ID=" APP "\nCBASE_CA_FILE=%s\n",
             g_srv.port, g_srv.ca_file);
     fclose(f);
     printf("fake steam: https://localhost:%d, settings in %s\n", g_srv.port, argv[1]);
