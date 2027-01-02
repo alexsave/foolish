@@ -28,8 +28,8 @@ func _initialize() -> void:
     for _i in 5:
         await process_frame
     var table: Node = current_scene
-    var sound: Vector2 = table.get_node("SoundButton").get_global_rect().get_center()
-    var back: Vector2 = table.get_node("BackButton").get_global_rect().get_center()
+    var sound: Vector2 = table._corners.get_node("SoundButton").get_global_rect().get_center()
+    var back: Vector2 = table._corners.get_node("BackButton").get_global_rect().get_center()
     await _click(sound)
     var off: bool = audio.muted
     await _click(sound)

@@ -22,6 +22,7 @@ const SHADOW_LABEL := [[0, 1, 2, 0.9], [0, 0, 3, 0.75], [0, 0, 1, 0.9]]    # --t
 const SANS := 0    # the body's font stack (base.css), the system's own font
 const ARIAL := 1   # what a browser draws in a button and an input
 const SYMBOL := 2  # a sign that Arial lacks: the system's symbol font, made bold as a browser does
+const GEORGIA := 3 # the faces of the cards
 
 const SF_PATH := "/System/Library/Fonts/SFNS.ttf"
 # The letter spacing of the macOS system font by size, in 1/1000 em. A browser applies it.
@@ -84,7 +85,7 @@ static func font(family: int, weight: int, px: float) -> Font:
     else:
         var s := SystemFont.new()
         s.font_names = PackedStringArray(["Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", "sans-serif"]
-            if family == SANS else ["Arial", "Liberation Sans", "sans-serif"])
+            if family == SANS else ["Georgia", "Gelasio", "DejaVu Serif", "serif"] if family == GEORGIA else ["Arial", "Liberation Sans", "sans-serif"])
         s.font_weight = weight
         s.hinting = TextServer.HINTING_NONE
         s.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
@@ -180,16 +181,13 @@ static func _hole(x: int, y: int, size: Vector2i, dx: int, dy: int, sigma: float
     var iny := _edge(py, sigma) + _edge(size.y - py, sigma) - 1.0
     return 1.0 - inx * iny
 
+# A picture that is sharp at each size of the window.
 static func svg(body: String, view: Vector2, size: Vector2) -> Texture2D:
     var key := [body, size]
-    if _svgs.has(key):
-        return _svgs[key]
-    var img := Image.new()
-    img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%f" height="%f" viewBox="0 0 %f %f" fill="none">%s</svg>'
-        % [size.x, size.y, view.x, view.y, body], 1.0)
-    var t := ImageTexture.create_from_image(img)
-    _svgs[key] = t
-    return t
+    if not _svgs.has(key):
+        _svgs[key] = DPITexture.create_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%f" height="%f" viewBox="0 0 %f %f" fill="none">%s</svg>'
+            % [size.x, size.y, view.x, view.y, body])
+    return _svgs[key]
 
 # The part of the wood sheet that a plank of `size` shows, from its seed. The website
 # tiles its sheet, and a wide plank there shows the join; this part stays inside the

@@ -59,11 +59,34 @@ static void up(KeyPlay *k, const TableView *v, Card card, const Card *sel, int n
     if (pass) k->targets[k->n_targets++] = KEY_TARGET_PASS;
 }
 
+// A key that is a button, or a card by its place.
+static void letter(int key, int mods, const TableView *v, const Card *hand, int n_hand,
+                   const Card *sel, int n_sel, KeyAct *out) {
+    if (mods & ~KEY_MOD_SHIFT) return;
+    if (key >= KEY_CARD) {
+        if (!mods && key - KEY_CARD < n_hand) one(out, KEY_ACT_TOGGLE, hand[key - KEY_CARD]);
+        return;
+    }
+    const bool defends = v->defender == v->my_seat;
+    if (key == KEY_SPACE) key = defends ? KEY_COVER : KEY_ATTACK;
+    ClientPlay p;
+    if (!fb_play(sel, n_sel, CLIENT_PLAY_COVER_BUTTON, &p)) return;
+    if (key == KEY_ATTACK && !defends && p.pills & PLAY_PILL_ATTACK) play(out, sel, n_sel, PLAY_TARGET_TABLE);
+    if (key == KEY_COVER && defends && n_sel > 0 && p.move_type == MOVE_COVER) play(out, sel, n_sel, CLIENT_PLAY_COVER_BUTTON);
+    if (key == KEY_PASS && p.pills & PLAY_PILL_PASS) play(out, sel, n_sel, PLAY_TARGET_TABLE);
+    if (key == KEY_PICKUP && p.pills & PLAY_PILL_PICKUP) out->act = KEY_ACT_PICKUP;
+    if (key == KEY_GOOD && p.pills & PLAY_PILL_GOOD) out->act = KEY_ACT_GOOD;
+}
+
 void key_play_press(KeyPlay *k, int key, int mods, const TableView *v,
                     const Card *hand, int n_hand, const Card *sel, int n_sel, KeyAct *out) {
     memset(out, 0, sizeof *out);
     key_play_fit(k, v, n_hand);
     if (v->status != GAME_STATUS_PLAYING || v->my_seat < 0 || n_sel > MAX_MOVE_CARDS) return;
+    if (key > KEY_SHIFT) {
+        letter(key, mods, v, hand, n_hand, sel, n_sel, out);
+        return;
+    }
     const bool on_card = k->cursor >= 0 && k->cursor < n_hand;
     const bool side = key == KEY_LEFT || key == KEY_RIGHT;
     const int step = key == KEY_LEFT ? -1 : 1;

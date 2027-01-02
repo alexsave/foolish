@@ -7,6 +7,9 @@ shader_type canvas_item;
 //     rgba(101, 67, 33, 0.2) 70%,
 //     rgba(101, 67, 33, 0.6) 100%)
 
+// True: only the gradient, to lie over what is drawn already.
+uniform bool over = false;
+
 void fragment() {
     vec4 base = texture(TEXTURE, UV);
     // CSS radial-gradient(ellipse at center) farthest-corner reaches d = 1.0 at corners:
@@ -22,5 +25,5 @@ void fragment() {
         }
     }
     vec3 vig = vec3(101.0 / 255.0, 67.0 / 255.0, 33.0 / 255.0);
-    COLOR = vec4(mix(base.rgb, vig, a), base.a);
+    COLOR = over ? vec4(vig, a) : vec4(mix(base.rgb, vig, a), base.a);
 }

@@ -6,6 +6,7 @@ extends Button
 
 const WebStyle := preload("res://scripts/ui/WebStyle.gd")
 const HOVER := preload("res://shaders/web_hover.gdshader")
+const OUTSIDE := preload("res://shaders/outside_box.gdshader")
 
 const LINES := 0        # an inset light line on top and a dark one below
 const PLAIN := 1        # no inset lines: the picture lies over them
@@ -19,8 +20,10 @@ var inset := LINES
 var drop := [2, 4, 0.4]     # y, blur, alpha; [] for none
 var live := false
 var picture := true
+var steady := false         # the pointer does not change its shadow and its lines
 var hollow := false         # a border alone, with what lies under it in view
 var _lit := 0.0
+var _around: Control = null
 var _rest := Vector2.ZERO
 
 static func _shared_material() -> ShaderMaterial:
@@ -51,6 +54,10 @@ func setup(r: Rect2, seed_value: float, border_px: int = 2, on_press: Callable =
         material = _shared_material()
     return self
 
+func move_to(at: Vector2) -> void:
+    _rest = at
+    position = at - Vector2(0, _lit)
+
 func set_dim(on: bool) -> void:
     if material == null:
         material = _shared_material()
@@ -69,10 +76,15 @@ func _set_lit(v: float) -> void:
 
 func _draw() -> void:
     var box := Rect2(Vector2.ZERO, size)
+    var lit := _lit > 0.5 and not steady
     if not drop.is_empty():
         # Under a pointer the shadow drops to 0 4px 8px rgba(0, 0, 0, 0.5).
-        var sh := WebStyle.box_shadow(drop[1], drop[2]) if _lit < 0.5 else WebStyle.box_shadow(8, 0.5)
-        draw_style_box(sh, Rect2(Vector2(0, drop[0] if _lit < 0.5 else 4), size))
+        var sh := WebStyle.box_shadow(drop[1], drop[2]) if not lit else WebStyle.box_shadow(8, 0.5)
+        var under := Rect2(Vector2(0, 4 if lit else drop[0]), size)
+        if hollow:
+            _draw_outside(sh, under)
+        else:
+            draw_style_box(sh, under)
     if hollow:
         for r in [Rect2(0, 0, size.x, border), Rect2(0, size.y - border, size.x, border),
                 Rect2(0, border, border, size.y - 2 * border), Rect2(size.x - border, border, border, size.y - 2 * border)]:
@@ -84,11 +96,23 @@ func _draw() -> void:
         draw_picture(in_, seed_, flip)
     match inset:
         LINES:
-            var h := 2.0 if _lit > 0.5 else 1.0
+            var h := 2.0 if lit else 1.0
             draw_rect(Rect2(in_.position, Vector2(in_.size.x, h)), Color(1, 1, 1, 0.3 if h > 1.0 else 0.2))
             draw_rect(Rect2(in_.position.x, in_.end.y - h, in_.size.x, h), Color(0, 0, 0, 0.4 if h > 1.0 else 0.3))
         INPUT:
             draw_texture_rect(WebStyle.input_inset(Vector2i(in_.size)), in_, false)
+
+# The shadow of a frame, which one could see inside it.
+func _draw_outside(sh: StyleBox, r: Rect2) -> void:
+    if _around == null:
+        _around = Control.new()
+        _around.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        _around.show_behind_parent = true
+        _around.material = ShaderMaterial.new()
+        _around.material.shader = OUTSIDE
+        _around.draw.connect(func(): _around.draw_style_box(sh, r))
+        add_child(_around)
+    _around.material.set_shader_parameter("box", size)
 
 # The wood of `seed_value` in `r`, turned over left to right when `turned`.
 func draw_picture(r: Rect2, seed_value: float, turned: bool) -> void:

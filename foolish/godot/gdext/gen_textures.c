@@ -190,9 +190,8 @@ static void gen_wood(const char *path, int out_width, int height) {
 // 3. Exact port of shared/swift/Textures/FernCardBack.swift & foolish/cards/fern.c (ios mode:
 //    1px dots, density 14/px, alpha 0.20 blended over black) + Welcome.tsx 60 deg rotation
 //    + typography.css (rgba(35,0,0,0.5) wash over black base).
-static void gen_fern(const char *path, int out_w, int out_h, const char *cardback_path) {
-    const int cw = 480;
-    const int ch = 672;
+// The fern on a canvas of cw x ch: `iters` dots, `dot` px square, each `alpha` over what lies under it.
+static uint8_t *fern(int cw, int ch, long iters, double alpha, int dot) {
     uint8_t *portrait = (uint8_t *)calloc((size_t)cw * (size_t)ch * 3, 1);
 
     const double scale = (double)cw / 70.0;
@@ -228,9 +227,6 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
         x = nx; y = ny;
     }
 
-    // density 14 samples/px (~4.5M iters for 480x672) with alpha=0.20 blended over black
-    const long iters = (long)((double)cw * (double)ch * 14.0);
-    const double alpha = 0.20;
     const double ia = 1.0 - alpha;
     for (long i = 0; i < iters; i++) {
         double r = rand01();
@@ -265,18 +261,43 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
 
         double rx = drawX * cos_r - drawY * sin_r;
         double ry = drawX * sin_r + drawY * cos_r;
-        int px = (int)(cx_c + rx * scaleY);
-        int py = (int)(cy_c - ry * scaleY);
-        if (px >= 0 && px < cw && py >= 0 && py < ch) {
-            size_t pidx = ((size_t)py * (size_t)cw + (size_t)px) * 3;
-            portrait[pidx + 0] = clamp_u8(pal[prop_color][0] * alpha + portrait[pidx + 0] * ia);
-            portrait[pidx + 1] = clamp_u8(pal[prop_color][1] * alpha + portrait[pidx + 1] * ia);
-            portrait[pidx + 2] = clamp_u8(pal[prop_color][2] * alpha + portrait[pidx + 2] * ia);
+        const int left = (int)floor(cx_c + rx * scaleY - (dot - 1) * 0.5);
+        const int top = (int)floor(cy_c - ry * scaleY - (dot - 1) * 0.5);
+        for (int py = top; py < top + dot; py++) {
+            for (int px = left; px < left + dot; px++) {
+                if (px < 0 || px >= cw || py < 0 || py >= ch) continue;
+                uint8_t *at = portrait + ((size_t)py * (size_t)cw + (size_t)px) * 3;
+                for (int c = 0; c < 3; c++) at[c] = clamp_u8(pal[prop_color][c] * alpha + at[c] * ia);
+            }
         }
     }
 
-    // The card back (CardBack.tsx): the fern as it is drawn, portrait and unwashed.
-    write_ppm(cardback_path, cw, ch, portrait);
+    return portrait;
+}
+
+// The card back (CardBack.tsx, fernFractal.tsx): 5,000,000 opaque dots on 1000 x 1400. WebGL
+// takes four samples in a pixel, so a dot that lies between pixels colours a part of each.
+static void gen_cardback(const char *path) {
+    const int w = 1000, h = 1400;
+    uint8_t *fine = fern(w * 2, h * 2, 5000000, 1.0, 2);
+    uint8_t *out = (uint8_t *)malloc((size_t)w * (size_t)h * 3);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            for (int c = 0; c < 3; c++) {
+                const uint8_t *p = fine + ((size_t)(y * 2) * (size_t)(w * 2) + (size_t)(x * 2)) * 3 + c;
+                out[((size_t)y * (size_t)w + (size_t)x) * 3 + (size_t)c] = (uint8_t)((p[0] + p[3] + p[w * 6] + p[w * 6 + 3]) / 4);
+            }
+    write_ppm(path, w, h, out);
+    free(fine);
+    free(out);
+}
+
+static void gen_title(const char *path, int out_w, int out_h) {
+    const int cw = 480;
+    const int ch = 672;
+    const double cx_c = (double)cw * 0.5;
+    const double cy_c = (double)ch * 0.5;
+    uint8_t *portrait = fern(cw, ch, (long)cw * ch * 14, 0.20, 1);
 
     // Rotate 60 deg clockwise (Welcome.tsx FERN_ROTATION_DEG = 60) and apply
     // typography.css dark-red wash: linear-gradient(rgba(35,0,0,0.5)) over black.
@@ -313,7 +334,8 @@ static void gen_fern(const char *path, int out_w, int out_h, const char *cardbac
 int main(void) {
     gen_wool("/tmp/wool_bg.ppm", 1280, 720);
     gen_wood("/tmp/wood_sheet.ppm", 1920, 1080);
-    gen_fern("/tmp/fern_title.ppm", 900, 320, "/tmp/fern_cardback.ppm");
-    printf("ok gen_textures: wool_bg (1280x720), wood_sheet (1920x1080), fern_title (900x320), fern_cardback (700x980)\n");
+    gen_title("/tmp/fern_title.ppm", 900, 320);
+    gen_cardback("/tmp/fern_cardback.ppm");
+    printf("ok gen_textures: wool_bg (1280x720), wood_sheet (1920x1080), fern_title (900x320), fern_cardback (1000x1400)\n");
     return 0;
 }

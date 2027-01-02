@@ -6,6 +6,8 @@ extends Node
 signal anim_plan_received(steps: Array)
 # The sound cues of the same push: [{at_ms, kind (ANIM_CUE_*), hits, n_cards, undoes}].
 signal anim_cues_received(cues: Array)
+# The server refused my move: its round closed before the move came.
+signal round_was_over()
 
 var kernel: Object = null
 var selected_bot_key: String = "handwritten"
@@ -18,6 +20,12 @@ var server_game_id: String = ""
 const TARGET_TABLE := -1
 const TARGET_HAND := -2
 const TARGET_COVER_BUTTON := -3
+
+const MOVE_ATTACK := 0         # c/src/legal.h MOVE_*
+const MOVE_COVER := 1
+const MOVE_PASS := 2
+const PLAY_REJECTED := 1       # c/src/table.h TABLE_STATUS_REJECTED
+const REJECT_STALE_ROUND := 100
 
 # The action buttons to draw (c/src/legal.h PLAY_PILL_*).
 const PILL_ATTACK := 1
@@ -363,9 +371,14 @@ func play_info(cards: Array, target: int = TARGET_COVER_BUTTON) -> Dictionary:
     if kernel == null:
         return {}
     var a: PackedInt32Array = kernel.call("play", pack_cards(cards), target)
-    if a.size() < 4:
+    if a.size() < 5:
         return {}
-    return {"pills": a[0], "move_type": a[1], "best_cover": a[2], "coverable": Array(a.slice(4, 4 + a[3]))}
+    var at := 4 + a[3]
+    var lays: Array[Dictionary] = []    # each card of the move, and the attack that it covers
+    for i in range(a[at]):
+        var c := at + 1 + i * 4
+        lays.append({"suit": a[c], "value": a[c + 1], "atk_suit": a[c + 2], "atk_val": a[c + 3]})
+    return {"pills": a[0], "move_type": a[1], "best_cover": a[2], "coverable": Array(a.slice(4, at)), "lays": lays}
 
 # Plays `cards` (one or more) on `target`. The kernel decides if it is an attack, a
 # cover or a pass.
@@ -377,8 +390,16 @@ func send_server_play(cards: Array, target: int = TARGET_TABLE) -> bool:
         return false
     return await _send_move(body)
 
+# False when the server refused the move.
 func _send_move(wire: PackedByteArray) -> bool:
-    return not wire.is_empty() and (await BackendClient.ask(BackendClient.PLAY, server_game_id, wire))["ok"]
+    if wire.is_empty():
+        return false
+    var a := await BackendClient.ask(BackendClient.PLAY, server_game_id, wire)
+    if a["ok"] and a["play"] == PLAY_REJECTED:
+        if a["code"] == REJECT_STALE_ROUND:
+            round_was_over.emit()
+        return false
+    return a["ok"]
 
 # The slot of every card of my hand in `width` px, the website's own layout:
 # {rows, height, slots: [Rect2]}, the origin at the top left of the hand.

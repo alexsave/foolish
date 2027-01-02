@@ -500,7 +500,7 @@ static void m_play(void *ud, GDExtensionClassInstancePtr inst,
     Card cards[MAX_MOVE_CARDS];
     int n = arg_cards(args, 0, cards, MAX_MOVE_CARDS);
     static ClientPlay p;
-    int32_t v[4 + MAX_BATTLES];
+    int32_t v[5 + MAX_BATTLES + 4 * MAX_MOVE_CARDS];
     int at = 0;
     if (n >= 0 && fb_play(cards, n, (int)arg_i64(args, 1), &p)) {
         v[at++] = p.pills;
@@ -508,6 +508,15 @@ static void m_play(void *ud, GDExtensionClassInstancePtr inst,
         v[at++] = p.best_cover;
         v[at++] = p.n_coverable;
         for (int i = 0; i < p.n_coverable; i++) v[at++] = p.coverable[i];
+        const int laid = p.move_type >= 0 ? p.n_cards : 0;
+        v[at++] = laid;
+        for (int i = 0; i < laid; i++) {
+            const Card c = p.cards[i], a = p.move_type == MOVE_COVER ? p.attack_cards[i] : CARD_NONE;
+            v[at++] = c.suit;
+            v[at++] = c.value;
+            v[at++] = a.suit;
+            v[at++] = a.value;
+        }
     }
     ret_ints(r_ret, v, at);
 }
