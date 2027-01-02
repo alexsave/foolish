@@ -21,6 +21,7 @@ const LOC_FLIPPED := 4
 const HAND_SLIDE_S := 0.10
 const ORDER_WAIT := 5.0           # how long a new order of my hand rests before it is saved
 const NOTICE_S := 4.0
+const PLAN_END := 1 << 30         # ms: every step of a plan is down
 const DRAG_LABEL_H := 30.0        # a line of 14 px with an emoji is 22 px high
 const SUIT_ICONS := ["♠️", "♥️", "♣️", "♦️"]
 const AIM := Color("#d29002")     # a place where the dragged card would go
@@ -261,6 +262,7 @@ func _refresh_from_kernel() -> void:
         _forget_drawn()
         _apply_plan_at(int(_plan_elapsed_ms))
     else:
+        GameSession.plan_at(PLAN_END)    # the buttons are those of the last board from now on
         _render_hand()    # first: the ring and the buttons stand on its height
         _render_deck()
         _render_discard()
@@ -460,7 +462,10 @@ func _apply_plan_at(elapsed_ms: int) -> void:
     var pa := GameSession.plan_at(elapsed_ms)
     if pa.is_empty():
         return
+    var landed: bool = pa["landed"] != _plan_state.get("landed", -1)
     _plan_state = pa
+    if landed:
+        _render_actions()    # the buttons are those of the board on screen
     var s_deck := "%d:%d:%s:%d:%d" % [int(pa["deck_pile"]), int(pa["deck_badge"]), str(pa["deck_lifted"]), int(pa["flipped_suit"]), int(pa["flipped_val"])]
     var s_disc := str(int(pa["discard"]))
     var s_hand := str(pa["veiled_cards"])

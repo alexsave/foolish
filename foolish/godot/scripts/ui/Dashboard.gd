@@ -7,6 +7,7 @@ const SUITS := ["♠️", "♥️", "♣️", "♦️"]
 
 var _games: Array = []
 var _loaded := false
+var _failed := false
 var _reading := false
 var _read_again := false
 var _join_id := ""
@@ -41,6 +42,9 @@ func load_games() -> void:
         _games = got
         _loaded = true
         refresh()
+    elif got == null and not _loaded and not _failed:
+        _failed = true
+        refresh()
     if _read_again:
         _read_again = false
         load_games()
@@ -64,7 +68,7 @@ func _build() -> void:
     # The website says why a join or a create failed in the browser's own English alert.
     var list_top := 190.0
     if _error != "":
-        put_centered(page, text(_error, 13.6, 700, WebStyle.ERROR, WebStyle.SHADOW_LABEL), size.x / 2.0, 192)
+        put_centered(page, text(_error, 13.6, 700, WebStyle.ERROR, WebStyle.SHADOW_OUTLINE), size.x / 2.0, 192)
         list_top = 216.0
 
     # 8 px above the first card, for its shadow.
@@ -73,9 +77,9 @@ func _build() -> void:
     var w := size.x * 0.95
     for g in _games:
         y += _game_card(body, g, Vector2((size.x - w) / 2.0, y), w) + 6
-    if _loaded and _games.is_empty():
+    if _games.is_empty() and (_loaded or _failed):
         body.size.x = size.x
-        empty_state(body, y, I18n.t("no_games_available"), w - 64)
+        empty_state(body, y, I18n.t("no_games_available" if _loaded else "load_failed"), w - 64)
         y += 85
     body.custom_minimum_size.y = y + 6
     language_button()

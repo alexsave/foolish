@@ -490,6 +490,8 @@ bool fb_on_board(const char *gid) {
     return g_fb.server_mode && (int)strlen(gid) == t->gid_len && memcmp(gid, t->gid, (size_t)t->gid_len) == 0;
 }
 
+static void forget_plan(void);
+
 bool fb_apply_envelope(const uint8_t *env, int len, uint32_t version) {
     if (!env || len <= 0) return false;
     char was[ROSTER_GAME_ID_MAX + 1];
@@ -503,6 +505,7 @@ bool fb_apply_envelope(const uint8_t *env, int len, uint32_t version) {
         g_fb.hand_memory_n = 0;
     }
     g_fb.server_mode = true;
+    forget_plan();
     int idn = client_identity(&g_fb.server_ct, g_fb.server_identity, (int)sizeof g_fb.server_identity);
     g_fb.server_identity_len = idn > 0 ? idn : 0;
     int kbn = client_board_keep(&g_fb.server_ct, g_fb.server_board_keep, (int)sizeof g_fb.server_board_keep);
@@ -526,7 +529,14 @@ static AnimPlan g_plan;
 typedef struct { int8_t n; int good_mask; Battle b[MAX_BATTLES]; } FbRow;
 static FbRow g_rows[ANIM_MAX_STEPS + 1];
 static FbStepCards g_step_cards[ANIM_MAX_STEPS];
+// The whole board at the same moments, and which of them the table shows: the buttons and the
+// keys play on that one, as on the website. -1: the board of the slot, no plan plays.
+static TableView g_views[ANIM_MAX_STEPS + 1];
+static int g_shown = -1;
 static int g_roles_step = -1;   // the plan's steps whose marks have moved; -1: the push just came
+
+// A board that came whole shows at once.
+static void forget_plan(void) { g_shown = -1; }
 
 static void keep_row(FbRow *r, const TableView *v) {
     r->n = v->num_battles;
@@ -575,12 +585,16 @@ int fb_apply_cast(const uint8_t *cast, int len, uint32_t version, int32_t *out_i
     if (!cast || len <= 0 || !out_ints || cap_ints < 2 || !g_fb.server_mode) return -1;
     client_delta_attach(&g_fb.server_ct, &g_fb.server_delta);
     static FbRow before;
+    static TableView view_before;
     keep_row(&before, &g_fb.server_ct.view);
+    view_before = g_fb.server_ct.view;
     int rc = client_cast_open(&g_fb.server_ct, cast, len,
                               g_fb.server_identity, g_fb.server_identity_len,
                               g_fb.server_board_keep, g_fb.server_board_keep_len);
     if (rc != CLIENT_OK) return -1;
     g_rows[0] = before;
+    g_views[0] = view_before;
+    g_shown = -1;
 
     static AnimPlanAsk ask;
     FbStepCards *sc = g_step_cards;
@@ -609,6 +623,7 @@ int fb_apply_cast(const uint8_t *cast, int len, uint32_t version, int32_t *out_i
 
         if (client_plan_step(&ask, n_steps, &cs, &g_fb.server_ct.view) == ANIM_EOK) {
             keep_row(&g_rows[n_steps + 1], &g_fb.server_ct.view);
+            g_views[n_steps + 1] = g_fb.server_ct.view;
             n_steps++;
         }
     }
@@ -715,6 +730,7 @@ int fb_plan_at(int now_ms, int32_t *out, int cap) {
     AnimFrame f;
     if (!out || cap < FB_PLAN_AT_MAX || g_plan.n_steps <= 0) return -1;
     if (anim_plan_at(&g_plan, now_ms, &f) != ANIM_EOK) return -1;
+    g_shown = f.landed < g_plan.n_steps ? f.landed : -1;
     // The view rules read the stock off a table: this one, with the stock of this moment.
     static TableView v;
     v = g_fb.server_ct.view;
@@ -894,14 +910,16 @@ int fb_encode_hand_order(const char *gid, uint8_t *out, int cap) {
     return ask_encode(&a, out, cap);
 }
 
+static const TableView *view_shown(void);
+
 int fb_key(int key, int mods, const Card *sel, int n_sel, int32_t *out, int cap) {
     if (!out || cap < FB_KEY_MAX || !g_fb.server_mode) return -1;
     Card hand[MAX_HAND_SIZE];
     const int n = hand_shown(hand);
     KeyAct a = {0};
     KeyPlay *k = &g_fb.keys;
-    if (key >= 0) key_play_press(k, key, mods, &g_fb.server_ct.view, hand, n, sel, n_sel, &a);
-    else          key_play_fit(k, &g_fb.server_ct.view, n);
+    if (key >= 0) key_play_press(k, key, mods, view_shown(), hand, n, sel, n_sel, &a);
+    else          key_play_fit(k, view_shown(), n);
     if (a.act == KEY_ACT_SWAP) fb_hand_swap(a.cards[0], a.cards[1]);
     const bool aims = k->n_targets > 0;
     int at = 0;
@@ -919,9 +937,14 @@ int fb_hand_layout(int count, double width, HandLayout *out) {
     return hand_layout(&WEB_HAND, count, width, out);
 }
 
+// The board on screen: the plan's, until its last step lands.
+static const TableView *view_shown(void) {
+    return g_shown >= 0 ? &g_views[g_shown] : &g_fb.server_ct.view;
+}
+
 bool fb_play(const Card *cards, int n, int target, ClientPlay *out) {
     static unsigned char menu[1 << 20];
-    if (!out || !g_fb.server_mode || g_fb.server_ct.view.my_seat < 0) return false;
+    if (!out || !g_fb.server_mode || view_shown()->my_seat < 0) return false;
     if (n < 0 || n > MAX_MOVE_CARDS || (n > 0 && !cards)) return false;
     ClientGesture g;
     memset(&g, 0, sizeof g);
@@ -933,7 +956,7 @@ bool fb_play(const Card *cards, int n, int target, ClientPlay *out) {
     static ClientSlot  slot;
     static ClientTable rules;
     static TableView   view;
-    view = g_fb.server_ct.view;
+    view = *view_shown();
     client_init(&rules, &slot);
     return client_play(&rules, &view, &g, &scratch, out) == CLIENT_OK;
 }
