@@ -98,6 +98,12 @@ func wood(parent: Control, r: Rect2, seed_value: float, border: int = 2, on_pres
 func title(s: String) -> void:
     put_centered(page, text(s, 20.8, 700, WebStyle.WHITE, WebStyle.SHADOW_DARK), size.x / 2.0, 12)
 
+# .lobby__name-input, not in use
+func lobby_title(s: String) -> void:
+    var t := text(s, 32, 700, WebStyle.WHITE, [], WebStyle.ARIAL)
+    t.fit(size.x - 156)
+    put_centered(page, t, size.x / 2.0, 12)
+
 # .btn-wood--sm: 12 px Arial bold in a plank that is 38 px wider than its label.
 func small_button_width(label: String) -> float:
     return WebStyle.text_width(label, WebStyle.font(WebStyle.ARIAL, 700, 12), 12) + 38.0
@@ -127,6 +133,37 @@ func wood_edit(parent: Control, r: Rect2, px: int) -> LineEdit:
     e.context_menu_enabled = false
     parent.add_child(e)
     return e
+
+# The shadow under what a wood_edit holds, in step with its keys. `top` is the line's top.
+func edit_shadow(plank: Control, e: LineEdit, weight: int, px: float, top: float) -> void:
+    var shade := Control.new()
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    plank.add_child(shade)
+    plank.move_child(shade, e.get_index())
+    var sync := func(s: String):
+        for c in shade.get_children():
+            c.queue_free()
+        if s != "":
+            var t := text(s, px, weight, Color(1, 1, 1, 0), WebStyle.SHADOW_DARKER, WebStyle.ARIAL)
+            shade.add_child(t)
+            t.center_in(Rect2(Vector2.ZERO, plank.size))
+            t.position.y = top
+    e.text_changed.connect(sync)
+    sync.call(e.text)
+
+# The ring that a browser draws round an input in use, when the page does not take it away.
+func focus_ring(plank: Control) -> void:
+    var ring := Panel.new()
+    ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    for side in [[1.0, 1, Color.WHITE, 3], [0.0, 2, Color(0, 0.3725, 0.8), 2]]:
+        var sb := StyleBoxFlat.new()
+        sb.draw_center = false
+        sb.border_color = side[2]
+        sb.set_border_width_all(side[1])
+        sb.set_corner_radius_all(side[3])
+        ring.draw.connect(func(): ring.draw_style_box(sb, Rect2(Vector2.ZERO, plank.size).grow(side[0])))
+    ring.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+    plank.add_child(ring)
 
 func icon_button(right: bool, seed_value: float, on_press: Callable) -> Button:
     return wood(page, Rect2(size.x - 54 if right else 10.0, 10, 44, 44), seed_value, 2, on_press)

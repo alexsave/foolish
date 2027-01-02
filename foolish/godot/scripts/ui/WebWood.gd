@@ -59,9 +59,13 @@ func move_to(at: Vector2) -> void:
     position = at - Vector2(0, _lit)
 
 func set_dim(on: bool) -> void:
-    if material == null:
-        material = _shared_material()
-    set_instance_shader_parameter("dim", 1.0 if on else 0.0)
+    dim(self, on)
+
+# What one cannot use now. A child of a plank needs its own call.
+static func dim(item: Control, on := true) -> void:
+    if item.material == null:
+        item.material = _shared_material()
+    item.set_instance_shader_parameter("dim", 1.0 if on else 0.0)
 
 func _light(to: float) -> void:
     if disabled:

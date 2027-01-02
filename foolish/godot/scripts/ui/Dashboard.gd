@@ -13,6 +13,7 @@ var _join_id := ""
 var _join_edit: LineEdit
 var _busy := false
 var _error := ""
+var _opening: Variant = null    # GameLoading.tsx: the name of the game that opens, "" for a new one
 
 func _start() -> void:
     GameSession.leave_server_game()
@@ -45,6 +46,11 @@ func load_games() -> void:
         load_games()
 
 func _build() -> void:
+    if _opening != null:
+        if _opening != "":
+            lobby_title(_opening)
+            sound_button()
+        return
     var left := size.x / 2.0 - 150
     title(I18n.t("dashboard_title", {"username": BackendClient.username}))
     _sign_out_button()
@@ -55,7 +61,7 @@ func _build() -> void:
     small_button(page, Rect2(left + 154, 150, 146, 36), 0.85, I18n.t("match_history"),
         func(): get_tree().change_scene_to_file("res://scenes/MatchHistory.tscn"))
 
-    # Inline error banner when join/create fails (non-blocking for Steam fullscreen)
+    # The website says why a join or a create failed in the browser's own English alert.
     var list_top := 190.0
     if _error != "":
         put_centered(page, text(_error, 13.6, 700, WebStyle.ERROR, WebStyle.SHADOW_LABEL), size.x / 2.0, 192)
@@ -105,9 +111,6 @@ func _join_row(left: float) -> void:
     fade.add_child(join_btn)
     var plank := small_button(join_btn, Rect2(size.x / 2.0 + 150 - bw, 61, bw, 36), 0.1, I18n.t("join"), func(): _on_join(_join_id))
 
-    var shade := Control.new()
-    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    field.add_child(shade)
     # A change of the list builds the page again; the field keeps its focus and caret.
     var caret := _join_edit.caret_column if _join_edit != null and _join_edit.has_focus() else -1
     _join_edit = wood_edit(field, Rect2(14, 2, field.size.x - 28, 34), 16)
@@ -121,13 +124,7 @@ func _join_row(left: float) -> void:
         plank.disabled = s.strip_edges() == ""
         plank.mouse_default_cursor_shape = Control.CURSOR_ARROW if plank.disabled else Control.CURSOR_POINTING_HAND
         fade.self_modulate.a = 0.6 if plank.disabled else 1.0
-        for c in shade.get_children():
-            c.queue_free()
-        if s != "":
-            var t := text(s, 16, 400, Color(1, 1, 1, 0), WebStyle.SHADOW_DARKER, WebStyle.ARIAL)
-            shade.add_child(t)
-            t.center_in(Rect2(Vector2.ZERO, field.size))
-            t.position.y = 10
+    edit_shadow(field, _join_edit, 400, 16, 10)
     _join_edit.text_changed.connect(sync)
     _join_edit.text_submitted.connect(func(s: String): _on_join(s))
     sync.call(_join_id)
@@ -135,7 +132,7 @@ func _join_row(left: float) -> void:
 func _game_card(parent: Control, g: Dictionary, at: Vector2, w: float) -> float:
     var waiting: bool = g["status"] == GameSession.STATUS_WAITING
     var playing: bool = g["status"] == GameSession.STATUS_PLAYING
-    var card := wood(parent, Rect2(at, Vector2(w, 79)), WebStyle.seed_from(g["gid"]), 2, open_game.bind(g["gid"]))
+    var card := wood(parent, Rect2(at, Vector2(w, 79)), WebStyle.seed_from(g["gid"]), 2, open_game.bind(g["gid"], g["title"] if waiting else ""))
     card.flip = WebStyle.flip_from(g["gid"])
     card.drop = [3, 6, 0.4]
     card.mouse_filter = Control.MOUSE_FILTER_PASS   # the wheel goes on to the list
@@ -214,16 +211,22 @@ func _seat(g: Dictionary, i: int, waiting: bool, playing: bool) -> Control:
     box.set_meta("w", x - 4)
     return box
 
-# Opens the screen of a game I sit at, by its status.
-func open_game(gid: String) -> void:
+# Opens the screen of a game I sit at, by its status. Only a lobby says its name first.
+func open_game(gid: String, lobby: String = "") -> void:
     if _busy:
         return
     _busy = true
+    _show_opening(lobby)
     if await GameSession.open_server_game(gid):
         _show_game()
     else:
+        _show_opening(null)
         load_games()
     _busy = false
+
+func _show_opening(name_: Variant) -> void:
+    _opening = name_
+    refresh()
 
 func _show_game() -> void:
     var status: int = GameSession.live_game().get("status", 0)
@@ -235,10 +238,12 @@ func _on_create() -> void:
         return
     _busy = true
     _error = ""
+    _show_opening("")
     if await GameSession.create_server_game() != "":
         _show_game()
     else:
-        _error = I18n.t("create_game_failed") if I18n.t("create_game_failed") != "create_game_failed" else "Could not create game. Please try again."
+        _opening = null
+        _error = I18n.t("load_failed")
         refresh()
     _busy = false
 
@@ -252,6 +257,6 @@ func _on_join(id: String) -> void:
     if await GameSession.join_server_game(gid) or await GameSession.open_server_game(gid):
         _show_game()
     else:
-        _error = I18n.t("game_not_found") if I18n.t("game_not_found") != "game_not_found" else "Game not found."
+        _error = I18n.t("load_failed")
         refresh()
     _busy = false

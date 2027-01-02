@@ -7,6 +7,7 @@ const MAX_PLAYERS := 8
 const TITLE_MAX := 20
 const ROW := 54.0           # a seat's 50 px and the 4 px after it
 const ROWS_TOP := 223.0
+const EDIT_DY := 4.0        # the border of the title's input moves all below it
 const LABEL_X := 5.0        # .btn-ready__text and .btn-add-bot__text have a 10 px left margin
 const ORDER_WAIT := 5.0     # how long a dragged order rests before the server hears of it
 
@@ -37,6 +38,11 @@ func _start() -> void:
     _poll()
 
 func _on_plan(_steps: Array) -> void:
+    _new_board()
+
+# The server's board says who is ready, so the button comes back, as on the website.
+func _new_board() -> void:
+    _ready_sent = false
     sync()
 
 func _load_bots() -> void:
@@ -48,7 +54,7 @@ func _load_bots() -> void:
 func _poll() -> void:
     while is_inside_tree() and not _leaving:
         if await GameSession.poll_server_game() and is_inside_tree() and not _leaving:
-            sync()
+            _new_board()
         if is_inside_tree():
             await get_tree().process_frame
 
@@ -96,9 +102,9 @@ func _build() -> void:
         return
     var mid := size.x / 2.0
     _title_input()
-    put_centered(page, text("%s: %s" % [I18n.t("id"), _game["gid"]], 24, 700, WebStyle.WHITE), mid, 61)
+    put_centered(page, text("%s: %s" % [I18n.t("id"), _game["gid"]], 24, 700, WebStyle.WHITE), mid, 61 + _down())
     _qr(mid)
-    var y := ROWS_TOP
+    var y := ROWS_TOP + _down()
     for i in range(_seats.size()):
         _seat_row(i, Vector2(mid - 125, y))
         y += ROW
@@ -109,18 +115,19 @@ func _build() -> void:
         y += 50
     if _game["can_join"]:
         var label := text(I18n.t("join_game"), 16, 700, WebStyle.BLACK, [], WebStyle.ARIAL)
-        var w: float = label.text_size.x + 54
-        label_on(wood(page, Rect2(mid - w / 2.0, y + 10, w, 48), 0.2, 3, _on_join), label)
+        var w: float = label.text_size.x + 46     # .btn-wood--md
+        label_on(wood(page, Rect2(mid - w / 2.0, y + 10, w, 44), 0.2, 3, _on_join), label)
     if _seated() and not _ready_sent:
         label_on(wood(page, Rect2(mid - 125, size.y - 70, 250, 50), 0.2, 2, _on_ready),
             text(I18n.t("ready"), 16, 700, WebStyle.BLACK), LABEL_X)
 
+func _down() -> float:
+    return EDIT_DY if _editing else 0.0
+
 func _title_input() -> void:
     var box := Rect2(62, 0, size.x - 124, 57)
     if not _editing:
-        var t := text(_game["title"], 32, 700, WebStyle.WHITE, [], WebStyle.ARIAL)
-        t.fit(box.size.x - 32)
-        put_centered(page, t, size.x / 2.0, 12)
+        lobby_title(_game["title"])
         var hit := Button.new()
         hit.flat = true
         hit.focus_mode = Control.FOCUS_NONE
@@ -150,6 +157,8 @@ func _title_input() -> void:
     field.gui_input.connect(func(ev: InputEvent):
         if ev.is_action_pressed("ui_cancel"):
             _stop_edit())
+    edit_shadow(plank, _edit, 700, 32, 14)
+    focus_ring(plank)
     field.grab_focus()
     field.caret_column = caret
 
@@ -166,7 +175,8 @@ func save_title(s: String) -> void:
     await GameSession.rename_server_game(s)
 
 func _qr(mid: float) -> void:
-    var plank := wood(page, Rect2(mid - 60, 93, 120, 120), 0.2)
+    var plank := wood(page, Rect2(mid - 60, 93 + _down(), 120, 120), 0.2)
+    plank.drop = [3, 6, 0.4]
     var q: PackedInt32Array = GameSession.kernel.call("qr", ("www.foolish.cards/" + str(_game["gid"])).to_upper())
     if q.is_empty():
         return
@@ -190,6 +200,7 @@ func _seat_row(i: int, at: Vector2) -> void:
     page.add_child(row)
     var plank := wood(row, Rect2(0, 0, 250, 50), WebStyle.seed_from(s["id"]))
     plank.flip = WebStyle.flip_from(s["id"])
+    plank.drop = [3, 6, 0.4]
     plank.inset = WebWood.PLAIN     # .player-card__texture covers the inset lines
     var name_ := text(("🤖 " if s["is_ai"] else "") + GameSession.display_name(s["name"]), 16, 400, WebStyle.BLACK)
     name_.fit(190)
@@ -210,7 +221,9 @@ func _rules_row(at: Vector2) -> void:
     var can: bool = _game["can_set_rules"]
     var box := wood(page, Rect2(at + Vector2(0, 6), Vector2(32, 32)), 0.2)
     if on:
-        picture(box, WebStyle.svg(CHECK, Vector2(24, 24), Vector2(24, 24)), Vector2(4, 4))
+        var tick := picture(box, WebStyle.svg(CHECK, Vector2(24, 24), Vector2(24, 24)), Vector2(4, 4))
+        if not can:
+            WebWood.dim(tick)
     var label := put(page, text(I18n.t("ios.lobby.passing"), 16, 700, WebStyle.WHITE, WebStyle.SHADOW_OUTLINE), at + Vector2(42, 12.4))
     if not can:
         box.set_dim(true)
@@ -302,10 +315,10 @@ func _redraw_drag() -> void:
     _rebuild()
 
 func _row_at(at: Vector2) -> int:
-    if absf(at.x - size.x / 2.0) > 125 or at.y < ROWS_TOP:
+    if absf(at.x - size.x / 2.0) > 125 or at.y < ROWS_TOP + _down():
         return -1
-    var i := floori((at.y - ROWS_TOP) / ROW)
-    return i if i < _seats.size() and fmod(at.y - ROWS_TOP, ROW) < 50 else -1
+    var i := floori((at.y - ROWS_TOP - _down()) / ROW)
+    return i if i < _seats.size() and fmod(at.y - ROWS_TOP - _down(), ROW) < 50 else -1
 
 func move_seat(from: int, to: int) -> void:
     var s: Dictionary = _seats[from]
