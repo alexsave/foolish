@@ -6,9 +6,10 @@ reloadable = false
 
 [libraries]
 
+; bin/ is the host build of `make all`. bin/ship/ is `make ship`, the library that players get.
 macos.debug = "res://bin/libfoolish_gdext.dylib"
-macos.release = "res://bin/libfoolish_gdext.dylib"
+macos.release = "res://bin/ship/libfoolish_gdext.dylib"
 linux.debug.x86_64 = "res://bin/libfoolish_gdext.so"
-linux.release.x86_64 = "res://bin/libfoolish_gdext.so"
-windows.debug.x86_64 = "res://bin/libfoolish_gdext.dll"
-windows.release.x86_64 = "res://bin/libfoolish_gdext.dll"
+linux.release.x86_64 = "res://bin/ship/libfoolish_gdext.so"
+windows.debug.x86_64 = "res://bin/ship/libfoolish_gdext.dll"
+windows.release.x86_64 = "res://bin/ship/libfoolish_gdext.dll"

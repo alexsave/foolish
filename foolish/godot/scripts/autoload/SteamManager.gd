@@ -11,6 +11,17 @@ const TICKET_WAIT_MS := 10000
 # The player asked to sign out, so the sign-in screen waits for a click.
 var signed_out: bool = false
 
+# The window opens at 1280x720 points. On a screen of 2 px a point that is twice the px, or
+# as much as fits the screen.
+func _ready() -> void:
+    var w := get_window()
+    var scale := DisplayServer.screen_get_scale(w.current_screen)
+    if scale > 1.0 and w.mode == Window.MODE_WINDOWED:
+        var room := Vector2(DisplayServer.screen_get_usable_rect(w.current_screen).size) * 0.94
+        var want := Vector2(w.size) * scale
+        w.size = Vector2i(want * minf(1.0, minf(room.x / want.x, room.y / want.y)))
+        w.move_to_center()
+
 func available() -> bool:
     return GameSession.kernel != null and GameSession.kernel.call("steam_user") != ""
 

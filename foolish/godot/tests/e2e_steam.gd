@@ -22,6 +22,17 @@ func until(scene: String, node: String = "") -> bool:
     check(false, "waited for %s %s, on %s" % [scene, node, current_scene])
     return false
 
+# Waits for the form that has a name and no password.
+func until_asked_name() -> void:
+    var end := Time.get_ticks_msec() + 15000
+    while part("Username") == null or part("Password") != null:
+        if Time.get_ticks_msec() > end:
+            check(false, "waited for the name form, on %s" % current_scene)
+            print("E2E_STEAM ok=false")
+            quit(1)
+            await create_timer(60.0).timeout
+        await process_frame
+
 func part(name: String) -> Node:
     return current_scene.find_child(name, true, false)
 
@@ -81,7 +92,7 @@ func _initialize() -> void:
     OS.set_environment("FAKE_STEAM_ID", "76561198000000002")
     press("Steam")
     await until("SteamAuth", "Message")
-    while part("Username") == null or part("Password") != null: await process_frame
+    await until_asked_name()
     check("FAKE PLAYER" in part("Message").get_meta("text").to_upper(), "the name is taken: " + part("Message").get_meta("text"))
     await shot("name_taken")
     part("Username").text = "Bad%Name"
@@ -97,7 +108,7 @@ func _initialize() -> void:
     await sign_out()
     OS.set_environment("FAKE_STEAM_ID", "76561198000000003")
     press("Steam")
-    while part("Username") == null or part("Password") != null: await process_frame
+    await until_asked_name()
     press("Link")
     await until("SteamAuth", "Password")
     await shot("link")
@@ -119,7 +130,8 @@ func _initialize() -> void:
     await sign_out()
     OS.set_environment("FAKE_STEAM_TICKET", "fail")
     press("Steam")
-    while part("Message") == null or part("Password") == null: await process_frame
+    await until("SteamAuth", "Message")
+    await until("SteamAuth", "Password")
     check(part("sign_up") != null, "the form after a refusal")
     await shot("steam_failed")
 
